@@ -98,6 +98,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
     }
 
+    if (payment.subscriptionId) return err("Paiement historique hors SMS : contactez le support pour rapprochement sans nouvel encaissement.", 409, "LEGACY_SUBSCRIPTION_PAYMENT_REVIEW_REQUIRED");
     if (!payment.externalId) return err("Référence provider absente.", 409, "EXTERNAL_ID_MISSING");
     const verification = await getProvider(String(payment.provider)).verifyPayment(payment.externalId);
     if (verification.externalId !== payment.externalId) return err("Référence provider différente.", 409, "EXTERNAL_ID_MISMATCH");
