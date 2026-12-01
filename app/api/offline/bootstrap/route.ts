@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, ensureUser, getAuthUser } from "@/lib/server-auth";
+import { resolveEffectivePublicationDate } from "../../../../supabase/functions/_shared/job-freshness";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       db.from("Skill").select("id,name,level,provenance").eq("userId", user.id).order("name").limit(200),
       db.from("Education").select("id,institution,degree,field,startDate,endDate,provenance").eq("userId", user.id).order("startDate", { ascending: false }).limit(100),
       db.from("Application").select("id,jobId,recruiterJobId,status,language,letterText,atsScore,submittedAt,createdAt,updatedAt").eq("userId", user.id).order("updatedAt", { ascending: false }).limit(200),
-      db.from("Job").select("id,title,description,location,contractType,deadline,source,sourceUrl,lastSeenAt,remoteMode,salaryMin,salaryMax,salaryCurrency,companyId,applicationReady,countryCode").eq("isActive", true).order("lastSeenAt", { ascending: false }).limit(OFFER_LIMIT),
+      db.from("Job").select("id,title,description,location,contractType,deadline,source,sourceUrl,lastSeenAt,remoteMode,salaryMin,salaryMax,salaryCurrency,companyId,applicationReady,countryCode,sourcePublishedAt,createdAt").eq("isActive", true).order("lastSeenAt", { ascending: false }).order("id", { ascending: true }).limit(500),
       db.from("RecruiterProfile").select("companyName,sector,website,location,verified").eq("userId", authUser.id).maybeSingle(),
       db.from("RecruiterJob").select("id,title,companyName,description,location,mode,contract,salary,sector,tags,status,createdAt,updatedAt").eq("recruiterUserId", authUser.id).order("updatedAt", { ascending: false }).limit(100),
       db.from("Partner").select("referralCode,partnerType,kycStatus,locationText").eq("userId", user.id).maybeSingle(),
@@ -32,7 +33,21 @@ export async function GET(request: NextRequest) {
       if (result.error) throw new Error(result.error.message);
     }
 
-    const companyIds = [...new Set((offers.data || []).map((job) => job.companyId).filter((id): id is string => Boolean(id)))];
+    const now = new Date().toISOString();
+    const candidates = offers.data || [];
+    const firstHarvest = new Map<string, string>();
+    const fallbackIds = candidates.filter(job => !job.sourcePublishedAt).map(job => job.id);
+    for (let i = 0; i < fallbackIds.length; i += 75) {
+      const ids = fallbackIds.slice(i, i + 75);
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await db.from("JobHarvestCapture").select("jobId,discoveredAt").in("jobId", ids).order("discoveredAt", {ascending:true}).order("id", {ascending:true}).range(offset, offset + 499);
+        if (error) throw new Error(error.message);
+        for (const row of data || []) if (row.jobId && row.discoveredAt && !firstHarvest.has(row.jobId)) firstHarvest.set(row.jobId, row.discoveredAt);
+        if (!data || data.length < 500) break;
+      }
+    }
+    const freshOffers = candidates.filter(job => resolveEffectivePublicationDate({sourcePublishedAt:job.sourcePublishedAt,firstHarvestAt:firstHarvest.get(job.id)||null,createdAt:job.createdAt,deadline:job.deadline,now}).visible).slice(0,OFFER_LIMIT);
+    const companyIds = [...new Set(freshOffers.map((job) => job.companyId).filter((id): id is string => Boolean(id)))];
     const companies = companyIds.length
       ? await db.from("Company").select("id,name,logoUrl,website,verified").in("id", companyIds)
       : { data: [], error: null };
@@ -65,7 +80,7 @@ export async function GET(request: NextRequest) {
       recruiterProfile: recruiterProfile.data || null,
       recruiterJobs: recruiterJobs.data || [],
       partnerProfile: partnerProfile.data || null,
-      offers: (offers.data || []).map((job) => ({
+      offers: freshOffers.map((job) => ({
         id: job.id,
         title: job.title,
         description: String(job.description || "").slice(0, 8000),

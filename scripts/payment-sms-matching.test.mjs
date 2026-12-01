@@ -124,3 +124,9 @@ test("an exact unique transaction reference can still match in a truncated candi
   assert.equal(result.outcome, "MATCHED");
   if (result.outcome === "MATCHED") assert.equal(result.reason, "TRANSACTION_ID");
 });
+
+
+test("a single amount-compatible order is insufficient without payer or exact reference", () => {
+  assert.equal(run({}, {payerPhone:null}).reason,"PAYER_OR_REFERENCE_REQUIRED");
+  assert.equal(run({reportedTransactionId:parsed.transactionId},{payerPhone:null}).outcome,"MATCHED");
+});

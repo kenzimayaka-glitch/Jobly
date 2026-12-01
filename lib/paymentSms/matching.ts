@@ -88,6 +88,9 @@ export function matchPaymentSmsToOrder(input: {
     return { outcome: "AMBIGUOUS", reason: "CANDIDATE_SEARCH_LIMIT_REACHED", candidateCount: input.candidates.length };
   }
 
+  if (!parsed.payerPhone || !normalizePhone(parsed.payerPhone)) {
+    return { outcome: "UNMATCHED", reason: "PAYER_OR_REFERENCE_REQUIRED", candidateCount: eligible.length };
+  }
   const unclaimedOrders = eligible.filter((candidate) => !candidate.reportedTransactionId);
   if (unclaimedOrders.length === 1) return { outcome: "MATCHED", payment: unclaimedOrders[0], reason: "UNIQUE_ORDER" };
   if (unclaimedOrders.length > 1) {

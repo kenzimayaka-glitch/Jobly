@@ -235,3 +235,31 @@ jobs:
             artifacts/e2e/lot1-auth-advanced-smoke.json
           if-no-files-found: warn
           retention-days: 7
+
+  harvest-residual:
+    name: LOT-03/18 — pipeline réel et idempotence E2E
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+      NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Typecheck actual Edge entrypoints
+        run: deno check supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts
+      - name: Scoped synthetic pipeline
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: deno run --allow-env=SUPABASE_SECRET_KEY,E2E_PROJECT_REF,NEXT_PUBLIC_SUPABASE_URL,GITHUB_SHA --allow-net=ofqqrryamslxoqkklraw.supabase.co --allow-write=artifacts/e2e e2e/b1-harvest-residual.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b1-harvest-residual-${{ github.sha }}
+          path: artifacts/e2e/b1-harvest-residual.json
+          retention-days: 7

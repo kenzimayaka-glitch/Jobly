@@ -42,7 +42,9 @@ export async function POST(request: NextRequest) {
     const db = adminClient();
     const user = await ensureUser(db, authUser);
     const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-100) || "cv-restaure.pdf";
-    const storagePath = `${user.id}/backup/${crypto.randomUUID()}-${safeName}`;
+    const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...signature) !== "%PDF-") return NextResponse.json({ message: "Fichier PDF invalide." }, { status: 415 });
+    const storagePath = `${authUser.id}/backup/${crypto.randomUUID()}-${safeName}`;
     const { error: uploadError } = await db.storage.from("talent-cvs").upload(storagePath, file, {
       contentType: "application/pdf",
       upsert: false,
@@ -54,7 +56,11 @@ export async function POST(request: NextRequest) {
       cvOriginalUploadedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }).eq("id", user.id);
-    if (updateError) throw new Error(updateError.message);
+    if (updateError) {
+      const { error: cleanupError } = await db.storage.from("talent-cvs").remove([storagePath]);
+      if (cleanupError) throw new Error("Restauration CV échouée ; nettoyage à contrôler.");
+      throw new Error(updateError.message);
+    }
     return NextResponse.json({ ok: true, fileName: safeName });
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Restauration du CV impossible." }, { status: 500 });

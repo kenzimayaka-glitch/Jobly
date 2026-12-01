@@ -183,13 +183,58 @@ try{
     const own=await admin.from("Payment").select("id,status").eq("userId",a.id);
     record(prefix+"no-new-payment","08",!own.error&&own.data.length===1&&own.data[0].id===a.paymentId&&own.data[0].status==="PENDING");
   }
+  stage="onboarding-and-cv";
+  // Auth-only account: test the actual creation route instead of seeding User/Profile.
+  const signEmail="jobly-e2e-matrix-onboard-"+run+"@jobly.test", signPassword="JlyE2E!"+randomBytes(32).toString("base64url")+"aA9!";
+  const au=await admin.auth.admin.createUser({email:signEmail,password:signPassword,email_confirm:true,app_metadata:{e2e_fixture:true,e2e_role:"TALENT",e2e_ci_run:run}});
+  if(au.error||!au.data.user?.id)throw Error("ONBOARD_AUTH_CREATE");
+  const oa={id:null,authId:au.data.user.id,email:signEmail,password:signPassword,username:"b1_onboard_"+run.replaceAll("-","").slice(0,16),role:"TALENT",device:"b1-onboard-"+run,client:client(),token:null,appCreated:false,profiles:[]};
+  accounts.push(oa);
+  const sign=await oa.client.auth.signInWithPassword({email:signEmail,password:signPassword});
+  if(sign.error||!sign.data.session?.access_token)throw Error("ONBOARD_AUTH_LOGIN");
+  oa.token=sign.data.session.access_token;
+  const onboarding={firstName:"B1",lastName:"Synthetic",email:signEmail,phone:"237600000009",country:"CM",username:oa.username,privacyAccepted:true};
+  try{
+    await check("onboarding-consent-required","01","/api/auth/complete-signup",oa,"POST",{...onboarding,privacyAccepted:false},400);
+    await check("onboarding-email-mismatch","01","/api/auth/complete-signup",oa,"POST",{...onboarding,email:"other@example.invalid"},400);
+    await check("onboarding-name-conflict","01","/api/auth/complete-signup",oa,"POST",{...onboarding,username:accounts[0].username},409);
+    await probe("onboarding-denials-no-user","01",async()=>{const q=await admin.from("User").select("id").eq("authUserId",oa.authId);assert.equal(q.error,null);assert.equal(q.data.length,0);});
+    await check("onboarding-real-create","01","/api/auth/complete-signup",oa,"POST",onboarding,200,r=>r.data?.ok===true&&!!r.data.userId);
+    await check("onboarding-repeat","01","/api/auth/complete-signup",oa,"POST",onboarding,200,r=>r.data?.ok===true);
+    await probe("onboarding-db-unique","01",async()=>{const q=await admin.from("User").select("id,email,username,privacyAcceptedAt").eq("authUserId",oa.authId);assert.equal(q.error,null);assert.equal(q.data.length,1);assert.equal(q.data[0].email,signEmail);assert.equal(q.data[0].username,oa.username);assert.ok(q.data[0].privacyAcceptedAt);const p=await admin.from("Profile").select("id,firstName,lastName,country").eq("userId",q.data[0].id);assert.equal(p.error,null);assert.equal(p.data.length,1);assert.equal(p.data[0].country,"CM");});
+  }finally{
+    const q=await admin.from("User").select("id,email").eq("authUserId",oa.authId);
+    if(q.error||q.data.length>1||q.data.some(x=>x.email!==oa.email))throw Error("ONBOARD_CLEANUP_OWNERSHIP");
+    if(q.data.length===1){oa.id=q.data[0].id;oa.appCreated=true;const p=await admin.from("Profile").select("id").eq("userId",oa.id);if(p.error)throw Error("ONBOARD_PROFILE_READ");oa.profiles=p.data.map(x=>["Profile",x.id]);}
+  }
+  // Only the first three role fixtures take part in the existing matrix loops.
+  for(const a of accounts.slice(0,3)){
+    await check(a.role+"-cv-initial-absent","15","/api/account/backup/files/cv",a,"GET",undefined,404);
+    const bytes=Buffer.from("%PDF-1.4\nB1 test "+run+" "+a.role+"\n%%EOF");
+    async function uploadCv(data,name,type){
+      const fd=new FormData();fd.append("file",new Blob([data],{type}),name);
+      return fetch(base+"/api/account/backup/files/cv",{method:"POST",headers:{authorization:"Bearer "+a.token,"x-jobly-device-id":a.device},body:fd,signal:AbortSignal.timeout(30000)});
+    }
+    await probe(a.role+"-cv-reject-fake-pdf","15",async()=>{const r=await uploadCv(Buffer.from("not pdf"),"invalid.pdf","application/pdf");assert.equal(r.status,415);});
+    await probe(a.role+"-cv-restore-private","15",async()=>{
+      const r=await uploadCv(bytes,"b1-"+run+".pdf","application/pdf");
+      const q=await admin.from("User").select("cvOriginalStoragePath").eq("id",a.id).single();assert.equal(q.error,null);
+      const object=q.data?.cvOriginalStoragePath;
+      if(object&&object.startsWith(a.authId+"/backup/")&&object.endsWith("b1-"+run+".pdf"))storagePaths.push(object);
+      assert.equal(r.status,200);assert.ok(object&&storagePaths.includes(object));
+      const saved=await fetch(base+"/api/account/backup/files/cv",{headers:{authorization:"Bearer "+a.token,"x-jobly-device-id":a.device},signal:AbortSignal.timeout(30000)});
+      assert.equal(saved.status,200);assert.ok(saved.headers.get("cache-control")?.includes("no-store"));assert.deepEqual(Buffer.from(await saved.arrayBuffer()),bytes);
+      for(const b of accounts.slice(0,3).filter(b=>b!==a)){const denial=await b.client.storage.from("talent-cvs").download(object);assert.ok(denial.error);}
+    });
+    await check(a.role+"-offline-fresh-offers","15","/api/offline/bootstrap",a,"GET",undefined,200,r=>Array.isArray(r.data?.offers)&&r.data.offers.every(j=>![fixtures.future.id,fixtures.inactive.id,fixtures.deadlineExpired.id].includes(j.id)),{"x-jobly-offline-bootstrap":"1"});
+  }
   stage="storage-and-sessions";
-  for(const a of accounts){
+  for(const a of accounts.slice(0,3)){
     const object=a.authId+"/b1-"+run+".pdf", bytes=Buffer.from("%PDF-1.4\nB1 isolated fixture "+run+"\n%%EOF");
     storagePaths.push(object);
     await probe(a.role+"-storage-own-upload","00",async()=>{const r=await a.client.storage.from("talent-cvs").upload(object,bytes,{contentType:"application/pdf",upsert:false});assert.equal(r.error,null);});
     await probe(a.role+"-storage-own-read","00",async()=>{const r=await a.client.storage.from("talent-cvs").download(object);assert.equal(r.error,null);assert.equal(Buffer.from(await r.data.arrayBuffer()).toString("hex"),bytes.toString("hex"));});
-    for(const b of accounts.filter(b=>b!==a)){
+    for(const b of accounts.slice(0,3).filter(b=>b!==a)){
       await probe(b.role+"-storage-denied-"+a.role,"00",async()=>{const r=await b.client.storage.from("talent-cvs").download(object);assert.ok(r.error);});
       await probe(b.role+"-storage-write-denied-"+a.role,"00",async()=>{const foreign=a.authId+"/b1-denied-"+run+"-"+b.role+".pdf";storagePaths.push(foreign);const r=await b.client.storage.from("talent-cvs").upload(foreign,bytes,{contentType:"application/pdf",upsert:false});assert.ok(r.error);});
     }
@@ -294,7 +339,7 @@ finally{
     }catch{cleanup=false;}
   }
 }
-record("cleanup-confirmed","00",cleanup&&accounts.length===3);
+record("cleanup-confirmed","00",cleanup&&accounts.length===4);
 const summary={executed:checks.filter(c=>c.status!=="BLOCKED").length,passed:checks.filter(c=>c.status==="PASS").length,failed:checks.filter(c=>c.status==="FAIL").length,blocked:checks.filter(c=>c.status==="BLOCKED").length};
 const report={scope:"B1 finite cross-role and boundary matrix",environment:"JOBLY-E2E",projectRef:ref,commit:process.env.GITHUB_SHA,summary,cleanupVerified:cleanup,checks,
   exclusions:["Historical passwords","Real payment and merchant pairing","Real external messages/OAuth","Admin success (no elevated fixture)","Positive deployed Edge scheduler/crawl","Full native/offline browser restoration","Out-of-B1 business modules"]};
