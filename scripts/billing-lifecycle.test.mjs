@@ -135,3 +135,50 @@ test("provider failures are classified conservatively", () => {
   assert.equal(isDefinitiveProviderFailure("ICLAN_API_ERROR_500"), false);
   assert.equal(isDefinitiveProviderFailure("fetch failed"), false);
 });
+
+
+test("LOT-08/18 iClan webhook binds provider reference and delegates settlement without replay mutation", async () => {
+  const { default: ts } = await import("typescript");
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const { default: crypto } = await import("node:crypto");
+  const source = readFileSync(new URL("../app/api/webhooks/iclan/route.ts", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } });
+  const module = { exports: {} };
+  let payment = { id: "payment", userId: "user", provider: "ICLAN", externalId: "provider-reference", amount: 5000, currency: "XAF", status: "PENDING", subscriptionId: "subscription" };
+  const events = new Map();
+  const rpcCalls = [];
+  const db = { from(name) {
+    let filters = {}, pending = null, mode = "read";
+    const chain = { select() { return chain; }, eq(key, value) { filters[key] = value; return chain; },
+      maybeSingle() { return Promise.resolve({ data: name === "Payment" ? payment : events.get(filters.externalEventId) || null, error: null }); },
+      insert(value) { mode = "insert"; pending = value; return chain; },
+      single() { if (mode === "insert" && name === "PaymentWebhookEvent") events.set(pending.externalEventId, { ...pending }); return Promise.resolve({ data: pending, error: null }); },
+      update(value) { mode = "update"; pending = value; return chain; },
+      then(resolve, reject) { if (mode === "update") { assert.equal(name, "PaymentWebhookEvent", "settlement must not directly update payment or subscription"); for (const event of events.values()) if (event.id === filters.id) Object.assign(event, pending); } return Promise.resolve({ error: null }).then(resolve, reject); }
+    }; return chain;
+  }, async rpc(name, args) { assert.equal(name, "finalize_payment"); rpcCalls.push(args); payment = { ...payment, status: args.p_status }; return { error: null, data: { payment } }; }};
+  runInNewContext(outputText, { module, exports: module.exports, Date, JSON, require(name) {
+    if (name === "next/server") return { NextResponse: Response };
+    if (name === "node:crypto") return crypto;
+    if (name.endsWith("/server-auth")) return { adminClient: () => db };
+    if (name.endsWith("/paymentProviders")) return { getProvider: () => ({ verifyWebhook: (_raw, signature) => signature === "synthetic-valid" }) };
+    throw new Error("Unexpected import " + name);
+  }});
+  const base = { eventId: "evt1", paymentId: "payment", externalId: "provider-reference", status: "SUCCESSFUL", amount: 5000, currency: "XAF" };
+  const send = (body, signature = "synthetic-valid") => module.exports.POST(new Request("https://jobly.test/api/webhooks/iclan", { method: "POST", headers: { "x-iclan-signature": signature }, body: JSON.stringify(body) }));
+  assert.equal((await send(base, "bad")).status, 401);
+  assert.equal((await send({ ...base, eventId: "wrong-ref", externalId: "foreign" })).status, 422);
+  payment = { ...payment, provider: "SMS_MTN" };
+  assert.equal((await send({ ...base, eventId: "wrong-provider" })).status, 422);
+  assert.equal(rpcCalls.length, 0);
+  payment = { ...payment, provider: "ICLAN" };
+  assert.equal((await send(base)).status, 200);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].p_user_id, "user");
+  assert.equal(rpcCalls[0].p_amount, 5000);
+  const duplicate = await send(base);
+  assert.equal(duplicate.status, 200); assert.equal((await duplicate.json()).duplicate, true);
+  assert.equal((await send({ ...base, amount: 5001 })).status, 409);
+  assert.equal(rpcCalls.length, 1);
+});
