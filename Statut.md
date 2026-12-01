@@ -1,3 +1,19 @@
+# BULK B1 — 361/362 ET CORRECTION DE COLLISION DES MARQUEURS PROFIL — 01/12/2026
+
+## Preuves vérifiées
+- SHA a1bbc00655bdf7252f21db355129de83714d2872 : 18/18 jobs verts, 329/329 matrice et pipeline 7/7, cleanup confirmé.
+- SHA 37f690574d8e173dd1f0e3e62654e04bb602949b : **18/19 jobs SUCCESS, 1 FAIL, 0 actif ; 361/362 PASS, 0 BLOCKED, cleanupVerified=true**. [Matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46723766533/job/142915960844), [artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46723766533/artifacts/15529737543). Remboursement atomique SQL isolé, build, Auth, pipeline, module offline Chromium et FR/EN, refus token PDF invalide : preuves acquises dans leurs périmètres. Migration remboursement non appliquée à la base E2E partagée ni PROD.
+## Cause et correction
+Seul échec TALENT-profile-isolation-TALENT, HTTP 200. Deux comptes TALENT distincts (principal et onboarding) partageaient le marqueur run+rôle. Vérification du handler profil et server-auth : identité issue du jeton vérifié, lookup User par authUserId, requêtes profil par User.id. Collision certaine de l'oracle ; pas de fuite démontrée. Le runner testait aussi un remboursement avec un ID absent pour le compte onboarding. Nouveau SHA **ead2df562b438704d441e232a5a32f8602965394** : quatre identités et marqueurs distincts contrôlés, quatre écritures avant lectures, douze paires orientées, vérification exacte de l'identifiant et du marqueur du compte appelant, exclusion du marqueur cible ; trois vrais paiements seulement. Aucun code métier modifié ni contrôle de sécurité retiré.
+## Relance
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640417 — completed / success
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640518 — in_progress
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640506 — completed / success
+La campagne doit atteindre 19/19 ; le résultat de la matrice reste à vérifier. Les réserves CDC distinctes (Admin positif, appairage et ingestion SMS positive, cycle droits complet, intégration RPC remboursement, parcours PWA et synchronisation, lien PDF valide/expiré, reprise automatisations) restent ouvertes. B2 non engagé. Aucune écriture PROD. [Détail fermeture](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B1-FINAL-CLOSURE.md).
+
+---
+
 # BULK B1 — MATRICE 329/329 VERTE ET CORRECTION TYPAGE DU RUNNER DENO — 01/12/2026
 
 ## Preuves acquises
