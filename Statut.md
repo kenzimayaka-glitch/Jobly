@@ -1,3 +1,22 @@
+# BULK B1 — BLOC RÉSIDUEL CEO/CTO, CORRECTIONS ET PREUVES INTERNES — 01/12/2026
+
+Instruction : traiter les critères internes manquants avant B2, conserver 310/310 et 17/17 acquis au SHA 363faaae, aucune mise en service externe ni écriture PROD.
+## Audit et corrections
+Commit 9266097c26c0e4b68881faab9ddd3aa764395ef0, 11 fichiers. 
+- LOT-03/18 : le processeur conservait capture.publishedAt comme date source même quand publicationDateEstimated=true. Contradiction avec expiration 30j et vérité source. La date réelle est désormais null pour estimation dans Job, contenu normalisé et confidence. Extraction des noyaux métier ingest/process dans harvest-core.ts, wrappers OIDC et limites conservés ; pas de contournement HTTP. Recette réelle isolée sourceKey UUID (aucune collecte externe) : ingestion valide/ancienne/expirée/future, replay, traitement, cohérence base, source-only, date estimée, identité au rejeu et nettoyage ciblé. Ne pas assimiler à déploiement des Edge, ni à preuve du pipeline IA/crawl/GUI intégral.
+- LOT-15 : le snapshot offrait les Job.isActive sans contrôle de fraîcheur. Alignement sur le résolveur partagé (source, première capture, date création, échéance), lookup des premières captures par batches paginés, maximum 100 résultats parmi 500 candidats récents. Vérification d'exclusion offres future/expirée/inactive sur les trois rôles. Restauration CV : signature PDF, namespace auth.uid correspondant aux politiques Storage, compensation si mise à jour User échoue ; tests aller-retour et isolation réelle, refus faux PDF. Les PDF synthétiques ne certifient pas la validité documentaire complète ni une sauvegarde navigateur chiffrée. Aucun fichier réel touché.
+- LOT-09 : le fallback UNIQUE_ORDER pouvait finaliser une commande unique sans payeur ni référence client vérifiée. Refus explicite PAYER_OR_REFERENCE_REQUIRED, maintien du matching exact de référence et du matching payeur vérifié, test contradictoire. LOT-09 ciblé SUCCESS au SHA 9266097c ; moteur SQL historique 46/46 acquis, pas de vrai SMS/encaissement.
+- LOT-01 : nouvel utilisateur Auth uniquement, route réelle complete-signup ; consentement, email incohérent, username déjà pris, absence de User après refus, création, répétition, unicité User/Profile et nettoyage par identité. Tests OTP/OAuth existants restent simulations. Ce n'est pas une inscription fournisseur réelle.
+## Exécution
+Campagne initiale 9266097c : [B1 46707733870](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707733870), [CI 46707734844](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707734844), [sécurité 46707734260](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707734260), [registre 46707734255](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707734255). Premier relevé 9 SUCCESS, 1 FAIL, 8 actifs sur 18 jobs. Le job pipeline 142858440011 a échoué **avant toute exécution métier**, Deno 2 détecte package.json mais node_modules non installé. Correction CI 9c141af016cfc50b34430cc572860f609caa70b0 : --node-modules-dir=none pour check et run, vérification TypeScript maintenue. Nouvelle campagne :
+- Jobly Security Core — isolated migration tests: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978007 — in_progress, résultat à vérifier
+- Jobly CI — Typecheck & Build: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978191 — in_progress, résultat à vérifier
+- Verify Africa source registry: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978215 — completed, success
+- JOBLY B1 — qualification parallèle: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978716 — queued, résultat à vérifier
+**Pas de nouveau PASS intégré présumé.** Les 310/310 précédents restent preuves historiques. Restent qualification intégrée du pipeline, onboarding/CV/offline, tests d'appairage/ingestion SMS sans appel réel IA, droits promo/renewal/refund, navigateur offline et langues, contrôle Admin positif, automatisations et rollback des migrations concernées ; confirmer le CDC et isoler les dépendances de mise en service. B2 non engagé jusqu'à preuve des critères réalisables. Ne pas relancer aveuglément ou masquer les erreurs. Aucun changement en production.
+
+---
+
 # BULK B1 — QUALIFICATION CI INTÉGRALEMENT VERTE ET PORTE DE PASSAGE B2 — 01/12/2026
 
 ## Preuves finales vérifiées
