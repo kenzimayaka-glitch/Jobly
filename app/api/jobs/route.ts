@@ -206,12 +206,14 @@ export async function GET(request:NextRequest){
   }
   const requestedSize=Number(searchParams.get("limit")||DEFAULT_FEED_SIZE);const limit=Math.min(Math.max(Number.isFinite(requestedSize)?requestedSize:DEFAULT_FEED_SIZE,1),MAX_FEED_SIZE);
   const page=Math.max(Number(searchParams.get("page")||1)||1,1);
+  const freshnessNow=new Date();
+  const freshnessNowIso=freshnessNow.toISOString();
   const [profileRes,experiencesRes,skillsRes,educationRes,recruiterJobsRes,userRes]=await Promise.all([
    supabase.from("Profile").select("targetRoles,targetCities,contractPreferences,remotePreference,preferredSectors,location,headline,summary").eq("userId",user.id).maybeSingle(),
    supabase.from("Experience").select("startDate,title,description").eq("userId",user.id),
    supabase.from("Skill").select("name,level").eq("userId",user.id),
    supabase.from("Education").select("degree,field").eq("userId",user.id),
-   supabase.from("RecruiterJob").select("*").eq("status","published").eq("applicationReady",true).gte("createdAt", new Date(new Date().setMonth(new Date().getMonth() - 2)).toISOString()).order("createdAt",{ascending:false}),
+   supabase.from("RecruiterJob").select("*").eq("status","published").eq("applicationReady",true).gte("createdAt", new Date(freshnessNow.getTime()-62*86400000).toISOString()).order("createdAt",{ascending:false}),
    supabase.from("User").select("country,preferredLanguages,englishLevel").eq("id",user.id).maybeSingle()
   ]);
   if(profileRes.error)throw new Error(profileRes.error.message);if(userRes.error)throw new Error(userRes.error.message);if(experiencesRes.error)throw new Error(experiencesRes.error.message);if(skillsRes.error)throw new Error(skillsRes.error.message);if(educationRes.error)throw new Error(educationRes.error.message);if(recruiterJobsRes.error)throw new Error(recruiterJobsRes.error.message);
@@ -232,15 +234,22 @@ export async function GET(request:NextRequest){
         ? await fetchAllActiveJobs(supabase, [activeCountryCode])
         : await supabase.from("Job").select("*").eq("isActive", true).order("createdAt", { ascending: false }).limit(600);
   if (jobsRes.error) throw new Error(jobsRes.error.message);
-  const jobsNeedingFallback=((jobsRes.data as Job[])||[]).filter(j=>!j.sourcePublishedAt);
-  const fallbackJobIds=jobsNeedingFallback.map(j=>j.id);
-  const harvestRes=fallbackJobIds.length
-    ?await supabase.from("JobHarvestCapture").select("jobId,discoveredAt").in("jobId",fallbackJobIds).order("discoveredAt",{ascending:true})
-    :{data:[],error:null};
-  if(harvestRes.error)throw new Error(harvestRes.error.message);
+  const fallbackJobIds=Array.from(new Set(((jobsRes.data as Job[])||[]).filter(j=>!j.sourcePublishedAt).map(j=>j.id)));
   const firstHarvestByJob=new Map<string,string>();
-  for(const row of (harvestRes.data||[]) as Array<{jobId:string;discoveredAt:string}>){
-    if(row.jobId&&!firstHarvestByJob.has(row.jobId))firstHarvestByJob.set(row.jobId,row.discoveredAt);
+  const harvestPageSize=500;
+  for(let index=0;index<fallbackJobIds.length;index+=75){
+    const ids=fallbackJobIds.slice(index,index+75);
+    for(let offset=0;;offset+=harvestPageSize){
+      const {data,error}=await supabase.from("JobHarvestCapture").select("jobId,discoveredAt")
+        .in("jobId",ids).order("discoveredAt",{ascending:true}).order("id",{ascending:true})
+        .range(offset,offset+harvestPageSize-1);
+      if(error)throw new Error(error.message);
+      const rows=(data||[]) as Array<{jobId:string;discoveredAt:string}>;
+      for(const row of rows){
+        if(row.jobId&&row.discoveredAt&&!firstHarvestByJob.has(row.jobId))firstHarvestByJob.set(row.jobId,row.discoveredAt);
+      }
+      if(rows.length<harvestPageSize||ids.every(id=>firstHarvestByJob.has(id)))break;
+    }
   }
   const experiences=(experiencesRes.data as Experience[])||[];const skills=(skillsRes.data as Skill[])||[];const education=(educationRes.data as Education[])||[];const yearsExperience=computeYearsExperience(experiences);
   type Unified={normalizedContent?:NormalizedContent|null;source:"discovery"|"recruiter";sourceId:string;countryCode:string|null;title:string;description:string;location:string|null;contractType:string|null;remoteMode:string|null;minExperienceYears:number|null;companyName:string|null;companyId:string|null;createdAt:string;publishedAt:string|null;firstHarvestAt:string|null;deadline:string|null;sourceUrl:string|null;sourcePlatform:string|null;applicationReady:boolean;applicationProfile:Record<string,unknown>;visualUrl:string|null;visualSource:string|null;applicationCheckedAt:string|null;sector:string|null;tags:string[];language?:string|null;languageRequirements?:string[]|null};
@@ -280,7 +289,7 @@ export async function GET(request:NextRequest){
     const {matchPercent,confidence,breakdown}=adaptiveMatch(profile,yearsExperience,experiences,skills,education,job,preferredLanguages);
     const company=job.companyId?companiesById.get(job.companyId):undefined;
     const freshness=resolveEffectivePublicationDate({
-      sourcePublishedAt:job.publishedAt,firstHarvestAt:job.firstHarvestAt,createdAt:job.createdAt,deadline:job.deadline,
+      sourcePublishedAt:job.publishedAt,firstHarvestAt:job.firstHarvestAt,createdAt:job.createdAt,deadline:job.deadline,now:freshnessNowIso,
     });
     return {
       source:job.source,id:job.sourceId,countryCode:job.countryCode,normalizedContent:job.normalizedContent||null,
@@ -288,7 +297,7 @@ export async function GET(request:NextRequest){
       minExperienceYears:job.minExperienceYears,createdAt:job.createdAt,
       publishedAt:freshness.effectivePublishedAt||job.createdAt,expirationAt:freshness.expiresAt,
       publicationDateEstimated:freshness.publicationDateEstimated,publicationDateSource:freshness.publicationDateSource,
-      isVisible:freshness.visible,deadline:job.deadline,sourceUrl:job.sourceUrl,sourcePlatform:job.sourcePlatform,
+      isVisible:freshness.visible,platformExpired:freshness.expiredByFreshness,deadlineExpired:freshness.expiredByDeadline,deadline:job.deadline,sourceUrl:job.sourceUrl,sourcePlatform:job.sourcePlatform,
       applicationReady:Boolean(job.applicationReady),applicationProfile:job.applicationProfile,
       applicationCheckedAt:job.applicationCheckedAt,visualUrl:company?.logoUrl||null,
       visualSource:company?.logoUrl?"COMPANY_LOGO":null,
@@ -302,8 +311,8 @@ export async function GET(request:NextRequest){
   // GET is read-only: expired offers are omitted from this response, never updated here.
   const visibleRanked=ranked.filter(job=>job.isVisible);
   const totalAvailable=visibleRanked.length;const start=(page-1)*limit;const results=visibleRanked.slice(start,start+limit).map(job=>{
-    const platformExpired=Boolean(job.expirationAt && new Date(job.expirationAt).getTime()<=Date.now());
-    const sourceDeadlineExpired=deadlineExpired(job.deadline);
+    const platformExpired=job.platformExpired;
+    const sourceDeadlineExpired=job.deadlineExpired;
     const expired=platformExpired || sourceDeadlineExpired;
     return {
       ...job,
