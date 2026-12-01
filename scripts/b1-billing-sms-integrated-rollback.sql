@@ -3,7 +3,7 @@ create temporary table b1_probe_report(result jsonb) on commit drop;
 do $b1$
 declare
   op text; period text; product text; uid text; oldsub text; sub text; pay text; dev uuid; receipt uuid;
-  tx text; ts timestamptz:=now(); result jsonb; checks int:=0; scenarios int:=0;
+  partner_user text; partner_id uuid; tx text; ts timestamptz:=now(); result jsonb; checks int:=0; scenarios int:=0;
 begin
   begin
     foreach op in array array['SMS_MTN','SMS_ORANGE'] loop
@@ -11,6 +11,12 @@ begin
         period:=case when (op='SMS_MTN')=(product='TALENT') then 'MONTHLY' else 'ANNUAL' end;
         uid:=gen_random_uuid()::text; oldsub:=gen_random_uuid()::text; sub:=gen_random_uuid()::text; pay:=gen_random_uuid()::text; tx:='B1-E2E-'||gen_random_uuid()::text;
         insert into public."User"(id,role) values(uid,product::public."UserRole");
+        if product='RECRUITER' then
+          partner_user:=gen_random_uuid()::text;
+          insert into public."User"(id,role) values(partner_user,'PARTNER');
+          insert into public."Partner"("userId","referralCode","partnerType") values(partner_user::uuid,'B1-'||gen_random_uuid()::text,'DISTRIBUTOR') returning id into partner_id;
+          insert into public."PartnerReferral"("partnerId","referredUserId","accountType") values(partner_id,uid,'RECRUITER');
+        end if;
         insert into public."Subscription"(id,"userId","planCode",status,"billingInterval","priceAmount","priceCurrency",provider,"productType","currentPeriodStart","currentPeriodEnd")
         values(oldsub,uid::uuid,'START','ACTIVE','MONTHLY',1000,'XAF',op,product,ts-interval '1 day',ts+interval '10 days'),
         (sub,uid::uuid,'PREMIUM','PENDING',period,5000,'XAF',op,product,null,null);
@@ -42,12 +48,16 @@ begin
         if not exists(select 1 from public."Subscription" where id=sub and "currentPeriodStart"=ts) then raise exception 'replay shifted start'; end if; checks:=checks+1;
         begin perform public.finalize_payment_from_sms(receipt,gen_random_uuid()::text,uid,ts,'TRANSACTION_ID'); raise exception 'receipt reuse accepted';
         exception when others then if sqlerrm not like '%SMS_TRANSACTION_ALREADY_CLAIMED%' then raise; end if; end; checks:=checks+1;
+        if product='RECRUITER' then
+          if (select count(*) from public."Commission" where "partnerId"=partner_id and "referredUserId"=uid and "subscriptionId"=sub and amount=5000 and "sourceType"='ACQUISITION')<>1 then raise exception 'commission not unique or invalid'; end if;
+          checks:=checks+1;
+        end if;
         scenarios:=scenarios+1;
       end loop;
     end loop;
     raise exception using errcode='ZB001',message='B1_FORCE_ROLLBACK';
   exception when sqlstate 'ZB001' then
-    if scenarios<>4 or checks<>44 then raise exception 'incomplete probe'; end if;
+    if scenarios<>4 or checks<>46 then raise exception 'incomplete probe'; end if;
   end;
   insert into b1_probe_report values(jsonb_build_object('scenarios',scenarios,'assertions_passed',checks,'rollback',true,'external_calls',false));
 end $b1$;
