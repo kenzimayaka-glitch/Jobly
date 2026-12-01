@@ -1,3 +1,13 @@
+# BULK B1 — PREUVES VERTES CONFIRMÉES ET EXTENSION DES RECETTES — 01/12/2026
+
+Révision 2970fd08a18a11dc225d1a280f1412c556fd26db : **16/16 jobs SUCCESS, 0 jaune, 0 rouge** sur les campagnes 46652536647 (11/11), 46652536940 (3/3), 46652536715 (1/1), 46652536815 (1/1). Preuves vérifiées à la source GitHub Actions.
+- LOT-01/17, job 142660249628 : rapport Auth PASS 12/12, fixtureSource DISPOSABLE_CI_AUTH_ONLY, cleanupVerified true, existingAccountsModified false. Chromium 14/14 PASS, 0 FAIL, 0 BLOCKED ; compteurs publics réels, rendu mobile sans chevauchement, navigation login/inscription et refus anonymes. Le dernier job rouge est passé au vert. Identifiants des fixtures historiques encore refusés, non modifiés ; ce résultat ne certifie pas leur connexion ni les profils métier authentifiés.
+- LOT-00 : préflight JOBLY-E2E et migration sécurité verts, 180/180 RLS déjà constatées. LOT-03 : registre, fraîcheur et 7 suites Deno vertes. LOT-08/09 : régressions abonnement/SMS vertes, 46/46 assertions transactionnelles réelles antérieures (MTN/Orange, Talent/Recruteur, mensualité/annualité, commission, refus et rejeu). LOT-15 : contrats offline, sauvegarde, session verts ; preuves antérieures 4/4 offline SQL et 6/6 session SQL. Android 3/3 (APK, confidentialité, émulateur) sur f113ab61, ne pas additionner à ce SHA. LOT-17 : correctif CSS et recette Chromium validés. LOT-18 : contrats de sécurité/cron/Deno verts, invocation des Edge métiers déployées non certifiée.
+- Build production et typecheck PASS, migrations J’IA et Admin 360 PASS. Aucun déploiement ni fusion, aucun changement PROD.
+- Inventaire du HEAD : 114 fichiers page.tsx sous app/* hors page racine (115 avec accueil), 209 routes API, arbre Git non tronqué. Catalogue maître e2e/recette : 19 lots, périmètre de cette passe strictement B1 (00/01/03/08/09/15/17/18). Qualification exhaustive = matrice finie des états/roles/entrées/permissions et interactions à risque, pas une prétention de tester une infinité d'entrées. Conserver chaque preuve et signaler tout scénario exclu, bloqué ou simulé. B1 reste partiel tant que les réserves métier de bout en bout du checkpoint précédent ne sont pas levées. B2–B4 non engagés.
+
+---
+
 # BULK B1 — REPRISE AUTH APRÈS CONFIGURATION DES SECRETS — 01/12/2026
 
 Le porteur a indiqué avoir configuré JOBLY_E2E_SERVER_KEY et JOBLY_E2E_FIXTURES_JSON. Relance effective du job 142644635831, nouveau job 142657488578 sur run 46648100992 et HEAD 9a531ef9da69dd30e219596f24aa3bd4218d8a1a. Résultat vérifié : 10/11 jobs de la campagne B1 verts ; le seul rouge est la porte finale Auth/navigateur. Build et autres campagnes antérieures verts (15/16 au total). GitHub a réexécuté aussi les jobs de la matrice ; tous verts.
