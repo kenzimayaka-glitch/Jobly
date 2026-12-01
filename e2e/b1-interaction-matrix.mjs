@@ -271,17 +271,31 @@ try{
 
   // Residual B1: existing synthetic accounts only; no global config or provider.
   stage="residual-identity";
-  for(const a of accounts.filter(x=>x.role==="TALENT"||x.role==="RECRUITER"||x.role==="PARTNER")){
-    const before=await request("/api/profile",a);
-    const marker="B1 residual "+run+" "+a.role;
-    await check(a.role+"-profile-save","01","/api/profile",a,"PUT",{section:"profil",headline:marker},200,r=>r.data?.ok===true);
-    await check(a.role+"-profile-readback","01","/api/profile",a,"GET",undefined,200,r=>r.data?.profile?.headline===marker&&r.data?.user?.id===a.id);
-    await probe(a.role+"-profile-persistence","01",async()=>{const q=await admin.from("Profile").select("headline").eq("userId",a.id).single();assert.equal(q.error,null);assert.equal(q.data.headline,marker);});
-    for(const other of accounts.filter(x=>x!==a&&["TALENT","RECRUITER","PARTNER"].includes(x.role))){
-      await check(a.role+"-profile-isolation-"+other.role,"01","/api/profile?userId="+a.id,other,"GET",undefined,200,r=>r.data?.user?.id===other.id&&r.data?.profile?.headline!==marker);
+  // Roles are not identities: the onboarding account and the original Talent
+  // intentionally share a role. Keep both in every profile isolation check.
+  const profileActors=accounts.map((actor,index)=>({
+    actor,label:actor.role+"-"+(index+1),marker:"B1 residual "+run+" "+(index+1)
+  }));
+  assert.equal(profileActors.length,4);
+  assert.equal(new Set(profileActors.map(x=>x.actor.id)).size,4);
+  assert.equal(new Set(profileActors.map(x=>x.actor.authId)).size,4);
+  assert.equal(new Set(profileActors.map(x=>x.marker)).size,4);
+  // Seed all four markers before cross-account reads, to remove order dependence.
+  for(const {actor:a,label,marker} of profileActors){
+    await check(label+"-profile-save","01","/api/profile",a,"PUT",{section:"profil",headline:marker},200,r=>r.data?.ok===true);
+    await check(label+"-profile-readback","01","/api/profile",a,"GET",undefined,200,r=>r.data?.profile?.headline===marker&&r.data?.user?.id===a.id);
+    await probe(label+"-profile-persistence","01",async()=>{const q=await admin.from("Profile").select("headline").eq("userId",a.id).single();assert.equal(q.error,null);assert.equal(q.data.headline,marker);});
+  }
+  for(const target of profileActors){
+    for(const caller of profileActors.filter(x=>x!==target)){
+      await check(target.label+"-profile-isolation-"+caller.label,"01","/api/profile?userId="+target.actor.id,caller.actor,"GET",undefined,200,r=>r.data?.user?.id===caller.actor.id&&r.data?.profile?.headline===caller.marker&&r.data?.profile?.headline!==target.marker);
     }
-    await check(a.role+"-refund-forbidden","08","/api/payments/"+a.paymentId+"/refund",a,"POST",{},403);
-    assert.equal(before.status,200);
+  }
+  // Financial access checks require an actual fixture payment, not an undefined ID.
+  const paymentActors=profileActors.filter(x=>typeof x.actor.paymentId==="string"&&x.actor.paymentId.length>0);
+  assert.equal(paymentActors.length,3);
+  for(const {actor:a,label} of paymentActors){
+    await check(label+"-refund-forbidden","08","/api/payments/"+a.paymentId+"/refund",a,"POST",{},403);
   }
   // Unknown token, with no external request, no listing creation, no private data.
   await check("public-listing-invalid-token","17","/api/public/recruitment-listing/invalid/pdf",null,"GET",undefined,404);
