@@ -100,3 +100,48 @@ test("shared profile API uses the same device-session enforcement as other APIs"
   assert.match(route, /from "@\/lib\/server-auth"/);
   assert.doesNotMatch(route, /async function getAuthUser/);
 });
+
+
+test("LOT-15 reconnect revalidates freshness before preparing applications", async () => {
+  const { default: ts } = await import("typescript");
+  const { runInNewContext } = await import("node:vm");
+  const { resolveEffectivePublicationDate } = await import("../supabase/functions/_shared/job-freshness.ts");
+  const fixedNow = "2026-11-02T12:00:00.000Z";
+  const source = await read("app/api/offline/sync/route.ts");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const module = { exports: {} };
+  let writes = 0;
+  let offer = { id: "job", isActive: true, applicationReady: true, sourcePublishedAt: "2026-08-01T00:00:00Z", createdAt: "2026-11-01T00:00:00Z", deadline: null };
+  const db = { from(name) {
+    const chain = { select() { return chain; }, eq() { return chain; }, order() { return chain; }, limit() { return chain; },
+      maybeSingle() { return Promise.resolve({ data: name === "Job" ? offer : name === "RecruiterJob" ? { ...offer, status: "published" } : null, error: null }); },
+      insert() { return Promise.resolve({ error: null }); },
+      update() { return chain; },
+      upsert() { if (name === "Application") writes++; return Promise.resolve({ error: null }); },
+      then(resolve, reject) { return Promise.resolve({ data: null, error: null }).then(resolve, reject); }
+    }; return chain;
+  }};
+  runInNewContext(outputText, { module, exports: module.exports, Date, JSON, require(name) {
+    if (name === "next/server") return { NextResponse: Response };
+    if (name === "@/lib/server-auth") return { adminClient: () => db, ensureUser: async () => ({ id: "user" }), getAuthUser: async () => ({ id: "auth" }), newId: () => "synthetic" };
+    if (name.endsWith("/job-freshness")) return { resolveEffectivePublicationDate: (input) => resolveEffectivePublicationDate({ ...input, now: fixedNow }) };
+    throw new Error("Unexpected import " + name);
+  }});
+  const submit = async (payload) => (await module.exports.POST(new Request("https://jobly.test/api/offline/sync", { method: "POST",
+    body: JSON.stringify({ userId: "user", operations: [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", type: "application.prepare", payload }] })
+  }))).json();
+  let result = await submit({ jobId: "job" });
+  assert.equal(result.failed.length, 1); assert.match(result.failed[0].message, /expirée/); assert.equal(writes, 0);
+  offer = { ...offer, sourcePublishedAt: "2026-10-20T00:00:00Z", deadline: "2026-11-01T00:00:00Z" };
+  result = await submit({ jobId: "job" });
+  assert.equal(result.failed.length, 1); assert.equal(writes, 0);
+  offer = { ...offer, deadline: null };
+  result = await submit({ jobId: "job" });
+  assert.equal(result.applied.length, 1); assert.equal(writes, 1);
+  offer = { ...offer, createdAt: "2026-11-03T00:00:00Z" };
+  result = await submit({ recruiterJobId: "job" });
+  assert.equal(result.failed.length, 1); assert.equal(writes, 1);
+  offer = { ...offer, createdAt: "2026-10-20T00:00:00Z" };
+  result = await submit({ recruiterJobId: "job" });
+  assert.equal(result.applied.length, 1); assert.equal(writes, 2);
+});
