@@ -116,13 +116,7 @@ jobs:
             echo "mode=blocked" >> "$GITHUB_OUTPUT"
             echo "::warning::JOBLY_E2E_SERVER_KEY missing; integrated public counters and authenticated API require E2E server configuration."
           else
-            node --input-type=module <<'NODE'
-            const k=process.env.E2E_KEY;
-            if(k.startsWith('eyJ')) {
-              const p=JSON.parse(Buffer.from(k.split('.')[1],'base64url'));
-              if(p.ref!=='ofqqrryamslxoqkklraw'||p.role!=='service_role') throw Error('NON_E2E_KEY_REFUSED');
-            } else if(!k.startsWith('sb_secret_')) throw Error('INVALID_E2E_KEY');
-            NODE
+            node -e 'const k=process.env.E2E_KEY; if(k.startsWith("eyJ")) {const p=JSON.parse(Buffer.from(k.split(".")[1],"base64url")); if(p.ref!=="ofqqrryamslxoqkklraw"||p.role!=="service_role") throw Error("NON_E2E_KEY_REFUSED");} else if(!k.startsWith("sb_secret_")) throw Error("INVALID_E2E_KEY");'
             echo "mode=integrated" >> "$GITHUB_OUTPUT"
           fi
       - name: Compile candidate
@@ -150,7 +144,8 @@ jobs:
         if: always()
         run: |
           node --input-type=module <<'NODE'
-          import {readFileSync} from 'node:fs';
+          import {readFileSync,existsSync} from 'node:fs';
+          if(!existsSync('artifacts/e2e/lot1-auth-ui-smoke.json')) {console.error('B1_BROWSER_NOT_EXECUTED');process.exit(1);}
           const auth=JSON.parse(readFileSync('artifacts/e2e/auth-session-smoke.json','utf8'));
           const ui=JSON.parse(readFileSync('artifacts/e2e/lot1-auth-ui-smoke.json','utf8'));
           console.log(JSON.stringify({auth:auth.status,uiPassed:ui.passed,uiFailed:ui.failed,blocked:ui.blocked},null,2));
