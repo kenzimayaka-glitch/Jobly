@@ -64,3 +64,107 @@ test("future publication dates are rejected instead of becoming fresh offers",()
  const r=resolveEffectivePublicationDate({sourcePublishedAt:"2026-11-03T12:00:00.000Z",firstHarvestAt:null,createdAt:"2026-11-01T12:00:00.000Z",deadline:null,now:NOW});
  assert.equal(r.visible,false);assert.equal(r.publishedInFuture,true);assert.equal(r.rejectionCode,"PUBLICATION_DATE_IN_FUTURE");
 });
+
+
+// Existing LOT-03/17 contract: exercise actual route handlers with isolated DB doubles.
+async function loadB1Route(relativePath, mocks) {
+  const { default: ts } = await import("typescript");
+  const { runInNewContext } = await import("node:vm");
+  const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
+  } });
+  const module = { exports: {} };
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [NOW])); }
+    static now() { return Date.parse(NOW); }
+  }
+  runInNewContext(outputText, { module, exports: module.exports, URL, Date: FixedDate,
+    require(name) { if (!(name in mocks)) throw new Error("Unexpected route import: " + name); return mocks[name]; }
+  });
+  return module.exports;
+}
+
+function routeDb(tables) {
+  return { from(name) {
+    if (!(name in tables)) throw new Error("Unexpected table: " + name);
+    const rows = tables[name];
+    const chain = {
+      select() { return chain; }, eq() { return chain; }, in() { return chain; },
+      order() { return chain; }, limit() { return chain; }, range() { return chain; }, gte() { return chain; },
+      maybeSingle() { return Promise.resolve({ data: rows[0] ?? null, error: null }); },
+      then(resolve, reject) { return Promise.resolve({ data: rows, error: null, count: rows.length }).then(resolve, reject); }
+    };
+    // No mutation methods: a GET which tries to mutate must fail the recipe.
+    return chain;
+  }};
+}
+
+const routeFreshness = { resolveEffectivePublicationDate: (input) =>
+  resolveEffectivePublicationDate({ ...input, now: NOW }) };
+
+async function detailB1(row, harvest = [], source = "discovery") {
+  const db = routeDb({ Job: [row], JobHarvestCapture: harvest, RecruiterJob: [row] });
+  const handler = await loadB1Route("../app/api/jobs/[id]/route.ts", {
+    "next/server": { NextResponse: Response },
+    "../../../../lib/server-auth": { adminClient: () => db },
+    "../../../../lib/applicationEngine": { resolveApplicationContact: () => ({}) },
+    "../../../../lib/jobContent": { parseJobDetailSections: () => ({ description: ["Synthetic"] }) },
+    "../../../../lib/jobNormalizer": {
+      normalizeJobContent: () => ({ application: [] }),
+      normalizeJobIdentity: (input) => ({ ...input, companyName: input.companyName ?? null })
+    },
+    "../../../../lib/server-security": { enforceApiRateLimit: async () => null },
+    "../../../../supabase/functions/_shared/job-freshness": routeFreshness,
+  });
+  return handler.GET(new Request("https://jobly.test/api/jobs/synthetic?source=" + source), { params: Promise.resolve({ id: "synthetic" }) });
+}
+const detailFixture = { id: "synthetic", title: "Synthetic", description: "Synthetic",
+  createdAt: "2026-10-30T12:00:00.000Z", sourcePublishedAt: null, deadline: null,
+  applicationReady: true, applicationProfile: {} };
+
+test("LOT-03 detail handler uses first harvest and refuses expired estimated offer without mutation", async () => {
+  const response = await detailB1(detailFixture, [{ discoveredAt: "2026-10-01T12:00:00.000Z" }]);
+  assert.equal(response.status, 404);
+});
+
+test("LOT-03 detail handler preserves source date, estimated flag, and expired archive contract", async () => {
+  const recent = await detailB1(detailFixture, [{ discoveredAt: "2026-10-20T12:00:00.000Z" }]);
+  assert.equal(recent.status, 200);
+  const recentBody = await recent.json();
+  assert.equal(recentBody.job.publishedAt, "2026-10-20T12:00:00.000Z");
+  assert.equal(recentBody.job.publicationDateEstimated, true);
+  assert.equal(recentBody.job.publicationDateSource, "FIRST_HARVEST");
+  const archived = await detailB1({ ...detailFixture, sourcePublishedAt: "2026-10-20T12:00:00.000Z", deadline: "2026-11-01T12:00:00.000Z" });
+  assert.equal(archived.status, 200);
+  const archivedBody = await archived.json();
+  assert.equal(archivedBody.job.offerStatus, "EXPIRED");
+  assert.equal(archivedBody.job.applicationReady, false);
+  assert.equal(archivedBody.job.publicationDateEstimated, false);
+  const future = await detailB1({ ...detailFixture, sourcePublishedAt: "2026-11-03T12:00:00.000Z" });
+  assert.equal(future.status, 404);
+});
+
+test("LOT-03/17 recruiter offer is visible in detail and counted publicly under same two-month rule", async () => {
+  const recruiter = { ...detailFixture, createdAt: "2026-09-20T12:00:00.000Z" };
+  const detail = await detailB1(recruiter, [], "recruiter");
+  assert.equal(detail.status, 200);
+  const future = await detailB1({ ...recruiter, createdAt: "2026-11-03T12:00:00.000Z" }, [], "recruiter");
+  assert.equal(future.status, 404);
+  const handler = await loadB1Route("../app/api/public/home-stats/route.ts", {
+    "next/server": { NextResponse: Response },
+    "../../../../lib/server-auth": { adminClient: () => routeDb({ Job: [], JobHarvestCapture: [], RecruiterJob: [recruiter], Profile: [] }) },
+    "../../../../supabase/functions/_shared/job-freshness": routeFreshness,
+  });
+  const response = await handler.GET();
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).offersCount, 1);
+});
+
+test("LOT-03 catalog fetches fallback harvests in bounded, paginated batches", () => {
+  const source = readFileSync(new URL("../app/api/jobs/route.ts", import.meta.url), "utf8");
+  assert.match(source, /fallbackJobIds\.slice\(index,index\+75\)/);
+  assert.match(source, /\.range\(offset,offset\+harvestPageSize-1\)/);
+  assert.match(source, /now:freshnessNowIso/);
+  assert.match(source, /const platformExpired=job\.platformExpired/);
+});
