@@ -1,3 +1,11 @@
+# BULK B1 — CONTRÔLE DES DEUX DERNIERS JOBS — 01/12/2026
+
+HEAD candidat inchangé 9a531ef9da69dd30e219596f24aa3bd4218d8a1a. Contrôle exact : CI générale 46648100839 3/3 SUCCESS, sécurité 46648100920 SUCCESS, registre 46648100943 SUCCESS, B1 46648100992 10/11 SUCCESS. Bilan 15/16 jobs verts, 1 rouge, 0 en cours. Android 3/3 antérieur sur f113ab61, non additionné au HEAD exact.
+Le dernier job rouge 142644635831 a été audité via les logs. Étape Execute actual public UI and anonymous authorization SUCCESS : 11 PASS, 0 FAIL, dont contrôle responsive 390px et six refus API anonymes. Le correctif CSS récupéré de e2e/recette est validé. Seule l'étape Verify actual coverage échoue : HOME-001 (agrégat simulé faute de clé serveur), AUTH-006 et AUTH-007 (rapport Auth bloqué faute de fixtures). Aucune correction de code supplémentaire démontrée. Ne pas retirer ces critères ni relancer à vide.
+Cause racine vérifiée : JOBLY_E2E_SERVER_KEY et JOBLY_E2E_FIXTURES_JSON absents dans le runner. Les connecteurs disponibles ne permettent pas de configurer ces secrets GitHub ; la clé publique n'est pas un substitut à la clé serveur. Paramétrer uniquement les secrets dédiés JOBLY-E2E dans GitHub Actions (sans divulgation dans chat ou Git), utiliser les fixtures synthétiques existantes au format du runner et relancer le job 142644635831. Aucune réinitialisation de comptes, aucune modification de production. B1 reste partiel, les réserves intégrées du checkpoint précédent demeurent. B2–B4 non engagés.
+
+---
+
 # BULK B1 — CAMPAGNE PARALLÈLE APPLICATIVE / FONCTIONNELLE / TECHNIQUE — 01/12/2026
 
 Périmètre strict : LOT-00/01/03/08/09/15/17/18. Branche fix/jobly-b1-freshness-20261201 ; dernier HEAD 9a531ef9da69dd30e219596f24aa3bd4218d8a1a. B2–B4 fermés. Aucun déploiement, fusion, nouveau module ou modification PROD.
