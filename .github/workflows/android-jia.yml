@@ -23,6 +23,7 @@ on:
   push:
     branches:
       - main
+      - "fix/jobly-b1-freshness-20261201"
     paths:
       - "apps/android/**"
       - "app/jia/android-assist/**"
