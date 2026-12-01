@@ -53,6 +53,9 @@ export async function POST(
 
     if (paymentError) throw new Error(paymentError.message);
     if (!payment) return err("Paiement introuvable.", 404, "PAYMENT_NOT_FOUND");
+    if (payment.subscriptionId && status === "SUCCESSFUL" && payment.status !== "SUCCESSFUL") {
+      return err("Une déclaration manuelle ne suffit pas : la confirmation SMS marchande est obligatoire pour activer un abonnement.", 409, "SUBSCRIPTION_MERCHANT_SMS_REQUIRED");
+    }
     if (payment.status === status) {
       return NextResponse.json({ payment, reconciledBy: actor.id, idempotent: true });
     }
