@@ -187,7 +187,7 @@ jobs:
     name: B1 — matrice intégrée rôles, états, frontières et écrans
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       E2E_PROJECT_REF: ofqqrryamslxoqkklraw
       NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
@@ -230,6 +230,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: b1-interaction-matrix-${{ github.sha }}
-          path: artifacts/e2e/b1-interaction-matrix.json
+          path: |
+            artifacts/e2e/b1-interaction-matrix.json
+            artifacts/e2e/lot1-auth-advanced-smoke.json
           if-no-files-found: warn
           retention-days: 7

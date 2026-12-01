@@ -55,7 +55,7 @@ function ResetPasswordInner() {
           }
         }, 1200);
       } catch {
-        if (mounted) setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly.");
+        if (mounted) { setReady(false); setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly."); }
       }
     };
 
@@ -112,8 +112,11 @@ function ResetPasswordInner() {
           </p>
 
           {!ready ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-center text-[13px] text-slate-600">
-              {message || "Vérification sécurisée du lien…"}
+            <div>
+              <p role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-center text-[13px] text-slate-600">
+                {message || "Vérification sécurisée du lien…"}
+              </p>
+              {message && <button type="button" onClick={() => router.replace("/")} className="mt-4 w-full text-center text-[13px] font-extrabold text-jobly-blue">← Retour à la connexion</button>}
             </div>
           ) : (
             <>

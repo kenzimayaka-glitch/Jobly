@@ -2,7 +2,8 @@
 // No real payment, messages, external crawl, production or existing account changes.
 import assert from "node:assert/strict";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
-import {mkdir,writeFile} from "node:fs/promises";
+import {mkdir,writeFile,readFile,rm} from "node:fs/promises";
+import {spawnSync} from "node:child_process";
 import {pathToFileURL} from "node:url";
 import path from "node:path";
 import {createClient} from "@supabase/supabase-js";
@@ -15,7 +16,7 @@ if(key.startsWith("eyJ")){const c=JSON.parse(Buffer.from(key.split(".")[1],"base
 else assert.ok(key.startsWith("sb_secret_"));
 assert.ok(pub.startsWith("sb_publishable_"));
 const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-const run=randomUUID(), accounts=[], checks=[];
+const run=randomUUID(), accounts=[], checks=[], jobs=[], storagePaths=[];
 let stage="preflight", cleanup=true, browser;
 const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const client=()=>createClient(url,pub,opts);
@@ -33,7 +34,7 @@ async function request(route,actor=null,method="GET",body=undefined,headers={}){
 async function check(id,lot,route,actor,method="GET",body=undefined,expected=200,verify=null,headers={}){
   try{const r=await request(route,actor,method,body,headers);let ok=r.status===expected;
     if(ok&&verify)ok=!!verify(r);
-    record(id,lot,ok,r.status,ok?null:"Expected HTTP "+expected+" and specified invariant");
+    record(id,lot,ok,r.status,ok?null:"Expected HTTP "+expected+" and specified invariant"+(typeof r.data?.code==="string"&&/^[A-Z0-9_]{1,80}$/.test(r.data.code)?" ("+r.data.code+")":""));
     return r;
   }catch{record(id,lot,false,null,"Request failed");return null;}
 }
@@ -77,6 +78,10 @@ try{
     await check("deny-cron-analytics-"+i,"18","/api/cron/jobly-analytics",anon[i],"GET",undefined,401);
   }
   stage="cross-role";
+  // Guarantee a visible synthetic offer independently of historic data freshness.
+  const jobId=randomUUID(), now=new Date(), jobTitle="B1 synthetic "+run;
+  const job={id:jobId,title:jobTitle,description:"Synthetic isolated QA offer",countryCode:"CM",source:"B1-E2E-MATRIX",sourceUrl:"https://example.invalid/"+run,sourcePublishedAt:now.toISOString(),deadline:new Date(now.getTime()+86400000).toISOString(),isActive:true,applicationReady:false,opportunityType:"EMPLOI"};
+  await write("Job",job);jobs.push({id:jobId,sourceUrl:job.sourceUrl});
   // Synthetic pending payments: no checkout, no provider invocation or transfer.
   for(const a of accounts){
     a.paymentId=randomUUID();
@@ -126,13 +131,53 @@ try{
       const p=await check(prefix+"jobs-"+scope+"-"+page+"-"+limit,"03","/api/jobs?scope="+scope+"&page="+page+"&limit="+limit,a,"GET",undefined,200,r=>Array.isArray(r.data?.jobs)&&r.data.count===r.data.jobs.length&&r.data.jobs.length<=limit&&r.data.jobs.every(j=>j.isVisible===true&&!j.deadlineExpired&&!j.platformExpired&&(scope!=="local"||j.countryCode==="CM")));
       if(!seen&&p?.data?.jobs?.length)seen=p.data.jobs[0];
     }
-    await check(prefix+"jobs-empty-search","03","/api/jobs?scope=africa&q="+run,a,"GET",undefined,200,r=>r.data?.count===0);
+    await check(prefix+"jobs-empty-search","03","/api/jobs?scope=africa&q=never-matches-"+run,a,"GET",undefined,200,r=>r.data?.count===0);
+    await check(prefix+"jobs-synthetic-search","03","/api/jobs?scope=africa&q="+run,a,"GET",undefined,200,r=>r.data?.jobs?.some(j=>j.id===jobId&&!j.applicationReady));
     await check(prefix+"jobs-multi-entitlement","03","/api/jobs?scope=countries&targetCountryCodes=CM,SN",a,"GET",undefined,403);
     if(seen)await check(prefix+"jobs-detail","03","/api/jobs/"+encodeURIComponent(seen.id)+"?source="+encodeURIComponent(seen.source),a,"GET",undefined,200,r=>r.data?.job?.id===seen.id&&r.data.job.publishedAt===seen.publishedAt);
-    else blocked(prefix+"jobs-detail","03","No current visible offer; synthetic harvest pipeline remains required");
+    else blocked(prefix+"jobs-detail","03","Feed unavailable");
+    await check(prefix+"source-only-detail","03","/api/jobs/"+jobId+"?source=discovery",a,"GET",undefined,200,r=>r.data?.job?.id===jobId&&r.data.job.applicationReady===false);
     const own=await admin.from("Payment").select("id,status").eq("userId",a.id);
     record(prefix+"no-new-payment","08",!own.error&&own.data.length===1&&own.data[0].id===a.paymentId&&own.data[0].status==="PENDING");
   }
+  stage="storage-and-sessions";
+  for(const a of accounts){
+    const object=a.authId+"/b1-"+run+".pdf", bytes=Buffer.from("%PDF-1.4\nB1 isolated fixture "+run+"\n%%EOF");
+    storagePaths.push(object);
+    await probe(a.role+"-storage-own-upload","00",async()=>{const r=await a.client.storage.from("talent-cvs").upload(object,bytes,{contentType:"application/pdf",upsert:false});assert.equal(r.error,null);});
+    await probe(a.role+"-storage-own-read","00",async()=>{const r=await a.client.storage.from("talent-cvs").download(object);assert.equal(r.error,null);assert.equal(Buffer.from(await r.data.arrayBuffer()).toString("hex"),bytes.toString("hex"));});
+    for(const b of accounts.filter(b=>b!==a)){
+      await probe(b.role+"-storage-denied-"+a.role,"00",async()=>{const r=await b.client.storage.from("talent-cvs").download(object);assert.ok(r.error);});
+      await probe(b.role+"-storage-write-denied-"+a.role,"00",async()=>{const foreign=a.authId+"/b1-denied-"+run+"-"+b.role+".pdf";storagePaths.push(foreign);const r=await b.client.storage.from("talent-cvs").upload(foreign,bytes,{contentType:"application/pdf",upsert:false});assert.ok(r.error);});
+    }
+    await probe(a.role+"-storage-anonymous-denied","00",async()=>{const r=await client().storage.from("talent-cvs").download(object);assert.ok(r.error);});
+    const other=client();
+    try {
+      const s=await other.auth.signInWithPassword({email:a.email,password:a.password});
+      if(s.error||!s.data.session?.access_token)throw Error("SECOND_SESSION");
+      const b={token:s.data.session.access_token,device:"b1-second-"+a.role+"-"+run};
+      await check(a.role+"-second-device","01","/api/device-sessions",b,"GET",undefined,200,r=>r.data?.devices?.some(d=>d.deviceId===b.device&&d.active));
+      await check(a.role+"-revoke-second","01","/api/device-sessions/"+b.device,a,"DELETE",undefined,200);
+      await check(a.role+"-revoked-denied","01","/api/device-sessions",b,"GET",undefined,401);
+      await check(a.role+"-primary-still-active","01","/api/device-sessions",a,"GET",undefined,200);
+    }finally{await other.auth.signOut({scope:"local"}).catch(()=>{});}
+  }
+  stage="advanced-auth";
+  // Reuse existing simulation and device UI recipe on a dedicated synthetic account.
+  const talent=accounts.find(a=>a.role==="TALENT");
+  const fixturePath=".e2e-b1-advanced-"+run+".json";
+  try{
+    await writeFile(fixturePath,JSON.stringify({environment:"JOBLY-E2E",projectRef:ref,accounts:[{key:"talent-multidevice",role:"TALENT",purpose:"MULTI_DEVICE_REVOCATION",username:talent.username,email:talent.email,password:talent.password,authUserId:talent.authId}]}),{mode:0o600});
+    // The matrix leaves one active device; the advanced recipe checks two free slots.
+    const child=spawnSync(process.execPath,["e2e/auth-advanced-browser-smoke.mjs"],{env:{...process.env,E2E_FIXTURE_PATH:fixturePath,E2E_SOURCE_COMMIT:process.env.GITHUB_SHA||""},encoding:"utf8",timeout:240000});
+    const report=JSON.parse(await readFile("artifacts/e2e/lot1-auth-advanced-smoke.json","utf8"));
+    for(const [name,scenario] of Object.entries(report.scenarios||{})){
+      if(scenario.status==="BLOCKED"||scenario.status==="NOT_RUN")blocked("advanced-"+name,"01","Advanced recipe prerequisite not met");
+      else record("advanced-"+name,"01",scenario.status==="PASS",null,scenario.status==="PASS"?null:"Existing advanced scenario failed");
+    }
+    record("advanced-report-gate","01",child.status===0&&report.status==="PASS");
+  }catch{record("advanced-auth-runner","01",false,null,"Advanced runner unavailable or timed out");}
+  finally{await rm(fixturePath,{force:true});}
   stage="browser";
   const modulePath=path.resolve(".e2e-tools/node_modules/playwright/index.mjs");
   const {chromium}=await import(pathToFileURL(modulePath).href);
@@ -155,12 +200,35 @@ try{
       }finally{await context.close();}
     });
   }
-  for(const route of ["/legal/privacy","/legal/terms","/decouvrir-jobly","/download","/auth/reset-password"]){
+  for(const route of ["/legal/privacy","/legal/terms","/decouvrir-jobly","/download"]){
     await probe("public-page-"+route,"17",async()=>{const ctx=await browser.newContext({serviceWorkers:"block"});try{await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());const p=await ctx.newPage();const r=await p.goto(base+route,{waitUntil:"domcontentloaded",timeout:20000});assert.equal(r.status(),200);assert.ok((await p.locator("body").innerText()).trim().length>30);}finally{await ctx.close();}});
+  }
+  // Wait for hydration and assert the actual expired-link state, not a transient Suspense placeholder.
+  for(const suffix of ["","?token_hash=invalid-b1-token&type=recovery"]){
+    await probe("public-page-/auth/reset-password"+(suffix?"-expired":"-missing"),"17",async()=>{
+      const ctx=await browser.newContext({serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>{
+          const u=new URL(r.request().url());
+          if(u.origin===base)return r.continue();
+          if(u.origin===url&&u.pathname==="/auth/v1/verify")return r.fulfill({status:400,contentType:"application/json",body:JSON.stringify({code:"otp_expired",message:"Token expired"})});
+          return r.abort();
+        });
+        const p=await ctx.newPage();const res=await p.goto(base+"/auth/reset-password"+suffix,{waitUntil:"domcontentloaded",timeout:20000});
+        assert.equal(res.status(),200);
+        await p.getByRole("heading",{name:"Nouveau mot de passe"}).waitFor({state:"visible",timeout:15000});
+        await p.getByText(/Le lien de récupération est invalide ou a expiré/i).waitFor({state:"visible",timeout:15000});
+        assert.equal(await p.locator('input[autocomplete="new-password"]').count(),0);
+        await p.getByRole("button",{name:/Retour à la connexion/}).click();
+        await p.waitForURL(base+"/",{timeout:15000});
+      }finally{await ctx.close();}
+    });
   }
 } catch {record("execution-"+stage,"00",false,null,"Execution interrupted; see stage");}
 finally{
   await browser?.close().catch(()=>{cleanup=false;});
+  for(const obj of storagePaths){try{const r=await admin.storage.from("talent-cvs").remove([obj]);if(r.error)throw Error("STORAGE_CLEANUP");const d=await admin.storage.from("talent-cvs").download(obj);if(!d.error)throw Error("STORAGE_REMAINS");}catch{cleanup=false;}}
+  for(const j of jobs){try{const d=await admin.from("Job").delete().eq("id",j.id).eq("sourceUrl",j.sourceUrl);if(d.error)throw Error("JOB_CLEANUP");const q=await admin.from("Job").select("id").eq("id",j.id).maybeSingle();if(q.error||q.data)throw Error("JOB_REMAINS");}catch{cleanup=false;}}
   for(const a of accounts.reverse()){
     try{
       await a.client?.auth.signOut({scope:"local"}).catch(()=>{});

@@ -173,3 +173,22 @@ test("LOT-18 J'IA cron refuses missing or invalid secrets before any business op
   assert.equal((await valid.json()).checked, 1);
   assert.equal(reads, 1); assert.equal(runs, 1);
 });
+
+test("rate limit supports modern server keys and preserves fail-closed behavior", async () => {
+  const names=["JOBLY_RATE_LIMIT_SECRET","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY"];
+  const saved=Object.fromEntries(names.map(n=>[n,process.env[n]]));
+  const calls=[];
+  const client={async rpc(_name,args){calls.push(args);return {data:[{allowed:true,remaining:1,retry_after_seconds:2}],error:null};}};
+  const policy={scope:"job-feed",identity:"synthetic",accountWindows:[{limit:2,windowSeconds:60}],requireIp:true};
+  try{
+    for(const n of names)delete process.env[n];
+    assert.equal((await enforceApiRateLimit(request({"x-real-ip":"192.0.2.1"}),client,policy))?.status,503);
+    assert.equal(calls.length,0);
+    process.env.SUPABASE_SECRET_KEY=SECRET;
+    assert.equal(await enforceApiRateLimit(request({"x-real-ip":"192.0.2.1"}),client,policy),null);
+    assert.equal(calls[0].p_key_hash,hashRateLimitSubject("account:synthetic",SECRET));
+    process.env.JOBLY_RATE_LIMIT_SECRET=SECRET+"-dedicated";
+    assert.equal(await enforceApiRateLimit(request({"x-real-ip":"192.0.2.1"}),client,policy),null);
+    assert.equal(calls[1].p_key_hash,hashRateLimitSubject("account:synthetic",SECRET+"-dedicated"));
+  }finally{for(const n of names){if(saved[n]===undefined)delete process.env[n];else process.env[n]=saved[n];}}
+});
