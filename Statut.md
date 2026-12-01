@@ -1,3 +1,13 @@
+# BULK B1 — CONTRE-AUDIT CTO DU DERNIER ROUGE — 01/12/2026
+
+- Branche corrective : fix/jobly-b1-freshness-20261201 ; SHA qualifié en cours de contrôle : ead2df562b438704d441e232a5a32f8602965394.
+- Contre-audit du journal 142915960844, du diff et des fichiers app/api/profile/route.ts, lib/server-auth.ts, e2e/b1-interaction-matrix.mjs : le GET/PUT profil détermine User.id à partir du jeton vérifié, pas du paramètre userId ; la collision de marqueurs entre deux comptes TALENT explique le dernier rouge. Le correctif déjà poussé distingue 4 identités, initialise les marqueurs avant les 12 lectures croisées et contrôle le contenu exact du compte appelant. Trois paiements de test existants seulement ; aucune suppression d'un contrôle d'accès. Aucune seconde modification code ni relance concurrente injustifiée.
+- Relevé GitHub Actions du 01/12 : **18/19 SUCCESS, 0 non-success terminés, 1 actifs** sur les quatre workflows de la même révision. Actif : B1 — matrice intégrée rôles, états, frontières et écrans (job 142926353914). Matrice finale non certifiée ; le rapport doit confirmer le nombre d'assertions, les échecs, les blocages et cleanupVerified.
+- [Qualification B1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950), [Build](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640518), [Registre](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640417), [Sécurité](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640506).
+- Les réserves CDC distinctes de la matrice (Admin positif isolé, appairage/ingestion SMS, cycle droits et intégration RPC remboursement, parcours PWA/synchronisation, PDF valide/expiré, reprise automatisations) demeurent à qualifier. B2 non engagé. Aucun changement PROD, aucune extension métier. Le document historique est conservé.
+
+---
+
 # BULK B1 — 361/362 ET CORRECTION DE COLLISION DES MARQUEURS PROFIL — 01/12/2026
 
 ## Preuves vérifiées
