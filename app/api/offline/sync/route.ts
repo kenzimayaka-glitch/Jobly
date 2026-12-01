@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, ensureUser, getAuthUser, newId } from "@/lib/server-auth";
+import { resolveEffectivePublicationDate } from "../../../../supabase/functions/_shared/job-freshness";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,18 +104,28 @@ async function applyOperation(db: ReturnType<typeof adminClient>, userId: string
     if (Boolean(jobId) === Boolean(recruiterJobId)) throw new Error("Une seule offre doit être sélectionnée.");
     const language = payload.language === "en" ? "en" : "fr";
     if (jobId) {
-      const { data: job, error: jobError } = await db.from("Job").select("id,isActive,applicationReady").eq("id", jobId).maybeSingle();
+      const { data: job, error: jobError } = await db.from("Job").select("id,isActive,applicationReady,sourcePublishedAt,createdAt,deadline").eq("id", jobId).maybeSingle();
       if (jobError) throw new Error(jobError.message);
       if (!job || !job.isActive || !job.applicationReady) throw new Error("Cette offre n'est plus disponible pour préparer une candidature.");
+      const harvest = job.sourcePublishedAt ? { data: null, error: null } : await db.from("JobHarvestCapture")
+        .select("discoveredAt").eq("jobId", jobId).order("discoveredAt", { ascending: true }).limit(1).maybeSingle();
+      if (harvest.error) throw new Error(harvest.error.message);
+      if (!resolveEffectivePublicationDate({
+        sourcePublishedAt: job.sourcePublishedAt, firstHarvestAt: harvest.data?.discoveredAt ?? null,
+        createdAt: job.createdAt, deadline: job.deadline,
+      }).visible) throw new Error("Cette offre est expirée ou sa date de publication est invalide.");
       const { error } = await db.from("Application").upsert({
         id: newId(), userId, jobId, recruiterJobId: null, status: "PREPARED", language,
       }, { onConflict: "userId,jobId", ignoreDuplicates: true });
       if (error) throw new Error(error.message);
       return;
     }
-    const { data: job, error: jobError } = await db.from("RecruiterJob").select("id,status,applicationReady").eq("id", recruiterJobId).maybeSingle();
+    const { data: job, error: jobError } = await db.from("RecruiterJob").select("id,status,applicationReady,createdAt").eq("id", recruiterJobId).maybeSingle();
     if (jobError) throw new Error(jobError.message);
     if (!job || job.status !== "published" || !job.applicationReady) throw new Error("Cette offre recruteur n'est plus disponible pour préparer une candidature.");
+    if (!resolveEffectivePublicationDate({
+      sourcePublishedAt: job.createdAt, firstHarvestAt: null, createdAt: job.createdAt, deadline: null,
+    }).visible) throw new Error("Cette offre recruteur est expirée ou sa date de publication est invalide.");
     const { error } = await db.from("Application").upsert({
       id: newId(), userId, jobId: null, recruiterJobId, status: "PREPARED", language,
     }, { onConflict: "userId,recruiterJobId", ignoreDuplicates: true });
