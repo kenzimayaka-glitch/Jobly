@@ -206,3 +206,31 @@ test("LOT-08 subscription checkout and alternate settlement routes enforce SMS-o
   const reconcile = read("app/api/payments/[id]/reconcile/route.ts");
   assert.match(reconcile, /SUBSCRIPTION_MERCHANT_SMS_REQUIRED/);
 });
+
+
+test("LOT-08 subscription handler rejects external providers before any DB write or payment call", async () => {
+  const { default: ts } = await import("typescript");
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const source = readFileSync(new URL("../app/api/subscription/route.ts", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const module = { exports: {} };
+  let dbCalls = 0;
+  runInNewContext(outputText, { module, exports: module.exports, require(name) {
+    if (name === "next/server") return { NextResponse: Response };
+    if (name.endsWith("/server-auth")) return {
+      getAuthUser: async () => ({ id: "synthetic", phone: "237690000001" }),
+      adminClient: () => { dbCalls++; throw new Error("DB access before provider validation"); },
+    };
+    if (name === "node:crypto" || name.endsWith("/billingCatalog") || name.endsWith("/idempotency") || name.endsWith("/entitlements") || name.endsWith("/paymentSms/config")) return {};
+    throw new Error("Unexpected import " + name);
+  }});
+  for (const provider of ["ICLAN", "MOCK", "", "UNKNOWN"]) {
+    const response = await module.exports.POST(new Request("https://jobly.test/api/subscription", { method: "POST",
+      body: JSON.stringify({ plan: "START", interval: "MONTHLY", provider })
+    }));
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error, "SUBSCRIPTION_SMS_ONLY");
+  }
+  assert.equal(dbCalls, 0);
+});
