@@ -145,7 +145,7 @@ test("LOT-08/18 iClan webhook binds provider reference and delegates settlement 
   const source = readFileSync(new URL("../app/api/webhooks/iclan/route.ts", import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } });
   const module = { exports: {} };
-  let payment = { id: "payment", userId: "user", provider: "ICLAN", externalId: "provider-reference", amount: 5000, currency: "XAF", status: "PENDING", subscriptionId: "subscription" };
+  let payment = { id: "payment", userId: "user", provider: "ICLAN", externalId: "provider-reference", amount: 5000, currency: "XAF", status: "PENDING", subscriptionId: null };
   const events = new Map();
   const rpcCalls = [];
   const db = { from(name) {
@@ -168,6 +168,11 @@ test("LOT-08/18 iClan webhook binds provider reference and delegates settlement 
   const base = { eventId: "evt1", paymentId: "payment", externalId: "provider-reference", status: "SUCCESSFUL", amount: 5000, currency: "XAF" };
   const send = (body, signature = "synthetic-valid") => module.exports.POST(new Request("https://jobly.test/api/webhooks/iclan", { method: "POST", headers: { "x-iclan-signature": signature }, body: JSON.stringify(body) }));
   assert.equal((await send(base, "bad")).status, 401);
+  payment = { ...payment, subscriptionId: "legacy-subscription" };
+  assert.equal((await send(base)).status, 409);
+  assert.equal(rpcCalls.length, 0);
+  assert.equal(events.size, 0);
+  payment = { ...payment, subscriptionId: null };
   assert.equal((await send({ ...base, eventId: "wrong-ref", externalId: "foreign" })).status, 422);
   payment = { ...payment, provider: "SMS_MTN" };
   assert.equal((await send({ ...base, eventId: "wrong-provider" })).status, 422);
@@ -181,4 +186,23 @@ test("LOT-08/18 iClan webhook binds provider reference and delegates settlement 
   assert.equal(duplicate.status, 200); assert.equal((await duplicate.json()).duplicate, true);
   assert.equal((await send({ ...base, amount: 5001 })).status, 409);
   assert.equal(rpcCalls.length, 1);
+});
+
+
+test("LOT-08 subscription checkout and alternate settlement routes enforce SMS-only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const checkout = read("app/api/subscription/route.ts");
+  assert.match(checkout, /if \(!isSmsProvider\).*SUBSCRIPTION_SMS_ONLY/);
+  assert.doesNotMatch(checkout, /getProvider\(|createPayment\(|assertPaymentProviderReady\(/);
+  assert.match(checkout, /getPaymentSmsCheckoutConfig/);
+  assert.match(checkout, /entitlementGranted: false/);
+  const payments = read("app/api/payments/route.ts");
+  assert.match(payments, /SUBSCRIPTION_SMS_ONLY/);
+  assert.doesNotMatch(payments, /getProvider\(|createPayment\(/);
+  const verify = read("app/api/payments/[id]/verify/route.ts");
+  assert.ok(verify.indexOf("LEGACY_SUBSCRIPTION_PAYMENT_REVIEW_REQUIRED") < verify.indexOf("getProvider(String(payment.provider))"));
+  assert.match(verify, /finalize_payment_from_sms/);
+  const reconcile = read("app/api/payments/[id]/reconcile/route.ts");
+  assert.match(reconcile, /SUBSCRIPTION_MERCHANT_SMS_REQUIRED/);
 });
