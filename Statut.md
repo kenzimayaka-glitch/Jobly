@@ -1,3 +1,18 @@
+# BULKS B1–B4 — QUALIFICATION SIMULTANÉE AUTORISÉE — 01/12/2026
+
+Décision utilisateur : lever le verrou séquentiel et lancer simultanément B2, B3 et B4 dans leurs recettes applicatives, techniques et métier. B1 reste ouvert : SHA a69d3501, 25/27 jobs, 382/383 assertions, cleanup non confirmé [matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252990/job/142942900512) ; Android instrumentation bloquée par Maven HTTP 429 [journal](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252907/job/142942897835).
+Nouveau SHA **6ec124d2ad3486944d8ed46e9255549682f40c7c** : workflow B234 parallèle, 13 jobs indépendants (3 techniques, 7 métier, 3 applicatifs), fail-fast false. B2 LOT02/04/05/16, B3 LOT06/07/12/13/14, B4 LOT10/11 selon catalogue maître. Recettes de contrats existantes et calculs métier, typecheck, API réelle avec comptes synthétiques distincts, Chromium mobile/desktop anonyme. Périmètre positif complet non certifié : voir réserves par lot dans [mandat B234](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B234-PARALLEL-QUALIFICATION.md). Aucun paiement, envoi, fournisseur réel ou PROD ; aucun élargissement fonctionnel.
+## Campagnes
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549692 — queued
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549630 — in_progress
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549844 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549686 — in_progress
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549741 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549738 — in_progress
+B1, B2, B3, B4 ouverts en qualification. Ne déclarer aucun PASS avant preuve du SHA.
+
+---
+
 # BULK B1 — MANDAT CTO DE VERROUILLAGE ET QUALIFICATION EN BULK — 01/12/2026
 
 ## État vérifié
