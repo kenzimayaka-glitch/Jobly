@@ -205,6 +205,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Fail fast on runner syntax
+        run: node --check e2e/b1-interaction-matrix.mjs
       - name: Compile actual candidate
         run: pnpm build
       - name: Install Chromium
@@ -291,3 +293,59 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
           psql postgresql://postgres:postgres@127.0.0.1:5432/jobly_refund_test -v ON_ERROR_STOP=1 -f scripts/b1-refund-atomic-smoke.sql
+  closure-boundaries:
+    name: B1 fermeture — ${{ matrix.boundary }}
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - boundary: Admin et appairage SMS
+            command: node --test --test-name-pattern='admin device' scripts/b1-closure-boundaries.test.mjs
+          - boundary: Remboursement API
+            command: node --test --test-name-pattern='refund API' scripts/b1-closure-boundaries.test.mjs
+          - boundary: Automatisation et échecs
+            command: node --test --test-name-pattern='cron batch' scripts/b1-closure-boundaries.test.mjs && node scripts/jia-watch-intelligence-smoke.mjs
+          - boundary: PDF public
+            command: node --test --test-name-pattern='public PDF' scripts/b1-closure-boundaries.test.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --check scripts/b1-closure-boundaries.test.mjs
+      - run: ${{ matrix.command }}
+
+  listing-token-sql:
+    name: LOT-17 — token public positif, expiration, révocation (PostgreSQL)
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobly_listing_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly_listing_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql postgresql://postgres:postgres@127.0.0.1:5432/jobly_listing_test -v ON_ERROR_STOP=1 -f scripts/b1-listing-token-smoke.sql

@@ -304,6 +304,7 @@ try{
 
   // Existing billing lifecycle: actual authenticated API, synthetic rows only.
   stage="residual-billing";
+  {
   const billed=accounts.slice(0,2);
   const t0=Date.now(), past=new Date(t0-86400000).toISOString(),future=new Date(t0+86400000).toISOString();
   async function setOwnedSubscription(a,id,values){
@@ -347,6 +348,7 @@ try{
   const rev=await admin.from("PromoRedemption").update({revokedat:new Date().toISOString()}).eq("promocodeid",promoId).eq("userid",talent.id).select("id").single();assert.equal(rev.error,null);
   await check("promo-revoked-rights","08","/api/subscription?productType=TALENT",talent,"GET",undefined,200,r=>r.data?.entitlements?.plan==="FREE");
 
+  }
   stage="browser";
   const modulePath=path.resolve(".e2e-tools/node_modules/playwright/index.mjs");
   const {chromium}=await import(pathToFileURL(modulePath).href);

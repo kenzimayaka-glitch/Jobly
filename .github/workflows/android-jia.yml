@@ -20,6 +20,7 @@ on:
       - "components/JoblyOfferFeed.tsx"
       - "scripts/android-jia-bridge.test.mjs"
       - ".github/workflows/android-jia.yml"
+      - "docs/e2e/B1-CLOSURE-GATE.md"
   push:
     branches:
       - main
@@ -37,6 +38,7 @@ on:
       - "scripts/jia-workspace.test.mjs"
       - "scripts/android-jia-bridge.test.mjs"
       - ".github/workflows/android-jia.yml"
+      - "docs/e2e/B1-CLOSURE-GATE.md"
 
 permissions:
   contents: read
