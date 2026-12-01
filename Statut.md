@@ -1,3 +1,24 @@
+# CHECKPOINT DE CONTINUITÉ JOBLY — 01/12/2026
+
+## Reprise infrastructure — preuves directes
+- GitHub : dépôt canonique `kenzimayaka-glitch/Jobly`, branche `main`, droits pull/push/admin déclarés par GitHub.
+- Supabase : JOBLY-PROD ACTIVE_HEALTHY lors du contrôle initial ; aucune modification de production.
+- JOBLY-E2E : initialement INACTIVE ; commande de restauration acceptée (success=true) le 01/12/2026 ; dernier statut observé avant enregistrement : **COMING_UP**. Motif exact de la pause non fourni ; organisation Free.
+- Vercel : projet `jobly-c0.6.5.1`, Next.js, Node 24.x ; dernier déploiement retourné READY, target null, indicateur live false. Ne pas assimiler READY à une preuve de production active. Domaine déclaré : https://jobly-c0651.vercel.app/.
+- Netlify exclu du périmètre. Aucun déploiement demandé ni lancé manuellement.
+
+## Sources de continuité
+Ce fichier `Statut.md` reste le registre maître existant. Historique conservé intégralement. Consulter aussi `STATUS.md` (checkpoint Event Core du 05/11/2026), `README.md` (vision), `docs/HISTORIQUE-CHECKPOINTS.md` (archives) et `AUDIT-E2E-CONTINUITE-16-09-2026.md` (audit historique). Ne pas considérer les anciens statuts comme des preuves actuelles sans requalification.
+
+## Ordre de reprise proposé
+1. Confirmer JOBLY-E2E ACTIVE_HEALTHY, puis contrôler schéma, migrations, Auth, Storage et isolation de la production sans mutation non autorisée.
+2. Auditer les derniers commits, branches, PR et workflows ; rapprocher le code, les spécifications et les preuves CI sur la révision exacte.
+3. Inventorier les exigences ouvertes par module, puis lancer les recettes applicatives, techniques et métier dans l'environnement E2E isolé, après contrôle des effets externes.
+4. Consigner chaque preuve, commit, run et résultat ; traiter les échecs par cause racine et non-régression. Aucun pourcentage global sans dénominateur vérifié.
+5. Aucun déploiement production, migration JOBLY-PROD, dépense ou suppression destructive sans autorisation explicite. CODÉ ≠ ACCESSIBLE ≠ CONNECTÉ ≠ TESTÉ ≠ VALIDÉ ≠ DÉPLOYÉ.
+
+---
+
 
 
 # ÉTAPE 2 BIS — PREUVES — 03/10/2026
