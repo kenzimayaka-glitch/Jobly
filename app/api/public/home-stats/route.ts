@@ -94,9 +94,8 @@ async function fetchPublishedRecruiterOffers(
   supabase: ReturnType<typeof adminClient>,
   now: Date,
 ): Promise<RecruiterOffer[]> {
-  const twoMonthsAgoDate = new Date(now);
-  twoMonthsAgoDate.setMonth(twoMonthsAgoDate.getMonth() - 2);
-  const twoMonthsAgo = twoMonthsAgoDate.toISOString();
+  // Conservative prefilter: the canonical UTC calendar-month rule below is authoritative.
+  const twoMonthsAgo = new Date(now.getTime() - 62 * 86400000).toISOString();
   const offers: RecruiterOffer[] = [];
 
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -149,7 +148,7 @@ export async function GET() {
 
     const visibleRecruiterOffers = recruiterOffers.filter((offer) =>
       resolveEffectivePublicationDate({
-        sourcePublishedAt: null,
+        sourcePublishedAt: offer.createdAt,
         firstHarvestAt: null,
         createdAt: offer.createdAt,
         deadline: null,
