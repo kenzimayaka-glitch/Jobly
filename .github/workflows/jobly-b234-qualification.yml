@@ -1,0 +1,151 @@
+name: JOBLY B2 B3 B4 — qualification simultanée
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths:
+      - ".github/workflows/jobly-b234-qualification.yml"
+      - "e2e/b234-parallel-runtime.mjs"
+      - "app/**"
+      - "lib/**"
+      - "scripts/**"
+      - "supabase/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobly-b234-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  technical:
+    name: "${{ matrix.bulk }} — technique"
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bulk: B2
+            command: node --test scripts/external-application-assistant.test.mjs scripts/security-entitlements.test.mjs
+          - bulk: B3
+            command: pnpm test:career-os && node --test scripts/jia-conversation-write-guard.test.mjs scripts/jia-session-isolation-integration.test.mjs
+          - bulk: B4
+            command: node --experimental-strip-types --test scripts/mobility-p1.test.mjs scripts/event-core-p1.test.mjs
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --check e2e/b234-parallel-runtime.mjs
+      - run: pnpm typecheck
+      - run: ${{ matrix.command }}
+
+  business:
+    name: "${{ matrix.bulk }} — métier ${{ matrix.scope }}"
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bulk: B2
+            scope: CV et candidature
+            command: node --test scripts/external-application-assistant.test.mjs scripts/offline-first.test.mjs
+          - bulk: B2
+            scope: recrutement, droits et Gmail
+            command: node --test scripts/security-entitlements.test.mjs
+          - bulk: B3
+            scope: Career OS
+            command: pnpm test:career-os
+          - bulk: B3
+            scope: JIA 360
+            command: pnpm test:jia-experience && pnpm test:jia-watch
+          - bulk: B3
+            scope: écosystème, partenaires et admin
+            command: pnpm test:p2-ecosystem && pnpm test:billing
+          - bulk: B4
+            scope: Mobility
+            command: pnpm test:mobility-p1
+          - bulk: B4
+            scope: Events
+            command: pnpm test:event-core
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: ${{ matrix.command }}
+
+  application:
+    name: "${{ matrix.bulk }} — applicative E2E API et Chromium"
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        bulk: [B2, B3, B4]
+    env:
+      E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+      NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y
+      E2E_BASE_URL: http://127.0.0.1:3217
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node --check e2e/b234-parallel-runtime.mjs
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm build
+      - run: |
+          npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
+          node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Run bounded API/browser qualification on dedicated E2E only
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: |
+          test -n "$SUPABASE_SECRET_KEY"
+          pnpm start --hostname 127.0.0.1 --port 3217 > /tmp/jobly-b234-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/profile)" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/profile)" = 401
+          node e2e/b234-parallel-runtime.mjs ${{ matrix.bulk }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "${{ matrix.bulk }}-runtime-${{ github.sha }}"
+          path: artifacts/e2e/*-parallel-runtime.json
+          if-no-files-found: warn
+          retention-days: 7

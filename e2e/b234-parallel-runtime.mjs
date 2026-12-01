@@ -1,0 +1,102 @@
+// Parallel B2/B3/B4 bounded application qualification.
+// No provider calls, no production, no admin elevation, no payments or messages.
+import assert from "node:assert/strict";
+import {randomUUID,randomBytes} from "node:crypto";
+import {mkdir,writeFile} from "node:fs/promises";
+import {pathToFileURL} from "node:url";
+import path from "node:path";
+import {createClient} from "@supabase/supabase-js";
+const bulk=process.argv[2],ref="ofqqrryamslxoqkklraw",url="https://"+ref+".supabase.co",base="http://127.0.0.1:3217";
+assert.ok(["B2","B3","B4"].includes(bulk));
+assert.equal(process.env.E2E_PROJECT_REF,ref);assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);assert.equal(process.env.E2E_BASE_URL,base);
+const key=process.env.SUPABASE_SECRET_KEY||"",pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"";
+if(key.startsWith("eyJ")){const payload=JSON.parse(Buffer.from(key.split(".")[1],"base64url"));assert.equal(payload.ref,ref);assert.equal(payload.role,"service_role");}else assert.ok(key.startsWith("sb_secret_"));
+assert.ok(pub.startsWith("sb_publishable_"));
+const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
+const db=createClient(url,key,opts),run=randomUUID(),checks=[],actors=[];
+let cleanup=true,browser;
+async function check(id,fn){try{await fn();checks.push({id,status:"PASS"});}catch(e){checks.push({id,status:"FAIL",reason:e?.code==="ERR_ASSERTION"?"Assertion failed: "+String(e.message).slice(0,120):"Execution failed"});}}
+async function api(route,actor=null,method="GET",body){
+ const headers={"x-real-ip":"127.0.0.1"};
+ if(actor){headers.authorization="Bearer "+actor.token;headers["x-jobly-device-id"]="bulk-"+actor.id;}
+ if(body!==undefined)headers["content-type"]="application/json";
+ const res=await fetch(base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:"manual",signal:AbortSignal.timeout(30000)});
+ return {status:res.status,data:await res.json().catch(()=>null)};
+}
+async function expected(id,route,status,actor=null,method="GET",body,verify){
+ await check(id,async()=>{const r=await api(route,actor,method,body);assert.equal(r.status,status,"HTTP "+r.status+" expected "+status);if(verify)assert.ok(verify(r.data),"Business invariant");});
+}
+async function provision(role){
+ const email="jobly-e2e-"+bulk.toLowerCase()+"-"+role.toLowerCase()+"-"+run+"@jobly.test",password="JlyE2E!"+randomBytes(32).toString("base64url")+"aA9!";
+ const a=await db.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{e2e_fixture:true,e2e_role:role,e2e_ci_run:run}});
+ assert.equal(a.error,null);assert.ok(a.data.user?.id);
+ const actor={id:randomUUID(),authId:a.data.user.id,email,role,appCreated:false,client:null,token:null};actors.push(actor);
+ assert.equal(a.data.user.app_metadata?.e2e_ci_run,run);
+ const insert=await db.from("User").insert({id:actor.id,authUserId:actor.authId,email,username:"qa_"+role.toLowerCase()+"_"+run.replaceAll("-","").slice(0,16),role,country:"CM",displayName:"QA "+bulk,privacyAcceptedAt:new Date().toISOString()});
+ assert.equal(insert.error,null);actor.appCreated=true;
+ actor.client=createClient(url,pub,opts);const s=await actor.client.auth.signInWithPassword({email,password});assert.equal(s.error,null);assert.equal(s.data.user?.id,actor.authId);actor.token=s.data.session?.access_token;assert.ok(actor.token);return actor;
+}
+const config={
+ B2:{pages:["/talent/profile","/talent/cvs","/cv","/candidatures/gmail","/recruiter","/recruiter/jobs","/recruiter/ats","/recruiter/talents","/notifications"],guards:[["/api/talent/cv/original","GET"],["/api/applications","GET"],["/api/applications","POST"],["/api/recruiter/jobs","GET"],["/api/recruiter/jobs","POST"],["/api/notifications","GET"],["/api/recruiter/gmail/status","GET"]]},
+ B3:{pages:["/career-brain","/career-journey","/career-os","/career-gps","/communities","/bons-plans","/campus","/partner","/admin"],guards:[["/api/jia/conversations","GET"],["/api/jia/conversations","POST"],["/api/campus/opportunities","GET"],["/api/partner/commissions","GET"],["/api/admin/context","POST"]]},
+ B4:{pages:["/bons-plans/mobility","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/institution/mobility","/recruiter/mobility","/events","/events/create"],guards:[["/api/mobility/request","GET"],["/api/institution/mobility/funding/disburse","POST"],["/api/events","POST"],["/api/admin/events/manual-payments","GET"]]}
+}[bulk];
+try{
+ const pre=await db.auth.admin.listUsers({page:1,perPage:1});assert.equal(pre.error,null);
+ for(const [route,method] of config.guards)await expected("anonymous "+method+" "+route,route,401,null,method,method==="POST"?{}:undefined);
+ const talent=await provision("TALENT");checks.push({id:"real disposable Auth TALENT",status:"PASS"});
+ if(bulk==="B2"){
+  await expected("own applications empty","/api/applications",200,talent,"GET",undefined,x=>Array.isArray(x?.applications)&&x.applications.length===0);
+  await expected("invalid application rejected","/api/applications",400,talent,"POST",{},null);
+  await expected("notifications scoped empty","/api/notifications",200,talent,"GET",undefined,x=>x?.count===0&&x.notifications.length===0);
+  await expected("talent denied recruiter workspace","/api/recruiter/jobs",403,talent);
+  await expected("CV missing controlled","/api/talent/cv/original",404,talent);
+ }else if(bulk==="B3"){
+  await expected("own empty conversation","/api/jia/conversations?ecosystem=TALENT",200,talent,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
+  await expected("foreign admin ecosystem denied","/api/jia/conversations?ecosystem=ADMIN",403,talent);
+  await expected("admin root denial","/api/admin/context",403,talent,"POST",{});
+  await expected("no foreign commissions","/api/partner/commissions",200,talent,"GET",undefined,x=>x?.commissions?.length===0&&x.totals?.paid===0);
+ }else{
+  await expected("missing mobility request id","/api/mobility/request",400,talent);
+  await expected("unknown mobility request denied","/api/mobility/request?requestId="+randomUUID(),404,talent);
+  await expected("admin manual payment denied","/api/admin/events/manual-payments",403,talent);
+  await expected("public published events","/api/events",200,null,"GET",undefined,x=>Array.isArray(x?.events)&&Array.isArray(x?.featured)&&x.featuredSlots===6&&x.personalized===false&&[...x.events,...x.featured].every(e=>e.status==="PUBLISHED"));
+ }
+ const {chromium}=await import(pathToFileURL(path.resolve(".e2e-tools/node_modules/playwright/index.mjs")).href);
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
+  const ctx=await browser.newContext({viewport,serviceWorkers:"block"});
+  try{
+   // Anonymous UI checks only. No provider request or outbound side effect.
+   await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+   const page=await ctx.newPage();
+   for(const route of config.pages)await check("UI "+viewport.width+" "+route,async()=>{
+    const res=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});assert.ok(res);assert.equal(res.status(),200);
+    assert.equal(new URL(page.url()).origin,base);
+    await page.locator("body").waitFor({state:"visible"});const content=(await page.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
+    assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);
+   });
+  }finally{await ctx.close();}
+ }
+}catch{checks.push({id:"execution prerequisite",status:"FAIL"});}
+finally{
+ await browser?.close().catch(()=>{cleanup=false;});
+ for(const a of actors){
+  try{
+   await a.client?.auth.signOut({scope:"local"}).catch(()=>{});
+   const got=await db.auth.admin.getUserById(a.authId);
+   assert.equal(got.error,null);assert.equal(got.data.user?.email,a.email);assert.equal(got.data.user?.app_metadata?.e2e_ci_run,run);
+   if(a.appCreated){
+    const own=await db.from("User").select("id,authUserId,email").eq("id",a.id).single();assert.equal(own.error,null);assert.equal(own.data.authUserId,a.authId);assert.equal(own.data.email,a.email);
+    const del=await db.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);assert.equal(del.error,null);
+    const remains=await db.from("User").select("id").eq("id",a.id).maybeSingle();assert.equal(remains.error,null);assert.equal(remains.data,null);
+   }
+   const del=await db.auth.admin.deleteUser(a.authId,false);assert.equal(del.error,null);
+   const absent=await db.auth.admin.getUserById(a.authId);assert.equal(absent.error?.status,404);assert.ok(!absent.data?.user);
+  }catch{cleanup=false;}
+ }
+}
+checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===1?"PASS":"FAIL"});
+const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API and anonymous browser baseline; not full positive workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
+await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/"+bulk.toLowerCase()+"-parallel-runtime.json",JSON.stringify(report,null,2));
+console.log(JSON.stringify(report,null,2));if(report.failed)process.exitCode=1;

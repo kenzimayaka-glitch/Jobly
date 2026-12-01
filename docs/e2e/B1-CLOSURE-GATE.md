@@ -15,3 +15,6 @@ Périmètre immuable : LOT00/01/03/08/09/15/17/18, cahier métier existant seule
 - Automatisation : pipeline E2E 7/7, cron batch partial failure avec doubles + scoring ; reprise persistante distincte.
 - LOT00/03/01/17 : préserver les acquis sécurité, pipeline, identité, FR/EN.
 Dernier rouge SHA 744d495f : 18/19 jobs, SyntaxError identifier talent already declared, matrice non exécutée. Bloc lexical, préflight syntaxe avant build, aucune assertion supprimée. Aucun résultat anticipé.
+
+## Amendement utilisateur du 01/12/2026
+Le verrou séquentiel est levé pour les recettes B2/B3/B4. B1 reste non fermé ; aucune certification ou release implicite. Voir B234-PARALLEL-QUALIFICATION.md. Les contraintes de périmètre, preuves et PROD restent applicables.
