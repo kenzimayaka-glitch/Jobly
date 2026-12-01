@@ -1,3 +1,19 @@
+# BULK B1 — MATRICE 329/329 VERTE ET CORRECTION TYPAGE DU RUNNER DENO — 01/12/2026
+
+## Preuves acquises
+SHA 4136a12b7362f06a2ec0bc3dce1876a40b3cd779 : **17/18 jobs SUCCESS, 1 FAIL, 0 actif**. [Matrice 142861864730](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689606/job/142861864730) : **329/329 PASS, 0 FAIL, 0 BLOCKED, cleanupVerified=true**, rapport UTC 18:05:11, [artefact 15522610713](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689606/artifacts/15522610713), SHA256 bcccb53ab0e6159fac5b1a048b667e4a86568c1e355eaad6a5567beed1649b3e. 19 scénarios supplémentaires validés (onboarding, restauration CV, fraîcheur offline). Build Next.js et navigateur public verts ; les 3 erreurs communes de compilation de la campagne précédente sont levées. Pipeline métier avait PASS 7/7 au SHA 9c141af0 ; preuve historique distincte.
+## Cause et périmètre
+Dernier job rouge 142861864125 : deno check du runner e2e/b1-harvest-residual.ts, **27 erreurs**, toutes dans le runner : TS2339 GenericStringError sur projections dynamiques Supabase, TS18048 sur résultats find possiblement undefined. Aucun échec runtime du moteur métier démontré. Cause transversale = contrat de typage à la frontière PostgREST et assertion qui ne restreint pas le type. 
+Commit **a1bbc00655bdf7252f21db355129de83714d2872** : seul runner corrigé. Décodage des projections en types explicites avec validation réelle (objets, identifiants, URL, pays, date nullable, booléens, contenu normalisé, confidence), assertion TypeScript asserts, read générique typé par décodeur. Aucune conversion aveugle des résultats, aucun any ajouté, aucune désactivation du contrôle Deno, mêmes six sondes métier + contrôle cleanup. Renforcement cleanup : clé de run unique vérifiée et préflight des 3 tables vide avant toute écriture, contrôle URL de propriété dans les 3 tables avant suppression. Aucun code métier ni données PROD modifiés.
+## Relance
+- Jobly Security Core — isolated migration tests: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46711194348 — in_progress, à vérifier
+- Jobly CI — Typecheck & Build: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46711194273 — in_progress, à vérifier
+- JOBLY B1 — qualification parallèle: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46711194028 — in_progress, à vérifier
+- Verify Africa source registry: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46711194282 — completed, success
+Objectif 18/18 au nouveau SHA, à confirmer par les résultats effectifs. Les réserves CDC non couvertes (cycle complet des droits, appairage/ingestion SMS, navigateur offline, FR/EN et Admin positif) restent distinctes ; B2 non engagé. Ne pas additionner les résultats de SHAs différents.
+
+---
+
 # BULK B1 — PIPELINE AFRIQUE VERT ET CORRECTION FRONTIÈRE DENO/NEXT — 01/12/2026
 
 ## Résultat réellement vérifié
