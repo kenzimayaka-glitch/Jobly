@@ -1,3 +1,19 @@
+# BULK B1 — STABILISATION DE LA RECETTE NAVIGATEUR MULTI-APPAREILS — 01/12/2026
+
+Révision e6f8350805d274f4942fe8cb38aecbabf0bd37da : 16/17 jobs verts, matrice **308/310 PASS (99,35 %), 2 FAIL, 0 BLOCKED, cleanupVerified true**. [Rapport intégral](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46659985786/artifacts/15495800484). Les 3 échecs Mission Afrique sont levés : 6 résultats exacts local/international pour les trois rôles, dates et source-only validés. Le nombre réel de scénarios est 310, et non l'estimation 307. Acquis préservés.
+## Audit par contradiction
+Artefact ZIP 15495800484 inspecté : lot1-auth-advanced-smoke.json, MULTI_DEVICE_REVOCATION FAIL à READ_A_DEVICE_LIST, message « Relecture des appareils depuis A impossible. ». DEVICE_PREFLIGHT_TWO_FREE_SLOTS PASS, baselineActiveDevices=1, cleanup PASS (2 lignes propres au run, 0 actives après nettoyage), preexistingDeviceRowsUnchanged=true, pageErrors=[] ; le contrôle de révocation API sur chacun des 3 rôles est PASS dans la matrice. Les comptes, la création de A/B, le moteur de session et les contrôles de nettoyage ne sont donc pas les premiers suspects. Le runner historique attendait une réponse GET navigateur en concurrence avec un rechargement et lisait son corps ; ce couplage peut capter une réponse d'une page en cours de destruction. Le rapport antérieur ne conserve ni statut HTTP ni cause d'échec de lecture du corps : hypothèse de course plausible, non démontrée définitivement. Pas de modification du code métier sur cette seule base.
+## Correction
+Commit 363faaae1fb1508346862f0ec48eb540ed2548b1 : e2e/auth-advanced-browser-smoke.mjs et e2e/b1-interaction-matrix.mjs uniquement. Relecture API réelle authentifiée par session A (A courant et B actif distinct), puis reload navigateur et attente explicite des deux lignes visibles et du bouton Déconnecter utilisable. Le clic UI réel, DELETE ciblé B, rejet 401 de B, maintien 200 de A, preuve DB et nettoyage sont conservés. Service workers bloqués pour cette recette navigateur isolée (pas une validation PWA). Diagnostics expurgés du statut API, statuts GET UI, étape, assertions et nettoyage désormais dans les logs ; pas de token/identifiant/password. Aucun faux PASS, aucun retry aveugle. Si échec persistant, distinguer API, hydratation/UI, clic/révocation et preuve serveur. 
+## Relance réelle
+- Jobly Security Core — isolated migration tests: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46665337010 ; in_progress, résultat à confirmer
+- Verify Africa source registry: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46665337000 ; completed, success
+- Jobly CI — Typecheck & Build: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46665336922 ; in_progress, résultat à confirmer
+- JOBLY B1 — qualification parallèle: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46665337046 ; in_progress, résultat à confirmer
+Objectif 310/310 sur matrice et 17/17 jobs, preuves réelles obligatoires. B1 complet au sens CDC non certifié sur seul taux CI, réserves précédentes maintenues. Aucun changement PROD, déploiement, compte historique ou BULK B2–B4.
+
+---
+
 # BULK B1 — CONTRADICTION MARCHÉ LOCAL / AFRIQUE ET REJEU — 01/12/2026
 
 Révision 809334175146c78f2d6695f62824b604ba5cc30a : 16/17 jobs SUCCESS, matrice 142679852171 terminée, **291 PASS / 294 exécutés (98,98 %), 3 FAIL, 0 BLOCKED, cleanupVerified true**. [Rapport GitHub](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46658078493/job/142679852171). Les 30 erreurs 503, le défaut récupération et les 3 détails précédemment bloqués sont verts ; stockage privé (own/cross/anonymous), sessions/révocation, Auth avancée, offline et droits sont verts dans le périmètre de la matrice. OTP/OAuth/récupération externe simulés, pas une certification fournisseur réelle. Acquis conservés.
