@@ -39,6 +39,7 @@
     "node_modules",
     "jobly/**",
     "supabase/functions/**",
-    "packages/database/prisma/seed.ts"
+    "packages/database/prisma/seed.ts",
+    "e2e/b1-harvest-residual.ts"
   ]
 }

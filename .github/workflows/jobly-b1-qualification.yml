@@ -252,7 +252,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Typecheck actual Edge entrypoints
-        run: deno check --node-modules-dir=none supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts
+        run: deno check --node-modules-dir=none supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts e2e/b1-harvest-residual.ts
       - name: Scoped synthetic pipeline
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
