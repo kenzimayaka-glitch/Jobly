@@ -16,7 +16,7 @@ if(key.startsWith("eyJ")){const c=JSON.parse(Buffer.from(key.split(".")[1],"base
 else assert.ok(key.startsWith("sb_secret_"));
 assert.ok(pub.startsWith("sb_publishable_"));
 const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-const run=randomUUID(), accounts=[], checks=[], jobs=[], storagePaths=[];
+const run=randomUUID(), accounts=[], checks=[], jobs=[], storagePaths=[], promoFixtures=[];
 let stage="preflight", cleanup=true, browser;
 const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const client=()=>createClient(url,pub,opts);
@@ -301,6 +301,52 @@ try{
   await check("public-listing-invalid-token","17","/api/public/recruitment-listing/invalid/pdf",null,"GET",undefined,404);
   await check("public-listing-unknown-token","17","/api/public/recruitment-listing/"+randomUUID()+"/pdf",null,"GET",undefined,404);
 
+
+  // Existing billing lifecycle: actual authenticated API, synthetic rows only.
+  stage="residual-billing";
+  const billed=accounts.slice(0,2);
+  const t0=Date.now(), past=new Date(t0-86400000).toISOString(),future=new Date(t0+86400000).toISOString();
+  async function setOwnedSubscription(a,id,values){
+    const q=await admin.from("Subscription").update(values).eq("id",id).eq("userId",a.id).select("id").single();
+    assert.equal(q.error,null);assert.equal(q.data.id,id);
+  }
+  for(const a of billed){
+    const product=a.role==="RECRUITER"?"RECRUITER":"TALENT",uri="/api/subscription?productType="+product;
+    const id=randomUUID(),pending=randomUUID(),pay=randomUUID();
+    const common={userId:a.id,productType:product,billingInterval:"MONTHLY",priceAmount:5000,priceCurrency:"XAF",provider:"SMS_MTN"};
+    await write("Subscription",{...common,id,planCode:"START",status:"TRIAL",trialStartedAt:past,trialEndsAt:future});
+    await check(product+"-trial-active","08",uri,a,"GET",undefined,200,r=>r.data?.subscription?.plan==="START"&&r.data?.subscription?.status==="TRIAL"&&r.data?.entitlements?.plan==="START");
+    await setOwnedSubscription(a,id,{trialEndsAt:past});
+    await check(product+"-trial-expired","08",uri,a,"GET",undefined,200,r=>r.data?.subscription?.plan==="FREE"&&r.data?.entitlements?.plan==="FREE");
+    await setOwnedSubscription(a,id,{status:"ACTIVE",currentPeriodStart:past,currentPeriodEnd:future});
+    await check(product+"-active-rights","08",uri,a,"GET",undefined,200,r=>r.data?.entitlements?.plan==="START");
+    await write("Subscription",{...common,id:pending,planCode:"PREMIUM",status:"PENDING"});
+    await write("Payment",{id:pay,userId:a.id,subscriptionId:pending,provider:"SMS_MTN",externalId:pay,amount:5000,currency:"XAF",status:"PENDING",idempotencyKey:pay,payerPhone:"237600000001",smsMerchantAccount:"237600000002"});
+    await check(product+"-pending-preserves-rights","08",uri,a,"GET",undefined,200,r=>r.data?.subscription?.status==="PENDING"&&r.data?.subscription?.requestedPlan==="PREMIUM"&&r.data?.entitlements?.plan==="START"&&r.data?.payment?.id===pay);
+    await check(product+"-pending-blocks-cancel","08",uri,a,"DELETE",undefined,409,r=>r.data?.error==="PENDING_PAYMENT_BLOCKS_CANCELLATION");
+    // Fixture transition only; no claim that this exercises settlement.
+    const failed=await admin.from("Payment").update({status:"FAILED"}).eq("id",pay).eq("userId",a.id).select("id").single();assert.equal(failed.error,null);
+    await setOwnedSubscription(a,pending,{status:"EXPIRED"});
+    await check(product+"-cancel-active","08",uri,a,"DELETE",undefined,200,r=>r.data?.subscription?.id===id&&r.data?.subscription?.status==="CANCELED");
+    await check(product+"-cancel-revokes-rights","08",uri,a,"GET",undefined,200,r=>r.data?.entitlements?.plan==="FREE");
+    await setOwnedSubscription(a,id,{status:"ACTIVE",currentPeriodEnd:past});
+    await check(product+"-period-expired","08",uri,a,"GET",undefined,200,r=>r.data?.entitlements?.plan==="FREE");
+    await setOwnedSubscription(a,id,{status:"EXPIRED"});
+  }
+  // Promotion: unique unpublished code, one redemption; no global admin changes.
+  const talent=billed[0],recruiter=billed[1],onboard=accounts[3];
+  const promoId=randomUUID(),promoCode="B1-"+randomUUID().toUpperCase(),promoHash=createHash("sha256").update(promoCode).digest("hex");
+  promoFixtures.push({id:promoId,hash:promoHash,userId:talent.id});
+  await write("PromoCode",{id:promoId,code:promoCode,codehash:promoHash,label:"B1 synthetic",sponsorname:"B1 synthetic",sponsortype:"INTERNAL",scope:"TALENT",plancode:"PRO",maxredemptions:1,redemptionscount:0,validfrom:past,expiresat:future,durationdays:1,active:true});
+  const redeem="/api/promo/redeem";
+  await check("promo-scope-refused","08",redeem,recruiter,"POST",{code:promoCode,productType:"RECRUITER"},403,r=>r.data?.error==="PROMO_SCOPE_MISMATCH");
+  await check("promo-redeem-positive","08",redeem,talent,"POST",{code:promoCode,productType:"TALENT"},200,r=>r.data?.activated===true&&r.data?.plan==="PRO");
+  await check("promo-entitlement-active","08","/api/subscription?productType=TALENT",talent,"GET",undefined,200,r=>r.data?.subscription?.status==="PROMO"&&r.data?.entitlements?.plan==="PRO");
+  await check("promo-quota-refused","08",redeem,onboard,"POST",{code:promoCode,productType:"TALENT"},409,r=>r.data?.error==="PROMO_LIMIT_REACHED");
+  await probe("promo-unique-redemption","08",async()=>{const p=await admin.from("PromoCode").select("redemptionscount").eq("id",promoId).eq("codehash",promoHash).single();assert.equal(p.error,null);assert.equal(p.data.redemptionscount,1);const q=await admin.from("PromoRedemption").select("id,userid,grantedplan").eq("promocodeid",promoId);assert.equal(q.error,null);assert.equal(q.data.length,1);assert.equal(q.data[0].userid,talent.id);assert.equal(q.data[0].grantedplan,"PRO");});
+  const rev=await admin.from("PromoRedemption").update({revokedat:new Date().toISOString()}).eq("promocodeid",promoId).eq("userid",talent.id).select("id").single();assert.equal(rev.error,null);
+  await check("promo-revoked-rights","08","/api/subscription?productType=TALENT",talent,"GET",undefined,200,r=>r.data?.entitlements?.plan==="FREE");
+
   stage="browser";
   const modulePath=path.resolve(".e2e-tools/node_modules/playwright/index.mjs");
   const {chromium}=await import(pathToFileURL(modulePath).href);
@@ -424,6 +470,16 @@ finally{
   await browser?.close().catch(()=>{cleanup=false;});
   for(const obj of storagePaths){try{const r=await admin.storage.from("talent-cvs").remove([obj]);if(r.error)throw Error("STORAGE_CLEANUP");const d=await admin.storage.from("talent-cvs").download(obj);if(!d.error)throw Error("STORAGE_REMAINS");}catch{cleanup=false;}}
   for(const j of jobs){try{const d=await admin.from("Job").delete().eq("id",j.id).eq("sourceUrl",j.sourceUrl);if(d.error)throw Error("JOB_CLEANUP");const q=await admin.from("Job").select("id").eq("id",j.id).maybeSingle();if(q.error||q.data)throw Error("JOB_REMAINS");}catch{cleanup=false;}}
+  for(const p of promoFixtures){try{
+    const own=await admin.from("PromoCode").select("id,codehash").eq("id",p.id).maybeSingle();
+    if(own.error)throw Error("PROMO_READ");
+    if(!own.data)continue;
+    if(own.data.codehash!==p.hash)throw Error("PROMO_OWNERSHIP");
+    const red=await admin.from("PromoRedemption").select("userid").eq("promocodeid",p.id);
+    if(red.error||red.data.some(x=>x.userid!==p.userId))throw Error("PROMO_REDEMPTION_OWNERSHIP");
+    const del=await admin.from("PromoCode").delete().eq("id",p.id).eq("codehash",p.hash);if(del.error)throw Error("PROMO_DELETE");
+    for(const [table,col] of [["PromoCode","id"],["PromoRedemption","promocodeid"]]){const q=await admin.from(table).select("id",{count:"exact",head:true}).eq(col,p.id);if(q.error||q.count!==0)throw Error("PROMO_REMAINS");}
+  }catch{cleanup=false;}}
   for(const a of accounts.reverse()){
     try{
       await a.client?.auth.signOut({scope:"local"}).catch(()=>{});
@@ -436,7 +492,7 @@ finally{
         // FK cascades remove only this synthetic user's Payment, OfflineSyncReceipt and device sessions.
         const del=await admin.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);if(del.error)throw Error("APP_CLEANUP");
         const remains=await admin.from("User").select("id").eq("id",a.id).maybeSingle();if(remains.error||remains.data)throw Error("APP_REMAINS");
-        for(const table of ["Payment","OfflineSyncReceipt","UserDeviceSession","Profile","Partner"]){const c=await admin.from(table).select("id",{count:"exact",head:true}).eq("userId",a.id);if(c.error||c.count!==0)throw Error("CHILD_REMAINS_"+table);}
+        for(const table of ["Payment","Subscription","OfflineSyncReceipt","UserDeviceSession","Profile","Partner"]){const c=await admin.from(table).select("id",{count:"exact",head:true}).eq("userId",a.id);if(c.error||c.count!==0)throw Error("CHILD_REMAINS_"+table);}
         const rp=await admin.from("RecruiterProfile").select("id",{count:"exact",head:true}).eq("userId",a.authId);if(rp.error||rp.count!==0)throw Error("RECRUITER_REMAINS");
       }
       const del=await admin.auth.admin.deleteUser(a.authId,false);if(del.error)throw Error("AUTH_CLEANUP");

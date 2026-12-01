@@ -3,6 +3,9 @@ import crypto from "node:crypto";
 import { authUser, adminClient, ensureUser, requireRole } from "../../../../lib/mobilityServer";
 import { generatePromoCode, normalizePromoCode, promoCodeHash, promoEndDate } from "../../../../lib/promo";
 
+// PostgreSQL legacy columns are lowercase; preserve the existing UI response contract.
+const PROMO_FIELDS = "id,code,label,sponsorName:sponsorname,sponsorType:sponsortype,scope,planCode:plancode,maxRedemptions:maxredemptions,redemptionsCount:redemptionscount,validFrom:validfrom,expiresAt:expiresat,durationDays:durationdays,active,notes,createdAt:createdat,updatedAt:updatedat";
+
 async function getAdmin(request: NextRequest) {
   const au = await authUser(request);
   if (!au) return { error: NextResponse.json({ message: "Session requise." }, { status: 401 }) };
@@ -24,8 +27,8 @@ export async function GET(request: NextRequest) {
     const { sb } = auth;
     const { data, error } = await sb
       .from("PromoCode")
-      .select("id,code,label,sponsorName,sponsorType,scope,planCode,maxRedemptions,redemptionsCount,validFrom,expiresAt,durationDays,active,notes,createdAt,updatedAt")
-      .order("createdAt", { ascending: false });
+      .select(PROMO_FIELDS)
+      .order("createdat", { ascending: false });
     if (error) throw new Error(error.message);
     return NextResponse.json({ promoCodes: data ?? [] });
   } catch (e) {
@@ -56,10 +59,10 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(validFrom.getTime()) || Number.isNaN(expiresAt.getTime()) || expiresAt <= validFrom) return NextResponse.json({ message: "Dates invalides." }, { status: 400 });
 
     const { data, error } = await sb.from("PromoCode").insert({
-      id: crypto.randomUUID(), code, codeHash: promoCodeHash(code), label, sponsorName, sponsorType, scope,
-      planCode: "PRO", maxRedemptions, redemptionsCount: 0, validFrom: validFrom.toISOString(), expiresAt: expiresAt.toISOString(),
-      durationDays, active: true, notes: body.notes ? String(body.notes) : null, createdBy: user.id,
-    }).select("id,code,label,sponsorName,sponsorType,scope,planCode,maxRedemptions,redemptionsCount,validFrom,expiresAt,durationDays,active,notes,createdAt").single();
+      id: crypto.randomUUID(), code, codehash: promoCodeHash(code), label, sponsorname: sponsorName, sponsortype: sponsorType, scope,
+      plancode: "PRO", maxredemptions: maxRedemptions, redemptionscount: 0, validfrom: validFrom.toISOString(), expiresat: expiresAt.toISOString(),
+      durationdays: durationDays, active: true, notes: body.notes ? String(body.notes) : null, createdby: user.id,
+    }).select(PROMO_FIELDS).single();
     if (error) {
       if (error.code === "23505") return NextResponse.json({ message: "Ce code promo existe déjà." }, { status: 409 });
       throw new Error(error.message);
@@ -79,7 +82,7 @@ export async function PATCH(request: NextRequest) {
     const id = String(body.id || "");
     if (!id) return NextResponse.json({ message: "Identifiant requis." }, { status: 400 });
     const { data, error } = await sb.from("PromoCode").update({ active: Boolean(body.active) }).eq("id", id)
-      .select("id,code,active,expiresAt,redemptionsCount,maxRedemptions").single();
+      .select("id,code,active,expiresAt:expiresat,redemptionsCount:redemptionscount,maxRedemptions:maxredemptions").single();
     if (error) throw new Error(error.message);
     return NextResponse.json({ promoCode: data });
   } catch (e) {

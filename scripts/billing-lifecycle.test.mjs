@@ -234,3 +234,20 @@ test("LOT-08 subscription handler rejects external providers before any DB write
   }
   assert.equal(dbCalls, 0);
 });
+
+test("LOT-08 administrative promo projections match lowercase PostgreSQL contract and preserve camelCase API", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
+  const route=read("app/api/admin/promo-codes/route.ts");
+  const ddl=read("supabase/migrations/20260917150000_promo_codes_pro_mode.sql");
+  const migration=read("supabase/migrations/20261105163949_billing_atomic_promo_subscription_upgrade_20261105.sql");
+  for(const field of ["sponsorName","sponsorType","planCode","maxRedemptions","redemptionsCount","validFrom","expiresAt","durationDays","createdAt","updatedAt"]){
+    assert.ok(route.includes(field+":"+field.toLowerCase()),field);
+    assert.match(ddl,new RegExp("\\b"+field+"\\b","i"));
+  }
+  assert.match(migration,/v_promo\.maxredemptions/);
+  assert.match(route,/codehash: promoCodeHash\(code\)/);
+  assert.match(route,/createdby: user\.id/);
+  assert.match(route,/\.order\("createdat"/);
+  assert.match(route,/identity\?\.active/);
+});
