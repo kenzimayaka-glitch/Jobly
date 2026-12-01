@@ -182,3 +182,54 @@ jobs:
             artifacts/e2e/auth-*.png
           if-no-files-found: warn
           retention-days: 7
+
+  interactions:
+    name: B1 — matrice intégrée rôles, états, frontières et écrans
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+      NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y
+      E2E_BASE_URL: http://127.0.0.1:3217
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Compile actual candidate
+        run: pnpm build
+      - name: Install Chromium
+        run: |
+          npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
+          node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Execute isolated interaction matrix (synthetic accounts, no external actions)
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: |
+          test -n "$SUPABASE_SECRET_KEY"
+          pnpm start --hostname 127.0.0.1 --port 3217 > /tmp/jobly-b1-matrix-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/profile)" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/profile)" = 401
+          node e2e/b1-interaction-matrix.mjs
+      - name: Upload redacted matrix report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b1-interaction-matrix-${{ github.sha }}
+          path: artifacts/e2e/b1-interaction-matrix.json
+          if-no-files-found: warn
+          retention-days: 7

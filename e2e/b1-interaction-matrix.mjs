@@ -1,0 +1,190 @@
+// B1 finite risk/contradiction matrix. Actual loopback Next.js + isolated Supabase.
+// No real payment, messages, external crawl, production or existing account changes.
+import assert from "node:assert/strict";
+import {randomUUID,randomBytes,createHash} from "node:crypto";
+import {mkdir,writeFile} from "node:fs/promises";
+import {pathToFileURL} from "node:url";
+import path from "node:path";
+import {createClient} from "@supabase/supabase-js";
+const ref="ofqqrryamslxoqkklraw", url="https://"+ref+".supabase.co", base="http://127.0.0.1:3217";
+assert.equal(process.env.E2E_PROJECT_REF,ref);
+assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);
+assert.equal(process.env.E2E_BASE_URL,base);
+const key=process.env.SUPABASE_SECRET_KEY||"",pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"";
+if(key.startsWith("eyJ")){const c=JSON.parse(Buffer.from(key.split(".")[1],"base64url"));assert.equal(c.ref,ref);assert.equal(c.role,"service_role");}
+else assert.ok(key.startsWith("sb_secret_"));
+assert.ok(pub.startsWith("sb_publishable_"));
+const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+const run=randomUUID(), accounts=[], checks=[];
+let stage="preflight", cleanup=true, browser;
+const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
+const client=()=>createClient(url,pub,opts);
+function record(id,lot,ok,http=null,reason=null){checks.push({id,lot,status:ok?"PASS":"FAIL",http,reason});}
+function blocked(id,lot,reason){checks.push({id,lot,status:"BLOCKED",http:null,reason});}
+async function probe(id,lot,fn){try{await fn();record(id,lot,true);}catch{record(id,lot,false,null,"Assertion or request failed");}}
+async function request(route,actor=null,method="GET",body=undefined,headers={}){
+  assert.ok(route.startsWith("/api/")&&!route.startsWith("//"));
+  const h={"x-real-ip":"127.0.0.1",...headers};
+  if(actor?.token){h.authorization="Bearer "+actor.token;h["x-jobly-device-id"]=actor.device;}
+  if(body!==undefined)h["content-type"]="application/json";
+  const r=await fetch(base+route,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(30000)});
+  const data=await r.json().catch(()=>null);return {status:r.status,data,cache:r.headers.get("cache-control")||""};
+}
+async function check(id,lot,route,actor,method="GET",body=undefined,expected=200,verify=null,headers={}){
+  try{const r=await request(route,actor,method,body,headers);let ok=r.status===expected;
+    if(ok&&verify)ok=!!verify(r);
+    record(id,lot,ok,r.status,ok?null:"Expected HTTP "+expected+" and specified invariant");
+    return r;
+  }catch{record(id,lot,false,null,"Request failed");return null;}
+}
+async function write(table,row){const r=await admin.from(table).insert(row);if(r.error)throw Error("FIXTURE_INSERT_"+table);}
+async function provision(role){
+  const email="jobly-e2e-matrix-"+role.toLowerCase()+"-"+run+"@jobly.test",password="JlyE2E!"+randomBytes(32).toString("base64url")+"aA9!";
+  const username="b1_"+role.toLowerCase()+"_"+run.replaceAll("-","").slice(0,16);
+  const auth=await admin.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{e2e_fixture:true,e2e_role:role,e2e_ci_run:run}});
+  if(auth.error||!auth.data.user?.id)throw Error("CREATE_AUTH_"+role);
+  const a={id:randomUUID(),authId:auth.data.user.id,email,password,username,role,device:"b1-"+role+"-"+run,client:null,token:null,appCreated:false,profiles:[]};
+  accounts.push(a);
+  assert.equal(auth.data.user.app_metadata?.e2e_ci_run,run);
+  await write("User",{id:a.id,authUserId:a.authId,email,username,role,country:"CM",displayName:"B1 matrix "+role,privacyAcceptedAt:new Date().toISOString()});
+  a.appCreated=true;
+  const profileId=randomUUID();
+  await write("Profile",{id:profileId,userId:a.id,country:"CM",headline:"B1 synthetic "+role,publicDiscoverable:false});
+  a.profiles.push(["Profile",profileId]);
+  if(role==="RECRUITER"){const id=randomUUID();await write("RecruiterProfile",{id,userId:a.authId,companyName:"B1 synthetic company",verified:false});a.profiles.push(["RecruiterProfile",id]);}
+  if(role==="PARTNER"){const id=randomUUID();await write("Partner",{id,userId:a.id,referralCode:"B1-"+run,partnerType:"BRAND_AMBASSADOR",locationConsent:false});a.profiles.push(["Partner",id]);}
+  a.client=client();
+  const s=await a.client.auth.signInWithPassword({email,password});
+  if(s.error||!s.data.session?.access_token||s.data.user?.id!==a.authId)throw Error("AUTH_LOGIN_"+role);
+  a.token=s.data.session.access_token;
+  record(role+"-auth-real","01",true);
+  return a;
+}
+try{
+  const authCheck=await admin.auth.admin.listUsers({page:1,perPage:1});
+  if(authCheck.error)throw Error("E2E_SERVER_KEY_INVALID");
+  stage="provision";
+  for(const role of ["TALENT","RECRUITER","PARTNER"])await provision(role);
+  stage="anonymous-and-invalid";
+  const anon=[null,{token:"invalid-e2e-token",device:"b1-invalid"}];
+  const getProtected=["/api/profile","/api/jobs?scope=africa","/api/subscription","/api/payments","/api/payments/sms/config","/api/payments/sms/devices","/api/device-sessions","/api/account/backup"];
+  for(let i=0;i<anon.length;i++){
+    for(const route of getProtected)await check("deny-"+i+"-"+route,"01",route,anon[i],"GET",undefined,401);
+    await check("deny-bootstrap-"+i,"15","/api/offline/bootstrap",anon[i],"GET",undefined,401,null,{"x-jobly-offline-bootstrap":"1"});
+    await check("deny-sync-"+i,"15","/api/offline/sync",anon[i],"POST",{},401);
+    await check("deny-subscription-"+i,"08","/api/subscription",anon[i],"POST",{},401);
+    await check("deny-cron-jia-"+i,"18","/api/cron/jia-watch",anon[i],"GET",undefined,401);
+    await check("deny-cron-analytics-"+i,"18","/api/cron/jobly-analytics",anon[i],"GET",undefined,401);
+  }
+  stage="cross-role";
+  // Synthetic pending payments: no checkout, no provider invocation or transfer.
+  for(const a of accounts){
+    a.paymentId=randomUUID();
+    await write("Payment",{id:a.paymentId,userId:a.id,provider:"SMS_MTN",externalId:a.paymentId,amount:5000,currency:"XAF",status:"PENDING",idempotencyKey:a.paymentId,payerPhone:"237600000001",smsMerchantAccount:"237600000002"});
+  }
+  for(const a of accounts){
+    const prefix=a.role+"-";
+    await check(prefix+"profile","01","/api/profile",a,"GET",undefined,200);
+    await check(prefix+"device-list","01","/api/device-sessions",a,"GET",undefined,200,r=>r.data?.limit===3&&r.data.activeCount>=1&&r.data.activeCount<=3);
+    for(const b of accounts){
+      await check(prefix+"payment-owner-"+b.role,"08","/api/payments/"+b.paymentId,a,"GET",undefined,a===b?200:404,a===b?r=>r.data?.payment?.id===b.paymentId:null);
+      if(a!==b)await check(prefix+"cross-offline-"+b.role,"15","/api/offline/sync",a,"POST",{userId:b.id,operations:[{id:randomUUID(),type:"profile.update",payload:{headline:"forbidden"}}]},403);
+    }
+    await check(prefix+"payment-history","08","/api/payments",a,"GET",undefined,200,r=>Array.isArray(r.data?.payments)&&r.data.payments.every(p=>p.userId===a.id));
+    await check(prefix+"direct-payment-block","08","/api/payments",a,"POST",{},409,r=>r.data?.error==="SUBSCRIPTION_SMS_ONLY");
+    for(const route of ["/api/payments/sms/config","/api/payments/sms/devices"]){
+      await check(prefix+"admin-get-"+route,"09",route,a,"GET",undefined,403);
+      await check(prefix+"admin-post-"+route,"09",route,a,"POST",{},403);
+    }
+    for(const product of ["TALENT","RECRUITER","INVALID"]){
+      const status=product==="INVALID"?400:product==="RECRUITER"&&a.role!=="RECRUITER"?403:200;
+      await check(prefix+"subscription-"+product,"08","/api/subscription?productType="+product,a,"GET",undefined,status,status===200?r=>r.data?.subscription?.plan==="FREE"&&r.data.subscription.productType===product:null);
+    }
+    // All paid plan/interval x forbidden provider combinations, never real provider.
+    for(const plan of ["START","PREMIUM","PRO"])for(const interval of ["MONTHLY","ANNUAL"])for(const provider of ["ICLAN","MOCK","UNKNOWN",""]){
+      await check(prefix+"no-external-"+plan+"-"+interval+"-"+(provider||"EMPTY"),"08","/api/subscription",a,"POST",{plan,interval,provider},400,r=>r.data?.error==="SUBSCRIPTION_SMS_ONLY");
+    }
+    await check(prefix+"bad-plan","08","/api/subscription",a,"POST",{plan:"FREE",interval:"MONTHLY",provider:"SMS_MTN"},400);
+    await check(prefix+"bad-interval","08","/api/subscription",a,"POST",{plan:"START",interval:"DAY",provider:"SMS_MTN"},400);
+    for(const provider of ["SMS_MTN","SMS_ORANGE"])await check(prefix+"invalid-phone-"+provider,"09","/api/subscription",a,"POST",{plan:"START",interval:"MONTHLY",provider,phone:"123"},400);
+    await check(prefix+"offline-no-consent","15","/api/offline/bootstrap",a,"GET",undefined,400);
+    await check(prefix+"offline-owner","15","/api/offline/bootstrap",a,"GET",undefined,200,r=>r.data?.userId===a.id&&r.data?.authUserId===a.authId&&r.data?.role===a.role&&r.cache.includes("no-store")&&Date.parse(r.data.expiresAt)>Date.parse(r.data.generatedAt),{"x-jobly-offline-bootstrap":"1"});
+    await check(prefix+"offline-empty","15","/api/offline/sync",a,"POST",{userId:a.id,operations:[]},400);
+    await check(prefix+"offline-limit","15","/api/offline/sync",a,"POST",{userId:a.id,operations:Array.from({length:101},()=>({id:randomUUID(),type:"profile.update"}))},400);
+    const op={id:randomUUID(),type:"profile.update",payload:{headline:"B1 matrix updated "+a.role}};
+    const deny={id:randomUUID(),type:"payment.execute",payload:{}};
+    await check(prefix+"offline-apply","15","/api/offline/sync",a,"POST",{userId:a.id,operations:[op,deny]},200,r=>r.data?.applied?.includes(op.id)&&r.data?.failed?.some(f=>f.id===deny.id));
+    await check(prefix+"offline-replay","15","/api/offline/sync",a,"POST",{userId:a.id,operations:[op]},200,r=>r.data?.applied?.includes(op.id)&&r.data?.pendingCount===0);
+    await probe(prefix+"offline-receipt-invariant","15",async()=>{const q=await admin.from("OfflineSyncReceipt").select("status").eq("userId",a.id).eq("operationId",op.id);assert.equal(q.error,null);assert.equal(q.data.length,1);assert.equal(q.data[0].status,"APPLIED");});
+    const backup=await check(prefix+"backup-read","15","/api/account/backup",a,"GET",undefined,200,r=>r.data?.format==="jobly-account-backup"&&r.cache.includes("no-store")&&r.data.checksum===createHash("sha256").update(JSON.stringify(r.data.data)).digest("hex"));
+    if(backup?.status===200){await check(prefix+"backup-corruption","15","/api/account/backup",a,"POST",{...backup.data,checksum:"0".repeat(64)},422);
+      await check(prefix+"backup-restore","15","/api/account/backup",a,"POST",backup.data,200);}
+    else blocked(prefix+"backup-restore","15","Backup read failed");
+    // Limit job-feed calls per account below documented 12/min quota.
+    let seen=null;
+    for(const scope of ["local","africa"])for(const page of [1,2])for(const limit of [1,10]){
+      const p=await check(prefix+"jobs-"+scope+"-"+page+"-"+limit,"03","/api/jobs?scope="+scope+"&page="+page+"&limit="+limit,a,"GET",undefined,200,r=>Array.isArray(r.data?.jobs)&&r.data.count===r.data.jobs.length&&r.data.jobs.length<=limit&&r.data.jobs.every(j=>j.isVisible===true&&!j.deadlineExpired&&!j.platformExpired&&(scope!=="local"||j.countryCode==="CM")));
+      if(!seen&&p?.data?.jobs?.length)seen=p.data.jobs[0];
+    }
+    await check(prefix+"jobs-empty-search","03","/api/jobs?scope=africa&q="+run,a,"GET",undefined,200,r=>r.data?.count===0);
+    await check(prefix+"jobs-multi-entitlement","03","/api/jobs?scope=countries&targetCountryCodes=CM,SN",a,"GET",undefined,403);
+    if(seen)await check(prefix+"jobs-detail","03","/api/jobs/"+encodeURIComponent(seen.id)+"?source="+encodeURIComponent(seen.source),a,"GET",undefined,200,r=>r.data?.job?.id===seen.id&&r.data.job.publishedAt===seen.publishedAt);
+    else blocked(prefix+"jobs-detail","03","No current visible offer; synthetic harvest pipeline remains required");
+    const own=await admin.from("Payment").select("id,status").eq("userId",a.id);
+    record(prefix+"no-new-payment","08",!own.error&&own.data.length===1&&own.data[0].id===a.paymentId&&own.data[0].status==="PENDING");
+  }
+  stage="browser";
+  const modulePath=path.resolve(".e2e-tools/node_modules/playwright/index.mjs");
+  const {chromium}=await import(pathToFileURL(modulePath).href);
+  browser=await chromium.launch({headless:true});
+  for(const locale of ["fr-FR","en-GB"])for(const width of [320,360,390,414,639,768,1024,1440]){
+    await probe("viewport-"+locale+"-"+width,"17",async()=>{
+      const context=await browser.newContext({viewport:{width,height:844},locale,reducedMotion:"reduce",serviceWorkers:"block"});
+      try{
+        // Block all third-party browser requests. No provider, OAuth or telemetry.
+        await context.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+        const page=await context.newPage();
+        const res=await page.goto(base,{waitUntil:"domcontentloaded",timeout:20000});assert.equal(res.status(),200);
+        await page.locator('img[alt="JOBLY — Your Career OS"]').waitFor({state:"visible",timeout:10000});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        if(width<=639){const c=await page.locator(".jobly-public-home-copy").boundingBox(),im=await page.locator(".jobly-public-home-image").boundingBox();assert.ok(c&&im);assert.ok(Math.min(c.x+c.width,im.x+im.width)-Math.max(c.x,im.x)<=0||Math.min(c.y+c.height,im.y+im.height)-Math.max(c.y,im.y)<=0);}
+        const cta=page.locator(".jobly-public-home-cta > button").nth(1);
+        await cta.focus();await page.keyboard.press("Enter");
+        await page.locator('input[autocomplete="username"]').waitFor({state:"visible",timeout:10000});
+        await page.locator('input[autocomplete="current-password"]').waitFor({state:"visible",timeout:10000});
+      }finally{await context.close();}
+    });
+  }
+  for(const route of ["/legal/privacy","/legal/terms","/decouvrir-jobly","/download","/auth/reset-password"]){
+    await probe("public-page-"+route,"17",async()=>{const ctx=await browser.newContext({serviceWorkers:"block"});try{await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());const p=await ctx.newPage();const r=await p.goto(base+route,{waitUntil:"domcontentloaded",timeout:20000});assert.equal(r.status(),200);assert.ok((await p.locator("body").innerText()).trim().length>30);}finally{await ctx.close();}});
+  }
+} catch {record("execution-"+stage,"00",false,null,"Execution interrupted; see stage");}
+finally{
+  await browser?.close().catch(()=>{cleanup=false;});
+  for(const a of accounts.reverse()){
+    try{
+      await a.client?.auth.signOut({scope:"local"}).catch(()=>{});
+      const got=await admin.auth.admin.getUserById(a.authId);
+      if(got.error||got.data.user?.email!==a.email||got.data.user?.app_metadata?.e2e_ci_run!==run)throw Error("OWNERSHIP");
+      if(a.appCreated){
+        const own=await admin.from("User").select("id,authUserId,email").eq("id",a.id).maybeSingle();
+        if(own.error||own.data?.authUserId!==a.authId||own.data.email!==a.email)throw Error("APP_OWNERSHIP");
+        for(const [table,id] of a.profiles){const del=await admin.from(table).delete().eq("id",id).eq("userId",table==="RecruiterProfile"?a.authId:a.id);if(del.error)throw Error("PROFILE_CLEANUP");}
+        // FK cascades remove only this synthetic user's Payment, OfflineSyncReceipt and device sessions.
+        const del=await admin.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);if(del.error)throw Error("APP_CLEANUP");
+        const remains=await admin.from("User").select("id").eq("id",a.id).maybeSingle();if(remains.error||remains.data)throw Error("APP_REMAINS");
+        for(const table of ["Payment","OfflineSyncReceipt","UserDeviceSession","Profile","Partner"]){const c=await admin.from(table).select("id",{count:"exact",head:true}).eq("userId",a.id);if(c.error||c.count!==0)throw Error("CHILD_REMAINS_"+table);}
+        const rp=await admin.from("RecruiterProfile").select("id",{count:"exact",head:true}).eq("userId",a.authId);if(rp.error||rp.count!==0)throw Error("RECRUITER_REMAINS");
+      }
+      const del=await admin.auth.admin.deleteUser(a.authId,false);if(del.error)throw Error("AUTH_CLEANUP");
+      const absent=await admin.auth.admin.getUserById(a.authId);if(absent.data?.user||absent.error?.status!==404)throw Error("AUTH_REMAINS");
+    }catch{cleanup=false;}
+  }
+}
+record("cleanup-confirmed","00",cleanup&&accounts.length===3);
+const summary={executed:checks.filter(c=>c.status!=="BLOCKED").length,passed:checks.filter(c=>c.status==="PASS").length,failed:checks.filter(c=>c.status==="FAIL").length,blocked:checks.filter(c=>c.status==="BLOCKED").length};
+const report={scope:"B1 finite cross-role and boundary matrix",environment:"JOBLY-E2E",projectRef:ref,commit:process.env.GITHUB_SHA,summary,cleanupVerified:cleanup,checks,
+  exclusions:["Historical passwords","Real payment and merchant pairing","Real external messages/OAuth","Admin success (no elevated fixture)","Positive deployed Edge scheduler/crawl","Full native/offline browser restoration","Out-of-B1 business modules"]};
+await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/b1-interaction-matrix.json",JSON.stringify(report,null,2)+"\n");
+console.log(JSON.stringify({summary,cleanupVerified:cleanup,failed:checks.filter(c=>c.status!=="PASS").map(c=>({id:c.id,lot:c.lot,http:c.http,reason:c.reason}))},null,2));
+if(summary.failed||summary.blocked||!cleanup)process.exitCode=1;
