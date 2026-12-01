@@ -1,3 +1,21 @@
+# BULK B1 — PIPELINE AFRIQUE VERT ET CORRECTION FRONTIÈRE DENO/NEXT — 01/12/2026
+
+## Résultat réellement vérifié
+Révision 9c141af016cfc50b34430cc572860f609caa70b0 : **15/18 jobs verts, 3 FAIL, 0 actif**. Pipeline réel E2E 142859521873 : **7/7 PASS, cleanupVerified=true**. Ingestion positive/négative, déduplication capture, processeur limité à sourceKey, date réelle/estimée et source-only, absence de replay, conservation des identités Job au rejeu et nettoyage. [Preuve](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978716/job/142859521873), [artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46707978716/artifacts/15520176367). Les huit lots ciblés, Deno contrats, socle préflight, migrations isolées et registre verts. Les 310/310 du SHA précédent restent acquis, sans addition entre campagnes.
+
+## Cause transversale des trois rouges et correction
+Logs jobs 142859521522, 142859521942, 142859302070 : les trois échecs interviennent avant recettes navigateur, à TypeScript/build. TS2307 npm:@supabase/supabase-js@2, TS2304 Deno, TS5097 imports .ts, erreurs dérivées du runner e2e/b1-harvest-residual.ts inclus par **/*.ts dans tsconfig Next. Le runner importe également les deux noyaux Edge et entraîne leur compilation sous Node malgré l'exclusion Supabase. Or Deno a exécuté le pipeline avec succès. Cause = frontière des environnements de compilation, non erreur de fonctionnalité Auth, navigateur, pipeline ou paiement. 
+Commit **4136a12b7362f06a2ec0bc3dce1876a40b3cd779** : exclusion ciblée du seul runner Deno dans tsconfig Next, ajout explicite de ce runner au deno check existant des deux entrypoints. Les deux compilations restent obligatoires. Pas de désactivation de TypeScript, pas de suppression de recette, pas de changement PROD. 
+
+## Relance
+- Jobly Security Core — isolated migration tests: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689339 — in_progress, à vérifier
+- Jobly CI — Typecheck & Build: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689436 — in_progress, à vérifier
+- Verify Africa source registry: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689618 — in_progress, à vérifier
+- JOBLY B1 — qualification parallèle: https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46708689606 — in_progress, à vérifier
+La preuve 7/7 pipeline est acquise pour le SHA testé ; attendre le résultat du nouveau SHA. Onboarding/CV/offline élargis n'ont pas encore été exécutés sur la campagne précédente. Autres réserves du B1 (cycle droits, appairage SMS intégré, offline navigateur, UX FR/EN, Admin positif, Edge réellement déployées) non certifiées. B2 reste fermé selon condition de passage. Aucun changement en production.
+
+---
+
 # BULK B1 — BLOC RÉSIDUEL CEO/CTO, CORRECTIONS ET PREUVES INTERNES — 01/12/2026
 
 Instruction : traiter les critères internes manquants avant B2, conserver 310/310 et 17/17 acquis au SHA 363faaae, aucune mise en service externe ni écriture PROD.
