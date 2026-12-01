@@ -51,6 +51,20 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Existing business and technical regression contracts
         run: ${{ matrix.command }}
+  edge-contracts:
+    name: LOT-03/18 Edge — existing Deno contracts
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Existing source, extraction, processor and normalization tests (no network permission)
+        run: deno test supabase/functions/_shared/application-contact.test.ts supabase/functions/_shared/application-readiness.test.ts supabase/functions/_shared/job-freshness.test.ts supabase/functions/discover-jobs/date-extraction.test.ts supabase/functions/discover-jobs/source-registry.test.ts supabase/functions/job-harvest-process/processor-logic.test.ts supabase/functions/job-offer-ai-normalize/normalizer.test.ts
   public-preflight:
     name: LOT-00 connexion publique JOBLY-E2E
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
