@@ -85,8 +85,10 @@ export async function GET(request: NextRequest, context: Context) {
       .eq("id", id).eq("status", "published").maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return NextResponse.json({ message: "Offre introuvable ou non publiée." }, { status: 404 });
-    const platformExpiration = new Date(new Date(data.createdAt).setMonth(new Date(data.createdAt).getMonth() + 2));
-    if (!Number.isFinite(platformExpiration.getTime()) || platformExpiration.getTime() <= Date.now()) {
+    const freshness = resolveEffectivePublicationDate({
+      sourcePublishedAt: data.createdAt, firstHarvestAt: null, createdAt: data.createdAt, deadline: null,
+    });
+    if (!freshness.visible) {
       return NextResponse.json({ message: "Offre expirée." }, { status: 404 });
     }
     const normalized = normalizeJobIdentity({ title: data.title, companyName: data.companyName, description: data.description });
