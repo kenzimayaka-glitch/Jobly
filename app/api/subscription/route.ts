@@ -12,9 +12,7 @@ import {
   type PlanCode,
 } from "../../../lib/billingCatalog";
 import { getIdempotentResult, saveIdempotentResult } from "../../../lib/idempotency";
-import { assertPaymentProviderReady, getProvider } from "../../../lib/paymentProviders";
 import { resolveActiveEntitlements } from "../../../lib/entitlements";
-import { isDefinitiveProviderFailure } from "../../../lib/billingLifecycleCore";
 import { buildPaymentSmsUssd, getPaymentSmsCheckoutConfig, normalizeMobileMoneyPhone, type PaymentSmsCheckoutConfig } from "../../../lib/paymentSms/config";
 import type { PaymentSmsProvider } from "../../../lib/paymentSms/parser";
 
@@ -146,14 +144,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const planCode = String(body.plan || "").toUpperCase() as PlanCode;
     const interval = String(body.interval || "").toUpperCase() as BillingInterval;
-    const providerName = String(body.provider || "MOCK").toUpperCase();
+    const providerName = String(body.provider || "").toUpperCase();
     const isSmsProvider = providerName === "SMS_MTN" || providerName === "SMS_ORANGE";
     let smsCheckout: PaymentSmsCheckoutConfig | null = null;
     let normalizedPayerPhone: string | null = null;
 
     if (!PAID_PLANS.has(planCode)) return jsonError("Plan payant invalide.", 400, "INVALID_PLAN");
     if (interval !== "MONTHLY" && interval !== "ANNUAL") return jsonError("Intervalle invalide.", 400, "INVALID_INTERVAL");
-    if (providerName !== "MOCK" && providerName !== "ICLAN" && !isSmsProvider) return jsonError("Provider indisponible.", 400, "PROVIDER_UNAVAILABLE");
+    if (!isSmsProvider) return jsonError("Les abonnements Jobly se règlent uniquement par Mobile Money et rapprochement SMS marchand.", 400, "SUBSCRIPTION_SMS_ONLY");
     const supabase = adminClient();
     if (isSmsProvider) {
       normalizedPayerPhone = normalizeMobileMoneyPhone(body.phone || auth.phone);
@@ -162,12 +160,6 @@ export async function POST(request: NextRequest) {
       catch (configError) {
         const code = configError instanceof Error ? configError.message : "PAYMENT_SMS_NOT_CONFIGURED";
         return jsonError("Le paiement Mobile Money n'est pas encore configuré pour cet opérateur.", 503, code);
-      }
-    } else {
-      try { assertPaymentProviderReady(providerName); }
-      catch (providerError) {
-        const message = providerError instanceof Error ? providerError.message : "PAYMENT_PROVIDER_NOT_READY";
-        return jsonError(message, 503, message.split(":")[0]);
       }
     }
 
@@ -247,7 +239,7 @@ export async function POST(request: NextRequest) {
       externalId: paymentId,
       amount,
       currency: "XAF",
-      status: isSmsProvider ? "PENDING" : "CREATED",
+      status: "PENDING",
       payerPhone: normalizedPayerPhone,
       smsMerchantAccount: smsCheckout?.merchantAccount || null,
       idempotencyKey: idempotency.key,
@@ -281,109 +273,14 @@ export async function POST(request: NextRequest) {
         payment: { id: paymentId, userId: user.id, subscriptionId, provider: providerName, amount, currency: "XAF", status: "PENDING", payerPhone: normalizedPayerPhone, createdAt: now },
         provider: providerName,
         checkout: { provider: operatorCode.provider, providerLabel: operatorCode.providerLabel, merchantAccount: operatorCode.merchantAccount, paymentCode: operatorCode.paymentCode, ussdCode: operatorCode.ussdCode, amount, currency: "XAF", paymentReference: paymentId, payerPhone: normalizedPayerPhone },
-        instructions: "Composez le code affiché, payez le montant exact sur votre téléphone, puis indiquez la référence de transaction reçue par SMS. Jobly rapprochera automatiquement la confirmation opérateur.",
+        instructions: "Composez le code affiché, payez le montant exact sur votre téléphone, puis attendez la confirmation SMS marchande. La référence reçue par SMS peut être indiquée si nécessaire ; elle ne suffit pas à activer le service.",
         entitlementGranted: false,
       };
       await saveIdempotentResult(user.id, "/api/subscription", idempotency.key, idempotency.hash, 201, response);
       return NextResponse.json(response, { status: 201 });
     }
 
-    let intent;
-    try {
-      intent = await getProvider(providerName).createPayment({
-        paymentId,
-        amount,
-        currency: "XAF",
-        phone: body.phone || auth.phone,
-        paymentMethod: body.paymentMethod,
-      });
-    } catch (providerError) {
-      const message = providerError instanceof Error ? providerError.message : "Provider payment failed";
-      const definitiveFailure = isDefinitiveProviderFailure(message);
-      const failedAt = new Date().toISOString();
-
-      if (definitiveFailure) {
-        const paymentUpdate = await supabase.from("Payment")
-          .update({ status: "FAILED", failureReason: message, updatedAt: failedAt })
-          .eq("id", paymentId)
-          .eq("status", "CREATED");
-        const subscriptionUpdate = await supabase.from("Subscription")
-          .update({ status: "EXPIRED", updatedAt: failedAt })
-          .eq("id", subscriptionId)
-          .eq("status", "PENDING");
-        if (paymentUpdate.error) throw new Error("Provider error; failed to persist payment failure: " + paymentUpdate.error.message);
-        if (subscriptionUpdate.error) throw new Error("Provider error; failed to close pending subscription: " + subscriptionUpdate.error.message);
-        throw providerError;
-      }
-
-      // Network and provider 5xx errors may happen after the provider has accepted
-      // the charge. Keep a verifiable pending record instead of falsely expiring it.
-      const { data: uncertainPayment, error: uncertainError } = await supabase.from("Payment")
-        .update({
-          status: "PENDING",
-          failureReason: "PROVIDER_RESULT_UNKNOWN: " + message,
-          updatedAt: failedAt,
-        })
-        .eq("id", paymentId)
-        .eq("status", "CREATED")
-        .select("*")
-        .single();
-      if (uncertainError) throw new Error("Provider result unknown; could not retain pending payment: " + uncertainError.message);
-
-      const response = {
-        subscription: {
-          id: subscription.id,
-          plan: currentEntitlements.planCode,
-          planCode: subscription.planCode,
-          requestedPlan: subscription.planCode,
-          status: "PENDING",
-          productType,
-          currentPeriodEnd: currentEntitlements.subscription?.currentPeriodEnd || currentEntitlements.promo?.endsat || null,
-        },
-        payment: uncertainPayment,
-        provider: providerName,
-        instructions: "Le prestataire n'a pas retourné de confirmation fiable. Ne relancez pas le paiement. Vérifiez le statut de cette transaction ; le plan actuel reste actif jusqu'à confirmation.",
-        entitlementGranted: false,
-        providerResultUnknown: true,
-      };
-      await saveIdempotentResult(user.id, "/api/subscription", idempotency.key, idempotency.hash, 202, response);
-      return NextResponse.json(response, { status: 202 });
-    }
-
-    const { data: pendingPayment, error: pendingError } = await supabase
-      .from("Payment")
-      .update({
-        status: "PENDING",
-        externalId: intent.checkoutReference,
-        updatedAt: new Date().toISOString(),
-      })
-      .eq("id", paymentId)
-      .eq("status", "CREATED")
-      .select("*")
-      .single();
-    if (pendingError) {
-      // The provider intent may exist. Keep the internal payment reference for reconciliation.
-      throw new Error("PAYMENT_INTENT_CREATED_BUT_NOT_PERSISTED: " + pendingError.message);
-    }
-
-    const response = {
-      subscription: {
-        id: subscription.id,
-        plan: currentEntitlements.planCode,
-        planCode: subscription.planCode,
-        requestedPlan: subscription.planCode,
-        status: "PENDING",
-        productType,
-        currentPeriodEnd: null,
-      },
-      payment: { ...pendingPayment, checkoutReference: intent.checkoutReference },
-      provider: intent.provider,
-      instructions: intent.instructions,
-      entitlementGranted: false,
-    };
-
-    await saveIdempotentResult(user.id, "/api/subscription", idempotency.key, idempotency.hash, 201, response);
-    return NextResponse.json(response, { status: 201 });
+    throw new Error("PAYMENT_SMS_NOT_CONFIGURED");
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : "Création d'abonnement impossible.", 500);
   }
