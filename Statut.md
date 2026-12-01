@@ -1,3 +1,35 @@
+# BULK B1 — EXÉCUTION CTO — 01/12/2026
+
+## Périmètre et baselines
+B1 uniquement : LOT-00/01/03/08/09/15/17/18 du catalogue maître E2E. Plan quatre bulks enregistré dans NAXA (commit 6eb5ac1b1d60b1fd3c9baa401236f1627375e494). Préserver V, recetter Q sans reconstruire, ne corriger C que sur contradiction démontrée. Baseline code main 9d1c6d11c058bd12a74eabade32d5c30dc181571 ; branche de recettes existante e2e/recette 371d547a36e5e4954e386cb59222043c8c2a0b0b. Branche de correction isolée fix/jobly-b1-freshness-20261201 issue de main ; HEAD code 62bb0d79633f606f07df7e97ddaf4cb99e1ce16f ; aucun merge ni déploiement. Vercel git.deploymentEnabled=false ; workflow production sur dispatch explicite uniquement. Aucun lancement B2-B4.
+
+## Contrôles SQL réels JOBLY-E2E, sans écriture
+- E2E ACTIVE_HEALTHY. 180/180 tables publiques et 10/10 tables storage RLS activée ; 9 tables sensibles contrôlées sans SELECT anon/authenticated ni INSERT/UPDATE/DELETE authenticated (Payment, PaymentSmsReceipt, PaymentSmsDevice, OfflineSyncReceipt, UserDeviceSession, JobHarvestCapture, JobOfferPipeline, Subscription, JobSource). RLS activée ne certifie pas chaque policy.
+- Identité : 5/5 User reliés à auth.users via User.authUserId, 61 sessions appareil, 0 orpheline ; aucun changement de compte ou session. Le premier rapprochement par User.id était inadapté et a été corrigé dans la requête, pas dans les données.
+- 8 buckets recensés, CV Talent, preuves paiement, documents Mobility et photos privées non publics ; profile-photos public selon configuration ; vérification d'accès par persona encore à faire.
+- 31 Job marqués actifs, 23 échéances dépassées, 0 pays manquant ; ne pas déduire qu'ils sont visibles dans les API. Job.sourcePublishedAt, JobHarvestCapture.jobId/discoveredAt existent. Captures et pipeline vides ; Payment/Subscription/PaymentSmsReceipt/OfflineSyncReceipt vides. Pas de suppression des fixtures existantes.
+- E2E : seule Edge Function e2e-fixture-provision ACTIVE observée ; cron schema absent, pg_net présent. Ne pas activer de scheduler externe ou répliquer les secrets PROD. Déployer/invoquer les fonctions métier seulement dans un environnement isolé et avec doubles fournisseurs, après vérification des dépendances.
+
+## Corrections C ciblées effectuées
+1. LOT-03 : le GET détail offre main utilisait createdAt + deux mois indépendamment du moteur canonique et désactivait une offre au cours d'une lecture. Récupération minimale depuis e2e/recette et garde complémentaire de date future/invalide : sourcePublishedAt > premier harvest > createdAt, règles canoniques 2 mois/30 jours, indicateur estimé, offre expirée non candidatable, suppression de la mutation GET. Commit 99ad840e262c7055732829014846d2ded2cab856.
+2. LOT-18 : cron J'IA acceptait littéralement Bearer undefined si CRON_SECRET absent. Garde fail-closed conforme au cron analytics existant. Commit 62bb0d79633f606f07df7e97ddaf4cb99e1ce16f.
+Comparaison GitHub baseline → HEAD : seulement deux fichiers API modifiés, 23 ajouts / 8 suppressions ; aucune modification d'un module hors B1. Correction versionnée ≠ validée runtime. Pas de copie depuis NAXA/Famille : les deltas propres à JOBLY suffisent pour ces deux causes.
+
+## Campagnes relancées simultanément et dernier relevé
+- [CI principale baseline](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46632399878) : nouveau job Typecheck/build success, 3/3 jobs success.
+- [Sécurité SQL isolée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/42931351161) : relance success, SHA e2e/recette.
+- [SMS métier](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/42931351135) : relance success, SHA e2e/recette.
+- [Android émulateur](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/42931351404) : privacy/build success, instrumentation in_progress au dernier relevé, SHA e2e/recette.
+- HEAD corrigé 62bb0d79 : [registre Afrique](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46636130374) success ; [sécurité SQL](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46636130297) success ; [CI principale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46636130427) in_progress (typecheck en cours au dernier contrôle). Les runs antérieurs sur le SHA intermédiaire ne remplacent pas la preuve du HEAD.
+- Baseline audit offres 46632399909 et pipeline 46632399917 success déjà constatés ; non relancés pour éviter les workflows utilisant les variables PROD.
+
+## Verdict par lot / suite
+LOT-00 Q : RLS/grants contrôlés, Storage par rôle et runtime à prouver. LOT-01 Q : liaison Auth/session OK en base ; onboarding, récupération, refresh, révocation et refus par rôle en navigateur à exécuter. LOT-03 C corrigé candidat ; qualifier feed/détail/API/persistance via recette Afrique existante, sans faux PASS pour les 23 fixtures anciennes. LOT-08 Q : régressions billing vertes baseline ; sandbox et cycle de droits complet à prouver. LOT-09 Q : régressions SMS vertes sur e2e/recette ; réception Android et match transaction synthétique de bout en bout à prouver. LOT-15 Q : offline/backup/session régressions vertes baseline ; navigateur et restauration réelle, Android et extension à qualifier. LOT-17 Q : build vert baseline, pas de preuve exhaustive responsive/FR-EN/accessibilité. LOT-18 C cron corrigé candidat ; Edge Functions métier absentes de E2E, aucun cron SQL configuré ; recette isolée sans appels extérieurs requise, nettoyage médias Event (route existante e2e/recette absente main) à examiner avec son contrat de stockage et les risques de suppression avant récupération, jamais activer automatiquement.
+
+**B1 PARTIEL, 0/8 lots intégralement certifiés avec les preuves de cette passe.** Le runtime local de la recette authentifiée existante exige les fixtures et l'environnement E2E ; le conteneur disponible ne résout pas github.com, pas de clone ni dépendances accessibles, et aucun outil GitHub de dispatch manuel n'est exposé. Relances CI réellement acceptées et contrôles SQL effectués ; aucune exécution navigateur authentifiée intégrale revendiquée. Aucune nouvelle recette hors catalogue, aucune migration/écriture Supabase, aucun paiement ni appel externe de test, aucune publication ou déploiement. Prochaine reprise : lire résultats du HEAD candidat et Android, puis exécuter les scénarios E2E existants en parallèle borné avec les fixtures isolées, diagnostiquer les FAIL avant correction. Ne pas lancer B2 tant que B1 n'est pas qualifié.
+
+---
+
 # CHECKPOINT DE CONTINUITÉ JOBLY — 01/12/2026
 
 ## Reprise infrastructure — preuves directes
