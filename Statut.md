@@ -1,3 +1,30 @@
+# BULK B1 — PASSE CORRECTIVE MÉTIER PAR CONTRADICTION — 01/12/2026
+
+Périmètre strict : B1, lots 00/01/03/08/09/15/17/18. Branche corrective existante `fix/jobly-b1-freshness-20261201` ; départ 62bb0d79633f606f07df7e97ddaf4cb99e1ce16f, nouveau HEAD **9c3de386a288b5146589df3221fe32c6220d44e4**. Aucune fusion, aucune modification de JOBLY-PROD, aucun déploiement. B2–B4 non engagés.
+
+## Contradictions démontrées et deltas minimaux
+- LOT-03 : catalogue `app/api/jobs/route.ts` faisait une requête IN non bornée sur les captures et ne paginait pas leurs résultats ; risque de date fallback incorrecte au-delà de la limite PostgREST. Récupération du principe de pagination existant dans JOBLY : 75 IDs dédupliqués, pages de 500 triées par date et ID, arrêt quand toutes les premières captures sont trouvées. Même instant de référence pour visibilité/statut et préfiltre conservateur 62 jours, décision finale par moteur canonique. Commit 853d53b9a53f2e476e179f6a4d93ec724a4b0845.
+- LOT-17/03 : compteur vitrine traitait createdAt Recruteur comme fallback de 30 jours alors que le catalogue le traite comme date de publication réelle (2 mois calendaires). Alignement de la route home-stats sur le contrat existant et préfiltre conservateur. Commit 8c6c1ead2bc4a1e840b23138b3dd8fe9619850ad.
+- LOT-03 : détail Recruteur calculait sa durée indépendamment, sans rejet des dates futures. Réemploi du moteur canonique. Commit cc7697c1fdf693e3261a848df7dc4a92dbd6a8eb.
+- LOT-18 : contrôle de secret absent déjà corrigé au checkpoint précédent ; preuve ciblée du refus avant toute lecture/exécution métier.
+- Aucune récupération de module NAXA/Famille : l'existant JOBLY suffit. Aucun changement de cahier, d'offre commerciale ou de fonctionnalité nouvelle.
+
+## Recettes fonctionnelles existantes renforcées et lancées
+- `scripts/africa-p0.test.mjs` : 4 assertions/scénarios supplémentaires (détail estimé expiré sans mutation, source/fallback/archives et futur, cohérence Recruteur détail/compteur, pagination bornée et instant commun). Les trois premiers tests exécutent les vrais handlers TypeScript transpilés avec doubles DB ; le dernier vérifie le contrat statique. Commit a076475a8aed0065313c2375d1947c58d8b2ae37.
+- `scripts/jobly-security-core.test.mjs` : vrai handler cron avec dépendances simulées, secret absent/incorrect refusé avant opérations, secret test valide déclenche un traitement synthétique. Commit 9c3de386a288b5146589df3221fe32c6220d44e4.
+- [CI HEAD exacte](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46638509859) : étapes Mission Afrique P0 et Security Core SUCCESS ; typecheck SUCCESS, build en cours au dernier relevé ; deux jobs migrations isolées SUCCESS.
+- [Sécurité SQL isolée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46638509891) SUCCESS ; [registre Afrique](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46638509748) SUCCESS. Bilan dernier relevé : 4/5 jobs verts, 1 en cours, 0 échec. Les logs individuels du job en cours ne sont pas encore téléchargeables (404 temporaire observé) ; preuves de steps GitHub disponibles.
+- Les 13/13 jobs du checkpoint précédent sont confirmés historiques sur leurs SHA respectifs ; ne pas les additionner au nouveau SHA comme une seule campagne.
+
+## Blocages runtime réels et classification
+- Relecture directe E2E : 0 offre Recruteur publiée applicationReady ; aucun jeu de données existant ne démontre l'écart 30 jours/2 mois. La contradiction est prouvée par le code et les fixtures synthétiques CI, pas par un affichage observé chez un vrai utilisateur.
+- RPC E2E `get_public_home_stats` existe, exécution anon/authenticated interdite volontairement ; sa formule Recruteur reste 30 jours. La branche candidate utilise la route serveur et le moteur canonique, la branche historique e2e/recette utilise le RPC. Réconcilier ces contrats avant intégration de branches, sans ouvrir les droits publics ni modifier le RPC par opportunisme.
+- Le runner authentifié existant exige un secret serveur strictement E2E et les identifiants synthétiques locaux. Aucun fichier de fixtures dans le conteneur actif ; git ls-remote échoue DNS github.com ; pas de récupération/rotation de mots de passe, pas d'emprunt de secrets PROD. La seule Edge Function E2E précédemment constatée est fixture-provision ; les autres fonctions métier et le cron restent à isoler. Le runner Afrique local peut importer les fonctions sans déploiement distant, mais n'a pas été exécuté ici.
+- LOT-03/17/18 : corrections candidates et tests ciblés verts, parcours navigateur/intégrations encore à certifier. LOT-00/01/08/09/15 : conserver preuves antérieures ; recettes E2E résiduelles sans défaut de construction nouveau démontré. Les fonctions Edge et dépendances externes ne sont pas déclarées qualifiées.
+- B1 reste PARTIEL : aucun faux FULL_E2E_PASS, aucune écriture Supabase, aucun paiement/message réel. Suite : contrôler build et logs du HEAD, puis exécuter les recettes authentifiées existantes sur JOBLY-E2E avec configuration isolée, sans reconstruire les jaunes.
+
+---
+
 # BULK B1 — EXÉCUTION CTO — 01/12/2026
 
 ## Périmètre et baselines
