@@ -131,7 +131,7 @@ BEGIN
           INTO v_partner_id
           FROM public."PartnerReferral" pr
           JOIN public."Partner" pa ON pa.id = pr."partnerId"
-         WHERE pr."referredUserId" = v_sub."userId"
+         WHERE pr."referredUserId" = v_sub."userId"::text
            AND pr."accountType" = 'RECRUITER'
            AND pa."partnerType" = 'DISTRIBUTOR'
          LIMIT 1;
@@ -141,7 +141,7 @@ BEGIN
             INTO v_commission
             FROM public."Commission"
            WHERE "partnerId" = v_partner_id
-             AND "referredUserId" = v_sub."userId"
+             AND "referredUserId" = v_sub."userId"::text
              AND "sourceType" = 'ACQUISITION'
            LIMIT 1;
 
@@ -161,7 +161,7 @@ BEGIN
               v_sub."planCode",
               v_sub."billingInterval",
               v_sub.id,
-              v_sub."userId"
+              v_sub."userId"::text
             )
             RETURNING * INTO v_commission;
           END IF;
