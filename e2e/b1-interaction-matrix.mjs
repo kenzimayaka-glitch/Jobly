@@ -218,6 +218,8 @@ try{
       if(scenario.status==="BLOCKED"||scenario.status==="NOT_RUN")blocked("advanced-"+name,"01","Advanced recipe prerequisite not met");
       else record("advanced-"+name,"01",scenario.status==="PASS",null,scenario.status==="PASS"?null:"Existing advanced scenario failed");
     }
+    const d=report.scenarios?.MULTI_DEVICE_REVOCATION;
+    if(d)console.log(JSON.stringify({multiDeviceDiagnostic:{status:d.status,stage:d.failureStage||d.preflightStage||null,apiHttp:d.deviceListHttp||null,uiHttp:d.deviceUiHttpStatuses||[],checks:(d.checks||[]).map(({id,status,httpStatus})=>({id,status,httpStatus})),cleanup:d.cleanup}}));
     record("advanced-report-gate","01",child.status===0&&report.status==="PASS");
   }catch{record("advanced-auth-runner","01",false,null,"Advanced runner unavailable or timed out");}
   finally{await rm(fixturePath,{force:true});}

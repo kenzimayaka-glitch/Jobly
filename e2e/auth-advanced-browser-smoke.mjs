@@ -430,6 +430,7 @@ async function loginDeviceContext(browser, account, deviceId, deviceLabel) {
     viewport: { width: 1365, height: 900 },
     locale: "fr-FR",
     reducedMotion: "reduce",
+    serviceWorkers: "block",
     extraHTTPHeaders: { "x-jobly-device-id": deviceId, "x-jobly-device-name": deviceLabel }
   });
   const observations = await installNetworkGuard(context, null, true);
@@ -572,25 +573,60 @@ async function scenarioMultiDevice(browser, account) {
     if (rowsAfterB.filter((row) => !row.revokedAt).length > 3) throw new BlockedError("La limite de trois appareils actifs est dépassée ; révocation de test interrompue.");
 
     result.preflightStage = "READ_A_DEVICE_LIST";
-    const refreshDevices = sessionA.page.waitForResponse((response) =>
-      responsePath(response) === "/api/device-sessions" && response.request().method() === "GET",
-      { timeout: 25000 }
-    );
-    await sessionA.page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
-    const refreshedResponse = await refreshDevices;
+    // Independent authoritative API proof; do not couple response-body
+    // lifetime to a browser reload. A visible, enabled UI control is still
+    // required below, and revocation must still be performed by clicking it.
+    const refreshedResponse = await fetch(new URL("/api/device-sessions", BASE_URL), {
+      method: "GET", headers: {
+        Authorization: "Bearer " + sessionA.token,
+        "x-jobly-device-id": deviceA, "x-jobly-device-name": labelA,
+        "Cache-Control": "no-store"
+      }, cache: "no-store", signal: AbortSignal.timeout(25000)
+    });
     const refreshed = await refreshedResponse.json().catch(() => ({}));
-    if (refreshedResponse.status() !== 200 || !Array.isArray(refreshed.devices)) throw new Error("Relecture des appareils depuis A impossible.");
+    result.deviceListHttp = refreshedResponse.status;
+    if (refreshedResponse.status !== 200 || !Array.isArray(refreshed.devices)) {
+      throw new Error("Relecture API authentifiée impossible (HTTP " + refreshedResponse.status + ").");
+    }
     const activeB = refreshed.devices.filter((row) => row.deviceId === deviceB && row.active && !row.current);
     const activeA = refreshed.devices.filter((row) => row.deviceId === deviceA && row.active && row.current);
-    check(result, "DEVICE_A_AND_B_VISIBLE", activeA.length === 1 && activeB.length === 1, "A et B sont visibles séparément depuis l'interface A.");
-
+    check(result, "DEVICE_A_AND_B_API", activeA.length === 1 && activeB.length === 1, "A et B sont actifs, distincts et A est courant dans la réponse authentifiée.");
+    result.preflightStage = "WAIT_A_DEVICE_UI";
+    const observations = [];
+    const captureResponse = response => {
+      if (responsePath(response) === "/api/device-sessions" && response.request().method() === "GET") {
+        observations.push(response.status());
+      }
+    };
+    sessionA.page.on("response", captureResponse);
+    try {
+      await sessionA.page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+      const section = sessionA.page.locator("section").filter({
+        has: sessionA.page.getByRole("heading", { name: "Mes appareils connectés", exact: true })
+      });
+      await section.waitFor({ state: "visible", timeout: 25000 });
+      const rowA = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelA });
+      const rowB = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelB });
+      await rowA.waitFor({ state: "visible", timeout: 25000 });
+      await rowB.waitFor({ state: "visible", timeout: 25000 });
+      await rowA.getByText("Actuel", { exact: true }).waitFor({state:"visible",timeout:15000});
+      const button = rowB.getByRole("button", { name: "Déconnecter", exact: true });
+      await button.waitFor({state:"visible",timeout:15000});
+      await sessionA.page.waitForFunction(label => {
+        const rows = [...document.querySelectorAll("section div.rounded-2xl.border.border-slate-100")];
+        const row = rows.find(r => r.textContent?.includes(label));
+        return !!row && [...row.querySelectorAll("button")].some(b => b.textContent?.trim()==="Déconnecter" && !b.disabled);
+      }, labelB, {timeout:15000});
+      check(result, "DEVICE_A_AND_B_VISIBLE", await rowA.count()===1 && await rowB.count()===1 && await button.isEnabled(), "Les deux lignes sont rendues et la commande de révocation de B est utilisable.");
+    } finally {
+      sessionA.page.off("response", captureResponse);
+      result.deviceUiHttpStatuses = observations;
+    }
     const section = sessionA.page.locator("section").filter({
       has: sessionA.page.getByRole("heading", { name: "Mes appareils connectés", exact: true })
     });
     const rowB = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelB });
-    if (await rowB.count() !== 1) throw new BlockedError("La ligne UI du seul appareil B créé par ce run n'est pas unique.");
     const revokeButton = rowB.getByRole("button", { name: "Déconnecter", exact: true });
-    if (await revokeButton.count() !== 1 || !(await revokeButton.isVisible())) throw new BlockedError("Le bouton de révocation de B n'est pas disponible dans la ligne ciblée.");
     result.preflightStage = "REVOKE_B_FROM_UI";
     const deletePromise = sessionA.page.waitForResponse((response) =>
       responsePath(response).startsWith("/api/device-sessions/") && response.request().method() === "DELETE",
@@ -721,6 +757,13 @@ console.log(JSON.stringify({
   environment: REPORT.environment,
   projectRef: REPORT.projectRef,
   scenarios: Object.fromEntries(Object.entries(REPORT.scenarios).map(([key, value]) => [key, value.status])),
+  multiDeviceDiagnostic: {
+    stage: REPORT.scenarios.MULTI_DEVICE_REVOCATION.failureStage || REPORT.scenarios.MULTI_DEVICE_REVOCATION.preflightStage || null,
+    apiHttp: REPORT.scenarios.MULTI_DEVICE_REVOCATION.deviceListHttp || null,
+    uiHttp: REPORT.scenarios.MULTI_DEVICE_REVOCATION.deviceUiHttpStatuses || [],
+    checks: REPORT.scenarios.MULTI_DEVICE_REVOCATION.checks.map(({id,status,httpStatus})=>({id,status,httpStatus})),
+    cleanup: REPORT.scenarios.MULTI_DEVICE_REVOCATION.cleanup
+  },
   pageErrors: REPORT.pageErrors.length,
   blockedExternalRequests: REPORT.blockedExternalRequests.length,
   credentialsPrinted: REPORT.credentialsPrinted,
