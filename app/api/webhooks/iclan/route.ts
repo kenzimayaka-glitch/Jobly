@@ -33,6 +33,9 @@ export async function POST(request: NextRequest) {
     }
 
     const sb = adminClient();
+    const { data: subscriptionGuard, error: guardError } = await sb.from("Payment").select("subscriptionId").eq("id", paymentId).maybeSingle();
+    if (guardError) throw new Error(guardError.message);
+    if (subscriptionGuard?.subscriptionId) return NextResponse.json({ error: "SUBSCRIPTION_SMS_ONLY", message: "Les abonnements ne sont plus traités par iClan." }, { status: 409 });
     const { data: existing, error: existingError } = await sb.from("PaymentWebhookEvent").select("id,status,payloadHash").eq("provider", "ICLAN").eq("externalEventId", eventId).maybeSingle();
     const hash = crypto.createHash("sha256").update(raw).digest("hex");
     if (existingError) throw new Error(existingError.message);
