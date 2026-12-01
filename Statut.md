@@ -1,3 +1,19 @@
+# BULK B1 — CONTRADICTION MARCHÉ LOCAL / AFRIQUE ET REJEU — 01/12/2026
+
+Révision 809334175146c78f2d6695f62824b604ba5cc30a : 16/17 jobs SUCCESS, matrice 142679852171 terminée, **291 PASS / 294 exécutés (98,98 %), 3 FAIL, 0 BLOCKED, cleanupVerified true**. [Rapport GitHub](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46658078493/job/142679852171). Les 30 erreurs 503, le défaut récupération et les 3 détails précédemment bloqués sont verts ; stockage privé (own/cross/anonymous), sessions/révocation, Auth avancée, offline et droits sont verts dans le périmètre de la matrice. OTP/OAuth/récupération externe simulés, pas une certification fournisseur réelle. Acquis conservés.
+## Audit contradictoire
+Les trois derniers rouges sont les assertions jobs-synthetic-search (TALENT/RECRUITER/PARTNER), HTTP 200. Chaîne inspectée : provisioning User/Profile country CM, fixture Job countryCode CM, recherche scope africa, filtrage du marché avant normalisation/titre, contrôles de fraîcheur, droit FREE et réponse paginée. Le code app/api/jobs/route.ts stipule explicitement que le marché Afrique exclut le pays de résidence. Donc la recette demandait à tort la présence d'une offre locale CM dans le flux international d'un compte CM. Les détails source-only, autorisations et contrôles HTTP étaient déjà verts. Ce défaut est dans l'oracle de recette, pas dans le filtre métier. Ne pas ouvrir le marché Afrique aux offres locales pour obtenir un faux vert.
+## Correction et périmètre
+Commit e6f8350805d274f4942fe8cb38aecbabf0bd37da, uniquement e2e/b1-interaction-matrix.mjs. Cinq fixtures distinctes partageant un marqueur de recherche : locale CM valide, internationale SN valide, SN échéance dépassée, SN publication future, SN inactive. Contrôle persistance des 5 fixtures, recherche exacte avec un seul résultat attendu pour chacun des deux marchés, refus réciproque, exclusion des trois négatifs, absence de candidature directe, contrôle de tous les résultats paginés (CM exclusivement en local, CM interdit en Afrique), détail local/international, archive expirée non candidatable, futur/inactif 404. Nettoyage par identifiant et URL de run. 12 requêtes feed par acteur maximum, quotas préservés. Trois rôles, tests existants conservés. Aucun code métier changé ni assertion de sécurité affaiblie. Matrice prévue 307 scénarios si tous exécutés, à confirmer sur rapport réel. 
+## Relance
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46659985939 ; in_progress, résultat à confirmer
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46659985631 ; in_progress, résultat à confirmer
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46659985786 ; in_progress, résultat à confirmer
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46659985570 ; completed, success
+Aucun déploiement, aucune modification PROD, B2–B4 non engagés. Le vert intégral de cette campagne reste conditionné au résultat CI et au nettoyage. Les réserves E2E non couvertes des précédents checkpoints restent ouvertes ; ne pas assimiler 100 % des jobs à 100 % du CDC.
+
+---
+
 # BULK B1 — CORRECTION GROUPÉE DES CONTRADICTIONS ET QUALIFICATION ÉLARGIE — 01/12/2026
 
 Mandat : accélérer la fermeture B1 sans intervention répétitive du porteur, lancer simultanément le réalisable à cette étape, conserver les verts, pas d'ouverture B2–B4, pas de production.
