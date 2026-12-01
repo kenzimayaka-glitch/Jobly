@@ -268,10 +268,101 @@ try{
     record("advanced-report-gate","01",child.status===0&&report.status==="PASS");
   }catch{record("advanced-auth-runner","01",false,null,"Advanced runner unavailable or timed out");}
   finally{await rm(fixturePath,{force:true});}
+
+  // Residual B1: existing synthetic accounts only; no global config or provider.
+  stage="residual-identity";
+  for(const a of accounts.filter(x=>x.role==="TALENT"||x.role==="RECRUITER"||x.role==="PARTNER")){
+    const before=await request("/api/profile",a);
+    const marker="B1 residual "+run+" "+a.role;
+    await check(a.role+"-profile-save","01","/api/profile",a,"PUT",{section:"profil",headline:marker},200,r=>r.data?.ok===true);
+    await check(a.role+"-profile-readback","01","/api/profile",a,"GET",undefined,200,r=>r.data?.profile?.headline===marker&&r.data?.user?.id===a.id);
+    await probe(a.role+"-profile-persistence","01",async()=>{const q=await admin.from("Profile").select("headline").eq("userId",a.id).single();assert.equal(q.error,null);assert.equal(q.data.headline,marker);});
+    for(const other of accounts.filter(x=>x!==a&&["TALENT","RECRUITER","PARTNER"].includes(x.role))){
+      await check(a.role+"-profile-isolation-"+other.role,"01","/api/profile?userId="+a.id,other,"GET",undefined,200,r=>r.data?.user?.id===other.id&&r.data?.profile?.headline!==marker);
+    }
+    await check(a.role+"-refund-forbidden","08","/api/payments/"+a.paymentId+"/refund",a,"POST",{},403);
+    assert.equal(before.status,200);
+  }
+  // Unknown token, with no external request, no listing creation, no private data.
+  await check("public-listing-invalid-token","17","/api/public/recruitment-listing/invalid/pdf",null,"GET",undefined,404);
+  await check("public-listing-unknown-token","17","/api/public/recruitment-listing/"+randomUUID()+"/pdf",null,"GET",undefined,404);
+
   stage="browser";
   const modulePath=path.resolve(".e2e-tools/node_modules/playwright/index.mjs");
   const {chromium}=await import(pathToFileURL(modulePath).href);
   browser=await chromium.launch({headless:true});
+
+  // Real IndexedDB / WebCrypto in Chromium, using the exact existing TS module.
+  // Serve only this test module through a browser-local interception, not an app route.
+  await probe("offline-browser-encryption-account-queue","15",async()=>{
+    const ts=(await import("typescript")).default;
+    const src=await readFile("lib/offline-store.ts","utf8");
+    const js=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+    const ctx=await browser.newContext({serviceWorkers:"block"});
+    try{
+      await ctx.route("**/*",route=>{
+        const u=new URL(route.request().url());
+        if(u.origin!==base)return route.abort();
+        if(u.pathname==="/__b1_offline_module.mjs")return route.fulfill({contentType:"text/javascript",body:js});
+        if(u.pathname==="/__b1_offline_fixture")return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Isolated B1 browser storage</title>"});
+        return route.abort();
+      });
+      const p=await ctx.newPage();await p.goto(base+"/__b1_offline_fixture");
+      await p.evaluate(async()=>{
+        const m=await import("/__b1_offline_module.mjs");
+        const assertBrowser=(ok,msg)=>{if(!ok)throw Error(msg);};
+        const u="b1-browser-a",auth="b1-auth-a",now=Date.now(),secret="B1-SYNTHETIC-PRIVATE-CV";
+        const snap={userId:u,authUserId:auth,generatedAt:new Date(now).toISOString(),expiresAt:new Date(now+60000).toISOString(),user:{marker:secret},profile:{},experiences:[],skills:[],education:[],applications:[],offers:[]};
+        await m.saveOfflineSnapshot(snap);
+        await m.saveOfflineDocument(u,new Blob([secret],{type:"application/pdf"}));
+        const op={id:"b1-op",type:"profile.update",createdAt:new Date(now).toISOString(),payload:{headline:secret}};
+        await m.enqueueOfflineOperation(u,op);await m.enqueueOfflineOperation(u,op);
+        const db=await new Promise((resolve,reject)=>{const q=indexedDB.open("jobly-offline-v1",1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+        const records=await new Promise((resolve,reject)=>{const q=db.transaction("records","readonly").objectStore("records").getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+        const keys=await new Promise((resolve,reject)=>{const q=db.transaction("keys","readonly").objectStore("keys").getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});db.close();
+        assertBrowser(records.length===3&&records.every(r=>r.ciphertext instanceof ArrayBuffer&&r.iv.byteLength===12&&!new TextDecoder().decode(r.ciphertext).includes(secret)),"ciphertext");
+        assertBrowser(keys.length===1&&keys[0].key.extractable===false,"nonextractable key");
+        assertBrowser((await m.getOfflineSnapshot(u,auth)).user.marker===secret,"own snapshot");
+        assertBrowser(await m.getOfflineSnapshot(u,"other-auth")===null,"wrong identity");
+        assertBrowser(await m.getOfflineSnapshot("other-account","other-auth")===null,"other account");
+        assertBrowser((await m.getPendingOfflineOperations(u)).length===1,"queue dedupe");
+        assertBrowser((await m.getPendingOfflineOperations("other-account")).length===0,"other queue");
+        assertBrowser(await (await m.getOfflineDocument(u)).text()===secret,"CV restoration");
+        assertBrowser(await m.getOfflineDocument("other-account")===null,"CV isolation");
+        window.__b1Offline=m;
+      });
+      await ctx.setOffline(true);
+      await p.evaluate(async()=>{
+        const m=window.__b1Offline;
+        if(!(await m.getOfflineSnapshot("b1-browser-a","b1-auth-a")))throw Error("offline snapshot");
+        if((await m.getPendingOfflineOperations("b1-browser-a")).length!==1)throw Error("offline queue");
+      });
+      await ctx.setOffline(false);
+      await p.evaluate(async()=>{
+        const m=window.__b1Offline;
+        await m.removePendingOfflineOperations("b1-browser-a",["b1-op"]);
+        if((await m.getPendingOfflineOperations("b1-browser-a")).length)throw Error("queue ack");
+        await m.clearOfflineData("b1-browser-a","b1-auth-a");
+        if(await m.getOfflineSnapshot("b1-browser-a","b1-auth-a"))throw Error("snapshot cleanup");
+        if(await m.getOfflineDocument("b1-browser-a"))throw Error("CV cleanup");
+        if(m.getOfflineUserId("b1-auth-a"))throw Error("identity cleanup");
+      });
+    }finally{await ctx.close();}
+  });
+  for(const language of ["fr","en"]){
+    await probe("language-persisted-"+language,"17",async()=>{
+      const ctx=await browser.newContext({serviceWorkers:"block"});
+      try{
+        await ctx.addInitScript(lang=>localStorage.setItem("jobly-lang",lang),language);
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+        const p=await ctx.newPage();await p.goto(base,{waitUntil:"domcontentloaded"});
+        await p.waitForFunction(lang=>document.documentElement.lang===lang&&document.documentElement.getAttribute("data-lang")===lang,language,{timeout:15000});
+        await p.reload({waitUntil:"domcontentloaded"});
+        await p.waitForFunction(lang=>document.documentElement.lang===lang&&document.documentElement.getAttribute("data-lang")===lang,language,{timeout:15000});
+      }finally{await ctx.close();}
+    });
+  }
+
   for(const locale of ["fr-FR","en-GB"])for(const width of [320,360,390,414,639,768,1024,1440]){
     await probe("viewport-"+locale+"-"+width,"17",async()=>{
       const context=await browser.newContext({viewport:{width,height:844},locale,reducedMotion:"reduce",serviceWorkers:"block"});
