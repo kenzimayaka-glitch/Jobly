@@ -135,3 +135,41 @@ test("pg_net schema and outbound HTTP functions are private to server roles", as
   assert.match(smoke, /has_function_privilege\('authenticated', 'net\.http_post\(text\)'/);
   assert.match(smoke, /has_function_privilege\('postgres', 'net\.http_post\(text\)'/);
 });
+
+
+test("LOT-18 J'IA cron refuses missing or invalid secrets before any business operation", async () => {
+  const { default: ts } = await import("typescript");
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const route = readFileSync(new URL("../app/api/cron/jia-watch/route.ts", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(route, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
+  } });
+  let reads = 0;
+  let runs = 0;
+  const env = {};
+  const module = { exports: {} };
+  runInNewContext(outputText, { module, exports: module.exports, process: { env },
+    require(name) {
+      if (name === "next/server") return { NextResponse: Response };
+      if (name === "@/lib/jia/watchPersistence") return {
+        listDueWatchSubscriptions: async () => { reads++; return [{ id: "synthetic" }]; },
+        runPersistentWatch: async () => { runs++; return { status: "OK" }; },
+      };
+      throw new Error("Unexpected route import: " + name);
+    }
+  });
+  const request = (auth) => new Request("https://jobly.test/api/cron/jia-watch", {
+    headers: auth ? { authorization: auth } : {}
+  });
+  for (const auth of [null, "Bearer undefined", "Bearer wrong"]) {
+    assert.equal((await module.exports.GET(request(auth))).status, 401);
+  }
+  env.CRON_SECRET = "isolated-test-secret";
+  assert.equal((await module.exports.GET(request("Bearer wrong"))).status, 401);
+  assert.equal(reads, 0); assert.equal(runs, 0);
+  const valid = await module.exports.GET(request("Bearer isolated-test-secret"));
+  assert.equal(valid.status, 200);
+  assert.equal((await valid.json()).checked, 1);
+  assert.equal(reads, 1); assert.equal(runs, 1);
+});
