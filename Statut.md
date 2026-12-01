@@ -1,3 +1,18 @@
+# BULK B1 — QUALIFICATION VERTE 19/19 ET POURSUITE DES DROITS LOT-08 — 01/12/2026
+
+## Preuves définitivement vérifiées
+SHA ead2df562b438704d441e232a5a32f8602965394 : **19/19 jobs SUCCESS, 361/361 PASS, 0 FAIL, 0 BLOCKED, cleanupVerified=true**. [Matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950/job/142926353914), [artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950/artifacts/15530442989). [Pipeline 7/7](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950/job/142926353743), [refund SQL isolé](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46726640950/job/142926354108). Dernier rouge résolu. Aucun échec à corriger sur ce SHA.
+## Poursuite strictement CDC
+Audit de LOT-08 : schéma PostgreSQL PromoCode historique en lowercase confirmé par le RPC et la route de consommation ; administration utilisait des colonnes camelCase. SHA **744d495f8636ac0b2c3ee442cec36d812d32b11c** : écritures lowercase et aliases de projection camelCase, contrat UI et accès root inchangés, recette de contrat et matrice réelle élargie sur fixtures isolées : essais actif/expiré, droits actifs/pending, blocage annulation pending, annulation, expiration, promotion positive, scope, quota et révocation. Nettoyage renforcé Subscription et promotion propre au run. Transitions injectées pour préparer les états : aucune preuve de règlement réel ni renouvellement intégral revendiquée. Aucun changement PROD ni compte marchand réel.
+## Relance
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46729684208 — completed / success
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46729684262 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46729684393 — in_progress
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46729684119 — in_progress
+Réserves : qualification Admin positif isolé, appairage/ingestion SMS, intégration RPC refund, renouvellement, PWA/synchronisation, PDF positif/expiration et reprise automatisations. B2 non engagé ; les preuves du SHA précédent restent historiques jusqu'à qualification du candidat. [Document détaillé](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B1-FINAL-CLOSURE.md).
+
+---
+
 # BULK B1 — CONTRE-AUDIT CTO DU DERNIER ROUGE — 01/12/2026
 
 - Branche corrective : fix/jobly-b1-freshness-20261201 ; SHA qualifié en cours de contrôle : ead2df562b438704d441e232a5a32f8602965394.
