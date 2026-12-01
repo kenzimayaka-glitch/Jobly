@@ -1,3 +1,21 @@
+# BULK B1 — MANDAT CTO DE VERROUILLAGE ET QUALIFICATION EN BULK — 01/12/2026
+
+## État vérifié
+- Révision ead2df56 : 19/19 jobs verts, 361/361 assertions, cleanup confirmé, pipeline 7/7.
+- Révision 744d495f : 18/19 jobs verts ; [seul rouge](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46729684262/job/142937288539) = SyntaxError Identifier 'talent' has already been declared. La matrice n'a pas démarré. Aucun échec métier démontré par cette campagne ; aucun PASS matrice à lui attribuer.
+## Correction et verrou
+Révision **a69d3501880ba785da8dd81a9f45c5342ddc81e3** : bloc lexical du LOT08 sans suppression d'assertion, précontrôle syntaxe du corps du module réussi, node --check CI avant build. Vérifications parallèles de frontière des handlers Admin/appairage, refund API, cron et PDF avec doubles, gate SQL token réel sur base jetable ; Android build/instrumentation existant relancé. Droits et promotions intégrés dans matrice E2E. Aucun changement de fonctionnalités métier dans cette passe.
+Mandat CTO figé : [B1-CLOSURE-GATE.md](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B1-CLOSURE-GATE.md). Pas de nouvelle exigence, pas de nouveau lot, pas de B2 ni PROD. Preuves de frontière distinctes des parcours intégrés et des réserves matérielles. Les réserves intégrées (Admin/SMS, renouvellement, RPC refund, PWA réseau, PDF complet, reprise persistante) demeurent explicitement ouvertes tant que non prouvées.
+## Campagnes
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252880 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252990 — queued
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252815 — completed / success
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252907 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252855 — in_progress
+Objectif 27 jobs attendus si tous les déclencheurs démarrent. Ne pas attribuer de vert avant preuve effective sur ce SHA.
+
+---
+
 # BULK B1 — QUALIFICATION VERTE 19/19 ET POURSUITE DES DROITS LOT-08 — 01/12/2026
 
 ## Preuves définitivement vérifiées
