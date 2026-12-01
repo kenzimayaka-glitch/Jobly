@@ -79,9 +79,32 @@ try{
   }
   stage="cross-role";
   // Guarantee a visible synthetic offer independently of historic data freshness.
-  const jobId=randomUUID(), now=new Date(), jobTitle="B1 synthetic "+run;
-  const job={id:jobId,title:jobTitle,description:"Synthetic isolated QA offer",countryCode:"CM",source:"B1-E2E-MATRIX",sourceUrl:"https://example.invalid/"+run,sourcePublishedAt:now.toISOString(),deadline:new Date(now.getTime()+86400000).toISOString(),isActive:true,applicationReady:false,opportunityType:"EMPLOI"};
-  await write("Job",job);jobs.push({id:jobId,sourceUrl:job.sourceUrl});
+  // All actors are domiciled in CM. Africa excludes their home market.
+  // Shared search marker with independently identified positive and negative controls.
+  const now=new Date(), jobTitle="B1 synthetic "+run;
+  const fixtures={};
+  const specs=[
+    ["local","CM",{}],
+    ["africa","SN",{}],
+    ["deadlineExpired","SN",{deadline:new Date(now.getTime()-86400000).toISOString()}],
+    ["future","SN",{sourcePublishedAt:new Date(now.getTime()+86400000).toISOString()}],
+    ["inactive","SN",{isActive:false}],
+  ];
+  for(const [name,countryCode,overrides] of specs){
+    const id=randomUUID();
+    const job={id,title:jobTitle+" "+name,description:"Synthetic isolated QA offer",countryCode,source:"B1-E2E-MATRIX",sourceUrl:"https://example.invalid/"+run+"/"+name,sourcePublishedAt:now.toISOString(),deadline:new Date(now.getTime()+86400000).toISOString(),isActive:true,applicationReady:false,opportunityType:"EMPLOI",...overrides};
+    await write("Job",job);jobs.push({id,sourceUrl:job.sourceUrl});fixtures[name]=job;
+  }
+  await probe("market-fixture-contract","03",async()=>{
+    const q=await admin.from("Job").select("id,countryCode,isActive,sourcePublishedAt,deadline,applicationReady").in("id",jobs.map(j=>j.id));
+    assert.equal(q.error,null);assert.equal(q.data.length,specs.length);
+    for(const [name,countryCode,overrides] of specs){
+      const row=q.data.find(j=>j.id===fixtures[name].id);
+      assert.ok(row);assert.equal(row.countryCode,countryCode);assert.equal(row.isActive,overrides.isActive??true);assert.equal(row.applicationReady,false);
+      assert.equal(Date.parse(row.sourcePublishedAt),Date.parse(fixtures[name].sourcePublishedAt));
+      assert.equal(Date.parse(row.deadline),Date.parse(fixtures[name].deadline));
+    }
+  });
   // Synthetic pending payments: no checkout, no provider invocation or transfer.
   for(const a of accounts){
     a.paymentId=randomUUID();
@@ -128,15 +151,35 @@ try{
     // Limit job-feed calls per account below documented 12/min quota.
     let seen=null;
     for(const scope of ["local","africa"])for(const page of [1,2])for(const limit of [1,10]){
-      const p=await check(prefix+"jobs-"+scope+"-"+page+"-"+limit,"03","/api/jobs?scope="+scope+"&page="+page+"&limit="+limit,a,"GET",undefined,200,r=>Array.isArray(r.data?.jobs)&&r.data.count===r.data.jobs.length&&r.data.jobs.length<=limit&&r.data.jobs.every(j=>j.isVisible===true&&!j.deadlineExpired&&!j.platformExpired&&(scope!=="local"||j.countryCode==="CM")));
+      const p=await check(prefix+"jobs-"+scope+"-"+page+"-"+limit,"03","/api/jobs?scope="+scope+"&page="+page+"&limit="+limit,a,"GET",undefined,200,r=>Array.isArray(r.data?.jobs)&&r.data.count===r.data.jobs.length&&r.data.jobs.length<=limit&&r.data.jobs.every(j=>j.isVisible===true&&!j.deadlineExpired&&!j.platformExpired&&(scope==="local"?j.countryCode==="CM":j.countryCode!=="CM")));
       if(!seen&&p?.data?.jobs?.length)seen=p.data.jobs[0];
     }
     await check(prefix+"jobs-empty-search","03","/api/jobs?scope=africa&q=never-matches-"+run,a,"GET",undefined,200,r=>r.data?.count===0);
-    await check(prefix+"jobs-synthetic-search","03","/api/jobs?scope=africa&q="+run,a,"GET",undefined,200,r=>r.data?.jobs?.some(j=>j.id===jobId&&!j.applicationReady));
+    // Exact result sets, not merely existence: refuse local, expired, future or inactive rows in Africa.
+    // 12 total feed calls per actor, respecting existing anti-abuse quotas.
+    for(const scope of ["local","africa"]){
+      const expected=fixtures[scope];
+      const result=await check(prefix+"jobs-synthetic-search-"+scope,"03","/api/jobs?scope="+scope+"&q="+run,a,"GET",undefined,200,r=>
+        r.data?.market?.scope===scope&&r.data.market.userCountryCode==="CM"&&
+        r.data.totalAvailable===1&&r.data.count===1&&r.data.jobs?.length===1&&
+        r.data.jobs[0].id===expected.id&&r.data.jobs[0].countryCode===expected.countryCode&&
+        r.data.jobs[0].isVisible===true&&r.data.jobs[0].applicationReady===false);
+      // Diagnostic only: record synthetic fixture labels, never real offer identifiers or contents.
+      if(result?.status===200){
+        const found=(result.data?.jobs||[]).map(j=>Object.keys(fixtures).find(name=>fixtures[name].id===j.id)||"unexpected");
+        console.log(JSON.stringify({marketProbe:prefix+scope,expected:scope,found,count:result.data?.count,homeCountry:result.data?.market?.userCountryCode}));
+      }
+    }
     await check(prefix+"jobs-multi-entitlement","03","/api/jobs?scope=countries&targetCountryCodes=CM,SN",a,"GET",undefined,403);
     if(seen)await check(prefix+"jobs-detail","03","/api/jobs/"+encodeURIComponent(seen.id)+"?source="+encodeURIComponent(seen.source),a,"GET",undefined,200,r=>r.data?.job?.id===seen.id&&r.data.job.publishedAt===seen.publishedAt);
     else blocked(prefix+"jobs-detail","03","Feed unavailable");
-    await check(prefix+"source-only-detail","03","/api/jobs/"+jobId+"?source=discovery",a,"GET",undefined,200,r=>r.data?.job?.id===jobId&&r.data.job.applicationReady===false);
+    for(const scope of ["local","africa"]){
+      const expected=fixtures[scope];
+      await check(prefix+"source-only-detail-"+scope,"03","/api/jobs/"+expected.id+"?source=discovery",a,"GET",undefined,200,r=>r.data?.job?.id===expected.id&&r.data.job.applicationReady===false&&r.data.job.offerStatus==="ACTIVE");
+    }
+    await check(prefix+"future-detail-denied","03","/api/jobs/"+fixtures.future.id+"?source=discovery",a,"GET",undefined,404);
+    await check(prefix+"inactive-detail-denied","03","/api/jobs/"+fixtures.inactive.id+"?source=discovery",a,"GET",undefined,404);
+    await check(prefix+"expired-detail-archive","03","/api/jobs/"+fixtures.deadlineExpired.id+"?source=discovery",a,"GET",undefined,200,r=>r.data?.job?.offerStatus==="EXPIRED"&&r.data.job.applicationReady===false);
     const own=await admin.from("Payment").select("id,status").eq("userId",a.id);
     record(prefix+"no-new-payment","08",!own.error&&own.data.length===1&&own.data[0].id===a.paymentId&&own.data[0].status==="PENDING");
   }
