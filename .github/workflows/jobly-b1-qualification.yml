@@ -133,6 +133,11 @@ jobs:
             node -e 'const k=process.env.E2E_KEY; if(k.startsWith("eyJ")) {const p=JSON.parse(Buffer.from(k.split(".")[1],"base64url")); if(p.ref!=="ofqqrryamslxoqkklraw"||p.role!=="service_role") throw Error("NON_E2E_KEY_REFUSED");} else if(!k.startsWith("sb_secret_")) throw Error("INVALID_E2E_KEY");'
             echo "mode=integrated" >> "$GITHUB_OUTPUT"
           fi
+      - name: Recover Auth recipe with disposable E2E-only fixtures if historical passwords are rejected
+        if: steps.guard.outputs.mode == 'integrated'
+        env:
+          E2E_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: node e2e/recover-auth-disposable.mjs || true
       - name: Compile candidate
         run: pnpm build
       - name: Install Chromium for existing browser recipe
@@ -172,6 +177,7 @@ jobs:
           name: jobly-b1-ui-${{ github.sha }}
           path: |
             artifacts/e2e/auth-session-smoke.json
+            artifacts/e2e/auth-historical-fixture-status.json
             artifacts/e2e/lot1-auth-ui-smoke.json
             artifacts/e2e/auth-*.png
           if-no-files-found: warn
