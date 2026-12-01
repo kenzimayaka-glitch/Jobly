@@ -252,11 +252,11 @@ jobs:
         with:
           deno-version: v2.x
       - name: Typecheck actual Edge entrypoints
-        run: deno check supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts
+        run: deno check --node-modules-dir=none supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts
       - name: Scoped synthetic pipeline
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
-        run: deno run --allow-env=SUPABASE_SECRET_KEY,E2E_PROJECT_REF,NEXT_PUBLIC_SUPABASE_URL,GITHUB_SHA --allow-net=ofqqrryamslxoqkklraw.supabase.co --allow-write=artifacts/e2e e2e/b1-harvest-residual.ts
+        run: deno run --node-modules-dir=none --allow-env=SUPABASE_SECRET_KEY,E2E_PROJECT_REF,NEXT_PUBLIC_SUPABASE_URL,GITHUB_SHA --allow-net=ofqqrryamslxoqkklraw.supabase.co --allow-write=artifacts/e2e e2e/b1-harvest-residual.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
