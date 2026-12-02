@@ -208,7 +208,8 @@ jobs:
       - name: Fail fast on runner syntax and cleanup ownership contract
         run: |
           node --check e2e/b1-interaction-matrix.mjs
-          node --test scripts/b1-cleanup-owned.test.mjs
+          node --check e2e/auth-advanced-browser-smoke.mjs
+          node --test scripts/b1-cleanup-owned.test.mjs scripts/b1-device-identity.test.mjs
       - name: Compile actual candidate
         run: pnpm build
       - name: Install Chromium

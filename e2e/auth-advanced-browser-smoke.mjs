@@ -425,14 +425,16 @@ async function browserToken(page) {
   return "";
 }
 
-async function loginDeviceContext(browser, account, deviceId, deviceLabel) {
+async function loginDeviceContext(browser, account, deviceId, deviceLabel, onSession) {
   const context = await browser.newContext({
     viewport: { width: 1365, height: 900 },
     locale: "fr-FR",
     reducedMotion: "reduce",
-    serviceWorkers: "block",
-    extraHTTPHeaders: { "x-jobly-device-id": deviceId, "x-jobly-device-name": deviceLabel }
+    serviceWorkers: "block"
   });
+  await context.addInitScript(({origin,id})=>{
+    if(location.origin===origin) localStorage.setItem("jobly-device-id-v1",id);
+  },{origin:BASE_URL,id:deviceId});
   const observations = await installNetworkGuard(context, null, true);
   const page = await context.newPage();
   page.on("pageerror", (error) => REPORT.pageErrors.push(error?.name || "PageError"));
@@ -459,6 +461,9 @@ async function loginDeviceContext(browser, account, deviceId, deviceLabel) {
   }, undefined, { timeout: 15000 });
   const token = await browserToken(page);
   if (!token) throw new Error("Session navigateur absente après connexion fixture.");
+  const sessionId=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8")).session_id;
+  if(!/^[0-9a-f-]{36}$/i.test(String(sessionId))) throw new Error("Session de test non identifiable.");
+  onSession(sessionId,context);
   // Probe the authenticated endpoint directly with the token and the exact
   // device identity. Do not bind this check to a page navigation event: settings
   // can issue overlapping GETs while React hydrates, and waitForResponse may
@@ -497,8 +502,10 @@ async function loginDeviceContext(browser, account, deviceId, deviceLabel) {
   await page.goto(BASE_URL + "/settings", { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.getByRole("heading", { name: "Mes appareils connectés", exact: true })
     .waitFor({ state: "visible", timeout: 20000 });
-  await page.getByText(deviceLabel, { exact: false })
-    .waitFor({ state: "visible", timeout: 20000 });
+  const ownRow=page.locator('[data-testid="device-session-row"][data-device-id="'+deviceId+'"]');
+  await ownRow.waitFor({ state: "visible", timeout: 20000 });
+  assert.equal(await ownRow.getAttribute("data-device-current"),"true");
+  assert.equal(await ownRow.getAttribute("data-device-active"),"true");
   return { context, page, token, devicePayload, observations };
 }
 
@@ -534,6 +541,7 @@ async function scenarioMultiDevice(browser, account) {
   let contextB = null;
   let userId = null;
   let createdRows = [];
+  const ownedSessionIds = new Map();
   let baseline = [];
   let failure = null;
   try {
@@ -551,7 +559,7 @@ async function scenarioMultiDevice(browser, account) {
 
     result.preflightStage = "LOGIN_DEVICE_A";
     REPORT.remoteAuthDeviceStateMayBeModified = true;
-    sessionA = await loginDeviceContext(browser, account, deviceA, labelA);
+    sessionA = await loginDeviceContext(browser, account, deviceA, labelA, (sid,ctx)=>{ownedSessionIds.set(deviceA,sid);contextA=ctx;});
     contextA = sessionA.context;
     const rowsAfterA = await readDeviceRows(userId);
     createdRows = rowsAfterA.filter((row) => row.deviceId === deviceA);
@@ -562,12 +570,12 @@ async function scenarioMultiDevice(browser, account) {
     if (!aInList || createdRows.length !== 1) throw new BlockedError("La session A créée par ce run n'est pas identifiable sans ambiguïté.");
 
     result.preflightStage = "LOGIN_DEVICE_B";
-    sessionB = await loginDeviceContext(browser, account, deviceB, labelB);
+    sessionB = await loginDeviceContext(browser, account, deviceB, labelB, (sid,ctx)=>{ownedSessionIds.set(deviceB,sid);contextB=ctx;});
     contextB = sessionB.context;
     const rowsAfterB = await readDeviceRows(userId);
     createdRows = rowsAfterB.filter((row) => row.deviceId === deviceA || row.deviceId === deviceB);
     const bInList = sessionB.devicePayload.devices.find((row) => row.deviceId === deviceB && row.current && row.active);
-    if (!bInList || createdRows.length !== 2 || new Set(createdRows.map((row) => row.authSessionId)).size !== 2) {
+    if (!bInList || createdRows.length !== 2 || new Set(createdRows.map((row) => row.authSessionId)).size !== 2 || createdRows.some(row=>ownedSessionIds.get(row.deviceId)!==row.authSessionId)) {
       throw new BlockedError("Les deux sessions de test ne sont pas identifiables de façon unique ; aucune révocation lancée.");
     }
     if (rowsAfterB.filter((row) => !row.revokedAt).length > 3) throw new BlockedError("La limite de trois appareils actifs est dépassée ; révocation de test interrompue.");
@@ -605,18 +613,25 @@ async function scenarioMultiDevice(browser, account) {
         has: sessionA.page.getByRole("heading", { name: "Mes appareils connectés", exact: true })
       });
       await section.waitFor({ state: "visible", timeout: 25000 });
-      const rowA = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelA });
-      const rowB = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelB });
+      const rowA = section.locator('[data-testid="device-session-row"][data-device-id="'+deviceA+'"]');
+      const rowB = section.locator('[data-testid="device-session-row"][data-device-id="'+deviceB+'"]');
+      result.preflightStage = "WAIT_A_ROW";
       await rowA.waitFor({ state: "visible", timeout: 25000 });
+      result.preflightStage = "WAIT_B_ROW";
       await rowB.waitFor({ state: "visible", timeout: 25000 });
+      result.preflightStage = "VERIFY_VISIBLE_DEVICE_STATES";
+      assert.equal(await rowA.getAttribute("data-device-current"),"true");
+      assert.equal(await rowA.getAttribute("data-device-active"),"true");
+      assert.equal(await rowB.getAttribute("data-device-current"),"false");
+      assert.equal(await rowB.getAttribute("data-device-active"),"true");
       await rowA.getByText("Actuel", { exact: true }).waitFor({state:"visible",timeout:15000});
       const button = rowB.getByRole("button", { name: "Déconnecter", exact: true });
+      result.preflightStage = "WAIT_REVOKE_BUTTON";
       await button.waitFor({state:"visible",timeout:15000});
-      await sessionA.page.waitForFunction(label => {
-        const rows = [...document.querySelectorAll("section div.rounded-2xl.border.border-slate-100")];
-        const row = rows.find(r => r.textContent?.includes(label));
+      await sessionA.page.waitForFunction(id => {
+        const row = [...document.querySelectorAll('[data-testid="device-session-row"]')].find(r=>r.getAttribute("data-device-id")===id);
         return !!row && [...row.querySelectorAll("button")].some(b => b.textContent?.trim()==="Déconnecter" && !b.disabled);
-      }, labelB, {timeout:15000});
+      }, deviceB, {timeout:15000});
       check(result, "DEVICE_A_AND_B_VISIBLE", await rowA.count()===1 && await rowB.count()===1 && await button.isEnabled(), "Les deux lignes sont rendues et la commande de révocation de B est utilisable.");
     } finally {
       sessionA.page.off("response", captureResponse);
@@ -625,7 +640,7 @@ async function scenarioMultiDevice(browser, account) {
     const section = sessionA.page.locator("section").filter({
       has: sessionA.page.getByRole("heading", { name: "Mes appareils connectés", exact: true })
     });
-    const rowB = section.locator("div.rounded-2xl.border.border-slate-100").filter({ hasText: labelB });
+    const rowB = section.locator('[data-testid="device-session-row"][data-device-id="'+deviceB+'"]');
     const revokeButton = rowB.getByRole("button", { name: "Déconnecter", exact: true });
     result.preflightStage = "REVOKE_B_FROM_UI";
     const deletePromise = sessionA.page.waitForResponse((response) =>
@@ -637,6 +652,8 @@ async function scenarioMultiDevice(browser, account) {
     const deletePayload = await deleteResponse.json().catch(() => ({}));
     check(result, "DEVICE_B_REVOKED_FROM_VISIBLE_UI", deleteResponse.status() === 200 && deletePayload.revokedDeviceId === deviceB, "A révoque B par le bouton visible et l'API confirme exactement B.", deleteResponse.status());
 
+    result.preflightStage = "VERIFY_REVOKED_UI";
+    await sessionA.page.locator('[data-testid="device-session-row"][data-device-id="'+deviceB+'"][data-device-active="false"]').getByText("Révoqué",{exact:true}).waitFor({state:"visible",timeout:20000});
     result.preflightStage = "VERIFY_API_DEVICE_STATES";
     const statusB = await authorizedStatus("/api/profile", sessionB.token, deviceB, labelB);
     const statusA = await authorizedStatus("/api/profile", sessionA.token, deviceA, labelA);
@@ -661,11 +678,10 @@ async function scenarioMultiDevice(browser, account) {
       try {
         const currentRows = await readDeviceRows(userId);
         const currentOwned = currentRows.filter((row) => row.deviceId === deviceA || row.deviceId === deviceB);
-        const expectedDeviceLabels = new Map([[deviceA, labelA], [deviceB, labelB]]);
         if (currentOwned.length > 2) throw new Error("Plus de deux lignes portent les identifiants uniques du run ; nettoyage refusé.");
         for (const owned of currentOwned) {
           if (baseline.some((old) => old.id === owned.id)) throw new Error("Collision avec une session préexistante : nettoyage refusé.");
-          if (expectedDeviceLabels.get(owned.deviceId) !== owned.deviceLabel || !owned.authSessionId) {
+          if (!ownedSessionIds.has(owned.deviceId) || ownedSessionIds.get(owned.deviceId) !== owned.authSessionId) {
             throw new Error("Identité de session de test ambiguë ; nettoyage refusé.");
           }
           if (owned.revokedAt) continue;

@@ -3,6 +3,7 @@
 import JSZip from "jszip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { getJoblyDeviceHeaders } from "@/lib/device-identity";
 import { saveOfflineDocument, saveOfflineSnapshot, type OfflineSnapshot } from "@/lib/offline-store";
 
 type Device = {
@@ -75,32 +76,59 @@ export default function SettingsPage() {
   const [online, setOnline] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const loadDevices = useCallback(async () => {
-    if (!navigator.onLine) return;
-    setBusy((value) => value === "" ? "devices" : value);
+  const [deviceLoading, setDeviceLoading] = useState(false);
+  const deviceRequest = useRef(0);
+  const deviceAbort = useRef<AbortController | null>(null);
+  const revokingDevice = useRef(false);
+  const loadDevices = useCallback(async (afterRevoke = false) => {
+    if (!navigator.onLine || (revokingDevice.current && !afterRevoke)) return;
+    const generation = ++deviceRequest.current;
+    deviceAbort.current?.abort();
+    const controller = new AbortController();
+    deviceAbort.current = controller;
+    setDeviceLoading(true);
     try {
       const token = await getAccessToken();
-      const response = await fetch("/api/device-sessions", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      if (generation !== deviceRequest.current) return;
+      const response = await fetch("/api/device-sessions", {
+        headers: { Authorization: `Bearer ${token}`, ...getJoblyDeviceHeaders() },
+        cache: "no-store", signal: controller.signal
+      });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Liste des appareils indisponible.");
-      setDevices(Array.isArray(payload.devices) ? payload.devices as Device[] : []);
+      if (generation !== deviceRequest.current) return;
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) setDevices([]);
+        throw new Error(payload.message || "Liste des appareils indisponible.");
+      }
+      if (!Array.isArray(payload.devices)) throw new Error("Réponse appareils invalide.");
+      setDevices(payload.devices as Device[]);
     } catch (error) {
+      if (generation !== deviceRequest.current || controller.signal.aborted) return;
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible de charger les appareils." });
     } finally {
-      setBusy((value) => value === "devices" ? "" : value);
+      if (generation === deviceRequest.current) {
+        deviceAbort.current = null;
+        setDeviceLoading(false);
+      }
     }
   }, []);
-
   useEffect(() => {
     setOnline(navigator.onLine);
-    const onOnline = () => setOnline(true);
-    const onOffline = () => setOnline(false);
+    const onOnline = () => { setOnline(true); void loadDevices(); };
+    const onOffline = () => { setOnline(false); ++deviceRequest.current; deviceAbort.current?.abort(); setDeviceLoading(false); };
+    const onFocus = () => { if (document.visibilityState === "visible") void loadDevices(); };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
     void loadDevices();
     return () => {
+      ++deviceRequest.current;
+      deviceAbort.current?.abort();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [loadDevices]);
 
@@ -276,21 +304,27 @@ export default function SettingsPage() {
   }
 
   async function revokeDevice(deviceId: string) {
+    if (revokingDevice.current || busy !== "" || !navigator.onLine) return;
+    revokingDevice.current = true;
+    ++deviceRequest.current;
+    deviceAbort.current?.abort();
+    setDeviceLoading(false);
     setBusy("devices");
     setNotice(null);
     try {
       const token = await getAccessToken();
       const response = await fetch(`/api/device-sessions/${encodeURIComponent(deviceId)}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...getJoblyDeviceHeaders() },
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "Déconnexion impossible.");
       setNotice({ tone: "success", message: "Appareil déconnecté. Il sera bloqué par les API Jobly lors de son prochain accès en ligne." });
-      await loadDevices();
+      await loadDevices(true);
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Déconnexion de l'appareil impossible." });
     } finally {
+      revokingDevice.current = false;
       setBusy("");
     }
   }
@@ -365,18 +399,18 @@ export default function SettingsPage() {
           </div>
           <div className="mt-4 space-y-3">
             {devices.map((device) => (
-              <div key={device.deviceId} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 p-3">
+              <div key={device.deviceId} data-testid="device-session-row" data-device-id={device.deviceId} data-device-current={String(device.current)} data-device-active={String(device.active)} className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 p-3">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-lg">▣</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold">{device.label} {device.current ? "· Cet appareil" : ""}</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">{device.active ? "Actif" : "Déconnecté"} · Dernière activité {new Date(device.lastSeenAt).toLocaleString("fr-FR")}</p>
                 </div>
                 {device.current ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Actuel</span> : device.active ? (
-                  <button type="button" onClick={() => void revokeDevice(device.deviceId)} disabled={busy !== ""} className="rounded-full border border-red-200 px-3 py-2 text-[11px] font-bold text-red-700 disabled:opacity-50">Déconnecter</button>
+                  <button type="button" onClick={() => void revokeDevice(device.deviceId)} disabled={busy !== "" || deviceLoading || !online} className="rounded-full border border-red-200 px-3 py-2 text-[11px] font-bold text-red-700 disabled:opacity-50">Déconnecter</button>
                 ) : <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">Révoqué</span>}
               </div>
             ))}
-            {devices.length === 0 ? <p className="text-sm text-slate-500">Connectez-vous à Internet pour afficher vos appareils.</p> : null}
+            {deviceLoading && devices.length === 0 ? <p role="status" className="text-sm text-slate-500">Chargement des appareils…</p> : devices.length === 0 ? <p className="text-sm text-slate-500">Connectez-vous à Internet pour afficher vos appareils.</p> : null}
           </div>
           <p className="mt-4 text-xs leading-5 text-slate-500">Un appareil hors connexion ne peut pas recevoir instantanément une révocation. Dès qu'il retrouve Internet, les API Jobly vérifient sa session et le déconnectent si elle a été remplacée.</p>
         </section>

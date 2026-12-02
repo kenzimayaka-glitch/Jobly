@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { registerJoblyServiceWorker } from "../src/pwa";
-import { getJoblyDeviceId, getJoblyDeviceLabel } from "../lib/device-identity";
+import { getJoblyDeviceHeaders } from "../lib/device-identity";
 // Réutilise le point d'entrée existant "app/pwa-init.ts" (attendu par
 // scripts/check-pwa.mjs) plutôt que de dupliquer l'appel d'enregistrement.
 
@@ -22,8 +22,7 @@ export default function PwaInit() {
         if (url.origin === window.location.origin && url.pathname.startsWith("/api/")) {
           const headers = new Headers(input instanceof Request ? input.headers : undefined);
           new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
-          headers.set("x-jobly-device-id", getJoblyDeviceId());
-          headers.set("x-jobly-device-name", getJoblyDeviceLabel());
+          for (const [key, value] of Object.entries(getJoblyDeviceHeaders())) headers.set(key, value);
           return nativeFetch(input, { ...init, headers });
         }
       } catch {
