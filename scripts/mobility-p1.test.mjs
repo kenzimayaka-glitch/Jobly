@@ -248,11 +248,46 @@ test("toutes les routes Mobility historiques utilisent le raccordement B4 et non
  const {join}=await import("node:path");
  const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
  const roots=["app/api/mobility","app/api/institution/mobility"];
+ const required=[
+  "app/api/institution/mobility/applications/route.ts",
+  "app/api/institution/mobility/dashboard/route.ts",
+  "app/api/institution/mobility/funding/allocate/route.ts",
+  "app/api/institution/mobility/funding/disburse/route.ts",
+  "app/api/institution/mobility/programs/route.ts",
+  "app/api/institution/mobility/providers/assign/route.ts",
+  "app/api/institution/mobility/providers/route.ts",
+  "app/api/mobility/admin/funding/pending/route.ts",
+  "app/api/mobility/admin/funding/verify/route.ts",
+  "app/api/mobility/admin/generate-pass/route.ts",
+  "app/api/mobility/admin/programs/route.ts",
+  "app/api/mobility/admin/programs/verify/route.ts",
+  "app/api/mobility/admin/providers/document/route.ts",
+  "app/api/mobility/admin/providers/route.ts",
+  "app/api/mobility/admin/providers/verify/route.ts",
+  "app/api/mobility/estimate/route.ts",
+  "app/api/mobility/jia/intelligence/route.ts",
+  "app/api/mobility/partner/assignments/route.ts",
+  "app/api/mobility/partner/housing/route.ts",
+  "app/api/mobility/partner/kyc-document/route.ts",
+  "app/api/mobility/partner/me/route.ts",
+  "app/api/mobility/partner/reports/route.ts",
+  "app/api/mobility/partner/services/route.ts",
+  "app/api/mobility/partner/validate/route.ts",
+  "app/api/mobility/pass/route.ts",
+  "app/api/mobility/program-applications/route.ts",
+  "app/api/mobility/programs/route.ts",
+  "app/api/mobility/recruiter/agreement/route.ts",
+  "app/api/mobility/recruiter/guarantee/route.ts",
+  "app/api/mobility/request/route.ts"
+];
+ const exceptions=new Set(["app/api/mobility/estimate/route.ts","app/api/mobility/jia/intelligence/route.ts","app/api/mobility/partner/housing/route.ts"]);
+ const actual=roots.flatMap(root=>walk(root).filter(p=>p.endsWith("route.ts"))).map(p=>p.replaceAll("\\","/")).sort();
+ assert.deepEqual(actual,required);
  let routed=0;
- for(const root of roots)for(const file of walk(root).filter(p=>p.endsWith("route.ts"))){
+ for(const file of actual){
   const code=readFileSync(file,"utf8");
   assert.doesNotMatch(code,/\/lib\/mobilityServer["']/);
-  if(code.includes("/lib/mobilityB4Server"))routed++;
+  if(!exceptions.has(file)){assert.ok(code.includes("/lib/mobilityB4Server"),file+" : raccordement canonique obligatoire");routed++;}
  }
- assert.equal(routed,26);
+ assert.equal(routed,27);
 });
