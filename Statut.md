@@ -1,3 +1,19 @@
+# JOBLY — B5 MOBILITY : NON-RÉGRESSION ET REPRISE CI — 02/12/2026
+
+SHA 8d77a016 : recette Pass SQL GitHub SUCCESS (job 143295858455), six jobs B5 verts et deux rouges (préflight lancé avant migration MobilityPass, et dépendances production). Build rouge sur contrat historique des routes (27 au lieu de 26, nouvelle route Pass). Le nouveau SHA 30e8c7dea4d66a70574f3a4c281797d91ecd6f30 conserve le contrôle du helper historique interdit pour toutes les 30 routes, inventorie les 26 anciennes routes raccordées + la nouvelle route Pass, distingue explicitement trois exceptions historiques (estimate, intelligence, housing). Relance automatique des workflows.
+- Migration MobilityPass E2E 20261202073357 confirmée, aucun pass réel, RLS active, droits vérifiés. Avis INFO RLS sans policy intentionnel : aucun accès client direct.
+- Réserve hors Mobility : Application.sourceRecruiterUserId absente (patch Gmail non appliqué), audit des dépendances 25 vulnérabilités. Ne pas confondre avec la qualification Mobility. 
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024531 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024563 — pending
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024620 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024595 — in_progress
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024530 — queued
+- JOBLY B5 — préparation production : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024582 — queued
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024624 — completed / success
+- Consommation réelle des usages, remboursement, financement partiel/cofinancement et parcours positif multi-acteurs API/UI restent ouverts. Aucune écriture PROD ni bascule. Pas de vert intégral anticipé.
+
+---
+
 # JOBLY — B5 MOBILITY : PASS ET FINANCEMENT RÉCONCILIÉS — 02/12/2026
 
 ## Mandat et audit
