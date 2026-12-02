@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGmailAccessToken, gmailRawMessage } from "../../../../../lib/gmailServer";
+import { getGmailAccessToken, gmailRawMessage, RecruiterGmailAccessError } from "../../../../../lib/gmailServer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, messageId: result?.id || null, threadId: result?.threadId || null });
-  } catch (error) {
+  } catch (error) { if (error instanceof RecruiterGmailAccessError) return NextResponse.json({message:error.message},{status:error.status});
     return NextResponse.json(
       { message: error instanceof Error ? error.message : "Envoi Gmail impossible." },
       { status: 500 },

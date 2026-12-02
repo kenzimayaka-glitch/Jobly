@@ -51,6 +51,10 @@ try{
   await expected("notifications scoped empty","/api/notifications",200,talent,"GET",undefined,x=>x?.count===0&&x.notifications.length===0);
   await expected("talent denied recruiter workspace","/api/recruiter/jobs",403,talent);
   await expected("CV missing controlled","/api/talent/cv/original",404,talent);
+  await expected("batch empty rejected","/api/applications/batch",400,talent,"POST",{offers:[]});
+  await expected("batch FREE bulk denied","/api/applications/batch",403,talent,"POST",{offers:[{offerId:randomUUID()},{offerId:randomUUID()}]});
+  await expected("talent denied recruiter talent discovery","/api/recruiter/talents",403,talent);
+  await expected("talent denied Gmail token use","/api/recruiter/gmail/import",403,talent,"POST",{});
  }else if(bulk==="B3"){
   await expected("own empty conversation","/api/jia/conversations?ecosystem=TALENT",200,talent,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
   await expected("foreign admin ecosystem denied","/api/jia/conversations?ecosystem=ADMIN",403,talent);
@@ -106,7 +110,7 @@ try{
    for(const route of config.pages)await check("UI "+viewport.width+" "+route,async()=>{
     // B3 routes may redirect asynchronously on auth resolution. Each page
     // gets a fresh document and isolated storage, never the previous route's router.
-    const isolated=bulk==="B3"?await browser.newContext({viewport,serviceWorkers:"block"}):null;
+    const isolated=bulk==="B3"||bulk==="B2"?await browser.newContext({viewport,serviceWorkers:"block"}):null;
     const current=isolated?await isolated.newPage():page;
     try{
      if(isolated)await isolated.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -126,6 +130,13 @@ try{
        assert.match(await gate.innerText(),/Espace partenaire/);
        assert.equal(new URL(current.url()).pathname,route);
       }
+     }
+     if(bulk==="B2"&&["/candidatures/gmail","/recruiter/jobs","/recruiter/ats"].includes(route)){
+      const gate=current.getByTestId("b2-session-required");
+      await gate.waitFor({state:"visible",timeout:15000});
+      assert.match(await gate.innerText(),/Connexion requise/);
+      assert.equal(await gate.locator("a").getAttribute("href"),"/");
+      assert.equal(new URL(current.url()).pathname,route);
      }
      await current.locator("body").waitFor({state:"visible"});const content=(await current.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
      assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { adminClient, ensureUser, getAuthUser } from "./server-auth";
 import type { NextRequest } from "next/server";
+import { getActivePlanCode } from "./entitlements";
 
 function encryptionKey() {
   const root = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -32,9 +33,20 @@ export async function recruiterContext(req: NextRequest) {
   return { authUser, supabase, user };
 }
 
+export class RecruiterGmailAccessError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+type RecruiterContext = NonNullable<Awaited<ReturnType<typeof recruiterContext>>>;
+const hasRecruiterGmailEntitlement = (plan: string) => new Set(["PREMIUM", "PRO"]).has(plan);
+async function assertRecruiterGmailEntitlement(context: RecruiterContext) {
+  if (!["RECRUITER", "ADMIN"].includes(String(context.user.role))) throw new RecruiterGmailAccessError("Espace recruteur requis.", 403);
+  const plan = await getActivePlanCode(context.supabase, context.user.id, "RECRUITER");
+  if (!hasRecruiterGmailEntitlement(plan)) throw new RecruiterGmailAccessError("Gmail ATS nécessite Premium ou Pro.", 403);
+}
 export async function saveGmailTokens(req: NextRequest, payload: { email: string; accessToken?: string | null; refreshToken?: string | null; scopes?: string[] }) {
   const context = await recruiterContext(req);
-  if (!context) throw new Error("Session Jobly requise.");
+  if (!context) throw new RecruiterGmailAccessError("Session Jobly requise.", 401);
+  await assertRecruiterGmailEntitlement(context);
   const now = new Date();
   const { supabase, user } = context;
   const record = {
@@ -60,7 +72,8 @@ function googleClientCredentials() {
 
 export async function getGmailAccessToken(req: NextRequest) {
   const context = await recruiterContext(req);
-  if (!context) throw new Error("Session Jobly requise.");
+  if (!context) throw new RecruiterGmailAccessError("Session Jobly requise.", 401);
+  await assertRecruiterGmailEntitlement(context);
   const { data: connection, error } = await context.supabase.from("RecruiterGmailConnection").select("*").eq("recruiterUserId", context.user.id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!connection?.encryptedAccessToken) throw new Error("Gmail n'est pas connecté.");

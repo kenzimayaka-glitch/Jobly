@@ -34,7 +34,7 @@ export default function CandidateGmailPage() {
       } finally {
         setLoading(false);
       }
-    });
+    }).catch((error) => { setMessage(error instanceof Error ? error.message : "Erreur de session."); setLoading(false); });
   }, []);
 
   async function disconnect() {
@@ -51,6 +51,7 @@ export default function CandidateGmailPage() {
     setMessage("Gmail déconnecté.");
   }
 
+  if (!loading && !token) return <main className="grid min-h-[100dvh] place-items-center p-6"><section data-testid="b2-session-required" role="status"><h1>Connexion requise — Gmail</h1><a href="/">Se connecter à Jobly</a></section></main>;
   if (loading) return <main className="min-h-[100dvh] grid place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
 
   return (

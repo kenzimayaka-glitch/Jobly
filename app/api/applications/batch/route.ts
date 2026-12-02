@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkBulkApplicationLimit, checkWeeklyApplicationQuota } from "@/lib/entitlements";
 import { adminClient, ensureUser, getAuthUser, newId } from "../../../../lib/server-auth";
 
 export async function GET(request: NextRequest) {
@@ -27,9 +28,16 @@ export async function POST(request: NextRequest) {
     const supabase = adminClient();
     const user = await ensureUser(supabase, authUser);
     const body = await request.json().catch(() => ({}));
-    const offers = Array.isArray(body.offers) ? body.offers.slice(0, 20) : [];
+    const offers = Array.isArray(body.offers) ? body.offers : [];
     if (!offers.length) return NextResponse.json({ message: "Aucune offre sélectionnée." }, { status: 400 });
 
+    if (offers.length > 20 || offers.some((o: any) => !o || typeof o.offerId !== "string" || !o.offerId.trim())) return NextResponse.json({ message: "Sélection invalide." }, { status: 400 });
+    if (new Set(offers.map((o: any) => o.offerId.trim())).size !== offers.length) return NextResponse.json({ message: "Offres en double." }, { status: 400 });
+    const bulk = await checkBulkApplicationLimit(supabase, user.id, offers.length);
+    if (!bulk.allowed) return NextResponse.json({ message: bulk.message, code: "BULK_LIMIT", limit: bulk.limit }, { status: 403 });
+    const weekly = await checkWeeklyApplicationQuota(supabase, user.id);
+    const remaining = weekly.unlimited ? Infinity : Math.max(0, weekly.limit - weekly.used);
+    if (!weekly.allowed || offers.length > remaining) return NextResponse.json({ message: weekly.message || "Quota hebdomadaire insuffisant.", code: "QUOTA_EXCEEDED", limit: weekly.limit }, { status: 429 });
     const batchId = newId();
     const { error: batchError } = await supabase.from("ApplicationBatch").insert({
       id: batchId,

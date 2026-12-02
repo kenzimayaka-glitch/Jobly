@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGmailAccessToken } from "../../../../../lib/gmailServer";
+import { getGmailAccessToken, RecruiterGmailAccessError } from "../../../../../lib/gmailServer";
 
 function b64urlToBuffer(data: string) { return Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64"); }
 
@@ -22,5 +22,5 @@ export async function GET(req: NextRequest) {
     const result = await response.json();
     if (!response.ok || !result.data) return NextResponse.json({ message: "Impossible de récupérer le CV Gmail." }, { status: response.status || 502 });
     return new NextResponse(b64urlToBuffer(result.data), { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${String(application.sourceFilename || "CV.pdf").replace(/[^a-zA-Z0-9._-]/g, "_")}"`, "Cache-Control": "private, no-store" } });
-  } catch (error) { return NextResponse.json({ message: error instanceof Error ? error.message : "CV Gmail indisponible." }, { status: 500 }); }
+  } catch (error) { if (error instanceof RecruiterGmailAccessError) return NextResponse.json({message:error.message},{status:error.status}); return NextResponse.json({ message: error instanceof Error ? error.message : "CV Gmail indisponible." }, { status: 500 }); }
 }

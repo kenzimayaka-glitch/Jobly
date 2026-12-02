@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
 import { calculateATSScore } from "../../../../../lib/atsService";
-import { getGmailAccessToken } from "../../../../../lib/gmailServer";
+import { getGmailAccessToken, RecruiterGmailAccessError } from "../../../../../lib/gmailServer";
 import { newId } from "../../../../../lib/server-auth";
 
 export const runtime = "nodejs";
@@ -59,5 +59,5 @@ export async function POST(req: NextRequest) {
       imported++; items.push({ id: applicationId, jobTitle: job?.title || "À affecter", candidateName, candidateEmail: senderEmail, atsScore: score, source: "Gmail" });
     }
     return NextResponse.json({ ok: true, imported, skipped, scanned: (listed.messages || []).length, applications: items });
-  } catch (error) { return NextResponse.json({ message: error instanceof Error ? error.message : "Import Gmail impossible." }, { status: 500 }); }
+  } catch (error) { if (error instanceof RecruiterGmailAccessError) return NextResponse.json({message:error.message},{status:error.status}); return NextResponse.json({ message: error instanceof Error ? error.message : "Import Gmail impossible." }, { status: 500 }); }
 }

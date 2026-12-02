@@ -48,19 +48,19 @@ const FILTER_LABEL: Record<(typeof FILTERS)[number], string> = {
 export default function RecruiterJobsListPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [jobs, setJobs] = useState<RecruiterJob[]>([]);
   const [applications, setApplications] = useState<ReceivedApplication[]>([]);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
 
   const load = useCallback(async () => {
-    const session = await getSupabaseClient().auth.getSession();
-    if (!session.data.session) {
-      router.replace("/");
-      return;
-    }
-    const token = session.data.session.access_token;
     try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (session.error) throw session.error;
+      if (!session.data.session) { setAuthRequired(true); return; }
+      setAuthRequired(false);
+    const token = session.data.session.access_token;
       const [jobsRes, applicationsRes] = await Promise.all([
         fetch("/api/recruiter/jobs", { headers: { Authorization: `Bearer ${token}` } }),
         fetch("/api/recruiter/applications?markViewed=0", { headers: { Authorization: `Bearer ${token}` } }),
@@ -77,7 +77,7 @@ export default function RecruiterJobsListPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -85,6 +85,7 @@ export default function RecruiterJobsListPage() {
 
   const filteredJobs = filter === "all" ? jobs : jobs.filter((j) => j.status === filter);
 
+  if (authRequired) return <main className="grid min-h-[100dvh] place-items-center p-6"><section data-testid="b2-session-required" role="status"><h1>Connexion requise — Offres recruteur</h1><a href="/">Se connecter à Jobly</a></section></main>;
   if (loading) {
     return <main className="grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
   }

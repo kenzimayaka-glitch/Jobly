@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
 test("source-only offers remain visible independently from direct application readiness", () => {
-  const api=read("app/api/jobs/route.ts"), processor=read("supabase/functions/job-harvest-process/index.ts");
+  const api=read("app/api/jobs/route.ts"), processor=read("supabase/functions/job-harvest-process/harvest-core.ts");
   assert.match(api,/Listing visibility is independent from application readiness/);
   assert.match(api,/sourceUrl:\s*job\.sourceUrl/);
   assert.match(processor,/sourceUrl,/);

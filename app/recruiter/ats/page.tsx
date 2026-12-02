@@ -12,6 +12,7 @@ import RecruiterATS, { type RecruiterATSApplication } from "../../../components/
 export default function RecruiterATSPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [applications, setApplications] = useState<RecruiterATSApplication[]>([]);
@@ -19,14 +20,13 @@ export default function RecruiterATSPage() {
   const [jobs, setJobs] = useState<any[]>([]);
 
   const load = useCallback(async () => {
-    const session = await getSupabaseClient().auth.getSession();
-    if (!session.data.session) {
-      router.replace("/");
-      return;
-    }
+    try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (session.error) throw session.error;
+      if (!session.data.session) { setAuthRequired(true); return; }
+      setAuthRequired(false);
     const t = session.data.session.access_token;
     setToken(t);
-    try {
       const [appsRes, jobsRes] = await Promise.all([
         fetch("/api/recruiter/applications", { headers: { Authorization: `Bearer ${t}` } }),
         fetch("/api/recruiter/jobs", { headers: { Authorization: `Bearer ${t}` } }),
@@ -45,7 +45,7 @@ export default function RecruiterATSPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -53,6 +53,7 @@ export default function RecruiterATSPage() {
 
   const filteredApps = filterJob === "all" ? applications : applications.filter((a) => a.recruiterJobId === filterJob);
 
+  if (authRequired) return <main className="grid min-h-[100dvh] place-items-center p-6"><section data-testid="b2-session-required" role="status"><h1>Connexion requise — ATS recruteur</h1><a href="/">Se connecter à Jobly</a></section></main>;
   if (loading) {
     return <main className="grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
   }
