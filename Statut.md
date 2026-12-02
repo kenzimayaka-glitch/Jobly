@@ -1,3 +1,26 @@
+# JOBLY — REGISTRE DES VERTS ET REPRISE B2 — 02/12/2026
+
+## VERTS CONFIRMÉS — SHA 389bc35e
+- 🟢 B3 5/5 : applicative 43/43, technique 15/15, JIA 53/53, écosystème/partenaire/admin 24/24, Career OS gate G2–G10 PASS. JIA création/persistance/rejeu/historique/isolation ; droits admin ; Career Brain, Career Journey/OS/GPS, Community, Bons Plans, Campus et espace partenaire mobile/desktop (contrôles anonymes) ; commissions isolées ; nettoyage confirmé. [Campagne](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/job/143232436068).
+- 🟢 B4 4/4 : applicative 35/35, technique, Mobility et Events métier ; identité, sessions, droits, 26 routes Mobility, éligibilité, règles Events et nettoyage dans les recettes exécutées. [Preuve](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/job/143232436409).
+- 🟢 B1 18/19 : LOT00 socle, connexion publique, identité/Auth navigateur, Afrique, pipeline réel, Deno, abonnements, refund API/SQL, SMS/appairage, Offline PWA Android, UX/PDF/token public, automatisations/échecs. 🔴 Matrice intégrée 381/383, nettoyage non confirmé ; B1 non fermé. [CI](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442141).
+- 🟢 Transversal 5/5 : Typecheck et Build, migration JIA, migration Admin/Intelligence, sécurité et registre Afrique.
+- 🔴 B2 0/4, applicative 26/32 avec nettoyage confirmé ; 6 assertions rouges, 4 contrats distincts en échec. Les 26 assertions vertes préservées : refus anonymes, Auth Talent, candidatures vides et validation, notifications isolées, interdiction recruteur, autres écrans, nettoyage. [B2 baseline](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/job/143232436313).
+**Les verts sont des preuves de recettes, non une certification exhaustive du CDC.** Réserves précédentes B1/B3/B4 conservées. Total historique de la campagne précédente : 32/37.
+
+## B2 — bulk correctif engagé
+SHA **c693b774c1d4ea7627462f6dd091cff3b5746c1e** : 14 fichiers. Raccordement CV original à la clé serveur canonique, validation des sélections et limites batch existantes, Gmail rôle et plan RECRUITER PREMIUM/PRO sur stockage/utilisation, erreurs 401/403 explicites, éligibilité média Talent par statut/période/promo et limites compte/IP, contrat source-only redirigé vers le fichier réel harvest-core, écrans Gmail/Offres/ATS avec état connexion explicite et contextes isolés, nouvelles assertions négatives API. Contrôle syntaxique runner réussi. Les quotas et tarifs métier existants sont conservés. Les limites anti-abus de recherche sont un choix technique à valider ; propriété des candidatures Gmail sans offre, OAuth/Storage positifs et atomicité de la réservation des lots restent distincts, chiffrement des anciens jetons conservé. Aucune opération réelle Gmail, aucun PROD. Aucun changement métier B1/B3/B4. Cible B2 4/4 et 36/36 assertions attendues, pas de vert anticipé.
+
+## Campagnes
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817326970 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817326979 — queued
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817327091 — queued
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817326964 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817326978 — completed / success
+[Mandat](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B234-PARALLEL-QUALIFICATION.md). Déclencheurs communs de non-régression automatiques. B3/B4 verts historiquement, qualification de la nouvelle révision attendue.
+
+---
+
 # B3 — QUALIFICATION FINALE 5/5 VERTE — 02/12/2026
 
 SHA 389bc35e0690d53ca1dd2d07eb95bad885ce1a67 : [campagne 46814442265](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265), B3 5/5 SUCCESS, 0 rouge, 0 jaune. [Matrice applicative](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/job/143232436068) **43/43 PASS**, cleanupVerified=true, [artefact 15572911239](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/artifacts/15572911239). Les deux assertions UI Partner mobile/desktop sont désormais vertes, après correction du parcours Campus et isolation du contexte navigateur. Technique : 15/15 tests Node et typecheck/gate Career OS ; métier JIA 53/53 ; écosystème/partenaires/admin 24/24 ; Career OS G2–G10 architecture gate PASS. Total comptabilisé 135/135 assertions (chevauchements possibles, gate non chiffré séparément). Parcours authentifiés exhaustifs non certifiés par les contrôles anonymes.
