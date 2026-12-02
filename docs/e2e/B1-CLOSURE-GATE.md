@@ -18,3 +18,7 @@ Dernier rouge SHA 744d495f : 18/19 jobs, SyntaxError identifier talent already d
 
 ## Amendement utilisateur du 01/12/2026
 Le verrou séquentiel est levé pour les recettes B2/B3/B4. B1 reste non fermé ; aucune certification ou release implicite. Voir B234-PARALLEL-QUALIFICATION.md. Les contraintes de périmètre, preuves et PROD restent applicables.
+
+
+## Checkpoint rectificatif du 02/12/2026
+Le [réaudit global](JOBLY-AUDIT-GLOBAL-20261202.md) prévaut sur les statuts historiques. B1–B5 et Mobility VERT sur périmètre exécuté : 48/48, 497/497. Les 100 points y sont reclassés par nature; 18/19 V et compléments LOT10 distincts. Aucun acquis rouvert. B1 19/19 et 383/383, B234 13/13 et 36/43/35. Multisession réelle B1 PASS, cleanup PASS. Aucun verrou B2 actif. Aucun PROD.

@@ -1,3 +1,9 @@
+# CHECKPOINT RECTIFICATIF JOBLY — 02/12/2026
+
+[Réaudit global contradictoire](docs/e2e/JOBLY-AUDIT-GLOBAL-20261202.md) : source de décision courante. bb045fb9 VERT 48/48 jobs, 497/497 assertions, 7/7 workflows. B1–B5, Mobility/Events et Android maintenus verts. Points Mobility 18/19 V dans périmètre qualifié; compléments LOT10 distincts et préexistants. Quatre modérées démontrées, candidat 0 déjà testé non publié; risque transition prestataire/audit statique non reproduit; écarts PROD de livraison. Catalogue historique retrouvé au SHA 371d547a (absent HEAD). Les 100 entrées ne sont pas 100 défauts. Aucun changement métier, aucun PROD ni nouvelle recette. Ne pas rouvrir les acquis sans preuve contraire.
+
+---
+
 # CHECKPOINT DE CONTINUITÉ JOBLY — 02/12/2026 — 11:07 WAT (fin CI)
 
 **Source de vérité courante :** candidat fonctionnel `bb045fb9357f21d97a866bf3853914a8abd2d9c1`, branche `fix/jobly-b1-freshness-20261201`. 7/7 workflows, 48/48 jobs SUCCESS, 0 rouge, 0 jaune dans la campagne terminée ; B1–B4 497/497 assertions E2E réelles (383+36+43+35), cleanup confirmé. Les checkpoints précédents ci-dessous sont historiques, non des ordres de reprise. Le registre [B5](docs/e2e/B5-PRODUCTION-READINESS.md) contient les 48 liens individuels et les réserves reclassées. Ce commit documentaire ne modifie aucun code ni test ; la preuve CI appartient au SHA fonctionnel ci-dessus, pas au nouveau SHA documentaire. Pas de relance redondante pour ce seul archivage.

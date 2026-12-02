@@ -1,0 +1,133 @@
+# JOBLY — RÉAUDIT GLOBAL CONTRADICTOIRE — 02/12/2026
+
+**Verdict :** 7/7 workflows, 48/48 jobs, 497/497 assertions E2E, zéro échec, cleanup confirmé sur bb045fb9357f21d97a866bf3853914a8abd2d9c1. Le diff du commit documentaire 5da876be ne contient que Statut.md et B5. B1–B5, Mobility, Events et Android restent VERT dans le périmètre exécuté. Aucun acquis rouvert sans preuve contraire.
+
+## Correction de méthode
+L'audit précédent mélangeait état des recettes, couverture, risque statique, environnement cible et livraison. Le [catalogue maître historique](https://github.com/kenzimayaka-glitch/Jobly/blob/371d547a36e5e4954e386cb59222043c8c2a0b0b/docs/e2e/MASTER-RECETTES-FONCTIONNELLES.md) est retrouvé à la révision référencée (absent du HEAD). LOT10 exige parcours Talent/Recruteur/Institution/Partner/Admin, financement simulé, retry, double allocation; LOT11 création, publication, médias, paiement simulé. Aucune opération financière réelle E2E. Ces scénarios préexistent; une absence de preuve dans les rapports consultés n'est pas une preuve de panne, ni nécessairement une recette jamais exécutée. Les 100 entrées ne sont pas un dénominateur de recettes.
+
+| Périmètre | Preuve | État acquis |
+|---|---|---|
+| B1 | [19/19](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533), 383/383, multisession B401/A200 et cleanup PASS | VERT |
+| B2 | [4/4](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723), 36/36 | VERT |
+| B3 | [5/5](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723), 43/43, persistance/rejeu/isolation JIA réels | VERT |
+| B4 | [4/4](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723), 35/35, Mobility et Events | VERT |
+| B5 | [8/8](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496), SQL Pass/Settlement/Repayment OK et préflight E2E | VERT |
+| Android | [3/3](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973622), [tentative 2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46854889784) 3/3 | VERT |
+| Transversal | [Build](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973821), [Security](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973651), [Afrique](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973625) | VERT |
+
+## Constats actionnables distincts
+- D1 : [audit actif](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492114) quatre modérées (Next 15.5.28 trois, uuid transitive une), zéro high/critical. [Candidat déjà qualifié](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763298/job/143303689958) AUDIT_BASELINE 4 / AUDIT_CANDIDATE 0, build, tests, roundtrip XLSX. Empreintes package.json 9d89eb9e083225a3ffe7ee7e88ac8d1c35a63fc6009e61d7722a3c5ce657115a et pnpm-lock.yaml ae709cd5e8e640354ece0bf8e1dbdbb264bff3f6c6b2f8c3590d5d50c3ac91. Next actif reste 15.5.28. Réutiliser artefact exact, vérifier empreintes, intégrer atomiquement, requalifier; ne pas refaire résolution.
+- D2 : risque statique non reproduit dans PATCH app/api/mobility/partner/assignments/route.ts : lecture statut, UPDATE sans prédicat statut courant, INSERT audit séparé. Concurrence/panne audit pourrait laisser incohérence. Traiter dans complément LOT10 si nécessaire, sans déclasser Mobility. Anciennes subscriptions orphelines E2E documentées dans B1-FINAL-CLOSURE, pas de preuve de résidu de la campagne actuelle; aucune suppression indistincte.
+- L1 : écarts PROD observés directement au précédent relevé du 02/12 : neuf tables, deux colonnes, sept RPC Mobility, bucket Events; main et déploiement distincts. Réconciliation/livraison, non échec développement. Préparer sauvegarde/migrations/rollback et livraison autorisée. Aucune mutation PROD.
+
+## Compléments de preuve préexistants
+C1 : LOT10/LOT11 parcours positifs simulés, concurrence financière, audit; B4 et SQL B5 restent verts. C2 : LOT02/04/05/06/07/12/13/14/16, rapprochement des preuves positives CV, ATS, candidature, Gmail, Career, JIA, écosystème, Admin et notifications. C3 : LOT00/01/03/08/09/15/17/18, B1 vert; rapprochement des preuves isolées et reprise. Ne lancer que les écarts au catalogue après recherche des preuves déjà disponibles. Matériel et fournisseurs selon périmètre applicable. Aucune certification exhaustive des 19 lots déduite de la matrice 497.
+
+## Registre des 100 points reclassé par nature
+V = acquis dans périmètre prouvé; Q+ = preuves existantes et/ou complément catalogue à rapprocher, jamais jaune CI; D = vérification/configuration/documentation; D! = anomalie dépendances démontrée; L = livraison; E = matériel/conditionnel. Points 18/19 V, complément LOT10 séparé. Les anciens codes Q/P/X restent historiques. Ne pas calculer de pourcentage de progression sur ce registre.
+
+| N° | Point | Classe | Preuve / action |
+|---|---|---|---|
+| 01 | Admin positif | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 02 | SMS rapprochement | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 03 | Abonnements cycle | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 04 | CV import | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 05 | CV export partage | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 06 | Candidature simple externe | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 07 | Batch quota concurrence | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 08 | Offre recruteur publication | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 09 | ATS cross-role | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 10 | Gmail OAuth import | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 11 | Gmail propriété | Q+ | Gmail SQL et colonne E2E verts; OAuth positif distinct. |
+| 12 | Top Talent WhatsApp | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 13 | Career Journey | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 14 | JIA actions | Q+ | JIA B3 persistance/retry/isolation verts; autres actions distinctes. |
+| 15 | Community modération | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 16 | Bons Plans Campus | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 17 | Partenaire KYC commissions | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 18 | Mobility instruction allocation | V | B4 métier/technique/API-Chromium + allocation B5 SQL. Complément LOT10 séparé. |
+| 19 | Mobility pass garanties remboursement | V | Pass/Settlement/Repayment SQL et migrations E2E, B4 verts. Complément LOT10 séparé. |
+| 20 | Events création paiement | Q+ | Events B4 vert; LOT11 positif simulé distinct. |
+| 21 | Events médias | Q+ | Contrats B5 médias verts; PROD L33. |
+| 22 | Notifications | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 23 | Listings PDF Excel QR | Q+ | B2 : métier/contrats/runtime borné acquis; rapprocher preuve positive du catalogue. |
+| 24 | Automatisations reprise | Q+ | Pipeline/reprise avec doubles verts; reprise persistante distincte. |
+| 25 | Diff schémas | L | Écarts E2E/PROD mesurés; inventaire exhaustif avant migration. |
+| 26 | Historique migrations | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 27 | Admin migrations | L | 5 tables Admin E2E, absentes PROD. |
+| 28 | JIA migrations | L | 2 tables JIA E2E, absentes PROD. |
+| 29 | Refund RPC | L | Refund SQL/handler verts; nom RPC exact et raccordement à confirmer. |
+| 30 | Finalizer SMS | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 31 | Intégrité | Q+ | Cleanup courant vert; anciens orphelins B1 à ne pas supprimer indistinctement. |
+| 32 | RLS RPC | Q+ | Security Core/RPC Mobility verts; audit droits cible distinct. |
+| 33 | Buckets | L | Events public PROD/privé E2E; inventaire média avant migration. |
+| 34 | Backup | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 35 | Restauration | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 36 | Rollback | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 37 | Accès anonymes | V | Refus anonymes des matrices existantes. |
+| 38 | Isolation rôles | V | Isolation B1 et JIA B3. |
+| 39 | Root | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 40 | Secrets | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 41 | Rate limits | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 42 | Dépendances | D! | 4 modérées actives; candidat zéro déjà qualifié, non publié. |
+| 43 | Logs | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 44 | Uploads | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 45 | Confidentialité médias | Q+ | B3/B4/B5 : preuves du périmètre existant acquises; rapprocher complément du catalogue. |
+| 46 | Concurrence finance | Q+ | Verrous et SQL finance verts; concurrence multi-session financière distincte. |
+| 47 | Raccordement PROD | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 48 | Profil production | L | Configuration pnpm 9 production vs 10.28.0 CI à rapprocher. |
+| 49 | Gemini | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 50 | OAuth | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 51 | Gmail | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 52 | Resend | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 53 | Redis | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 54 | Marchands | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 55 | Edge | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 56 | Cron | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 57 | Domaine TLS | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 58 | Forfaits | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 59 | Build Android debug | V | APK debug deux révisions. |
+| 60 | Émulateur Android | V | Émulateur deux révisions. |
+| 61 | Matériel | E | Contrôle matériel/diffusion ou conditionnel, séparé du vert CI. |
+| 62 | Installation mise à jour | E | Contrôle matériel/diffusion ou conditionnel, séparé du vert CI. |
+| 63 | SMS permissions | Q+ | Confidentialité et bridge verts, matériel distinct. |
+| 64 | WebView | V | Bridge et instrumentation CI. |
+| 65 | Offline | Q+ | Offline Chromium et contrats verts; parcours PWA complet distinct. |
+| 66 | Révocation | V | Révocation multisession B1 B401/A200, serveur et nettoyage. |
+| 67 | Signature AAB | E | Contrôle matériel/diffusion ou conditionnel, séparé du vert CI. |
+| 68 | Extension Chrome si retenue | E | Contrôle matériel/diffusion ou conditionnel, séparé du vert CI. |
+| 69 | Latence | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 70 | Faible réseau | Q+ | Réseau coupé/rétabli B1 vert; terrain distinct. |
+| 71 | Coûts IA | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 72 | Stockage volumes | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 73 | Charge | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 74 | Monitoring | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 75 | Alertes | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 76 | Automatisations | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 77 | Reprise | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 78 | Support | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 79 | Tarifs | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 80 | Entitlements | V | Entitlements B1–B5 testés. |
+| 81 | Admin identité | Q+ | B1/B5 : preuves existantes à conserver; rapprocher scénario positif du catalogue. |
+| 82 | CGU | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 83 | Confidentialité | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 84 | Contact support | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 85 | Offres fraîcheur | V | Fraîcheur et registre Afrique. |
+| 86 | Données démo | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 87 | Contestations | D | Vérifier configuration, document ou preuve de cible; aucune panne déduite. |
+| 88 | FR/EN | V | FR/EN matrice B1. |
+| 89 | Freeze SHA | V | SHA fonctionnel référencé, pas verrou Git. |
+| 90 | Intégration main | L | main différent du candidat. |
+| 91 | Requalification | V | 48/48 et 497/497 sur candidat. |
+| 92 | Autorisations release | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 93 | Déploiement sans bascule | L | Aucun déploiement retourné pour le SHA qualifié. |
+| 94 | Smoke hébergé | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 95 | Raccordements PROD | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 96 | Smoke production autorisé | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 97 | GO LIVE | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 98 | Promotion | L | Opération/précondition de livraison; preuve cible à obtenir, pas un échec CI. |
+| 99 | Contrôle après bascule | L | Non applicable avant bascule. |
+| 100 | Continuité | V | Continuité qualification consolidée; post-bascule L99. |
+
+## Décision
+Intégrer le candidat dépendances déjà prouvé; rapprocher preuves et catalogue; traiter en bulk les écarts démontrés uniquement; réconcilier production et préparer release autorisée. Aucun run, modification métier ou déploiement dans ce réaudit. Risque statique non reproduit, absence de preuve non assimilée à panne. Audit documentaire et technique ciblé, pas certification exhaustive de tous les chemins du code.

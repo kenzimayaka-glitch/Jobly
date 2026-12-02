@@ -1,4 +1,7 @@
-# JOBLY B5 — MANDAT CTO UNIQUE — 02/12/2026
+# JOBLY B5 — REGISTRE HISTORIQUE ET PREUVES — 02/12/2026
+
+Le [réaudit global](JOBLY-AUDIT-GLOBAL-20261202.md) prévaut sur les statuts historiques. B1–B5 et Mobility VERT sur périmètre exécuté : 48/48, 497/497. Les 100 points y sont reclassés par nature; 18/19 V et compléments LOT10 distincts. Aucun acquis rouvert.
+
 Baseline 5ddffc66662fe7225c524deee36fa214454d2920 : B1 19/19, B2 4/4, B3 5/5, B4 4/4, transversal 5/5 ; matrices 383+36+43+35=497/497, cleanup confirmé, multisession réelle PASS. [B1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451) ; [B234](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213445).
 ## Audit de complexité effectué en premier
 C1 lecture/proof et configuration non mutante ; C2 code/contrats/rejeu ; C3 parcours intégrés, dépendances et migrations/release. Les tâches indépendantes sont engagées en parallèle, les opérations irréversibles restent séquencées et bloquées tant que leurs prérequis ne sont pas vérifiés.
@@ -10,108 +13,9 @@ C1 lecture/proof et configuration non mutante ; C2 code/contrats/rejeu ; C3 parc
 - Exploitation 69–78 : C2/C3 — Contrats résilience CI ; métriques réelles, charge, alertes et procédure de reprise à établir.
 - Commercial 79–88 : C1/C3 — Vérifier catalogue, données/consentements, support et contrôles réels, aucun changement tarifaire.
 - Release 89–100 : C1/C3 — SHA B1–B4 37/37, 497/497 ; freeze candidat B5 et CI parallèle ; GO LIVE interdit avant preuve et autorisation finale. Pas de promotion.
-## Registre fermé (100 points du mandat, pas de nouvelles fonctionnalités)
-Statuts : V preuve complète dans le périmètre libellé ; P preuve partielle (détails au checkpoint final) ; Q preuve à qualifier ; C correction en cours ; X dépendance bloquante. Ce registre de 100 exigences n'est pas un inventaire de 100 pannes. Les statuts ci-dessous sont actualisés au checkpoint final; les récits historiques restent datés.
-- 01 [Q] Admin positif
-- 02 [Q] SMS rapprochement
-- 03 [Q] Abonnements cycle
-- 04 [Q] CV import
-- 05 [Q] CV export partage
-- 06 [Q] Candidature simple externe
-- 07 [Q] Batch quota concurrence
-- 08 [Q] Offre recruteur publication
-- 09 [Q] ATS cross-role
-- 10 [Q] Gmail OAuth import
-- 11 [P] Gmail propriété — SQL/E2E OK, OAuth et parcours complet restant
-- 12 [Q] Top Talent WhatsApp
-- 13 [Q] Career Journey
-- 14 [Q] JIA actions
-- 15 [Q] Community modération
-- 16 [Q] Bons Plans Campus
-- 17 [Q] Partenaire KYC commissions
-- 18 [P] Mobility instruction allocation — SQL et B4 OK, parcours positif multi-acteurs restant
-- 19 [P] Mobility pass garanties remboursement — SQL OK, concurrence/parcours/dates restant
-- 20 [Q] Events création paiement
-- 21 [P] Events médias — code et contrat OK, inventaire média PROD restant
-- 22 [Q] Notifications
-- 23 [Q] Listings PDF Excel QR
-- 24 [Q] Automatisations reprise
-- 25 [P] Diff schémas — écarts E2E/PROD confirmés, rapprochement exhaustif restant
-- 26 [Q] Historique migrations
-- 27 [P] Admin migrations — E2E présent, PROD absent
-- 28 [P] JIA migrations — E2E présent, PROD absent
-- 29 [X] Refund RPC
-- 30 [Q] Finalizer SMS
-- 31 [Q] Intégrité
-- 32 [P] RLS RPC — protections Mobility E2E vérifiées, audit exhaustif restant
-- 33 [P] Buckets — E2E privé, Events PROD public
-- 34 [X] Backup
-- 35 [X] Restauration
-- 36 [X] Rollback
-- 37 [Q] Accès anonymes
-- 38 [Q] Isolation rôles
-- 39 [Q] Root
-- 40 [Q] Secrets
-- 41 [Q] Rate limits
-- 42 [P] Dépendances — seuil high vert, 4 moderate actives
-- 43 [Q] Logs
-- 44 [Q] Uploads
-- 45 [P] Confidentialité médias — contrat vert, PROD non réconcilié
-- 46 [P] Concurrence finance — verrous SQL et scénarios séquentiels verts, multisession finance restante
-- 47 [Q] Raccordement PROD
-- 48 [Q] Profil production
-- 49 [Q] Gemini
-- 50 [Q] OAuth
-- 51 [Q] Gmail
-- 52 [Q] Resend
-- 53 [Q] Redis
-- 54 [Q] Marchands
-- 55 [Q] Edge
-- 56 [Q] Cron
-- 57 [Q] Domaine TLS
-- 58 [Q] Forfaits
-- 59 [V] Build Android debug — 3/3 Android, APK SUCCESS
-- 60 [V] Émulateur Android — SUCCESS
-- 61 [X] Matériel
-- 62 [Q] Installation mise à jour
-- 63 [Q] SMS permissions
-- 64 [P] WebView — émulateur et bridge verts, appareil réel restant
-- 65 [P] Offline — contrats CI verts, terrain restant
-- 66 [Q] Révocation
-- 67 [X] Signature AAB
-- 68 [Q] Extension Chrome si retenue
-- 69 [Q] Latence
-- 70 [Q] Faible réseau
-- 71 [Q] Coûts IA
-- 72 [Q] Stockage volumes
-- 73 [Q] Charge
-- 74 [Q] Monitoring
-- 75 [Q] Alertes
-- 76 [Q] Automatisations
-- 77 [Q] Reprise
-- 78 [Q] Support
-- 79 [Q] Tarifs
-- 80 [Q] Entitlements
-- 81 [Q] Admin identité
-- 82 [Q] CGU
-- 83 [Q] Confidentialité
-- 84 [Q] Contact support
-- 85 [Q] Offres fraîcheur
-- 86 [Q] Données démo
-- 87 [Q] Contestations
-- 88 [Q] FR/EN
-- 89 [V] Freeze SHA — référence qualifiée bb045fb9 enregistrée (pas de verrou de branche)
-- 90 [X] Intégration main
-- 91 [P] Requalification — 48/48 et 497/497 sur candidat, post-intégration restant
-- 92 [Q] Autorisations release
-- 93 [X] Déploiement sans bascule
-- 94 [X] Smoke hébergé
-- 95 [X] Raccordements PROD
-- 96 [X] Smoke production autorisé
-- 97 [X] GO LIVE
-- 98 [X] Promotion
-- 99 [X] Contrôle après bascule
-- 100 [P] Continuité — preuves consolidées, clôture post-bascule restante
+## Registre des 100 points — état courant
+Voir [réaudit global, matrice des 100 entrées](JOBLY-AUDIT-GLOBAL-20261202.md). Anciennes classes Q/P/X remplacées; récits ci-dessous historiques.
+
 ## Corrections engagées dans la même passe
 Gmail : propriétaire importateur explicite, refus de tout accès non affecté sans propriétaire, propriétaire offre ET importateur pour nouvel import, legacy affecté par offre ; déduplication scoped, patch SQL additif testé séparément avant migration, aucun rattachement inventé. PDF 12MB/signature, destruction parseur. Le patch est sous scripts/b5-gmail-owner-patch.sql ; pas encore appliqué. L'interface liste/affectation des non affectées, preuve OAuth positive et droits RLS restent à qualifier. Events : upload interdit si bucket non privé, référence interne stable, propriété contrôlée à la création, accès anonyme signé 60s maximum et seulement publié actif, détail exclut expirés. Liens historiques publics à inventorier/migrer avant bascule du bucket ; URL externes déjà prévues restent distinctes. Aucun changement PROD. Mobility : garde fail-closed temporaire, interdiction d'écrire PAID depuis le pass tant que contrat financement et stockage absents ; fonctionnalité NON fermée, rétablir parcours positif conformément au CDC. Aucun paiement réel. Android debug/instrumentation relancé, matériel/signature séparés. Préflight E2E signale explicitement champs absents (rouge attendu tant que non corrigés). Aucun PASS anticipé. 
 ## Gate de release
