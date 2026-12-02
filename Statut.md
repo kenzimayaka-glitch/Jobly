@@ -1,3 +1,21 @@
+# JOBLY — B5 AUDIT PRÉDICTIF GLOBAL ET MANDAT CTO — 02/12/2026
+
+## Réconciliation des preuves
+Baseline 30e8c7de : B2–B4 13/13, Android 3/3, CI transversale 5/5, B1 18/19 (matrice encore en cours), B5 6/8. Deux échecs transversaux : Gmail colonne 42703, audit dépendances 25 alertes (2 critiques, 13 élevées, 10 modérées). Mobility métier 25/25, B4 35/35 et SQL Pass verts. Android et authentification réelle sont passés verts ; aucune correction à l'aveugle.
+## Migration exécutée
+JOBLY-E2E seulement : b5_gmail_owner_verified version 20261202074225. Zéro ligne Gmail, zéro groupe dupliqué, dry-run rollback PASS ; colonne sourceRecruiterUserId, index unique, RLS vérifiés. Préflight B5 de la révision 08e2c933, job 143301780757, SUCCESS. Pas de données PROD touchées. La migration MobilityPass 20261202073357 reste valide.
+## Audit par contradiction et réutilisation
+- Contrat SQL/code : les migrations validées localement ne prouvent pas le schéma réel ; préflight live obligatoire, version réelle réconciliée, aucun backfill de propriétaire inconnu.
+- Dépendances : 25 alertes ne sont pas 25 causes indépendantes. Sept familles critiques/élevées : Next, Sharp, PostCSS, source-map-js, cross-spawn, Zod, Undici. Éviter Next 16/upgrade global ; pin correctifs compatibles et overrides bornés, lockfile généré réellement. Risque plus élevé Sharp (ABI/native) et Zod v3→v4 pour @imgly, donc build/typecheck, test Sharp runtime, JIA/CV/offline et non-régression. Les 10 modérées à inventer jamais ; audit JSON complet.
+- Auth/B1 : acteurs jetables identifiés par run UUID et session, nettoyage borné ; pas de transfert de fixtures NAXA ni de secrets. Une matrice en cours n'est pas une preuve de panne ; éviter de la tuer. Les workflows B1/B234 protègent les campagnes en cours. 
+- Déclencheurs CI : B234/B5 filtres sans package.json et pnpm-lock.yaml ; élargir aux fichiers dépendances lors du commit final. Android qualifié séparément. Risque de preuve sur ancienne SHA si changement de lockfile non rejoué.
+- Prisma historique décrit encore MobilityRequest.passCode/passUsages absents de PROD/E2E ; pas de migration Prisma globale sur base réelle. Réconciliation additive par scripts versionnés ; réserve de dérive du schéma Prisma non entièrement auditée.
+- Références lues : NAXA naxa-lockfile.yml (lockfile réel et clean install), naxa-four-bulk-applicative.yml / naxa-b1-admin-auth.yml (Replay dédié et non-annulation) ; NAXA FAMILY COTIZ B2 (contrats et outillage isolés), NAXA SECURITY (Postgres jetable). Approche adaptée JOBLY, aucune écriture dans les autres projets.
+## Exécution en cours
+Commit 08e2c93360509d6865fdaf37adf518887fd62fd1 : runner dédié lecture seule de résolution du graphe. Registre npm local indisponible (DNS EAI_AGAIN) ; pas d'intégrité inventée. Candidat Next 15.5.28, Sharp 0.35.5, PostCSS 8.5.28, source-map-js 1.2.2, cross-spawn 7.1.0, Undici 6.29.1, Zod 4.6.6. Etape résolution + install frozen + audit high SUCCESS ; qualification transversale et build en cours. [Runner](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835189844/job/143301779485). Manifeste/lockfile actifs encore inchangés au relevé, ne pas déclarer dépendances vertes sur branche. [B5](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835189796) : 7/8 verts, seul audit ancien graphe rouge. Dernier B1 actif [matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46834024563/job/143298961078). Relance globale sur SHA final requise. Aucun déploiement, fusion, extension métier ni accès PROD. Réserves B5 de parcours positifs et GO LIVE inchangées.
+
+---
+
 # JOBLY — B5 MOBILITY : NON-RÉGRESSION ET REPRISE CI — 02/12/2026
 
 SHA 8d77a016 : recette Pass SQL GitHub SUCCESS (job 143295858455), six jobs B5 verts et deux rouges (préflight lancé avant migration MobilityPass, et dépendances production). Build rouge sur contrat historique des routes (27 au lieu de 26, nouvelle route Pass). Le nouveau SHA 30e8c7dea4d66a70574f3a4c281797d91ecd6f30 conserve le contrôle du helper historique interdit pour toutes les 30 routes, inventorie les 26 anciennes routes raccordées + la nouvelle route Pass, distingue explicitement trois exceptions historiques (estimate, intelligence, housing). Relance automatique des workflows.
