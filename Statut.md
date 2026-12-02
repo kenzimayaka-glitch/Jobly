@@ -1,3 +1,10 @@
+# B3 — QUALIFICATION FINALE 5/5 VERTE — 02/12/2026
+
+SHA 389bc35e0690d53ca1dd2d07eb95bad885ce1a67 : [campagne 46814442265](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265), B3 5/5 SUCCESS, 0 rouge, 0 jaune. [Matrice applicative](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/job/143232436068) **43/43 PASS**, cleanupVerified=true, [artefact 15572911239](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265/artifacts/15572911239). Les deux assertions UI Partner mobile/desktop sont désormais vertes, après correction du parcours Campus et isolation du contexte navigateur. Technique : 15/15 tests Node et typecheck/gate Career OS ; métier JIA 53/53 ; écosystème/partenaires/admin 24/24 ; Career OS G2–G10 architecture gate PASS. Total comptabilisé 135/135 assertions (chevauchements possibles, gate non chiffré séparément). Parcours authentifiés exhaustifs non certifiés par les contrôles anonymes.
+Non-régression même SHA : B4 4/4 et 35/35 applicatives, cleanupVerified=true ; B1 18/19 (381/383, cleanup false) ; B2 0/4 ; CI transversale 5/5. Total 32/37 jobs verts, 5 rouges, 0 en cours sur ces cinq campagnes. Aucun nouveau code, aucune nouvelle recette, aucun PROD. B3 et B4 verts dans le périmètre des recettes exécutées, réserves CDC maintenues. B1/B2 non corrigés durant ce contrôle.
+
+---
+
 # B3 — CORRECTION DES DEUX DERNIERS ROUGES PARTENAIRE — 02/12/2026
 
 ## Qualification vérifiée avant correction
