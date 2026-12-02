@@ -1,3 +1,19 @@
+# JOBLY — MANDAT CTO AUTONOME B1 : MULTISESSION — 02/12/2026
+
+## Acquis vérifiés
+SHA 5a272c10 : B1 18/19, matrice 381/383, **cleanupVerified=true**, cleanupIssues=[], tests nettoyage 3/3. [Journal](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820984978/job/143254355784), artefact 15575588109. Le rouge nettoyage est levé sur cette campagne ; historique résiduel distinct non purgé. B2 4/4, B3 5/5, B4 4/4, transversal 5/5 ; total 36/37. Deux assertions rouges dépendantes : MULTI_DEVICE_REVOCATION et advanced-report-gate. Diagnostic WAIT_A_DEVICE_UI, API A/B PASS, trois HTTP200, nettoyage multisession PASS.
+## Mandat et correction
+SHA **5ddffc66662fe7225c524deee36fa214454d2920**, huit fichiers : convergence identité réelle navigateur/localStorage et en-têtes PWA, repli sessionStorage/mémoire stable, helper commun, GET de liste annulables et génération anti-réponse périmée, refresh au focus/reconnexion, révocation sérialisée. La recette seed la clé d'identité réelle, sans en-têtes Chromium concurrents ni réponses simulées. Sélecteurs stables deviceId, vérification des deux états, clic de révocation réel, état révoqué visible, HTTP401 B/200 A et état DB préservés ; nettoyage borné deviceId et session JWT concordante serveur, baseline inchangée. Diagnostics sous-étapes ; trois tests identité intégrés au job existant. Précontrôle syntaxique JS effectué, typecheck et tests CI attendus. Le mécanisme de réécriture des identités/libellés est confirmé par le code ; cause exacte de l'échec intermittent à confirmer par résultat CI. Aucun changement de limite 3, RPC, SQL, schéma, PROD, métier B2/B3/B4. Cible 383/383 et 37/37 ; pas de vert anticipé.
+## Relance
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451 — queued
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213596 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213506 — completed / success
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213442 — queued
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213445 — in_progress
+Réserves CDC et anciennes données de test maintenues. [Détail B1](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B1-FINAL-CLOSURE.md).
+ 
+---
+
 # JOBLY — B1 DERNIER ROUGE : NETTOYAGE E2E — 02/12/2026
 
 ## Acquis confirmés sur c693b774
