@@ -41,7 +41,7 @@ jobs:
           cp package.json pnpm-lock.yaml artifacts/b5-deps/
           pnpm audit --prod --json > artifacts/b5-deps/candidate.json || true
           node -e 'const fs=require("node:fs");for(const n of ["baseline","candidate"]){const a=JSON.parse(fs.readFileSync("artifacts/b5-deps/"+n+".json","utf8"));console.log("AUDIT_"+n.toUpperCase(),JSON.stringify({metadata:a.metadata,advisories:Object.values(a.advisories||{}).map(x=>({module:x.module_name,severity:x.severity,patched:x.patched_versions,vulnerable:x.vulnerable_versions,url:x.url}))}));if(!a.metadata||!a.metadata.vulnerabilities)process.exitCode=1;}'
-          pnpm audit --prod --audit-level high
+          pnpm audit --prod --audit-level moderate
           # Export only the generated manifest and lockfile, never secrets or environment values.
           node -e 'const fs=require("node:fs"),crypto=require("node:crypto");for(const f of ["package.json","pnpm-lock.yaml"]){const b=fs.readFileSync(f);console.log("B5_FILE_SHA "+f+" "+crypto.createHash("sha256").update(b).digest("hex"));const s=b.toString("base64");for(let i=0;i<s.length;i+=2048)console.log("B5_FILE_CHUNK "+f+" "+(i/2048)+" "+s.slice(i,i+2048));console.log("B5_FILE_END "+f+" "+Math.ceil(s.length/2048));}'
       - name: Qualifier le graphe candidat sur l'ensemble du socle
@@ -55,6 +55,7 @@ jobs:
           pnpm test:offline-first
           pnpm test:jia-experience
           pnpm build
+          node -e 'const ExcelJS=require("exceljs");(async()=>{const w=new ExcelJS.Workbook();w.addWorksheet("Mobility").addRow(["QA",123]);const b=await w.xlsx.writeBuffer();const r=new ExcelJS.Workbook();await r.xlsx.load(b);if(r.getWorksheet("Mobility").getCell("B1").value!==123)throw Error("Excel roundtrip");console.log("B5_EXCELJS_RUNTIME_OK")})().catch(e=>{console.error(e);process.exit(1)})'
           node -e 'const sharp=require("sharp");sharp({create:{width:8,height:8,channels:3,background:"white"}}).png().toBuffer().then(b=>{if(b.length<10)throw Error("sharp output invalid");console.log("B5_SHARP_RUNTIME_OK")}).catch(e=>{console.error(e);process.exit(1)})'
       - uses: actions/upload-artifact@v4
         if: always()

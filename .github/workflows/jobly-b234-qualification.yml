@@ -9,6 +9,8 @@ on:
       - "lib/**"
       - "scripts/**"
       - "supabase/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
   workflow_dispatch:
 permissions:
   contents: read

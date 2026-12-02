@@ -40,7 +40,8 @@ on:
       - ".github/workflows/android-jia.yml"
       - "docs/e2e/B1-CLOSURE-GATE.md"
       - "docs/e2e/B5-PRODUCTION-READINESS.md"
-      - ".github/workflows/android-jia.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
   workflow_dispatch:
 
 permissions:
