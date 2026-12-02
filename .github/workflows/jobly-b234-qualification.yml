@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/jobly-b234-qualification.yml"
       - "e2e/b234-parallel-runtime.mjs"
+      - "docs/e2e/B5-PRODUCTION-READINESS.md"
       - "app/**"
       - "lib/**"
       - "scripts/**"
