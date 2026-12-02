@@ -1,3 +1,23 @@
+# JOBLY — B5 SOCLE SÉCURISÉ ET REPRISE GLOBALE — 02/12/2026
+
+## Preuves de correction et publication
+Migration Gmail E2E 20261202074225 et MobilityPass E2E 20261202073357 validées, fichiers SQL exacts inscrits dans supabase/migrations. Préflight live B5 SUCCESS (143301780757). Candidat dépendances [runner 46835189844](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835189844/job/143301779485) SUCCESS ; artefact 15581559514. Audit 25→4 (critique 2→0, élevée 13→0, modérée 10→4). 123/123 tests transversaux, typecheck, build production et B5_SHARP_RUNTIME_OK. Manifeste et lockfile reconstruits à partir des chunks complets et SHA256 vérifiés : package.json c321cb779364dc4b6178d638365f97fb0b516b710bcf69fc515755d60dd26d39 ; pnpm-lock.yaml b19989997316751c866d1eb033f49cc5c8c385d397dd5a4daa59ef8911950702.
+Publication atomique sur **c45226d5eb9079c062a886436b9871699eb52d87**. B234/B5/Android déclenchés aussi par package.json et pnpm-lock.yaml ; migration SQL versionnée sur branche. Aucune modification d'une autre application.
+## Résiduel de sécurité et qualification
+Quatre modérées : trois Next nécessitant 15.5.29, une uuid (ExcelJS transitive 8.3.2→11.1.1). Second candidat ciblé, audit moderate obligatoire et test roundtrip XLSX. Risque de compatibilité UUID major traité par preuve de l'usage réel, pas de masquage des alertes. Les résultats du second candidat et la qualification globale sur la nouvelle SHA ne sont pas encore acquis. B1 matrice antérieure completed / success (143298961078) ; ne pas annuler son nettoyage. 
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763395 — completed / success
+- JOBLY B5 — résolution dépendances contrôlée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763298 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763348 — queued
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763290 — in_progress
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763252 — queued
+- JOBLY B5 — préparation production : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763340 — queued
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763589 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46835763424 — in_progress
+## Limites
+Aucune migration PROD, promotion, financement ou message réel. Le registre B5 des 100 points et les parcours positifs non couverts restent ouverts ; 0 fail audit high sur le candidat ne constitue pas GO LIVE. 
+
+---
+
 # JOBLY — B5 AUDIT PRÉDICTIF GLOBAL ET MANDAT CTO — 02/12/2026
 
 ## Réconciliation des preuves
