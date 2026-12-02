@@ -205,8 +205,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Fail fast on runner syntax
-        run: node --check e2e/b1-interaction-matrix.mjs
+      - name: Fail fast on runner syntax and cleanup ownership contract
+        run: |
+          node --check e2e/b1-interaction-matrix.mjs
+          node --test scripts/b1-cleanup-owned.test.mjs
       - name: Compile actual candidate
         run: pnpm build
       - name: Install Chromium

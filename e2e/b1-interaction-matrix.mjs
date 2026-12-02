@@ -7,6 +7,7 @@ import {spawnSync} from "node:child_process";
 import {pathToFileURL} from "node:url";
 import path from "node:path";
 import {createClient} from "@supabase/supabase-js";
+import {cleanupOwnedSubscriptions} from "./b1-cleanup-owned.mjs";
 const ref="ofqqrryamslxoqkklraw", url="https://"+ref+".supabase.co", base="http://127.0.0.1:3217";
 assert.equal(process.env.E2E_PROJECT_REF,ref);
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);
@@ -18,6 +19,8 @@ assert.ok(pub.startsWith("sb_publishable_"));
 const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
 const run=randomUUID(), accounts=[], checks=[], jobs=[], storagePaths=[], promoFixtures=[];
 let stage="preflight", cleanup=true, browser;
+const cleanupIssues=[];
+function cleanupFailure(stage,error){cleanup=false;const message=String(error?.message||"");cleanupIssues.push({stage,code:/^[A-Z0-9_]{1,100}$/.test(message)?message:"UNCLASSIFIED"});}
 const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const client=()=>createClient(url,pub,opts);
 function record(id,lot,ok,http=null,reason=null){checks.push({id,lot,status:ok?"PASS":"FAIL",http,reason});}
@@ -315,6 +318,7 @@ try{
     const product=a.role==="RECRUITER"?"RECRUITER":"TALENT",uri="/api/subscription?productType="+product;
     const id=randomUUID(),pending=randomUUID(),pay=randomUUID();
     const common={userId:a.id,productType:product,billingInterval:"MONTHLY",priceAmount:5000,priceCurrency:"XAF",provider:"SMS_MTN"};
+    a.subscriptionIds=[id,pending];
     await write("Subscription",{...common,id,planCode:"START",status:"TRIAL",trialStartedAt:past,trialEndsAt:future});
     await check(product+"-trial-active","08",uri,a,"GET",undefined,200,r=>r.data?.subscription?.plan==="START"&&r.data?.subscription?.status==="TRIAL"&&r.data?.entitlements?.plan==="START");
     await setOwnedSubscription(a,id,{trialEndsAt:past});
@@ -469,9 +473,9 @@ try{
   }
 } catch {record("execution-"+stage,"00",false,null,"Execution interrupted; see stage");}
 finally{
-  await browser?.close().catch(()=>{cleanup=false;});
-  for(const obj of storagePaths){try{const r=await admin.storage.from("talent-cvs").remove([obj]);if(r.error)throw Error("STORAGE_CLEANUP");const d=await admin.storage.from("talent-cvs").download(obj);if(!d.error)throw Error("STORAGE_REMAINS");}catch{cleanup=false;}}
-  for(const j of jobs){try{const d=await admin.from("Job").delete().eq("id",j.id).eq("sourceUrl",j.sourceUrl);if(d.error)throw Error("JOB_CLEANUP");const q=await admin.from("Job").select("id").eq("id",j.id).maybeSingle();if(q.error||q.data)throw Error("JOB_REMAINS");}catch{cleanup=false;}}
+  await browser?.close().catch(e=>cleanupFailure("browser",e));
+  for(const obj of storagePaths){try{const r=await admin.storage.from("talent-cvs").remove([obj]);if(r.error)throw Error("STORAGE_CLEANUP");const d=await admin.storage.from("talent-cvs").download(obj);if(!d.error)throw Error("STORAGE_REMAINS");}catch(e){cleanupFailure("storage",e);}}
+  for(const j of jobs){try{const d=await admin.from("Job").delete().eq("id",j.id).eq("sourceUrl",j.sourceUrl);if(d.error)throw Error("JOB_CLEANUP");const q=await admin.from("Job").select("id").eq("id",j.id).maybeSingle();if(q.error||q.data)throw Error("JOB_REMAINS");}catch(e){cleanupFailure("job",e);}}
   for(const p of promoFixtures){try{
     const own=await admin.from("PromoCode").select("id,codehash").eq("id",p.id).maybeSingle();
     if(own.error)throw Error("PROMO_READ");
@@ -481,7 +485,7 @@ finally{
     if(red.error||red.data.some(x=>x.userid!==p.userId))throw Error("PROMO_REDEMPTION_OWNERSHIP");
     const del=await admin.from("PromoCode").delete().eq("id",p.id).eq("codehash",p.hash);if(del.error)throw Error("PROMO_DELETE");
     for(const [table,col] of [["PromoCode","id"],["PromoRedemption","promocodeid"]]){const q=await admin.from(table).select("id",{count:"exact",head:true}).eq(col,p.id);if(q.error||q.count!==0)throw Error("PROMO_REMAINS");}
-  }catch{cleanup=false;}}
+  }catch(e){cleanupFailure("promo",e);}}
   for(const a of accounts.reverse()){
     try{
       await a.client?.auth.signOut({scope:"local"}).catch(()=>{});
@@ -491,6 +495,9 @@ finally{
         const own=await admin.from("User").select("id,authUserId,email").eq("id",a.id).maybeSingle();
         if(own.error||own.data?.authUserId!==a.authId||own.data.email!==a.email)throw Error("APP_OWNERSHIP");
         for(const [table,id] of a.profiles){const del=await admin.from(table).delete().eq("id",id).eq("userId",table==="RecruiterProfile"?a.authId:a.id);if(del.error)throw Error("PROFILE_CLEANUP");}
+        // Subscription has no User FK in JOBLY-E2E. Delete exactly the tracked
+        // synthetic subscriptions before the parent; Payment FK uses SET NULL.
+        await cleanupOwnedSubscriptions(admin,a.id,a.subscriptionIds||[]);
         // FK cascades remove only this synthetic user's Payment, OfflineSyncReceipt and device sessions.
         const del=await admin.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);if(del.error)throw Error("APP_CLEANUP");
         const remains=await admin.from("User").select("id").eq("id",a.id).maybeSingle();if(remains.error||remains.data)throw Error("APP_REMAINS");
@@ -499,13 +506,14 @@ finally{
       }
       const del=await admin.auth.admin.deleteUser(a.authId,false);if(del.error)throw Error("AUTH_CLEANUP");
       const absent=await admin.auth.admin.getUserById(a.authId);if(absent.data?.user||absent.error?.status!==404)throw Error("AUTH_REMAINS");
-    }catch{cleanup=false;}
+    }catch(e){cleanupFailure("account-"+a.role,e);}
   }
 }
-record("cleanup-confirmed","00",cleanup&&accounts.length===4);
+if(accounts.length!==4)cleanupFailure("account-count",Error("EXPECTED_FOUR_FIXTURES"));
+record("cleanup-confirmed","00",cleanup,null,cleanup?null:cleanupIssues.map(x=>x.stage+":"+x.code).join("; "));
 const summary={executed:checks.filter(c=>c.status!=="BLOCKED").length,passed:checks.filter(c=>c.status==="PASS").length,failed:checks.filter(c=>c.status==="FAIL").length,blocked:checks.filter(c=>c.status==="BLOCKED").length};
-const report={scope:"B1 finite cross-role and boundary matrix",environment:"JOBLY-E2E",projectRef:ref,commit:process.env.GITHUB_SHA,summary,cleanupVerified:cleanup,checks,
+const report={scope:"B1 finite cross-role and boundary matrix",environment:"JOBLY-E2E",projectRef:ref,commit:process.env.GITHUB_SHA,summary,cleanupVerified:cleanup,cleanupIssues,checks,
   exclusions:["Historical passwords","Real payment and merchant pairing","Real external messages/OAuth","Admin success (no elevated fixture)","Positive deployed Edge scheduler/crawl","Full native/offline browser restoration","Out-of-B1 business modules"]};
 await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/b1-interaction-matrix.json",JSON.stringify(report,null,2)+"\n");
-console.log(JSON.stringify({summary,cleanupVerified:cleanup,failed:checks.filter(c=>c.status!=="PASS").map(c=>({id:c.id,lot:c.lot,http:c.http,reason:c.reason}))},null,2));
+console.log(JSON.stringify({summary,cleanupVerified:cleanup,cleanupIssues,failed:checks.filter(c=>c.status!=="PASS").map(c=>({id:c.id,lot:c.lot,http:c.http,reason:c.reason}))},null,2));
 if(summary.failed||summary.blocked||!cleanup)process.exitCode=1;
