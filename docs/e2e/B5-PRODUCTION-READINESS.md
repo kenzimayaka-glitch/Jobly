@@ -1,0 +1,118 @@
+# JOBLY B5 — MANDAT CTO UNIQUE — 02/12/2026
+Baseline 5ddffc66662fe7225c524deee36fa214454d2920 : B1 19/19, B2 4/4, B3 5/5, B4 4/4, transversal 5/5 ; matrices 383+36+43+35=497/497, cleanup confirmé, multisession réelle PASS. [B1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451) ; [B234](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213445).
+## Audit de complexité effectué en premier
+C1 lecture/proof et configuration non mutante ; C2 code/contrats/rejeu ; C3 parcours intégrés, dépendances et migrations/release. Les tâches indépendantes sont engagées en parallèle, les opérations irréversibles restent séquencées et bloquées tant que leurs prérequis ne sont pas vérifiés.
+- Métier 1–24 : C3 — Recettes positives résiduelles ; 11/21 protections corrigées dans le code ; 19 bloqué pass. Ne pas confondre contrats et E2E.
+- Base de données 25–36 : C3 — Audit PROD/E2E partiel réel : 7 migrations non rapprochées, 7 tables Admin/JIA absentes, refund RPC absent, pass colonnes absentes des deux, Event mediaStoragePath seulement E2E, bucket PROD public/E2E privé. Patch Gmail préparé et test isolé ; aucune migration PROD.
+- Sécurité 37–46 : C2 — Advisors 0 ERROR, 2 WARN, 1 INFO ; correction accès Gmail et média, pass fail-closed ; contrôle dépendances CI.
+- Services 47–58 : C2/C3 — Supabase/Vercel/Edge et présence variables vérifiées antérieurement, valeurs non déchiffrées ; profil, OAuth, fournisseurs, comptes marchands, cron et domaines à prouver.
+- Android/PWA 59–68 : C2/C3 — Relance Android existante par changement du document B5 ; appareil physique, signature et diffusion à qualifier séparément.
+- Exploitation 69–78 : C2/C3 — Contrats résilience CI ; métriques réelles, charge, alertes et procédure de reprise à établir.
+- Commercial 79–88 : C1/C3 — Vérifier catalogue, données/consentements, support et contrôles réels, aucun changement tarifaire.
+- Release 89–100 : C1/C3 — SHA B1–B4 37/37, 497/497 ; freeze candidat B5 et CI parallèle ; GO LIVE interdit avant preuve et autorisation finale. Pas de promotion.
+## Registre fermé (100 points du mandat, pas de nouvelles fonctionnalités)
+Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépendance bloquante. Les points listés ne sont pas tous des anomalies.
+- 01 [Q] Admin positif
+- 02 [Q] SMS rapprochement
+- 03 [Q] Abonnements cycle
+- 04 [Q] CV import
+- 05 [Q] CV export partage
+- 06 [Q] Candidature simple externe
+- 07 [Q] Batch quota concurrence
+- 08 [Q] Offre recruteur publication
+- 09 [Q] ATS cross-role
+- 10 [Q] Gmail OAuth import
+- 11 [C] Gmail propriété
+- 12 [Q] Top Talent WhatsApp
+- 13 [Q] Career Journey
+- 14 [Q] JIA actions
+- 15 [Q] Community modération
+- 16 [Q] Bons Plans Campus
+- 17 [Q] Partenaire KYC commissions
+- 18 [Q] Mobility instruction allocation
+- 19 [X] Mobility pass garanties remboursement
+- 20 [Q] Events création paiement
+- 21 [C] Events médias
+- 22 [Q] Notifications
+- 23 [Q] Listings PDF Excel QR
+- 24 [Q] Automatisations reprise
+- 25 [Q] Diff schémas
+- 26 [Q] Historique migrations
+- 27 [X] Admin migrations
+- 28 [X] JIA migrations
+- 29 [X] Refund RPC
+- 30 [Q] Finalizer SMS
+- 31 [Q] Intégrité
+- 32 [Q] RLS RPC
+- 33 [C] Buckets
+- 34 [X] Backup
+- 35 [X] Restauration
+- 36 [X] Rollback
+- 37 [Q] Accès anonymes
+- 38 [Q] Isolation rôles
+- 39 [Q] Root
+- 40 [Q] Secrets
+- 41 [Q] Rate limits
+- 42 [Q] Dépendances
+- 43 [Q] Logs
+- 44 [Q] Uploads
+- 45 [C] Confidentialité médias
+- 46 [Q] Concurrence finance
+- 47 [Q] Raccordement PROD
+- 48 [Q] Profil production
+- 49 [Q] Gemini
+- 50 [Q] OAuth
+- 51 [Q] Gmail
+- 52 [Q] Resend
+- 53 [Q] Redis
+- 54 [Q] Marchands
+- 55 [Q] Edge
+- 56 [Q] Cron
+- 57 [Q] Domaine TLS
+- 58 [Q] Forfaits
+- 59 [Q] Build Android
+- 60 [Q] Émulateur
+- 61 [X] Matériel
+- 62 [Q] Installation mise à jour
+- 63 [Q] SMS permissions
+- 64 [Q] WebView
+- 65 [Q] Offline
+- 66 [Q] Révocation
+- 67 [X] Signature AAB
+- 68 [Q] Extension Chrome si retenue
+- 69 [Q] Latence
+- 70 [Q] Faible réseau
+- 71 [Q] Coûts IA
+- 72 [Q] Stockage volumes
+- 73 [Q] Charge
+- 74 [Q] Monitoring
+- 75 [Q] Alertes
+- 76 [Q] Automatisations
+- 77 [Q] Reprise
+- 78 [Q] Support
+- 79 [Q] Tarifs
+- 80 [Q] Entitlements
+- 81 [Q] Admin identité
+- 82 [Q] CGU
+- 83 [Q] Confidentialité
+- 84 [Q] Contact support
+- 85 [Q] Offres fraîcheur
+- 86 [Q] Données démo
+- 87 [Q] Contestations
+- 88 [Q] FR/EN
+- 89 [Q] Freeze SHA
+- 90 [X] Intégration main
+- 91 [Q] Requalification
+- 92 [Q] Autorisations release
+- 93 [X] Déploiement sans bascule
+- 94 [X] Smoke hébergé
+- 95 [X] Raccordements PROD
+- 96 [X] Smoke production autorisé
+- 97 [X] GO LIVE
+- 98 [X] Promotion
+- 99 [X] Contrôle après bascule
+- 100 [X] Continuité finale
+## Corrections engagées dans la même passe
+Gmail : propriétaire importateur explicite, refus de tout accès non affecté sans propriétaire, propriétaire offre ET importateur pour nouvel import, legacy affecté par offre ; déduplication scoped, patch SQL additif testé séparément avant migration, aucun rattachement inventé. PDF 12MB/signature, destruction parseur. Le patch est sous scripts/b5-gmail-owner-patch.sql ; pas encore appliqué. L'interface liste/affectation des non affectées, preuve OAuth positive et droits RLS restent à qualifier. Events : upload interdit si bucket non privé, référence interne stable, propriété contrôlée à la création, accès anonyme signé 60s maximum et seulement publié actif, détail exclut expirés. Liens historiques publics à inventorier/migrer avant bascule du bucket ; URL externes déjà prévues restent distinctes. Aucun changement PROD. Mobility : garde fail-closed temporaire, interdiction d'écrire PAID depuis le pass tant que contrat financement et stockage absents ; fonctionnalité NON fermée, rétablir parcours positif conformément au CDC. Aucun paiement réel. Android debug/instrumentation relancé, matériel/signature séparés. Préflight E2E signale explicitement champs absents (rouge attendu tant que non corrigés). Aucun PASS anticipé. 
+## Gate de release
+Aucune ouverture publique avant preuve de migrations, sauvegarde/restauration, qualification des flux financiers et privés, tests hébergés sur le candidat, autorisation GO LIVE. L'exécution complète des 100 points n'est pas revendiquée ; aucune extension métier. Les preuves historiques demeurent.

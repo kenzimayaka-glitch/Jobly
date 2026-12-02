@@ -39,6 +39,9 @@ on:
       - "scripts/android-jia-bridge.test.mjs"
       - ".github/workflows/android-jia.yml"
       - "docs/e2e/B1-CLOSURE-GATE.md"
+      - "docs/e2e/B5-PRODUCTION-READINESS.md"
+      - ".github/workflows/android-jia.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

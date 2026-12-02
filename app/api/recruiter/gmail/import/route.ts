@@ -13,7 +13,9 @@ function b64urlToBuffer(data: string) { return Buffer.from(data.replace(/-/g, "+
 export async function POST(req: NextRequest) {
   try {
     const { token, context } = await getGmailAccessToken(req);
-    const jobs = (await context.supabase.from("RecruiterJob").select("id,title,description").eq("recruiterUserId", context.user.id)).data || [];
+    const jobsResult = await context.supabase.from("RecruiterJob").select("id,title,description").eq("recruiterUserId", context.user.id);
+    if(jobsResult.error)throw new Error(jobsResult.error.message);
+    const jobs=jobsResult.data||[];
     const query = "has:attachment filename:pdf newer_than:90d";
     const listRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=25&q=${encodeURIComponent(query)}`, { headers: { Authorization: `Bearer ${token}` } });
     const listed = await listRes.json();
@@ -22,7 +24,8 @@ export async function POST(req: NextRequest) {
     let imported = 0, skipped = 0; const items: any[] = [];
     for (const item of listed.messages || []) {
       const messageId = String(item.id);
-      const existing = await context.supabase.from("Application").select("id").eq("sourceMessageId", messageId).limit(1);
+      const existing = await context.supabase.from("Application").select("id").eq("sourceMessageId", messageId).eq("sourceRecruiterUserId",context.user.id).limit(1);
+      if(existing.error)throw new Error(existing.error.message);
       if ((existing.data || []).length) { skipped++; continue; }
       const msgRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?format=full`, { headers: { Authorization: `Bearer ${token}` } });
       const message = await msgRes.json(); if (!msgRes.ok) { skipped++; continue; }
@@ -40,7 +43,8 @@ export async function POST(req: NextRequest) {
         const attachment = await attRes.json(); if (!attRes.ok || !attachment.data) { skipped++; continue; }
         pdfBytes = b64urlToBuffer(attachment.data);
       } else pdfBytes = b64urlToBuffer(pdf.body.data);
-      const parser = new PDFParse({ data: pdfBytes }); const parsed = await parser.getText(); await parser.destroy();
+      if(pdfBytes.length>12*1024*1024||pdfBytes.subarray(0,5).toString("ascii")!=="%PDF-"){skipped++;continue;}
+      const parser = new PDFParse({ data: pdfBytes }); const parsed = await parser.getText().finally(()=>parser.destroy());
       const cvText = String(parsed.text || "").replace(/\u0000/g, " ").trim(); if (cvText.length < 80) { skipped++; continue; }
 
       const job = jobs.find((j: any) => subject.toLowerCase().includes(String(j.title || "").toLowerCase())) || jobs.find((j: any) => cvText.toLowerCase().includes(String(j.title || "").toLowerCase()));
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
       const now = new Date().toISOString(); const applicationId = newId();
       const { error: appError } = await context.supabase.from("Application").insert({
         id: applicationId, userId: user.id, recruiterJobId: job?.id || null, status: "SUBMITTED", language: "fr", letterText: null, atsScore: score,
-        submittedAt: now, statusSource: "GMAIL", createdAt: now, updatedAt: now, sourceType: "GMAIL", sourceMessageId: messageId,
+        submittedAt: now, statusSource: "GMAIL", createdAt: now, updatedAt: now, sourceType: "GMAIL", sourceRecruiterUserId: context.user.id, sourceMessageId: messageId,
         sourceThreadId: message.threadId || null, sourceEmail: senderEmail, sourceCandidateName: candidateName, sourceAttachmentId: pdf.body.attachmentId || null,
         sourceFilename: pdf.filename || "CV.pdf", cvUrl: `/api/recruiter/gmail/attachment?applicationId=${encodeURIComponent(applicationId)}`,
       });

@@ -6,6 +6,7 @@ import { buildEventEcosystemConnections, scoreEventForProfile } from "../../../l
 import { estimateAndDistributeEvent } from "../../../lib/eventDistribution";
 import { discoverEventPartners } from "../../../lib/eventPartnerDiscovery";
 import { getEventManualPaymentInstructions } from "../../../lib/eventManualPayments";
+import { eventMediaPath, ownsEventMedia } from "../../../lib/b5-release-boundaries";
 
 export const dynamic = "force-dynamic";
 const fail=(message:string,status=400,code="EVENT_ERROR")=>NextResponse.json({error:code,message},{status});
@@ -101,7 +102,9 @@ export async function POST(request:NextRequest){
       }catch{return null;}
     };
     const registrationUrl=safeUrl(body.registrationUrl);
-    const mediaUrl=safeUrl(body.mediaUrl);
+    const internalMedia=eventMediaPath(body.mediaUrl);
+    const mediaUrl=internalMedia?body.mediaUrl:safeUrl(body.mediaUrl);
+    if(internalMedia&&!ownsEventMedia(internalMedia,auth.id))return fail("Média non autorisé.",403,"MEDIA_OWNERSHIP");
     if(body.registrationUrl&&!registrationUrl)return fail("Lien d'inscription invalide.");
     if(body.mediaUrl&&!mediaUrl)return fail("URL média invalide.");
 
@@ -118,6 +121,15 @@ export async function POST(request:NextRequest){
 
     const sb=adminClient();
     const user=await ensureUser(sb,auth);
+    if(internalMedia){
+      const bucket=process.env.JOBLY_EVENTS_BUCKET;
+      if(!bucket)return fail("Stockage média indisponible.",503);
+      const config=await sb.storage.getBucket(bucket);
+      if(config.error||config.data?.public!==false)return fail("Stockage média privé indisponible.",503);
+      const fileName=internalMedia.split("/")[1];
+      const listed=await sb.storage.from(bucket).list(auth.id,{search:fileName,limit:10});
+      if(listed.error||!listed.data?.some(x=>x.name===fileName))return fail("Média introuvable.",404);
+    }
     const now=new Date().toISOString();
     const {data:entitlement,error:entitlementError}=await sb.from("EventEntitlement")
       .select("*").eq("organizerUserId",user.id).eq("active",true).lte("validFrom",now)

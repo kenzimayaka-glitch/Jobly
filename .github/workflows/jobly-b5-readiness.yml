@@ -1,0 +1,98 @@
+name: JOBLY B5 — préparation production
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths:
+      - ".github/workflows/jobly-b5-readiness.yml"
+      - "docs/e2e/B5-PRODUCTION-READINESS.md"
+      - "scripts/b5-*"
+      - "lib/b5-*"
+      - "app/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobly-b5-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contracts:
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    name: "B5 — ${{ matrix.scope }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: sécurité des médias et propriété Gmail
+            command: node --experimental-strip-types --test scripts/b5-release-boundaries.test.mjs
+          - scope: parcours métier et sécurité
+            command: node --test scripts/security-entitlements.test.mjs scripts/external-application-assistant.test.mjs
+          - scope: exploitation et résilience
+            command: pnpm test:offline-first && pnpm test:security-core && pnpm test:billing
+          - scope: paiements et confidentialité SMS
+            command: node --experimental-strip-types --test scripts/payment-sms-*.test.mjs
+          - scope: dépendances de production
+            command: pnpm audit --prod --audit-level high
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: ${{ matrix.command }}
+  sql:
+    name: B5 — correctif propriété Gmail PostgreSQL isolé
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: psql postgresql://postgres:postgres@127.0.0.1:5432/jobly -v ON_ERROR_STOP=1 -f scripts/b5-gmail-owner-smoke.sql
+  schema:
+    name: B5 — préflight schéma E2E réel en lecture seule
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    env:
+      E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+      NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node scripts/b5-schema-preflight.mjs
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}

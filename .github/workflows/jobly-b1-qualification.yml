@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: jobly-b1-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   business:
     name: B1 ${{ matrix.lot }}
