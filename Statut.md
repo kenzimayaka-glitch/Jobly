@@ -1,3 +1,23 @@
+# JOBLY — B5 MOBILITY : PASS ET FINANCEMENT RÉCONCILIÉS — 02/12/2026
+
+## Mandat et audit
+Correction exclusive Mobility dans B5. Base d0d1a241 ; SHA correctif 8d77a0165b9f6827e3ced4e6a89df9be047b794f. Le blueprint/cahier maître et schéma E2E/PROD confirment : pass facultatif distinct du financement, code/QR, trois usages ; champs passCode/passUsages absents de MobilityRequest. Le précédent garde 503 bloquait volontairement le parcours positif. Aucun changement du seuil canonique 50% ni règle métier inventée.
+## Correctif livré
+13 fichiers. Table privée MobilityPass séparée (unicité dossier/code), code 128 bits généré serveur, RPC SECURITY INVOKER réservé service_role, vérification Admin côté serveur et SQL, verrou dossier et transaction atomique (émission/étape/audit), répétition idempotente ; pas de PAID ni création de paiement. Gate vérifie convention, garantie, seuil, coût et salaire, devise XAF, subvention validée, allocations DISBURSED et transactions EXECUTED prouvées, programme non-DEMO ; total exact coût dossier. Aucun solde partiel non justifié ni financement en nature transformé en paiement. Lecture Talent authentifiée sur serveur sans QR local; page publique ne renvoie que code/statut/usages, revalide gate et ne met pas en cache; émission sur écran Admin existant. 
+## Preuves SQL réelles
+Dry-run du patch sur JOBLY-E2E dans transaction rollback : inconnu=false, anon_issue=false, client_read=false ; table/RPC absents après rollback. Recette positive/négative PostgreSQL exécutée dans schéma temporaire isolé sur JOBLY-E2E : **MOBILITY_PASS_SQL_OK**, rejet financement absent/pending/partiel, DEMO, non-admin, garantie retirée ; pass unique, audit unique, 3 usages, étape 5, statut financier et nombre de transactions inchangés. Schéma temporaire supprimé par rollback. Première tentative d'assemblage du script échouée (substitution JavaScript du texte SQL), corrigée sans effet persistant. Patch ensuite appliqué EXCLUSIVEMENT à JOBLY-E2E, migration b5_mobility_pass_verified_funding 20261202073357. Vérification live : table=true, RLS=true, anon/client SELECT=false, anon EXECUTE=false, service_role EXECUTE=true, dossier inconnu=false, 0 pass émis en environnement partagé. Aucun financement réel. Advisors MobilityPass : INFO rls_enabled_no_policy.
+## CI et réserves
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418673 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418695 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418685 — completed / success
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418678 — in_progress
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418718 — completed / success
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418815 — completed / failure
+- JOBLY B5 — préparation production : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46833418684 — completed / failure
+Le SQL positif est vert, la qualification API/UI complète, consommation effective des trois usages par prestataire selon contrat, échéancier de remboursement, financement partiel/cofinancement avec preuve du solde et parcours multi-acteurs restent à valider. Pas de migration PROD, fusion, déploiement ou opération financière. Réserves B5 non-Mobility inchangées. [Patch](https://github.com/kenzimayaka-glitch/Jobly/blob/8d77a0165b9f6827e3ced4e6a89df9be047b794f/scripts/b5-mobility-pass-patch.sql) ; [Registre B5](https://github.com/kenzimayaka-glitch/Jobly/blob/8d77a0165b9f6827e3ced4e6a89df9be047b794f/docs/e2e/B5-PRODUCTION-READINESS.md).
+
+---
+
 # JOBLY — B5 PRODUCTION READINESS — MANDAT CTO AUTONOME — 02/12/2026
 
 ## Fermeture CI B1–B4 confirmée
