@@ -104,16 +104,32 @@ try{
    await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
    const page=await ctx.newPage();
    for(const route of config.pages)await check("UI "+viewport.width+" "+route,async()=>{
-    const res=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});assert.ok(res);assert.equal(res.status(),200);
-    assert.equal(new URL(page.url()).origin,base);
-    if(bulk==="B3"&&["/career-brain","/partner"].includes(route)){
-     const gate=page.getByTestId("b3-session-required");
-     await gate.waitFor({state:"visible",timeout:15000});
-     assert.match(await gate.innerText(),/Connexion requise/);
-     assert.equal(await gate.locator("a").getAttribute("href"),"/");
-    }
-    await page.locator("body").waitFor({state:"visible"});const content=(await page.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
-    assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);
+    // B3 routes may redirect asynchronously on auth resolution. Each page
+    // gets a fresh document and isolated storage, never the previous route's router.
+    const isolated=bulk==="B3"?await browser.newContext({viewport,serviceWorkers:"block"}):null;
+    const current=isolated?await isolated.newPage():page;
+    try{
+     if(isolated)await isolated.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+     const res=await current.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+     assert.ok(res,"Document response missing for "+route);assert.equal(res.status(),200);
+     assert.equal(new URL(current.url()).origin,base);
+     if(bulk==="B3"&&["/career-brain","/campus","/partner"].includes(route)){
+      const gate=current.getByTestId("b3-session-required");
+      await gate.waitFor({state:"visible",timeout:15000});
+      assert.match(await gate.innerText(),/Connexion requise/);
+      assert.equal(await gate.locator("a").getAttribute("href"),"/");
+      assert.equal(new URL(current.url()).pathname,route,"Unexpected protected-page redirect");
+      if(route==="/partner"){
+       const reload=await current.reload({waitUntil:"domcontentloaded",timeout:25000});
+       assert.ok(reload);assert.equal(reload.status(),200);
+       await gate.waitFor({state:"visible",timeout:15000});
+       assert.match(await gate.innerText(),/Espace partenaire/);
+       assert.equal(new URL(current.url()).pathname,route);
+      }
+     }
+     await current.locator("body").waitFor({state:"visible"});const content=(await current.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
+     assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);
+    }finally{await isolated?.close();}
    });
   }finally{await ctx.close();}
  }

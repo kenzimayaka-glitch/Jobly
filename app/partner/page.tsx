@@ -83,6 +83,8 @@ export default function PartnerDashboard() {
   const [toastMessage, setToastMessage] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const session = await getSupabaseClient().auth.getSession();
       if (session.error) throw session.error;
@@ -90,12 +92,22 @@ export default function PartnerDashboard() {
         setAuthRequired(true);
         return;
       }
+      setAuthRequired(false);
       const t = session.data.session.access_token;
       setToken(t);
       const [profileRes, commissionsRes] = await Promise.all([
         fetch("/api/partner/profile", { headers: { Authorization: `Bearer ${t}` } }),
         fetch("/api/partner/commissions", { headers: { Authorization: `Bearer ${t}` } }),
       ]);
+      if (profileRes.status === 401 || commissionsRes.status === 401) {
+        setToken(null);
+        setPartner(null);
+        setInstitution(null);
+        setCommissions([]);
+        setTotals({ payable: 0, paid: 0, pending: 0 });
+        setAuthRequired(true);
+        return;
+      }
       const profileBody = await profileRes.json();
       const commissionsBody = await commissionsRes.json();
       if (!profileRes.ok) throw new Error(profileBody.message || "Profil partenaire indisponible.");
@@ -115,10 +127,10 @@ export default function PartnerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   async function savePayout() {

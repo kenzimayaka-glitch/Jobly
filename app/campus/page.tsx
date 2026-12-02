@@ -41,6 +41,7 @@ export default function CampusPage() {
   const [institutionError, setInstitutionError] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -49,9 +50,10 @@ export default function CampusPage() {
     try {
       const { data: { session } } = await getSupabaseClient().auth.getSession();
       if (!session?.access_token) {
-        router.replace("/login?next=/campus");
+        setAuthRequired(true);
         return;
       }
+      setAuthRequired(false);
       const response = await fetch("/api/campus/opportunities", {
         headers: { Authorization: `Bearer ${session.access_token}` },
         cache: "no-store",
@@ -97,6 +99,8 @@ export default function CampusPage() {
     : value === "ALTERNANCE"
       ? t("campus.page.alternance")
       : t("campus.page.studentJob");
+
+  if (authRequired) return <main className="grid min-h-[100dvh] place-items-center bg-white p-6 text-navy"><section data-testid="b3-session-required" role="status"><h1>Connexion requise — Campus</h1><a href="/">Se connecter à Jobly</a></section></main>;
 
   return (
     <AppShell role="talent" active="/career-brain" title={t("career.campus.title")} eyebrow="JOBLY CAMPUS" width="lg">
