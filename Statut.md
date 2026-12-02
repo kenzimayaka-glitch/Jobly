@@ -1,3 +1,9 @@
+# B4 — CONTRE-QUALIFICATION TECHNIQUE FINALE VERTE — 02/12/2026
+
+SHA db83e6e23a37c1628477b95008d615931047db40, [tentative 2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/attempts/2) terminée : B4 **4/4 SUCCESS**, [job technique 143224927294](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/job/143224927294) effectivement rejoué, 29/29 tests, 0 FAIL, 0 SKIP. Les autres jobs B4 de la tentative 2 sont verts avec les preuves conservées de la tentative 1 (timestamps des journaux identiques) : applicative 35/35, cleanupVerified=true, Mobility métier 25/25, Events métier 4/4. Ne pas compter ces trois résultats comme de nouvelles exécutions indépendantes. 93/93 assertions dans les suites, avec chevauchements. Aucun changement code ni PROD. La conclusion globale du workflow partagé reste failure du fait de B2/B3, non de B4. Réserves de certification CDC inchangées : parcours transactionnels positifs, confidentialité média, Pass/PAID. Aucun nouveau chantier lancé.
+
+---
+
 # B4 — QUALIFICATION 4/4 VERTE ET CONTRE-RECETTE TECHNIQUE — 02/12/2026
 
 SHA db83e6e23a37c1628477b95008d615931047db40 : [campagne 46811630241 tentative 1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/attempts/1) B4 4/4 SUCCESS. Applicative API/Chromium 35/35, cleanupVerified=true ; [artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/artifacts/15571637664). Technique typecheck + 29/29 tests, Mobility métier 25/25, Events métier 4/4 ; aucun échec ni test ignoré dans ces suites. Les deux refus erronés 401 sont résolus sur les recettes exécutées. Le total des suites technique et métier comprend des tests répétés.
