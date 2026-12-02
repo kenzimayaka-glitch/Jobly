@@ -98,3 +98,17 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Mise à jour de l'affectation impossible." }, { status: 500 });
   }
 }
+
+export async function POST(req: NextRequest) {
+  try {
+    const auth = await authUser(req);
+    if (!auth) return NextResponse.json({message:"Session requise."},{status:401});
+    const body=await req.json().catch(()=>({}));
+    const assignmentId=String(body.assignmentId||"").trim(), passCode=String(body.passCode||"").trim();
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(assignmentId)||!/^JOBLY-MOB-[0-9a-f]{32}$/.test(passCode)) return NextResponse.json({message:"Affectation et code Pass requis."},{status:400});
+    const db=adminClient(),user=await ensureUser(db,auth);
+    const result=await db.rpc("mobility_consume_pass",{p_assignment_id:assignmentId,p_actor_user_id:String(user.id),p_code:passCode});
+    if(result.error){const code=String(result.error.message);return NextResponse.json({message:"Usage du Pass refusé ou indisponible."},{status:code.includes("ASSIGNMENT_DENIED")?403:/MOBILITY_PASS_(INVALID|NOT_READY|EXHAUSTED)/.test(code)?409:503});}
+    return NextResponse.json({usage:result.data},{headers:{"Cache-Control":"no-store"}});
+  } catch { return NextResponse.json({message:"Usage du Pass indisponible."},{status:503}); }
+}

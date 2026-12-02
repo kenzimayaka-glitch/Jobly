@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
         requiresEmployerAgreement: true,
         requiresRecruiterGuarantee: true,
         repaymentMonths: 3,
+        coFundingAllowed: body.coFundingAllowed === true,
       },
       fundingModel: String(body.fundingModel || "REPAYABLE_ADVANCE"),
       commitmentReference,

@@ -26,6 +26,9 @@ export async function GET(req: NextRequest) {
     ]);
     if (allocationError) throw new Error(allocationError.message);
     if (communicationError) throw new Error(communicationError.message);
+    const allocationIds=(allocations||[]).map((row:{id:string})=>row.id);
+    const plans=allocationIds.length?await db.from("MobilityRepaymentPlan").select("id,allocationId,totalAmount,currency,installmentCount,installmentAmount,startAt,endAt,status").in("allocationId",allocationIds):{data:[],error:null};
+    if(plans.error)throw new Error(plans.error.message);
     const requestIds = [...new Set((allocations || []).map((row: { mobilityRequestId: string }) => row.mobilityRequestId))];
     const { data: requests, error: requestError } = requestIds.length
       ? await db.from("MobilityRequest").select("id,departCity,arriveeCity,costTotal,status,eligibilityStatus,eligibilityBurdenPercent,createdAt").in("id", requestIds)
@@ -40,6 +43,7 @@ export async function GET(req: NextRequest) {
       programs: programs || [],
       requests: requests || [],
       allocations: allocations || [],
+      repaymentPlans: plans.data || [],
       communications: communications || [],
       kpis: {
         programCount: (programs || []).length,

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     });
     if (error) {
       const message = String(error.message || "Vérification impossible.");
-      const clientError = /MOBILITY_(ADMIN_REQUIRED|TRANSACTION_NOT_FOUND|TRANSACTION_NOT_VERIFIABLE)/.test(message);
+      const clientError = /MOBILITY_(ADMIN_REQUIRED|TRANSACTION_NOT_FOUND|TRANSACTION_NOT_VERIFIABLE|REPAYMENT_TERMS_INVALID|REPAYMENT_FUNDING_UNVERIFIED|DISBURSEMENT_EXCEEDS_ALLOCATION)/.test(message);
       return NextResponse.json({ message }, { status: clientError ? 422 : 500 });
     }
     return NextResponse.json({ transaction: data, message: "Transfert externe contrôlé et confirmé." });

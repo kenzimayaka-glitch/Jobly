@@ -17,6 +17,19 @@ export default function PartnerAssignments({ title = "Mes demandes" }: { title?:
   const [rows, setRows] = useState<Assignment[]>([]);
   const [message, setMessage] = useState("Chargement des affectations…");
   const [busy, setBusy] = useState<string | null>(null);
+  const [codes,setCodes]=useState<Record<string,string>>({});
+  async function consume(assignmentId:string){
+    setBusy(assignmentId);
+    try{
+      const token=(await getSupabaseClient().auth.getSession()).data.session?.access_token;
+      if(!token)throw Error("Session requise.");
+      const response=await fetch("/api/mobility/partner/assignments",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({assignmentId,passCode:codes[assignmentId]})});
+      const payload=await response.json();
+      if(!response.ok)throw Error(payload.message||"Pass indisponible.");
+      setCodes(c=>({...c,[assignmentId]:""}));
+      setMessage(payload.usage.reused?"Usage déjà confirmé.":"Usage confirmé. Restant : "+payload.usage.remaining);
+    }catch(e){setMessage(e instanceof Error?e.message:"Usage impossible.");}finally{setBusy(null);}
+  }
 
   async function load() {
     const session = await getSupabaseClient().auth.getSession();
@@ -88,6 +101,7 @@ export default function PartnerAssignments({ title = "Mes demandes" }: { title?:
                 </div>
                 <p className="mt-3 text-sm text-slate-600">Montant convenu : {row.agreedAmount == null ? "à confirmer" : Number(row.agreedAmount).toLocaleString("fr-FR") + " " + row.currency}</p>
                 <p className="mt-1 text-xs text-slate-500">Identifiant dossier : {row.mobilityRequestId}</p>
+                {row.status==="IN_PROGRESS" && ["TRANSPORT","HOUSING"].includes(service?.serviceType||"") && <div className="mt-4 flex flex-wrap gap-2"><input aria-label="Code Pass présenté par le Talent" value={codes[row.id]||""} onChange={e=>setCodes(c=>({...c,[row.id]:e.target.value.trim()}))} placeholder="Code Pass Mobility" className="rounded-xl border p-2 text-sm"/><button disabled={busy===row.id||!/^JOBLY-MOB-[0-9a-f]{32}$/.test(codes[row.id]||"")} onClick={()=>consume(row.id)} className="rounded-full border px-4 py-2 text-xs font-bold">Confirmer un usage du Pass</button></div>}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {(actions[row.status] || []).map((action) => (
                     <button

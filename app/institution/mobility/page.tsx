@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
 
-type Dashboard = { institutions: any[]; programs: any[]; requests: any[]; allocations: any[]; communications: any[] };
+type Dashboard = { institutions: any[]; programs: any[]; requests: any[]; allocations: any[]; repaymentPlans: any[]; communications: any[] };
 type Provider = { id: string; providerType: string; displayName: string; city: string };
 type Service = { id: string; providerId: string; serviceType: string; title: string; city: string; priceAmount: number | null; currency: string };
 
@@ -16,7 +16,7 @@ export default function InstitutionalMobilityDashboard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [programDraft, setProgramDraft] = useState({
     institutionId: "", code: "", name: "", budgetTotal: "", capacity: "",
-    commitmentReference: "", commitmentEvidenceUrl: "", description: "",
+    commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed: false,
   });
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [disbursements, setDisbursements] = useState<Record<string, { providerId: string; amount: string; reference: string; evidenceUrl: string }>>({});
@@ -92,7 +92,7 @@ export default function InstitutionalMobilityDashboard() {
       currency: "XAF",
     };
     await requestJson("/api/institution/mobility/programs", "POST", body, "program");
-    setProgramDraft((current) => ({ ...current, code: "", name: "", budgetTotal: "", capacity: "", commitmentReference: "", commitmentEvidenceUrl: "", description: "" }));
+    setProgramDraft((current) => ({ ...current, code: "", name: "", budgetTotal: "", capacity: "", commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed:false }));
   }
 
   async function allocate(application: any) {
@@ -135,7 +135,7 @@ export default function InstitutionalMobilityDashboard() {
     .filter((row) => !["REJECTED", "CANCELLED"].includes(row.status))
     .reduce((sum, row) => sum + Number(row.approvedAmount || 0), 0) || 0;
   const financeProviders = providers.filter((provider) => provider.providerType === "FINANCE");
-  const allocationsByRequest = new Map((data?.allocations || []).map((row) => [row.mobilityRequestId, row]));
+  const allocationsByRequest = new Map((data?.allocations || []).map((row) => [row.programId+":"+row.mobilityRequestId, row]));
 
   return (
     <main className="min-h-[100dvh] bg-[#F7FAFF] px-5 py-8 text-[#0A1931]">
@@ -167,6 +167,7 @@ export default function InstitutionalMobilityDashboard() {
                 <input type="number" min="1" value={programDraft.capacity} onChange={(e) => setProgramDraft({ ...programDraft, capacity: e.target.value })} placeholder="Capacité (facultatif)" className="rounded-xl border p-3 text-sm" />
                 <input value={programDraft.commitmentReference} onChange={(e) => setProgramDraft({ ...programDraft, commitmentReference: e.target.value })} placeholder="Référence d'engagement budgétaire" className="rounded-xl border p-3 text-sm" />
                 <input value={programDraft.commitmentEvidenceUrl} onChange={(e) => setProgramDraft({ ...programDraft, commitmentEvidenceUrl: e.target.value })} placeholder="URL HTTPS de la preuve d'engagement" className="rounded-xl border p-3 text-sm md:col-span-2" />
+                <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={programDraft.coFundingAllowed} onChange={e=>setProgramDraft({...programDraft,coFundingAllowed:e.target.checked})}/> Cofinancement autorisé par les règles du programme</label>
                 <textarea value={programDraft.description} onChange={(e) => setProgramDraft({ ...programDraft, description: e.target.value })} placeholder="Description et population cible" className="rounded-xl border p-3 text-sm md:col-span-2" />
               </div>
               <button disabled={busy === "program" || !programDraft.institutionId || !programDraft.code || !programDraft.name || !programDraft.budgetTotal || !programDraft.commitmentReference || !programDraft.commitmentEvidenceUrl} onClick={createProgram} className="mt-4 rounded-full bg-[#0A3D9C] px-5 py-3 text-sm font-black text-white disabled:opacity-40">
@@ -192,7 +193,7 @@ export default function InstitutionalMobilityDashboard() {
               <div className="mt-4 grid gap-3">
                 {applications.map((application) => {
                   const request = Array.isArray(application.MobilityRequest) ? application.MobilityRequest[0] : application.MobilityRequest;
-                  const allocation = allocationsByRequest.get(application.mobilityRequestId);
+                  const allocation = allocationsByRequest.get(application.programId+":"+application.mobilityRequestId);
                   return (
                     <article key={application.id} className="rounded-2xl border p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -242,6 +243,11 @@ export default function InstitutionalMobilityDashboard() {
               </div>
             </section>
 
+            <section className="mt-8 rounded-[24px] border bg-white p-5">
+              <h2 className="text-xl font-black">Échéanciers des avances vérifiées</h2>
+              {(data.repaymentPlans||[]).map(plan=><article key={plan.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><b>Allocation : {plan.allocationId}</b><p>Principal : {Number(plan.totalAmount).toLocaleString("fr-FR")} {plan.currency} · {plan.installmentCount} mois · {plan.status}</p><p>{Array.from({length:plan.installmentCount},(_,i)=>"M"+(i+1)+": "+(i===plan.installmentCount-1?Number(plan.totalAmount)-Number(plan.installmentAmount)*i:Number(plan.installmentAmount)).toLocaleString("fr-FR",{maximumFractionDigits:2})).join(" · ")}</p><p className="text-xs text-slate-500">{plan.startAt?"Début : "+plan.startAt:"Dates à confirmer selon le contrat de travail. Aucune retenue automatique."}</p></article>)}
+              {!(data.repaymentPlans||[]).length&&<p className="text-sm text-slate-500">Aucun échéancier d'avance vérifiée.</p>}
+            </section>
             <section className="mt-8 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Soumettre une preuve de décaissement externe</h2>
               <p className="mt-2 text-sm text-slate-500">Cette étape enregistre une preuve à vérifier par Jobly. Elle ne marque pas le paiement comme exécuté.</p>
