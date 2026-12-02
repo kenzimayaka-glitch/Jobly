@@ -1,3 +1,23 @@
+# JOBLY — B5 PRODUCTION READINESS — MANDAT CTO AUTONOME — 02/12/2026
+
+## Fermeture CI B1–B4 confirmée
+SHA 5ddffc66662fe7225c524deee36fa214454d2920 : 37/37 jobs et 497/497 assertions applicatives (B1 383, B2 36, B3 43, B4 35), zéro rouge/jaune/bloqué ; nettoyage de chaque matrice confirmé. B1 multisession 7 checks PASS, révocation UI HTTP200, B401/A200, DB confirmée, cleanupIssues=[] ; 6/6 tests préflight. [B1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451/job/143278484242), [artifact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451/artifacts/15579111443), [B234](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213445). Réserves CDC et résidus historiques E2E conservés. Fermeture des recettes exécutées uniquement, non certification de mise en production.
+## Audit de complexité B5 et mandat
+Registre figé de 100 points en huit chantiers (C1 contrôles simples, C2 code/contrats, C3 flux positifs/migrations/exploitation et release), [document B5](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B5-PRODUCTION-READINESS.md). Exécution parallèle des tâches indépendantes, aucune nouvelle fonction. Production actuelle Vercel dernière révision répertoriée 979f2ccf, différente du candidat. JOBLY-PROD et E2E actifs ; 7 tables Admin/JIA manquantes PROD, refund RPC absent, 7 migrations Supabase récentes sans rapprochement direct ; bucket jobly-events PROD public / E2E privé, mediaStoragePath seulement E2E. Application n'a pas de propriétaire Gmail explicite ; MobilityRequest ne contient pas passCode/passUsages dans les deux projets. Advisors PROD 0 ERROR / 2 WARN / 1 INFO. Aucun secret déchiffré.
+## Correctifs et relance réelle
+SHA d0d1a241c0661ae4a5750de073ac883551ce3a06 — 15 fichiers, publication confirmée. Events : stockage privé exigé, référence interne, ownership, URL courte seulement pour événements publiés actifs ; migration des anciens liens publics reste à établir. Gmail : colonne propriétaire explicite et unicité par recruteur/message préparées dans patch SQL, test PostgreSQL jetable, routes import/attachment corrigées ; patch NON appliqué, historique non attribué reste refusé. Mobility : garde temporaire fail-closed 503 pour pass éligible, pas de fabrication PAID ; stockage et parcours positif encore BLOQUANTS. Aucun faux vert ni prétention de fermeture de cette fonctionnalité. B5 : 5 jobs de contrats/sécurité/exploitation/audit dépendances, 1 SQL isolé, 1 schéma E2E réel lecture seule. Android workflow déclenché ; signature/matériel distincts. B1 cancel-in-progress=false pour protéger cleanup. Précontrôles syntaxe JS effectués ; typecheck et recettes réelles attendus.
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831932113 — queued
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831932176 — queued
+- JOBLY B5 — préparation production : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831932026 — in_progress
+- Android J'IA WebView : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831931967 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831931987 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831932110 — completed / success
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46831931939 — in_progress
+## Gates non franchies
+Pas de migration PROD, fusion main, promotion, déploiement public, paiement ni message réel. Prérequis : qualification patch et intégration E2E, schéma et droits complets, restauration backup, parcours positifs, services externes/quotas, signature Android si retenue, smoke hébergé, autorisation GO LIVE. Les 100 contrôles ne sont pas exécutés intégralement ; registre distingue Q/C/X. La décision d'interdire temporairement pass non prouvé est une mesure de sécurité du candidat, pas une suppression du périmètre. Réconciliation des anciens 24 abonnements et 12 Auth E2E séparée. Ne jamais appliquer en masse les migrations ni effacer des données d'origine inconnue.
+
+---
+
 # JOBLY — MANDAT CTO D'EXÉCUTION GLOBALE B1–B4 — 02/12/2026 07:55 WAT
 
 ## Autorisation et périmètre
