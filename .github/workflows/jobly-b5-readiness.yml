@@ -74,6 +74,30 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: psql postgresql://postgres:postgres@127.0.0.1:5432/jobly -v ON_ERROR_STOP=1 -f scripts/b5-gmail-owner-smoke.sql
+  mobility-sql:
+    name: B5 — Pass Mobility et preuve financière PostgreSQL isolé
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: psql postgresql://postgres:postgres@127.0.0.1:5432/jobly -v ON_ERROR_STOP=1 -f scripts/b5-mobility-pass-smoke.sql
   schema:
     name: B5 — préflight schéma E2E réel en lecture seule
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'

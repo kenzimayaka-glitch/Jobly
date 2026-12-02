@@ -1,18 +1,23 @@
 import {NextRequest,NextResponse} from "next/server";
+import crypto from "node:crypto";
 import {authUser,adminClient,ensureUser,requireRole} from "../../../../../lib/mobilityB4Server";
 export async function POST(req:NextRequest){
+ const headers={"Cache-Control":"private, no-store"};
  try{
-  const au=await authUser(req);if(!au)return NextResponse.json({message:"Session requise."},{status:401});
+  const au=await authUser(req);if(!au)return NextResponse.json({message:"Session requise."},{status:401,headers});
   const sb=adminClient(),u=await ensureUser(sb,au);
-  const denied=requireRole(u,["ADMIN"]);if(denied)return NextResponse.json({message:denied.error},{status:denied.status});
+  const denied=requireRole(u,["ADMIN"]);if(denied)return NextResponse.json({message:denied.error},{status:denied.status,headers});
   const b=await req.json().catch(()=>({})),id=String(b.requestId||"").trim();
-  if(!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({message:"Dossier invalide."},{status:400});
-  const {data,error}=await sb.from("MobilityRequest").select("id,status,eligibilityStatus,recruiterGuaranteed").eq("id",id).maybeSingle();
-  if(error)throw new Error(error.message);
-  if(!data)return NextResponse.json({message:"Dossier introuvable."},{status:404});
-  if(data.eligibilityStatus!=="ELIGIBLE"||data.recruiterGuaranteed!==true)return NextResponse.json({message:"Éligibilité et garantie requises."},{status:422});
-  // Do not manufacture PAID or a credential. Both environments lack the
-  // pass persistence fields; the existing approved payment contract must be reconciled.
-  return NextResponse.json({message:"Émission du pass indisponible : validation du financement et stockage du pass requis.",code:"MOBILITY_PASS_RELEASE_BLOCKED"},{status:503});
- }catch(e){return NextResponse.json({message:e instanceof Error?e.message:"Pass impossible."},{status:500});}
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return NextResponse.json({message:"Dossier invalide."},{status:400,headers});
+  const {data,error}=await sb.rpc("mobility_issue_pass",{p_request_id:id,p_admin_user_id:String(u.id),p_code:"JOBLY-MOB-"+crypto.randomBytes(16).toString("hex")});
+  if(error){
+    const msg=String(error.message||"");
+    if(msg.includes("MOBILITY_ADMIN_REQUIRED"))return NextResponse.json({message:"Accès refusé."},{status:403,headers});
+    if(msg.includes("MOBILITY_REQUEST_NOT_FOUND"))return NextResponse.json({message:"Dossier introuvable."},{status:404,headers});
+    if(msg.includes("MOBILITY_PASS_FUNDING_NOT_VERIFIED"))return NextResponse.json({message:"Éligibilité, garantie, subvention et financement intégral vérifié requis."},{status:422,headers});
+    return NextResponse.json({message:"Émission du pass indisponible."},{status:503,headers});
+  }
+  if(!data?.passCode)return NextResponse.json({message:"Émission du pass indisponible."},{status:503,headers});
+  return NextResponse.json({passCode:data.passCode,passUsages:data.passUsages,reused:data.reused,message:data.reused?"Pass existant conservé.":"Pass émis; aucun paiement créé."},{status:data.reused?200:201,headers});
+ }catch{return NextResponse.json({message:"Pass indisponible."},{status:503,headers});}
 }

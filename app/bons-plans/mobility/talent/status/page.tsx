@@ -17,10 +17,9 @@ export default function StatusPage() {
       const raw = localStorage.getItem("jobly-mobility-request");
       if (!raw) return;
       const local = JSON.parse(raw);
-      setRequest(local);
       const session = await getSupabaseClient().auth.getSession();
       const token = session.data.session?.access_token;
-      if (!token || !local?.id) return;
+      if (!token || !local?.id) { if (active) setRequest(null); return; }
       const response = await fetch("/api/mobility/request?requestId=" + encodeURIComponent(local.id), {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -29,7 +28,7 @@ export default function StatusPage() {
       if (response.ok && payload.request) {
         setRequest(payload.request);
         localStorage.setItem("jobly-mobility-request", JSON.stringify(payload.request));
-      } else if (!response.ok) setMessage(payload.message || "Actualisation du dossier impossible.");
+      } else if (!response.ok) { setRequest(null); setMessage(payload.message || "Actualisation du dossier impossible."); }
     })().catch(() => { if (active) setMessage("Actualisation du dossier impossible."); });
     return () => { active = false; };
   }, []);

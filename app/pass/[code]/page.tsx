@@ -16,7 +16,7 @@ export default function PublicPass() {
     let cancelled = false;
     (async () => {
       try {
-        const r = await fetch(`/api/pass/${encodeURIComponent(code)}`);
+        const r = await fetch(`/api/pass/${encodeURIComponent(code)}`,{cache:"no-store",referrerPolicy:"no-referrer"});
         const body = await r.json().catch(() => ({}));
         if (cancelled) return;
         if (!r.ok) { setError(body.message || "Pass introuvable."); return; }
@@ -30,7 +30,7 @@ export default function PublicPass() {
     return () => { cancelled = true; };
   }, [code]);
 
-  const valid = pass && pass.status !== "REJECTED" && pass.status !== "EXPIRED" && (pass.passUsages ?? 0) > 0;
+  const valid = pass && pass.status === "VALID" && (pass.passUsages ?? 0) > 0;
 
   return (
     <main className="grid min-h-[100dvh] place-items-center bg-slate-50 px-5">

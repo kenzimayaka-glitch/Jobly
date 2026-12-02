@@ -1,0 +1,57 @@
+\set ON_ERROR_STOP on
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE TABLE public."User"(id text PRIMARY KEY,role text NOT NULL);
+CREATE TABLE public."MobilityCompanyAgreement"(id uuid PRIMARY KEY,"recruiterUserId" uuid,accepted boolean,"repaymentGuaranteed" boolean,"acceptedAt" timestamptz);
+CREATE TABLE public."MobilityRecruiterGuarantee"(id uuid PRIMARY KEY,"mobilityRequestId" uuid,"recruiterUserId" uuid,accepted boolean,status text,"acceptedAt" timestamptz,currency text,"guaranteedAmount" numeric);
+CREATE TABLE public."MobilityRequest"(id uuid PRIMARY KEY,"userId" text,"recruiterUserId" uuid,"companyAgreementId" uuid,"recruiterGuaranteeId" uuid,status text,"currentStep" integer,"eligibilityStatus" text,"eligibilityThresholdPercent" numeric,"salaryApproved" numeric,"costTotal" numeric,"salaryCurrency" text,"recruiterGuaranteed" boolean,"updatedAt" timestamptz);
+CREATE TABLE public."MobilityProgram"(id uuid PRIMARY KEY,code text,name text,currency text,"commitmentVerifiedAt" timestamptz,"commitmentReference" text,"commitmentEvidenceUrl" text);
+CREATE TABLE public."MobilityFundingAllocation"(id uuid PRIMARY KEY,"mobilityRequestId" uuid,"programId" uuid,status text,currency text,"approvedAmount" numeric);
+CREATE TABLE public."MobilityFundingTransaction"(id uuid PRIMARY KEY,"allocationId" uuid,"transactionType" text,status text,currency text,amount numeric,"executedAt" timestamptz,"verifiedAt" timestamptz,"verifiedByUserId" text,"externalReference" text,"evidenceUrl" text);
+CREATE TABLE public."MobilityProcessEvent"("mobilityRequestId" uuid,"actorUserId" text,"actorRole" text,"eventType" text,"fromStatus" text,"toStatus" text,title text,description text,metadata jsonb,"visibleToTalent" boolean,"visibleToRecruiter" boolean,"visibleToInstitution" boolean);
+GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA public TO service_role;
+\ir b5-mobility-pass-patch.sql
+\ir b5-mobility-pass-patch.sql
+INSERT INTO public."User" VALUES ('admin','ADMIN'),('talent','TALENT');
+INSERT INTO public."MobilityCompanyAgreement" VALUES ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',true,true,now());
+INSERT INTO public."MobilityRecruiterGuarantee" VALUES ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000002',true,'ACCEPTED',now(),'XAF',100);
+INSERT INTO public."MobilityRequest" VALUES ('00000000-0000-0000-0000-000000000004','talent','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003','SUBSIDY_VALIDATED',4,'ELIGIBLE',50,200,100,'XAF',true,now());
+INSERT INTO public."MobilityProgram" VALUES ('00000000-0000-0000-0000-000000000005','SYNTHETIC-CI','Test isolé','XAF',now(),'fixture','https://example.invalid/evidence');
+INSERT INTO public."MobilityFundingAllocation" VALUES ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005','DISBURSED','XAF',100);
+DO $$ BEGIN
+ IF has_function_privilege('authenticated','public.mobility_issue_pass(uuid,text,text)','EXECUTE') OR has_function_privilege('anon','public.mobility_pass_ready(uuid)','EXECUTE') OR has_table_privilege('authenticated','public."MobilityPass"','SELECT') THEN RAISE EXCEPTION 'client privilege leak'; END IF;
+ IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'unverified funding accepted'; END IF;
+END $$;
+INSERT INTO public."MobilityFundingTransaction" VALUES ('00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000006','DISBURSEMENT','PENDING_VERIFICATION','XAF',100,NULL,NULL,NULL,'fixture','https://example.invalid/evidence');
+DO $$ BEGIN
+ IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'pending accepted'; END IF;
+END $$;
+UPDATE public."MobilityFundingTransaction" SET status='EXECUTED',"executedAt"=now(),"verifiedAt"=now(),"verifiedByUserId"='admin',amount=50;
+DO $$ BEGIN
+ IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'partial accepted'; END IF;
+END $$;
+UPDATE public."MobilityFundingTransaction" SET amount=100;
+UPDATE public."MobilityProgram" SET code='DEMO';
+DO $$ BEGIN
+ IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'DEMO accepted'; END IF;
+END $$;
+UPDATE public."MobilityProgram" SET code='SYNTHETIC-CI';
+SET ROLE service_role;
+DO $$ DECLARE p jsonb; q jsonb; BEGIN
+ BEGIN
+ PERFORM public.mobility_issue_pass('00000000-0000-0000-0000-000000000004','talent','JOBLY-MOB-11111111111111111111111111111111');
+ RAISE EXCEPTION 'nonadmin accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_ADMIN_REQUIRED' THEN RAISE; END IF; END;
+ p:=public.mobility_issue_pass('00000000-0000-0000-0000-000000000004','admin','JOBLY-MOB-11111111111111111111111111111111');
+ q:=public.mobility_issue_pass('00000000-0000-0000-0000-000000000004','admin','JOBLY-MOB-22222222222222222222222222222222');
+ IF p->>'passCode' IS DISTINCT FROM q->>'passCode' OR q->>'reused' IS DISTINCT FROM 'true' OR p->>'passUsages' IS DISTINCT FROM '3' THEN RAISE EXCEPTION 'not idempotent'; END IF;
+ IF (SELECT count(*) FROM public."MobilityPass")<>1 OR (SELECT count(*) FROM public."MobilityProcessEvent")<>1 THEN RAISE EXCEPTION 'duplicate issue/audit'; END IF;
+ IF (SELECT status FROM public."MobilityRequest")<>'SUBSIDY_VALIDATED' OR (SELECT "currentStep" FROM public."MobilityRequest")<>5 OR (SELECT count(*) FROM public."MobilityFundingTransaction")<>1 THEN RAISE EXCEPTION 'financial state changed'; END IF;
+END $$;
+RESET ROLE;
+UPDATE public."MobilityRecruiterGuarantee" SET accepted=false;
+DO $$ BEGIN
+ IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'revoked guarantee accepted'; END IF;
+END $$;
+SELECT 'MOBILITY_PASS_SQL_OK' AS result;
