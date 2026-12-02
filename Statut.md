@@ -1,3 +1,19 @@
+# B3 — BULK CORRECTIF EXCLUSIF J'IA, CAREER, ADMIN ET PARTENAIRE — 02/12/2026
+
+## Baseline confirmée
+SHA db83e6e2, B3 **4/5 jobs verts**, [applicative](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/job/143224991609) 22/29 PASS, 7 FAIL, nettoyage confirmé. B4 4/4 préservé historiquement. Deux contrats B3 (prédiction et revue périodique) également en échec dans la suite partagée security-entitlements.
+## Cause et correction publiée
+SHA **d521e7c80b25b1a008b116760070a414beaeee7e** : audit lecture seule schéma JOBLY-E2E confirme PartnerExtended absente alors que JiaConversation et JiaConversationMessage sont présentes et service_role SELECT. La résolution de membership JIA ne doit pas échouer pour une relation historique absente (seuls PGRST205/42P01 traités) ; permission/réseau/autres erreurs restent bloquants. ADMIN exige AdminIdentity active correspondante aux deux identités. Test admin corrigé par contradiction : {} attend 400, mode valide non autorisé attend 403. Career Brain et Partner : affichage connexion requise explicite et attente de cet état sur mobile/desktop. Protection proactive JIA : quota avant contexte/LLM, identité interne, consentement, erreur contexte fail-closed. Revue périodique Career Journey : START+, consentement, fréquence, limite journalière atomique partagée et plafond roulant 3 revues/7j sur les deux routes ; le socle existant n'autorise pas de fenêtre RPC de 604800 secondes. Valeurs de limites choisies pour ce correctif, à vérifier au regard du CDC. Recette réelle élargie : deux comptes synthétiques, création/append/retry/historique JIA, isolation cross-account, vérification nettoyage conversation/messages. Aucun LLM réel, compte root modifié, paiement ou déploiement. Syntaxe du runner précontrôlée ; pas de qualification anticipée.
+## Campagnes déclenchées
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393959 — queued
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393922 — queued
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393886 — in_progress
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393846 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393919 — completed / success
+Cible B3 5/5 sur le nouveau SHA. Pas de correction métier B1, B2 ou B4 ; déclencheurs partagés automatiques de non-régression. Les preuves des parcours positifs complets des autres lots B3 restent distinctes. [Mandat](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B234-PARALLEL-QUALIFICATION.md).
+
+---
+
 # B4 — CONTRE-QUALIFICATION TECHNIQUE FINALE VERTE — 02/12/2026
 
 SHA db83e6e23a37c1628477b95008d615931047db40, [tentative 2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/attempts/2) terminée : B4 **4/4 SUCCESS**, [job technique 143224927294](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/job/143224927294) effectivement rejoué, 29/29 tests, 0 FAIL, 0 SKIP. Les autres jobs B4 de la tentative 2 sont verts avec les preuves conservées de la tentative 1 (timestamps des journaux identiques) : applicative 35/35, cleanupVerified=true, Mobility métier 25/25, Events métier 4/4. Ne pas compter ces trois résultats comme de nouvelles exécutions indépendantes. 93/93 assertions dans les suites, avec chevauchements. Aucun changement code ni PROD. La conclusion globale du workflow partagé reste failure du fait de B2/B3, non de B4. Réserves de certification CDC inchangées : parcours transactionnels positifs, confidentialité média, Pass/PAID. Aucun nouveau chantier lancé.
