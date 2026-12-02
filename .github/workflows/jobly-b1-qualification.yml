@@ -296,6 +296,8 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
           psql postgresql://postgres:postgres@127.0.0.1:5432/jobly_refund_test -v ON_ERROR_STOP=1 -f scripts/b1-refund-atomic-smoke.sql
+      - name: Qualify logical backup and restore on disposable PostgreSQL
+        run: bash scripts/b1-refund-backup-restore.sh
   closure-boundaries:
     name: B1 fermeture — ${{ matrix.boundary }}
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
