@@ -1,3 +1,30 @@
+# JOBLY — MANDAT CTO D'EXÉCUTION GLOBALE B1–B4 — 02/12/2026 07:55 WAT
+
+## Autorisation et périmètre
+Mandat utilisateur : exécution globale des recettes existantes B1–B4 et non-régression transversale, correction autonome des échecs constatés par audit contradictoire. Branche fix/jobly-b1-freshness-20261201, SHA 5ddffc66662fe7225c524deee36fa214454d2920. Les cinq campagnes sont déjà déclenchées par la publication de cette révision : reprise de ces exécutions, aucune duplication des jobs actifs. Pas de fusion main, production, activation d'automatisations réelles, appel OAuth/Gmail réel, paiement réel, modification de compte existant ou extension métier. Le mandat concerne les 37 jobs de qualification ci-dessous, pas tous les workflows planifiés/déploiements du dépôt.
+## Relevé de qualification vérifié
+- B1 : 18/19 verts ; 0 rouges ; 1 en cours.
+- B2 : 4/4 verts ; 0 rouges ; 0 en cours.
+- B3 : 5/5 verts ; 0 rouges ; 0 en cours.
+- B4 : 4/4 verts ; 0 rouges ; 0 en cours.
+- Transversal : 5/5 verts ; 0 rouges ; 0 en cours.
+Total 36/37 verts, 0 rouges, 1 en cours.
+- B1 — matrice intégrée rôles, états, frontières et écrans : in_progress — https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451/job/143278484242
+- Campagne 46828213451 : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213451
+- Campagne 46828213445 : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213445
+- Campagne 46828213442 : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213442
+- Campagne 46828213596 : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213596
+- Campagne 46828213506 : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46828213506
+## Règles de fermeture
+1. Contrôler la SHA de chaque job, lire les journaux et artefacts des matrices ; B1 cible 383/383, cleanupVerified=true et cleanupIssues vide, multisession réelle avec révocation UI et HTTP401 B/200 A, état serveur et nettoyage ; B2 cible 36/36, B3 43/43, B4 35/35, cleanup vrai pour chaque.
+2. Si FAIL : isoler cause, périmètre, comparer modules existants, raisonner par contradiction, corriger exclusivement cause vérifiée, relancer les recettes concernées et vérifier non-régression sur la nouvelle SHA. Ne jamais convertir un BLOCKED en PASS ni assouplir l'assertion.
+3. Fermer la qualification de cette campagne uniquement avec 37/37 jobs success sur une même SHA et preuves de matrices, sans échec ni blocage. Documenter résultats, révision, rapports et limites dans Statut.md. Une qualification CI ne certifie pas l'intégralité du CDC ni un déploiement.
+4. Les réserves historiques demeurent : 24 abonnements orphelins non attribués individuellement, 12 Auth synthétiques anciens, parcours positifs exhaustifs et intégrations réelles non certifiés. Android natif n'est pas une nouvelle campagne incluse dans ces 37 jobs ; ne pas déclarer une nouvelle qualification Android sans preuve distincte. Aucun nettoyage historique massif ni changement PROD.
+## Décision CTO
+Ne pas redéclencher les jobs déjà verts ni concurrencer les jobs en cours dans JOBLY-E2E. Les corrections sont autorisées pour les échecs effectivement constatés ; aucune correction anticipée. Ce mandat est enregistré, ne constitue pas un agent d'exécution asynchrone autonome ni une déclaration de vert intégral.
+
+---
+
 # JOBLY — MANDAT CTO AUTONOME B1 : MULTISESSION — 02/12/2026
 
 ## Acquis vérifiés
