@@ -1,3 +1,42 @@
+# CHECKPOINT — VÉRIFICATION BULK JOBLY — 02/12/2026
+
+## Vérification groupée des 27 points — 02/12/2026
+Contrôle direct lecture seule : GitHub, JOBLY-E2E, JOBLY-PROD, Vercel. Candidat fonctionnel bb045fb9 inchangé; 48/48 jobs et 497/497 historiques maintenus, aucune nouvelle recette lancée. Les catégories ci-dessous ne sont pas un nouveau dénominateur CI.
+
+| Point | Conclusion vérifiée |
+|---|---|
+| 01 Dépendances | Candidat zéro vulnérabilité qualifié, artefact 15582211583 non expiré, non intégré au lockfile actif. |
+| 02 Affectation prestataire | PATCH lecture puis UPDATE sans statut courant, INSERT audit distinct, réponse 500 explicite si audit échoue après changement; défaut structurel de transaction démontré, incident runtime non reproduit. Mobility reste vert dans périmètre validé. |
+| 03 Admin | 5 tables présentes E2E / absentes PROD. |
+| 04 JIA | 2 tables présentes E2E / absentes PROD. |
+| 05 Mobility | 2 tables et 7 RPC nouveaux présents E2E / absents PROD. |
+| 06 Gmail | Application.sourceRecruiterUserId présente E2E / absente PROD. |
+| 07 Events | Event.mediaStoragePath absente PROD; bucket jobly-events public PROD, privé E2E; 0 objet dans chacun. Ne pas modifier sans plan migration. |
+| 08 Historique migrations | 63 fichiers Supabase dépôt. E2E 56 entrées historiques, 4 versions exactes + 1 concordance de nom; PROD 141 entrées, 24 versions exactes + 19 concordances de nom. Les 58/20 non rapprochées par ces critères ne prouvent pas autant de migrations manquantes (snapshot, renommages, versions différentes). Comparer objets et contenu, pas rejouer en masse. RPC exact jobly_record_refund utilisé par route remboursement, absent de la liste RPC des deux bases; SQL isolé vert, raccordement absent. |
+| 09 Sauvegarde/restauration | Aucune preuve de backup complet/restauration de cible obtenue; backups historiques de données partielles ne valent pas sauvegarde complète. |
+| 10 Rollback | Tests SQL isolés existants; rollback release cible non certifié. |
+| 11 Preuves historiques | 7 workflows actuels SUCCESS sur bb045fb9, candidat dépendances historique retrouvé; rapprochement exhaustif scénario par scénario du catalogue reste ouvert. |
+| 12 Gemini | GEMINI_API_KEY déclarée production/preview/dev; appel fournisseur non testé. |
+| 13 Gmail/OAuth | GOOGLE_CLIENT_ID/SECRET et SUPABASE_SERVICE_ROLE_KEY déclarées; code Gmail les consomme. Validité OAuth non testée. |
+| 14 Resend | RESEND_API_KEY déclarée; aucun envoi. |
+| 15 Redis | UPSTASH_REDIS_REST_URL/TOKEN déclarées; aucune preuve opérationnelle nouvelle. |
+| 16 Marchands | PaymentSmsProviderConfig vide dans les deux environnements; aucun compte marchand actif configuré par ce mécanisme. Pas de paiement réel. |
+| 17 Edge/cron | PROD 8 Edge ACTIVE, E2E uniquement e2e-fixture-provision ACTIVE. pg_cron PROD job actif, 299 succès, dernier 02/12 06:15 UTC; vercel.json 6 crons; CRON_SECRET absent inventaire Vercel, routes JIA/analytics le requièrent. Ne pas assimiler cron Supabase à preuve Vercel. |
+| 18 Monitoring/charge | Advisors sécurité chaque environnement 0 ERROR, 2 WARN (extension pg_net dans public, leaked-password protection désactivée) + 1 INFO. Charge et alertes cible non certifiées. |
+| 19 Juridique/support | CGU et confidentialité présentes, textes indiquent explicitement identité juridique, coordonnées, droit applicable et conservation à compléter avant exploitation commerciale. Support UI/API existants; redirect /login?next=/support sans page /login générique dans arbre, risque navigation anonyme non reproduit. |
+| 20 Android matériel | APK debug artefact 15591930855 non expiré, émulateur vert; téléphone réel non certifié. |
+| 21 AAB | Aucune configuration signing/keystore trouvée dans app/build.gradle.kts; signature/distribution release non certifiée. |
+| 22 main | 54c5e156 distinct du candidat. |
+| 23 Vercel | Aucun déploiement du candidat bb045fb9 retourné; dernier record PROD READY 979f2ccf. |
+| 24 Hébergé | Domaine jobly-c0651.vercel.app vérifié, smoke candidat non prouvé. |
+| 25 Bascule | Non réalisée pour candidat. |
+| 26 Post-déploiement | Non applicable avant bascule. |
+| 27 Continuité | Qualification et ce relevé documentés; clôture post-bascule distincte. |
+
+Priorités : publication exacte candidat dépendances; réconciliation schéma/Refund et sécurité média; configurations marchands/cron et juridique; preuve sauvegarde/rollback; contrôle ciblé transaction prestataire et rapprochement des preuves catalogue, puis livraison autorisée. Aucun secret lu en clair, aucune mutation PROD, aucun transfert réel, aucune autre application. Aucun nouveau run ni modification métier.
+
+---
+
 # CHECKPOINT RECTIFICATIF JOBLY — 02/12/2026
 
 [Réaudit global contradictoire](docs/e2e/JOBLY-AUDIT-GLOBAL-20261202.md) : source de décision courante. bb045fb9 VERT 48/48 jobs, 497/497 assertions, 7/7 workflows. B1–B5, Mobility/Events et Android maintenus verts. Points Mobility 18/19 V dans périmètre qualifié; compléments LOT10 distincts et préexistants. Quatre modérées démontrées, candidat 0 déjà testé non publié; risque transition prestataire/audit statique non reproduit; écarts PROD de livraison. Catalogue historique retrouvé au SHA 371d547a (absent HEAD). Les 100 entrées ne sont pas 100 défauts. Aucun changement métier, aucun PROD ni nouvelle recette. Ne pas rouvrir les acquis sans preuve contraire.
