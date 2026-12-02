@@ -123,3 +123,55 @@ BEGIN
 END;
 $qa$;
 SELECT 'MOBILITY_SETTLEMENT_SQL_OK' AS result;
+
+
+-- Full external repayment and subsidy validation on the same isolated cofunded dossier.
+ALTER TABLE public."MobilityFundingTransaction" ALTER COLUMN id SET DEFAULT gen_random_uuid(), ADD COLUMN "providerId" uuid, ADD COLUMN provider text, ADD COLUMN "idempotencyKey" text, ADD COLUMN metadata jsonb DEFAULT '{}';
+ALTER TABLE public."MobilityServiceProvider" ADD COLUMN "displayName" text;
+ALTER TABLE public."MobilityRepaymentPlan" ADD COLUMN "updatedAt" timestamptz;
+ALTER TABLE public."MobilityRequest" ADD COLUMN "subventionPercent" numeric DEFAULT 0;
+CREATE UNIQUE INDEX ON public."MobilityFundingTransaction" ("idempotencyKey") WHERE "idempotencyKey" IS NOT NULL;
+CREATE UNIQUE INDEX ON public."MobilityFundingTransaction" ("providerId","externalReference") WHERE "providerId" IS NOT NULL;
+GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA public TO service_role;
+\ir b5-mobility-repayment-patch.sql
+\ir b5-mobility-repayment-patch.sql
+DO $qa$
+DECLARE r uuid:='00000000-0000-0000-0000-000000000004'; a uuid:='00000000-0000-0000-0000-000000000006'; finance uuid:=gen_random_uuid(); t1 uuid; t2 uuid; x jsonb; event_count integer; newr uuid:=gen_random_uuid(); newg uuid:=gen_random_uuid();
+BEGIN
+ INSERT INTO public."MobilityServiceProvider"(id,"userId","providerType",status,"kycStatus","displayName") VALUES(finance,'finance','FINANCE','ACTIVE','VERIFIED','Synthetic finance');
+ BEGIN PERFORM public.mobility_record_repayment(a,finance,'intruder',15,'repay1','https://example.invalid/proof','repay-key-1'); RAISE EXCEPTION 'unauthorized repayment';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_INSTITUTION_ADMIN_REQUIRED' THEN RAISE; END IF; END;
+ x:=public.mobility_record_repayment(a,finance,'institution',15,'repay1','https://example.invalid/proof','repay-key-1'); t1:=(x->>'id')::uuid;
+ IF x->>'status'<>'PENDING_VERIFICATION' OR (SELECT status FROM public."MobilityRepaymentPlan" WHERE "allocationId"=a)<>'PENDING' THEN RAISE EXCEPTION 'submission treated as paid'; END IF;
+ x:=public.mobility_record_repayment(a,finance,'institution',15,'repay1','https://example.invalid/proof','repay-key-1');
+ IF (x->>'id')::uuid<>t1 THEN RAISE EXCEPTION 'duplicate repayment'; END IF;
+ BEGIN PERFORM public.mobility_record_repayment(a,finance,'institution',26,'repay2','https://example.invalid/proof','repay-key-2'); RAISE EXCEPTION 'overpayment accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_REPAYMENT_EXCEEDS_PRINCIPAL' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.mobility_verify_repayment(t1,'talent'); RAISE EXCEPTION 'nonadmin verification';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_ADMIN_REQUIRED' THEN RAISE; END IF; END;
+ PERFORM public.mobility_verify_repayment(t1,'admin');
+ PERFORM public.mobility_verify_repayment(t1,'admin');
+ IF (SELECT status FROM public."MobilityRepaymentPlan" WHERE "allocationId"=a)<>'IN_PROGRESS' THEN RAISE EXCEPTION 'partial repayment status incorrect'; END IF;
+ x:=public.mobility_record_repayment(a,finance,'institution',25,'repay2','https://example.invalid/proof','repay-key-2');t2:=(x->>'id')::uuid;
+ PERFORM public.mobility_verify_repayment(t2,'admin');
+ IF (SELECT status FROM public."MobilityRepaymentPlan" WHERE "allocationId"=a)<>'COMPLETED' OR (SELECT sum(amount) FROM public."MobilityFundingTransaction" WHERE "allocationId"=a AND "transactionType"='REPAYMENT' AND status='EXECUTED')<>40 OR (SELECT status FROM public."MobilityFundingAllocation" WHERE id=a)<>'DISBURSED' THEN RAISE EXCEPTION 'repayment balance wrong'; END IF;
+ IF (SELECT count(*) FROM public."MobilityProcessEvent" WHERE "eventType"='REPAYMENT_VERIFIED')<>1 OR (SELECT count(*) FROM public."MobilityProcessEvent" WHERE "eventType"='REPAYMENT_COMPLETED')<>1 THEN RAISE EXCEPTION 'duplicate repayment audit'; END IF;
+ -- No second validation can reset the already-issued Pass.
+ PERFORM public.mobility_validate_subsidy(r,'admin',0);
+ BEGIN PERFORM public.mobility_validate_subsidy(r,'admin',50); RAISE EXCEPTION 'issued pass subsidy edited';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_SUBSIDY_ALREADY_LOCKED' THEN RAISE; END IF; END;
+ INSERT INTO public."MobilityRecruiterGuarantee"(id,"mobilityRequestId","recruiterUserId",accepted,status,"acceptedAt",currency,"guaranteedAmount","repaymentMonths","terminationStillDue")
+ SELECT newg,newr,"recruiterUserId",true,'ACCEPTED',now(),currency,"guaranteedAmount",3,true FROM public."MobilityRecruiterGuarantee" WHERE "mobilityRequestId"=r;
+ INSERT INTO public."MobilityRequest"(id,"userId","recruiterUserId","companyAgreementId","recruiterGuaranteeId",status,"currentStep","eligibilityStatus","eligibilityThresholdPercent","salaryApproved","costTotal","salaryCurrency","recruiterGuaranteed","updatedAt","subventionPercent")
+ SELECT newr,"userId","recruiterUserId","companyAgreementId",newg,'GUARANTEED',3,"eligibilityStatus","eligibilityThresholdPercent","salaryApproved","costTotal","salaryCurrency",true,now(),0 FROM public."MobilityRequest" WHERE id=r;
+ BEGIN PERFORM public.mobility_validate_subsidy(newr,'intruder',50); RAISE EXCEPTION 'unauthorized subsidy';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_SUBSIDY_FORBIDDEN' THEN RAISE; END IF; END;
+ PERFORM public.mobility_validate_subsidy(newr,'admin',50);
+ PERFORM public.mobility_validate_subsidy(newr,'admin',50);
+ IF (SELECT status FROM public."MobilityRequest" WHERE id=newr)<>'SUBSIDY_VALIDATED' OR (SELECT "currentStep" FROM public."MobilityRequest" WHERE id=newr)<>4 OR (SELECT count(*) FROM public."MobilityProcessEvent" WHERE "mobilityRequestId"=newr AND "eventType"='SUBSIDY_VALIDATED')<>1 THEN RAISE EXCEPTION 'subsidy idempotency failed'; END IF;
+ IF public.mobility_pass_ready(newr) THEN RAISE EXCEPTION 'subsidy marked as funding'; END IF;
+ IF (SELECT count(*) FROM public."MobilityFundingTransaction")<>5 OR (SELECT count(*) FROM public."MobilityPassUse")<>3 THEN RAISE EXCEPTION 'unexpected financial/pass side effect'; END IF;
+ IF has_function_privilege('anon','public.mobility_verify_repayment(uuid,text)','EXECUTE') OR has_function_privilege('authenticated','public.mobility_record_repayment(uuid,uuid,text,numeric,text,text,text)','EXECUTE') OR has_function_privilege('authenticated','public.mobility_validate_subsidy(uuid,text,numeric)','EXECUTE') THEN RAISE EXCEPTION 'private RPC exposed'; END IF;
+END;
+$qa$;
+SELECT 'MOBILITY_REPAYMENT_SQL_OK' AS result;
