@@ -2,18 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getJiaAvailableEcosystems } from "../lib/jia/access.ts";
 
-function mockDb(records = {}) {
+function mockDb(records = {}, errors = {}, calls = []) {
   return {
     from(table) {
-      let column = null;
-      let value = null;
+      calls.push(table);
+      const filters = [];
       const query = {
         select() { return query; },
-        eq(key, current) { column = key; value = current; return query; },
+        eq(key, current) { filters.push([key,current]); return query; },
         limit() { return query; },
         maybeSingle() {
           const rows = records[table] || [];
-          const row = rows.find((item) => !column || item[column] === value) || null;
+          if (errors[table]) return Promise.resolve({data:null,error:errors[table]});
+          const row = rows.find((item) => filters.every(([k,v])=>item[k]===v)) || null;
           return Promise.resolve({ data: row, error: null });
         },
       };
@@ -54,9 +55,20 @@ test("Partner membership is matched against internal Jobly user identity", async
   assert.deepEqual(allowed, ["TALENT", "PARTNER"]);
 });
 
-test("Admin membership is isolated and does not query or inherit operational role scopes", async () => {
-  const calls = [];
-  const db = { from(table) { calls.push(table); throw new Error("Admin access must not query role tables."); } };
-  assert.deepEqual(await getJiaAvailableEcosystems(db, { id: "admin-1", role: "ADMIN" }, "auth-admin"), ["ADMIN"]);
-  assert.deepEqual(calls, []);
+test("Admin membership requires active root identity and does not inherit other scopes", async () => {
+  const calls=[];
+  const root={id:"root",authUserId:"auth-admin",ownerUserId:"admin-1",active:true};
+  assert.deepEqual(await getJiaAvailableEcosystems(mockDb({AdminIdentity:[root]}, {}, calls),{id:"admin-1",role:"ADMIN"},"auth-admin"),["ADMIN"]);
+  assert.deepEqual(calls,["AdminIdentity"]);
+  for(const record of [{...root,active:false},{...root,authUserId:"other"},{...root,ownerUserId:"other"}]){
+    assert.deepEqual(await getJiaAvailableEcosystems(mockDb({AdminIdentity:[record]}),{id:"admin-1",role:"ADMIN"},"auth-admin"),[]);
+  }
+});
+test("legacy missing partner relation does not break legitimate Talent or grant Partner",async()=>{
+  for(const code of ["PGRST205","42P01"]){
+    assert.deepEqual(await getJiaAvailableEcosystems(mockDb({}, {PartnerExtended:{code,message:"missing"}}),{id:"t",role:"TALENT"},"a"),["TALENT"]);
+  }
+  await assert.rejects(getJiaAvailableEcosystems(mockDb({}, {PartnerExtended:{code:"42501",message:"permission denied"}}),{id:"t",role:"TALENT"},"a"),/permission denied/);
+  await assert.rejects(getJiaAvailableEcosystems(mockDb({}, {Profile:{code:"PGRST205",message:"required relation missing"}}),{id:"t",role:"TALENT"},"a"),/required relation missing/);
+  assert.deepEqual(await getJiaAvailableEcosystems(mockDb({PartnerExtended:[{id:"p",partnerUserId:"t"}]}),{id:"t",role:"TALENT"},"a"),["TALENT","PARTNER"]);
 });

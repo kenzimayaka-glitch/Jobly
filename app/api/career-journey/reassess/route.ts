@@ -1,10 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
+import { adminClient, ensureUser, getAuthUser } from "@/lib/server-auth";
+import { getCareerJourneyEntitlements } from "@/lib/careerJourneyEntitlements";
+import { enforceCareerReviewLimit } from "@/lib/careerReviewLimit";
 import { getOrCreateJourney, generateJourneyRecommendations } from "@/lib/careerJourney";
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await getAuthUser(request);
+    if (!auth) return NextResponse.json({ message: "Session requise." }, { status: 401 });
+    const db = adminClient();
+    const user = await ensureUser(db, auth);
+    const entitlement = await getCareerJourneyEntitlements(db, user.id);
+    if (!entitlement.canPeriodicReview) return NextResponse.json({ message: "La revue périodique est disponible à partir de Start.", requiredPlan: "START" }, { status: 403 });
+    const rateLimited = await enforceCareerReviewLimit(request, db, user.id);
+    if (rateLimited) return rateLimited;
     const ctx = await getOrCreateJourney(request);
+    if (!ctx.journey.consentFollowUp || ctx.journey.reviewFrequency === "OFF") return NextResponse.json({ message: "La revue périodique nécessite le consentement de suivi et une fréquence active." }, { status: 400 });
     const end = new Date();
     const start = new Date(end);
     start.setDate(end.getDate() - 30);

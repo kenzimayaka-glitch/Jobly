@@ -22,9 +22,13 @@ test("Career Journey reassessment is a START+ periodic review and has shared abu
   assert.match(route, /getCareerJourneyEntitlements/);
   assert.match(route, /if \(!entitlement\.canPeriodicReview\)/);
   assert.match(route, /requiredPlan: "START"/);
-  assert.match(route, /scope: "career-reassess"/);
-  assert.match(route, /accountWindows:[\s\S]*?windowSeconds: 86400[\s\S]*?windowSeconds: 604800/);
-  assert.match(route, /requireIp: true/);
+  const limiter = read("../lib/careerReviewLimit.ts");
+  assert.match(route, /enforceCareerReviewLimit/);
+  assert.match(limiter, /scope: "career-reassess"/);
+  assert.match(limiter, /accountWindows:[\s\S]*?windowSeconds: 86400/);
+  assert.match(limiter, /604800 \* 1000/);
+  assert.match(limiter, /count >= 3/);
+  assert.match(limiter, /requireIp: true/);
   assert.ok(route.indexOf("if (rateLimited) return rateLimited;") < route.indexOf("generateJourneyRecommendations("));
   assert.ok(route.indexOf("if (rateLimited) return rateLimited;") < route.indexOf('.from("CareerReview").insert'));
 });

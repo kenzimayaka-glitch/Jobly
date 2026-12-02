@@ -54,7 +54,29 @@ try{
  }else if(bulk==="B3"){
   await expected("own empty conversation","/api/jia/conversations?ecosystem=TALENT",200,talent,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
   await expected("foreign admin ecosystem denied","/api/jia/conversations?ecosystem=ADMIN",403,talent);
-  await expected("admin root denial","/api/admin/context",403,talent,"POST",{});
+  // Empty mode is a validation error, not proof of authorization denial.
+  await expected("admin invalid mode","/api/admin/context",400,talent,"POST",{});
+  await expected("admin root denial","/api/admin/context",403,talent,"POST",{mode:"ADMIN"});
+  await expected("admin cannot switch unauthorized user mode","/api/admin/context",403,talent,"POST",{mode:"USER"});
+  await expected("Career review requires paid entitlement","/api/career-journey/reassess",403,talent,"POST",{},x=>x?.requiredPlan==="START");
+  await expected("JIA prediction anonymous denied","/api/jia/predict",401,null,"POST",{});
+  await expected("JIA foreign ecosystem create denied","/api/jia/conversations",403,talent,"POST",{action:"create",ecosystem:"ADMIN"});
+  const other=await provision("PARTNER");
+  checks.push({id:"real disposable Auth PARTNER",status:"PASS"});
+  await expected("partner own empty conversation","/api/jia/conversations?ecosystem=PARTNER",200,other,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
+  const creation=await api("/api/jia/conversations",talent,"POST",{action:"create",ecosystem:"TALENT"});
+  const cid=creation.data?.conversation?.id;
+  await check("JIA persisted conversation creation",async()=>{assert.equal(creation.status,201);assert.ok(cid);assert.equal(creation.data.conversation.userId,talent.id);});
+  if(cid && creation.status===201){
+   const mid=randomUUID(), message={id:mid,role:"user",text:"Synthetic B3 persistence check"};
+   const payload={action:"append",conversationId:cid,message};
+   await expected("JIA append message","/api/jia/conversations",200,talent,"POST",payload,x=>x?.message?.id===mid);
+   await expected("JIA retry same message","/api/jia/conversations",200,talent,"POST",payload,x=>x?.message?.id===mid);
+   await expected("JIA reload persisted history","/api/jia/conversations?ecosystem=TALENT&conversationId="+cid,200,talent,"GET",undefined,x=>x?.conversation?.id===cid&&x.messages.length===1&&x.messages[0].id===mid);
+   await expected("JIA cross-account message denied","/api/jia/conversations",404,other,"POST",{action:"append",conversationId:cid,message:{...message,id:randomUUID()}});
+   await expected("JIA cross-account history absent","/api/jia/conversations?ecosystem=PARTNER&conversationId="+cid,200,other,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
+   await expected("JIA cross-account workspace mutation denied","/api/jia/conversations",404,other,"POST",{action:"update-workspace",conversationId:cid,messageId:mid,workspace:{kind:"notice"}});
+  }else{checks.push({id:"JIA persistence and isolation prerequisites",status:"FAIL"});}
   await expected("no foreign commissions","/api/partner/commissions",200,talent,"GET",undefined,x=>x?.commissions?.length===0&&x.totals?.paid===0);
  }else{
   await expected("missing mobility request id","/api/mobility/request",400,talent);
@@ -84,6 +106,12 @@ try{
    for(const route of config.pages)await check("UI "+viewport.width+" "+route,async()=>{
     const res=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});assert.ok(res);assert.equal(res.status(),200);
     assert.equal(new URL(page.url()).origin,base);
+    if(bulk==="B3"&&["/career-brain","/partner"].includes(route)){
+     const gate=page.getByTestId("b3-session-required");
+     await gate.waitFor({state:"visible",timeout:15000});
+     assert.match(await gate.innerText(),/Connexion requise/);
+     assert.equal(await gate.locator("a").getAttribute("href"),"/");
+    }
     await page.locator("body").waitFor({state:"visible"});const content=(await page.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
     assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);
    });
@@ -99,6 +127,15 @@ finally{
    assert.equal(got.error,null);assert.equal(got.data.user?.email,a.email);assert.equal(got.data.user?.app_metadata?.e2e_ci_run,run);
    if(a.appCreated){
     const own=await db.from("User").select("id,authUserId,email").eq("id",a.id).single();assert.equal(own.error,null);assert.equal(own.data.authUserId,a.authId);assert.equal(own.data.email,a.email);
+    if(bulk==="B3"){
+     const conversations=await db.from("JiaConversation").select("id").eq("userId",a.id);assert.equal(conversations.error,null);
+     const ids=(conversations.data||[]).map(x=>x.id);
+     if(ids.length){
+      const del=await db.from("JiaConversation").delete().eq("userId",a.id).in("id",ids);assert.equal(del.error,null);
+      const remainingMessages=await db.from("JiaConversationMessage").select("id",{count:"exact",head:true}).in("conversationId",ids);assert.equal(remainingMessages.error,null);assert.equal(remainingMessages.count,0);
+     }
+     const remaining=await db.from("JiaConversation").select("id",{count:"exact",head:true}).eq("userId",a.id);assert.equal(remaining.error,null);assert.equal(remaining.count,0);
+    }
     const del=await db.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);assert.equal(del.error,null);
     const remains=await db.from("User").select("id").eq("id",a.id).maybeSingle();assert.equal(remains.error,null);assert.equal(remains.data,null);
    }
@@ -107,7 +144,7 @@ finally{
   }catch{cleanup=false;}
  }
 }
-checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===1?"PASS":"FAIL"});
+checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===(bulk==="B3"?2:1)?"PASS":"FAIL"});
 const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API and anonymous browser baseline; not full positive workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
 await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/"+bulk.toLowerCase()+"-parallel-runtime.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));if(report.failed)process.exitCode=1;

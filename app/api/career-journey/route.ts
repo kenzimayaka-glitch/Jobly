@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getOrCreateJourney, generateJourneyRecommendations } from "@/lib/careerJourney";
 import { getCareerJourneyEntitlements } from "@/lib/careerJourneyEntitlements";
+import { enforceCareerReviewLimit } from "@/lib/careerReviewLimit";
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,6 +58,8 @@ export async function POST(request: NextRequest) {
       const entitlements = await getCareerJourneyEntitlements(ctx.supabase, ctx.user.id);
       if (!entitlements.canPeriodicReview) return NextResponse.json({ message: "La revue périodique est disponible à partir de Start.", requiredPlan: "START" }, { status: 403 });
       if (!ctx.journey.consentFollowUp || ctx.journey.reviewFrequency === "OFF") return NextResponse.json({ message: "La revue périodique nécessite le consentement de suivi et une fréquence active." }, { status: 400 });
+      const rateLimited = await enforceCareerReviewLimit(request, ctx.supabase, ctx.user.id);
+      if (rateLimited) return rateLimited;
       const end = new Date();
       const start = new Date(end);
       start.setDate(end.getDate() - (ctx.journey.reviewFrequency === "WEEKLY" ? 7 : 30));

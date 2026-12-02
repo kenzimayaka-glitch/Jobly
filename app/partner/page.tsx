@@ -64,6 +64,7 @@ function MoMoLogo() {
 export default function PartnerDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -82,14 +83,15 @@ export default function PartnerDashboard() {
   const [toastMessage, setToastMessage] = useState("");
 
   const load = useCallback(async () => {
-    const session = await getSupabaseClient().auth.getSession();
-    if (!session.data.session) {
-      router.replace("/");
-      return;
-    }
-    const t = session.data.session.access_token;
-    setToken(t);
     try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (session.error) throw session.error;
+      if (!session.data.session) {
+        setAuthRequired(true);
+        return;
+      }
+      const t = session.data.session.access_token;
+      setToken(t);
       const [profileRes, commissionsRes] = await Promise.all([
         fetch("/api/partner/profile", { headers: { Authorization: `Bearer ${t}` } }),
         fetch("/api/partner/commissions", { headers: { Authorization: `Bearer ${t}` } }),
@@ -154,6 +156,9 @@ export default function PartnerDashboard() {
     }
   }
 
+  if (authRequired) {
+    return <main className="grid min-h-[100dvh] place-items-center bg-white p-6 text-navy"><section data-testid="b3-session-required" role="status"><h1>Connexion requise — Espace partenaire</h1><a href="/">Se connecter à Jobly</a></section></main>;
+  }
   if (loading) {
     return <main className="grid min-h-[100dvh] place-items-center bg-white font-bold text-navy">Chargement…</main>;
   }

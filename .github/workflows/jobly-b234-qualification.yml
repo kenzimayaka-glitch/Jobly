@@ -28,7 +28,7 @@ jobs:
           - bulk: B2
             command: node --test scripts/external-application-assistant.test.mjs scripts/security-entitlements.test.mjs
           - bulk: B3
-            command: pnpm test:career-os && node --test scripts/jia-conversation-write-guard.test.mjs scripts/jia-session-isolation-integration.test.mjs
+            command: pnpm test:career-os && node --test scripts/jia-conversation-write-guard.test.mjs scripts/jia-session-isolation-integration.test.mjs && node --test --test-name-pattern="J.IA proactive prediction|Career Journey reassessment" scripts/security-entitlements.test.mjs
           - bulk: B4
             command: node --experimental-strip-types --test scripts/mobility-p1.test.mjs scripts/event-core-p1.test.mjs
     env:
