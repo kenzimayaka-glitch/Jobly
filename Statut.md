@@ -1,3 +1,25 @@
+# CHECKPOINT DE CONTINUITÉ JOBLY — 02/12/2026 — 11:07 WAT (fin CI)
+
+**Source de vérité courante :** candidat fonctionnel `bb045fb9357f21d97a866bf3853914a8abd2d9c1`, branche `fix/jobly-b1-freshness-20261201`. 7/7 workflows, 48/48 jobs SUCCESS, 0 rouge, 0 jaune dans la campagne terminée ; B1–B4 497/497 assertions E2E réelles (383+36+43+35), cleanup confirmé. Les checkpoints précédents ci-dessous sont historiques, non des ordres de reprise. Le registre [B5](docs/e2e/B5-PRODUCTION-READINESS.md) contient les 48 liens individuels et les réserves reclassées. Ce commit documentaire ne modifie aucun code ni test ; la preuve CI appartient au SHA fonctionnel ci-dessus, pas au nouveau SHA documentaire. Pas de relance redondante pour ce seul archivage.
+
+| Campagne | Jobs | Preuve |
+|---|---:|---|
+| B1 | 19/19 | [46855973533](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533) |
+| B2–B4 | 13/13 | [46855973723](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723) |
+| B5 | 8/8 | [46855973496](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496) |
+| Android | 3/3 | [46855973622](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973622) |
+| Build et migrations | 3/3 | [46855973821](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973821) |
+| Security Core | 1/1 | [46855973651](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973651) |
+| Afrique | 1/1 | [46855973625](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973625) |
+
+**Android :** incident de résolution Maven/Gradle sur 597d6242, job 143368782566, avant compilation; tentative 2 du run 46854889784 réussie 3/3 et nouvelle révision 3/3. Aucun downgrade ni changement métier. **B5 :** SQL Pass/Settlement/Repayment OK, schéma E2E OK, audit dépendances au seuil high OK mais 4 modérées observées. Ne pas confondre vert CI et zéro vulnérabilité.
+
+**Release :** main observé `54c5e15622620066dc3a2a7fed39a66c56e6bde8` différent du candidat. Vercel projet jobly-c0.6.5.1 : dernier enregistrement target production READY sur `979f2ccfec9258bc30989af18433cf6adb1b4698`, [inspecteur](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/AU2cjcZ2TvLwZzDAheTChqwTWfis), aucun déploiement retourné pour le SHA candidat. Ne pas assimiler ce record à un contrôle live du domaine. Audit SQL métadonnées lecture seule : neuf tables du périmètre présentes E2E et absentes PROD (cinq Admin, deux Jia, MobilityPass/MobilityPassUse); colonnes Application.sourceRecruiterUserId et Event.mediaStoragePath présentes E2E et absentes PROD, bucket jobly-events public PROD/privé E2E; sept nouveaux RPC Mobility absents PROD parmi ceux comparés, MobilityRepaymentPlan présent dans les deux. Aucun changement PROD pendant ce contrôle. Le GO LIVE du candidat n'est pas autorisé par le seul vert CI.
+
+**Prochaine étape :** clôturer en bulk les preuves résiduelles du registre B5 (parcours positifs/concurrence/atomicité, dépendances modérées, réconciliation schéma et rollback, raccordements et validation hébergée). Séparer preuve non réalisée de panne effective. Aucun élargissement métier, aucune opération financière réelle, aucun merge ni promotion dans cette passe documentaire.
+
+---
+
 # CHECKPOINT DE CONTINUITÉ JOBLY — 01/12/2026
 
 ## Reprise infrastructure — preuves directes

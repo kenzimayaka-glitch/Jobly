@@ -11,7 +11,7 @@ C1 lecture/proof et configuration non mutante ; C2 code/contrats/rejeu ; C3 parc
 - Commercial 79–88 : C1/C3 — Vérifier catalogue, données/consentements, support et contrôles réels, aucun changement tarifaire.
 - Release 89–100 : C1/C3 — SHA B1–B4 37/37, 497/497 ; freeze candidat B5 et CI parallèle ; GO LIVE interdit avant preuve et autorisation finale. Pas de promotion.
 ## Registre fermé (100 points du mandat, pas de nouvelles fonctionnalités)
-Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépendance bloquante. Les points listés ne sont pas tous des anomalies.
+Statuts : V preuve complète dans le périmètre libellé ; P preuve partielle (détails au checkpoint final) ; Q preuve à qualifier ; C correction en cours ; X dépendance bloquante. Ce registre de 100 exigences n'est pas un inventaire de 100 pannes. Les statuts ci-dessous sont actualisés au checkpoint final; les récits historiques restent datés.
 - 01 [Q] Admin positif
 - 02 [Q] SMS rapprochement
 - 03 [Q] Abonnements cycle
@@ -22,29 +22,29 @@ Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépe
 - 08 [Q] Offre recruteur publication
 - 09 [Q] ATS cross-role
 - 10 [Q] Gmail OAuth import
-- 11 [C] Gmail propriété
+- 11 [P] Gmail propriété — SQL/E2E OK, OAuth et parcours complet restant
 - 12 [Q] Top Talent WhatsApp
 - 13 [Q] Career Journey
 - 14 [Q] JIA actions
 - 15 [Q] Community modération
 - 16 [Q] Bons Plans Campus
 - 17 [Q] Partenaire KYC commissions
-- 18 [Q] Mobility instruction allocation
-- 19 [X] Mobility pass garanties remboursement
+- 18 [P] Mobility instruction allocation — SQL et B4 OK, parcours positif multi-acteurs restant
+- 19 [P] Mobility pass garanties remboursement — SQL OK, concurrence/parcours/dates restant
 - 20 [Q] Events création paiement
-- 21 [C] Events médias
+- 21 [P] Events médias — code et contrat OK, inventaire média PROD restant
 - 22 [Q] Notifications
 - 23 [Q] Listings PDF Excel QR
 - 24 [Q] Automatisations reprise
-- 25 [Q] Diff schémas
+- 25 [P] Diff schémas — écarts E2E/PROD confirmés, rapprochement exhaustif restant
 - 26 [Q] Historique migrations
-- 27 [X] Admin migrations
-- 28 [X] JIA migrations
+- 27 [P] Admin migrations — E2E présent, PROD absent
+- 28 [P] JIA migrations — E2E présent, PROD absent
 - 29 [X] Refund RPC
 - 30 [Q] Finalizer SMS
 - 31 [Q] Intégrité
-- 32 [Q] RLS RPC
-- 33 [C] Buckets
+- 32 [P] RLS RPC — protections Mobility E2E vérifiées, audit exhaustif restant
+- 33 [P] Buckets — E2E privé, Events PROD public
 - 34 [X] Backup
 - 35 [X] Restauration
 - 36 [X] Rollback
@@ -53,11 +53,11 @@ Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépe
 - 39 [Q] Root
 - 40 [Q] Secrets
 - 41 [Q] Rate limits
-- 42 [Q] Dépendances
+- 42 [P] Dépendances — seuil high vert, 4 moderate actives
 - 43 [Q] Logs
 - 44 [Q] Uploads
-- 45 [C] Confidentialité médias
-- 46 [Q] Concurrence finance
+- 45 [P] Confidentialité médias — contrat vert, PROD non réconcilié
+- 46 [P] Concurrence finance — verrous SQL et scénarios séquentiels verts, multisession finance restante
 - 47 [Q] Raccordement PROD
 - 48 [Q] Profil production
 - 49 [Q] Gemini
@@ -70,13 +70,13 @@ Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépe
 - 56 [Q] Cron
 - 57 [Q] Domaine TLS
 - 58 [Q] Forfaits
-- 59 [Q] Build Android
-- 60 [Q] Émulateur
+- 59 [V] Build Android debug — 3/3 Android, APK SUCCESS
+- 60 [V] Émulateur Android — SUCCESS
 - 61 [X] Matériel
 - 62 [Q] Installation mise à jour
 - 63 [Q] SMS permissions
-- 64 [Q] WebView
-- 65 [Q] Offline
+- 64 [P] WebView — émulateur et bridge verts, appareil réel restant
+- 65 [P] Offline — contrats CI verts, terrain restant
 - 66 [Q] Révocation
 - 67 [X] Signature AAB
 - 68 [Q] Extension Chrome si retenue
@@ -100,9 +100,9 @@ Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépe
 - 86 [Q] Données démo
 - 87 [Q] Contestations
 - 88 [Q] FR/EN
-- 89 [Q] Freeze SHA
+- 89 [V] Freeze SHA — référence qualifiée bb045fb9 enregistrée (pas de verrou de branche)
 - 90 [X] Intégration main
-- 91 [Q] Requalification
+- 91 [P] Requalification — 48/48 et 497/497 sur candidat, post-intégration restant
 - 92 [Q] Autorisations release
 - 93 [X] Déploiement sans bascule
 - 94 [X] Smoke hébergé
@@ -111,7 +111,7 @@ Statuts : V preuve disponible ; Q à qualifier ; C correction en cours ; X dépe
 - 97 [X] GO LIVE
 - 98 [X] Promotion
 - 99 [X] Contrôle après bascule
-- 100 [X] Continuité finale
+- 100 [P] Continuité — preuves consolidées, clôture post-bascule restante
 ## Corrections engagées dans la même passe
 Gmail : propriétaire importateur explicite, refus de tout accès non affecté sans propriétaire, propriétaire offre ET importateur pour nouvel import, legacy affecté par offre ; déduplication scoped, patch SQL additif testé séparément avant migration, aucun rattachement inventé. PDF 12MB/signature, destruction parseur. Le patch est sous scripts/b5-gmail-owner-patch.sql ; pas encore appliqué. L'interface liste/affectation des non affectées, preuve OAuth positive et droits RLS restent à qualifier. Events : upload interdit si bucket non privé, référence interne stable, propriété contrôlée à la création, accès anonyme signé 60s maximum et seulement publié actif, détail exclut expirés. Liens historiques publics à inventorier/migrer avant bascule du bucket ; URL externes déjà prévues restent distinctes. Aucun changement PROD. Mobility : garde fail-closed temporaire, interdiction d'écrire PAID depuis le pass tant que contrat financement et stockage absents ; fonctionnalité NON fermée, rétablir parcours positif conformément au CDC. Aucun paiement réel. Android debug/instrumentation relancé, matériel/signature séparés. Préflight E2E signale explicitement champs absents (rouge attendu tant que non corrigés). Aucun PASS anticipé. 
 ## Gate de release
@@ -150,3 +150,86 @@ Relance demandée des campagnes existantes sur un même SHA; ajout du document B
 
 ## Incident Android — audit et décision avant correction (02/12/2026)
 SHA 597d6242990abe05e5ef768a330ffc7925dc91dd : B234 13/13, B5 8/8, build 3/3, Security Core et Afrique verts; B1 17/19 au premier relevé, deux jobs en cours. Android debug APK job 143368782566 rouge : 48 causes Gradle de résolution de modules/POM (Guava, Kotlin, ASM, Protobuf et parents Maven), avant compilation. [Preuve](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46854889784/job/143368782566). Révision précédente 68db1cb7 : Android 3/3 vert; aucun code Android ni version Gradle/AGP modifié entre ces SHA. Hypothèse prioritaire : incident dépôt/cache/runner; pas de preuve de régression métier. Décision : examiner configuration et logs émulateur, puis relancer uniquement les jobs Android échoués sur le SHA de référence, sans downgrade, sans désactiver les tests ni contourner les dépôts officiels. Si récurrence, durcir la résolution/cache et qualifier les deux jobs natifs sur le même SHA. Ce relevé est antérieur à la correction, aucun résultat anticipé. Aucun PROD ni autre application.
+
+
+## CHECKPOINT DE VÉRITÉ — 02/12/2026 — clôture CI à 11:07 WAT
+Ce checkpoint prévaut sur les états chronologiques antérieurs, conservés comme historique. Candidat fonctionnel `bb045fb9357f21d97a866bf3853914a8abd2d9c1` : **48/48 jobs SUCCESS, 7/7 workflows, 497/497 assertions E2E, 0 rouge/jaune dans la CI terminée**. Aucun skip des tests dans ces runs. Ce commit documentaire seul ne requiert pas de nouvelle qualification du code; [skip ci] évite une boucle de relances et ne vaut pas validation d'un futur changement fonctionnel. La SHA qualifiée reste celle ci-dessus.
+
+### Inventaire intégral des preuves CI
+| Campagne | Job | Preuve | Résultat |
+|---|---|---|---|
+| B1 | LOT-03/18 — pipeline réel et idempotence E2E | [143374110756](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374110756) | SUCCESS |
+| B1 | B1 LOT-03 Afrique | [143374111105](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111105) | SUCCESS |
+| B1 | LOT-01/17 Auth réel et navigateur public | [143374111115](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111115) | SUCCESS |
+| B1 | LOT-03/18 Edge — existing Deno contracts | [143374111160](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111160) | SUCCESS |
+| B1 | B1 LOT-09 SMS | [143374111189](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111189) | SUCCESS |
+| B1 | B1 LOT-08 Abonnements | [143374111215](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111215) | SUCCESS |
+| B1 | B1 — matrice intégrée rôles, états, frontières et écrans | [143374111259](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111259) | SUCCESS |
+| B1 | B1 fermeture — Remboursement API | [143374111283](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111283) | SUCCESS |
+| B1 | LOT-08 — atomic refund on isolated PostgreSQL | [143374111363](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111363) | SUCCESS |
+| B1 | B1 fermeture — Admin et appairage SMS | [143374111435](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111435) | SUCCESS |
+| B1 | LOT-00 connexion publique JOBLY-E2E | [143374111438](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111438) | SUCCESS |
+| B1 | B1 LOT-01 Identité | [143374111486](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111486) | SUCCESS |
+| B1 | B1 LOT-18 Automatisations | [143374111503](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111503) | SUCCESS |
+| B1 | B1 LOT-00 Socle | [143374111522](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111522) | SUCCESS |
+| B1 | LOT-17 — token public positif, expiration, révocation (PostgreSQL) | [143374111523](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111523) | SUCCESS |
+| B1 | B1 LOT-17 Vitrine UX | [143374111545](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111545) | SUCCESS |
+| B1 | B1 fermeture — Automatisation et échecs | [143374111570](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111570) | SUCCESS |
+| B1 | B1 fermeture — PDF public | [143374111755](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111755) | SUCCESS |
+| B1 | B1 LOT-15 Offline PWA Android | [143374111887](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973533/job/143374111887) | SUCCESS |
+| B2–B4 | B4 — technique | [143372492630](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372492630) | SUCCESS |
+| B2–B4 | B2 — applicative E2E API et Chromium | [143372493021](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493021) | SUCCESS |
+| B2–B4 | B4 — applicative E2E API et Chromium | [143372493082](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493082) | SUCCESS |
+| B2–B4 | B3 — métier Career OS | [143372493218](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493218) | SUCCESS |
+| B2–B4 | B3 — métier JIA 360 | [143372493236](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493236) | SUCCESS |
+| B2–B4 | B4 — métier Events | [143372493275](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493275) | SUCCESS |
+| B2–B4 | B3 — applicative E2E API et Chromium | [143372493293](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493293) | SUCCESS |
+| B2–B4 | B3 — technique | [143372493306](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493306) | SUCCESS |
+| B2–B4 | B2 — technique | [143372493324](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493324) | SUCCESS |
+| B2–B4 | B2 — métier CV et candidature | [143372493336](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493336) | SUCCESS |
+| B2–B4 | B3 — métier écosystème, partenaires et admin | [143372493340](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493340) | SUCCESS |
+| B2–B4 | B2 — métier recrutement, droits et Gmail | [143372493403](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493403) | SUCCESS |
+| B2–B4 | B4 — métier Mobility | [143372493478](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973723/job/143372493478) | SUCCESS |
+| B5 | B5 — préflight schéma E2E réel en lecture seule | [143372491346](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372491346) | SUCCESS |
+| B5 | B5 — sécurité des médias et propriété Gmail | [143372491755](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372491755) | SUCCESS |
+| B5 | B5 — correctif propriété Gmail PostgreSQL isolé | [143372492019](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492019) | SUCCESS |
+| B5 | B5 — Pass Mobility et preuve financière PostgreSQL isolé | [143372492075](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492075) | SUCCESS |
+| B5 | B5 — dépendances de production | [143372492114](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492114) | SUCCESS |
+| B5 | B5 — paiements et confidentialité SMS | [143372492184](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492184) | SUCCESS |
+| B5 | B5 — exploitation et résilience | [143372492238](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492238) | SUCCESS |
+| B5 | B5 — parcours métier et sécurité | [143372492247](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973496/job/143372492247) | SUCCESS |
+| Android | android-debug-build | [143372492104](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973622/job/143372492104) | SUCCESS |
+| Android | privacy-tests | [143372492762](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973622/job/143372492762) | SUCCESS |
+| Android | android-emulator-smoke | [143372492769](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973622/job/143372492769) | SUCCESS |
+| Build et migrations | J’IA conversation migration — isolated PostgreSQL | [143372493187](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973821/job/143372493187) | SUCCESS |
+| Build et migrations | Typecheck and production build | [143372493539](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973821/job/143372493539) | SUCCESS |
+| Build et migrations | Admin 360 & Intelligence 360 — isolated PostgreSQL migrations | [143372493907](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973821/job/143372493907) | SUCCESS |
+| Security Core | security-core-migration | [143372491603](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973651/job/143372491603) | SUCCESS |
+| Afrique | registry | [143372490615](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46855973625/job/143372490615) | SUCCESS |
+
+### Assertions et preuves complémentaires
+- B1 383/383, B2 36/36, B3 43/43, B4 35/35 ; 0 échec et cleanupVerified=true dans chaque rapport. Total 497/497. B234 indique explicitement un périmètre borné API/navigateur anonyme, pas tous les workflows positifs.
+- B5 Mobility : job 143372492075 contient MOBILITY_PASS_SQL_OK, MOBILITY_SETTLEMENT_SQL_OK, MOBILITY_REPAYMENT_SQL_OK. Quatre migrations E2E versionnées 20261202073357, 20261202074225, 20261202084918, 20261202085235 (aucune PROD). Préflight réel lecture seule 143372491346 SUCCESS. Gmail SQL 143372492019 SUCCESS. Dépendances job 143372492114 : 4 moderate, 0 high/critical signalées, seuil high réussi; pas de zéro vulnérabilité revendiqué. Le candidat zéro modérée n'est pas intégré au lockfile actif selon cette preuve.
+- Android : ancien échec 143368782566 puis [tentative 2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46854889784) 3/3 SUCCESS (APK 143372755131, confidentialité 143372757429, émulateur 143372758926); nouvelle révision 3/3. Incident de résolution de dépendances levé, cause infrastructure probable, pas de changement de version. Aucun appareil physique ni AAB signé certifié.
+
+### Confrontation directe E2E / PROD (lecture seule, 02/12/2026)
+| Contrôle | JOBLY-E2E | JOBLY-PROD |
+|---|---|---|
+| AdminIdentity, AdminWorkspace, AdminManagedAccount, AdminSupportTicket, AdminCommunityReport | 5/5 présentes | 0/5 |
+| JiaConversation, JiaConversationMessage | 2/2 présentes | 0/2 |
+| MobilityPass, MobilityPassUse | 2/2 présentes | 0/2 |
+| MobilityRepaymentPlan | présente | présente |
+| Application.sourceRecruiterUserId, Event.mediaStoragePath | 2/2 présentes | 0/2 |
+| mobility_consume_pass, mobility_issue_pass, mobility_pass_ready, mobility_prepare_repayment_plan, mobility_record_repayment, mobility_validate_subsidy, mobility_verify_repayment | 7/7 présentes | 0/7 |
+| jobly-events | privé | public |
+| talent-cvs, recruitment-listings, mobility-documents, jobly-payment-proofs | 4 privés | 4 privés |
+Les trois RPC allocation/décaissement historiques existent dans les deux environnements; présence ne prouve pas définition identique. Aucune migration ni mutation de données en PROD lors de cet audit. Les points 27/28/33 et 18/19 sont donc partiellement prouvés, pas des travaux à recommencer à zéro. Le rapprochement exhaustif migrations/rollback et refund RPC reste distinct.
+
+### État de mise en production vérifié
+Main `54c5e15622620066dc3a2a7fed39a66c56e6bde8` ; candidat distinct, non intégré dans main lors de la vérification. Vercel projet jobly-c0.6.5.1, dernier record production retourné READY, commit `979f2ccfec9258bc30989af18433cf6adb1b4698`, [inspecteur](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/AU2cjcZ2TvLwZzDAheTChqwTWfis). Recherche par SHA candidat : 0 déploiement retourné. Le site historique existe, mais ni la promotion du candidat ni la correspondance du domaine live avec ce candidat ne sont prouvées. Workflow production manuel sur main et deploy=true; aucun lancement ici. Le workflow production utilise pnpm 9 alors que CI utilise 10.28.0 : alignement à vérifier avant release, pas de panne démontrée. Pas de merge, promotion, migration PROD, ni transaction financière réelle.
+
+### Réserves actives consolidées (le registre de 100 points est un inventaire, pas 100 anomalies)
+1. Qualification fonctionnelle positive : B1/B234 prouvent les matrices existantes, SQL et garde-fous; restent la chaîne Mobility multi-acteurs positive, concurrence entre sessions, atomicité de la transition prestataire/audit, Gmail OAuth positif et autres parcours positifs explicitement listés mais non prouvés. Dates contractuelles/retention réelles non inventées. Aucune nouvelle fonctionnalité.
+2. Sécurité et schéma : écarts PROD confirmés ci-dessus, quatre modérées actives, rapprochement des migrations et droits complets, stratégie média historique et preuve backup/restauration/rollback. Les garde-fous SQL/E2E déjà verts ne sont pas remis en rouge.
+3. Raccordement et exploitation : vérifier services externes réels, configuration et secrets sans les exposer, cron et monitoring/alertes/charge, support et textes légaux; les contrôles de contrats CI ne sont pas des mesures de production. Appareil physique, signature AAB et distribution non prouvés. Extension seulement si retenue au CDC.
+4. Release : figer le SHA, intégrer main après revue, préparer migrations avec sauvegarde/rollback et build hébergé, smoke du candidat, valider raccordements; GO LIVE/promotion et contrôle post-bascule sur autorisation explicite. Ne pas ouvrir la production sur la seule base du 48/48. Le registre Q/X reste ouvert pour les preuves manquantes, pas synonyme de rouge CI.
