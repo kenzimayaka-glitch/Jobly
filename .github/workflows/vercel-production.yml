@@ -8,6 +8,14 @@ on:
         required: true
         type: boolean
         default: false
+      backup_receipt:
+        description: "Référence de la preuve de sauvegarde complète et restauration isolée, validée hors GitHub"
+        required: true
+        type: string
+      reconciliation_receipt:
+        description: "Référence du contrôle de réconciliation PROD et smoke Preview du candidat exact"
+        required: true
+        type: string
 
 # One production pipeline at a time; queue releases instead of canceling them.
 concurrency:
@@ -28,6 +36,13 @@ jobs:
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
+      - name: Require explicit release evidence references
+        env:
+          BACKUP_RECEIPT: ${{ inputs.backup_receipt }}
+          RECONCILIATION_RECEIPT: ${{ inputs.reconciliation_receipt }}
+        run: |
+          test -n "${BACKUP_RECEIPT// /}" && test -n "${RECONCILIATION_RECEIPT// /}"
+          echo 'Evidence references supplied; production environment reviewer must validate actual evidence.'
       - name: Validate Vercel credentials
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then
@@ -44,7 +59,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10.28.0
 
       - name: Setup Node
         uses: actions/setup-node@v4

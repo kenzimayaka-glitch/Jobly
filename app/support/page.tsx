@@ -34,7 +34,7 @@ export default function SupportPage() {
     (async () => {
       const session = await getSupabaseClient().auth.getSession();
       const accessToken = session.data.session?.access_token;
-      if (!accessToken) { router.replace("/login?next=/support"); return; }
+      if (!accessToken) { try { window.sessionStorage.setItem("jobly:after-login", "/support"); } catch {} router.replace("/?screen=login"); return; }
       if (!alive) return;
       setToken(accessToken);
       await load(accessToken);

@@ -1,3 +1,25 @@
+# CHECKPOINT CTO — A–D / 02-12-2026
+
+# JOBLY — Clôture coordonnée des chantiers A–D (02/12/2026)
+
+## A — preuves de correction
+- b51034eb : 7/7 workflows SUCCESS, RPC remboursement + pg_dump/pg_restore isolés acquis. RPC E2E installé 20261202105245.
+- 47d09823 : manifeste/lockfile candidat exact récupéré et SHA256 vérifié; audit moderate renforcé. Sur ba492c1c : [audit production des dépendances](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46869013129/job/143418074113) : No known vulnerabilities found; [Mobility SQL](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46869013129/job/143418074136) : PASS_SQL_OK, SETTLEMENT_SQL_OK, REPAYMENT_SQL_OK, ASSIGNMENT_ATOMIC_OK. B5 8/8. RPC transition installé E2E 20261202111300. Aucun transfert.
+- Cette passe ajoute le préflight E2E sur SupportTicketMessage, 6 tables Analytics, colonne Event et les deux RPC; appels négatifs sans mutation. Correction support anonyme : retour écran login canonique et retour /support après connexion. CI à confirmer.
+
+## B — configuration et juridique
+CRON_SECRET sensible PROD créé et vérifié lors de passe précédente. Gemini/Google/Resend/Redis déclarés, pas de faux test fournisseur. Comptes marchands 0 ligne dans PaymentSmsProviderConfig; aucune donnée réelle validée retrouvée, ne pas fabriquer. CGU/confidentialité existantes; identité légale, contact, droit applicable et rétention validés manquants. Pas de déclaration de conformité anticipée. Support route corrigée. Log Vercel 1h refusé par rétention Hobby; réponse 30min non structurée, pas de preuve charge/monitoring. Cron et fournisseurs à tester sur cible après configuration.
+
+## C — réconciliation vérifiée en lecture seule
+E2E possède les 16 tables absentes PROD : AdminIdentity, AdminWorkspace, AdminManagedAccount, AdminSupportTicket, AdminSupportTicketMessage, AdminCommunityReport; JiaConversation, JiaConversationMessage; JoblyAnalyticsDailySnapshot, JoblyAnalyticsEvent, JoblyAnalyticsGoal, JoblyAnalyticsReport, JoblyAnalyticsDecision, JoblyAnalyticsAlert; MobilityPass, MobilityPassUse. PROD dispose de User, PaymentSmsProviderConfig, MobilityRepaymentPlan. Colonnes Event.mediaStoragePath / Application.sourceRecruiterUserId absentes PROD, présentes E2E. 0 objet dans jobly-events sur les deux. PROD manque aussi jobly_analytics_refresh_created_history, jobly_record_refund et 8 RPC Mobility (7 précédents + transition). La présence des 3 RPC Mobility historiques ne prouve pas que leur définition est actualisée. Aucun DDL PROD.
+Ordre proposé après preuve backup/restore : Admin workspace puis managed accounts puis support, conversations JIA, Analytics, Gmail ownership, Event media (reproduire colonne text nullable + index unique partiel E2E, vérifier inventaire de liens existants avant rendre bucket privé), Mobility Pass puis settlement puis repayment puis assignment, refund (une seule des deux migrations identiques), rapprochement finalizer SMS par comparaison de définition. Ne pas rejouer les historiques en masse. Vérifier privilèges/RLS et définitions. Fichiers exacts listés dans le plan ci-dessous.
+Sauvegarde complète PROD sur stockage privé/chiffré non réalisée; mécanisme isolé prouvé. Connecteur ne fournit pas export pg_dump authentifié / dépôt privé approuvé. Aucune archive réelle dans GitHub. Garde de livraison maintenue.
+
+## D — release et blocage Preview
+Preview générique hérite des variables PROD; seul e2e/recette possède des surcharges E2E validées, pas la branche fix. Tentative de créer des surcharges dédiées a été bloquée par les contrôles de sécurité; aucun déploiement lancé, pas de contournement. Configurer directement dans Vercel les variables Preview de la branche avec URL/clé publique/clé serveur/DB de JOBLY-E2E uniquement et vérifier avant build. Le workflow release aligne pnpm 10.28.0 et exige références backup/restauration et réconciliation/smoke; ces références sont un garde-fou documentaire, pas une validation automatique des preuves. Garder promotion manuelle sur main. Pas de merge, pas de PROD, pas de modification autre application.
+
+---
+
 # CHECKPOINT RPC / SAUVEGARDE / RESTAURATION — JOBLY
 
 ## RPC / sauvegarde / restauration — 02/12/2026

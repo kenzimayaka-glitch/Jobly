@@ -700,6 +700,7 @@ export default function Home() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      if (params.get("screen") === "login") { setScreen("login"); return; }
       if (params.get("screen") === "journey") {
         const u = params.get("u");
         if (u) setUsername(u);
