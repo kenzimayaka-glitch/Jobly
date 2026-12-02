@@ -59,6 +59,17 @@ try{
  }else{
   await expected("missing mobility request id","/api/mobility/request",400,talent);
   await expected("unknown mobility request denied","/api/mobility/request?requestId="+randomUUID(),404,talent);
+  await expected("Mobility free account cannot open request","/api/mobility/request",403,talent,"POST",{});
+  await expected("Mobility institution membership required","/api/institution/mobility/dashboard",403,talent);
+  await expected("Mobility admin role required","/api/mobility/admin/providers",403,talent);
+  await expected("Mobility admin pass denied","/api/mobility/admin/generate-pass",403,talent,"POST",{});
+  await expected("Mobility own provider absent","/api/mobility/partner/me",200,talent,"GET",undefined,x=>x?.provider===null);
+  await expected("Mobility programs available","/api/mobility/programs",200,talent,"GET",undefined,x=>Array.isArray(x?.programs));
+  await expected("Mobility disbursement malformed","/api/institution/mobility/funding/disburse",400,talent,"POST",{});
+  await expected("Events malformed creation rejected","/api/events",400,talent,"POST",{});
+  await expected("Events unknown detail denied","/api/events/"+randomUUID(),404);
+  await expected("Events unknown ecosystem denied","/api/events/"+randomUUID()+"/ecosystem",404);
+  await expected("Events unknown manual payment denied","/api/events/payments/"+randomUUID()+"/manual",404,talent);
   await expected("admin manual payment denied","/api/admin/events/manual-payments",403,talent);
   await expected("public published events","/api/events",200,null,"GET",undefined,x=>Array.isArray(x?.events)&&Array.isArray(x?.featured)&&x.featuredSlots===6&&x.personalized===false&&[...x.events,...x.featured].every(e=>e.status==="PUBLISHED"));
  }

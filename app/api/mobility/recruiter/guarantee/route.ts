@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityServer";
+import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityB4Server";
 import { calculateMobilityEligibility } from "../../../../../lib/mobilityEligibility";
 import { mayGuaranteeMobilityRequest } from "../../../../../lib/mobilityAccess";
 

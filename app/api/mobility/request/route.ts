@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { requirePremium, authUser, adminClient, ensureUser } from "../../../../lib/mobilityServer";
+import { requirePremium, authUser, adminClient, ensureUser } from "../../../../lib/mobilityB4Server";
 import { CAMEROON_CITIES, calculateMobilityCosts, type CameroonCityKey } from "../../../../lib/gps";
 import { calculateMobilityEligibility } from "../../../../lib/mobilityEligibility";
 

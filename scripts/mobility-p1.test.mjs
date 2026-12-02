@@ -91,10 +91,34 @@ test("le Talent ne peut pas fournir le salaire de référence", () => {
   assert.doesNotMatch(route, /body\.salary|body\["salary"\]/);
 });
 
-test("le gate Premium utilise planCode et une liste de plans autorisés", () => {
-  const server = readFileSync(new URL("../lib/mobilityServer.ts", import.meta.url), "utf8");
-  assert.match(server, /select\("planCode,status,currentPeriodEnd,trialEndsAt"\)/);
-  assert.match(server, /new Set\(\["START", "PREMIUM", "PRO"\]\)/);
+test("le gate Mobility réutilise les droits canoniques Talent et le contrôle de session", async () => {
+  const source = readFileSync(new URL("../lib/mobilityB4Server.ts", import.meta.url), "utf8");
+  const ts = (await import("typescript")).default;
+  const { runInNewContext } = await import("node:vm");
+  const code = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const module={exports:{}};
+  let auth=null,plan="FREE",lookups=0;
+  const db={};
+  const shared={getAuthUser:async()=>auth,adminClient:()=>db,ensureUser:async(sb,u)=>{assert.equal(sb,db);assert.equal(u,auth);return {id:"internal-owner"};}};
+  runInNewContext(code,{module,exports:module.exports,require(name){
+    if(name==="./server-auth")return shared;
+    if(name==="./mobilityServer")return {requireRole:()=>null};
+    if(name==="./entitlements")return {getActivePlanCode:async(sb,id,product)=>{lookups++;assert.equal(sb,db);assert.equal(id,"internal-owner");assert.equal(product,"TALENT");return plan;}};
+    throw Error("Unexpected import "+name);
+  }});
+  assert.equal(module.exports.authUser,shared.getAuthUser);
+  assert.equal(module.exports.adminClient,shared.adminClient);
+  assert.equal(module.exports.ensureUser,shared.ensureUser);
+  const req=new Request("https://jobly.test/api/mobility/request");
+  assert.equal((await module.exports.requirePremium(req)).status,401);
+  assert.equal(lookups,0);
+  auth={id:"verified-auth"};
+  for(const denied of ["FREE","UNKNOWN"]){plan=denied;assert.equal((await module.exports.requirePremium(req)).status,403);}
+  for(const allowed of ["START","PREMIUM","PRO"]){plan=allowed;const result=await module.exports.requirePremium(req);assert.equal(result.user.id,"internal-owner");assert.equal(result.sb,db);}
+  assert.equal(lookups,5);
+  const canonical=readFileSync(new URL("../lib/entitlements.ts",import.meta.url),"utf8");
+  assert.match(canonical,/isEligibleSubscription/);
+  assert.match(canonical,/\.eq\("productType", productType\)/);
 });
 
 test("les rapports Mobility ne sortent que les dossiers reliés à l'acteur", () => {
@@ -217,4 +241,18 @@ test("la migration aligne MobilityRequest.recruiterGuaranteed avec le modèle Pr
   const schema = readFileSync(new URL("../packages/database/prisma/schema.prisma", import.meta.url), "utf8");
   assert.match(sql, /alter table public\."MobilityRequest"[\s\S]*add column if not exists "recruiterGuaranteed" boolean not null default false/);
   assert.match(schema, /recruiterGuaranteed Boolean\s+@default\(false\)/);
+});
+
+test("toutes les routes Mobility historiques utilisent le raccordement B4 et non le helper obsolète", async()=>{
+ const {readdirSync}=await import("node:fs");
+ const {join}=await import("node:path");
+ const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
+ const roots=["app/api/mobility","app/api/institution/mobility"];
+ let routed=0;
+ for(const root of roots)for(const file of walk(root).filter(p=>p.endsWith("route.ts"))){
+  const code=readFileSync(file,"utf8");
+  assert.doesNotMatch(code,/\/lib\/mobilityServer["']/);
+  if(code.includes("/lib/mobilityB4Server"))routed++;
+ }
+ assert.equal(routed,26);
 });

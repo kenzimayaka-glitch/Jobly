@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminClient, authUser, ensureUser } from "../../../../../lib/mobilityServer";
+import { adminClient, authUser, ensureUser } from "../../../../../lib/mobilityB4Server";
 
 const PROVIDER_TERMS_VERSION = "JOBLY-MOBILITY-PROVIDER-2026-11-05-v1";
 const BUCKET = "mobility-provider-documents";

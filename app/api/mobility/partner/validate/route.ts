@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityServer";
+import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityB4Server";
 import { getUserMobilityInstitutionIds, institutionOwnsMobilityRequest } from "../../../../../lib/mobilityAccess";
 
 export async function POST(req: NextRequest) {

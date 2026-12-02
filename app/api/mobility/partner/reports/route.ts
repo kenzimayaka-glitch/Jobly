@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
-import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityServer";
+import { authUser, adminClient, ensureUser } from "../../../../../lib/mobilityB4Server";
 import {
   getInstitutionMobilityRequestIds,
   getRecruiterMobilityRequestIds,

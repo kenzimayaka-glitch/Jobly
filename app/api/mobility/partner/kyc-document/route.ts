@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { adminClient, authUser, ensureUser } from "../../../../../lib/mobilityServer";
+import { adminClient, authUser, ensureUser } from "../../../../../lib/mobilityB4Server";
 
 const BUCKET = "mobility-provider-documents";
 const MAX_BYTES = 10 * 1024 * 1024;
