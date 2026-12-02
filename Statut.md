@@ -1,3 +1,11 @@
+# B4 — QUALIFICATION 4/4 VERTE ET CONTRE-RECETTE TECHNIQUE — 02/12/2026
+
+SHA db83e6e23a37c1628477b95008d615931047db40 : [campagne 46811630241 tentative 1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/attempts/1) B4 4/4 SUCCESS. Applicative API/Chromium 35/35, cleanupVerified=true ; [artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/artifacts/15571637664). Technique typecheck + 29/29 tests, Mobility métier 25/25, Events métier 4/4 ; aucun échec ni test ignoré dans ces suites. Les deux refus erronés 401 sont résolus sur les recettes exécutées. Le total des suites technique et métier comprend des tests répétés.
+Sur ordre utilisateur, relance ciblée du job technique 143223024097 confirmée, [tentative 2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/attempts/2), nouveau [job technique 143224927294](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241/job/143224927294) en cours au relevé. Job Events également visible en succès tentative 2. Aucun nouveau code ni nouvelle recette ajoutés ; périmètre technique existant rejoué sur le même SHA. Pas de modification B1–B3 ni PROD.
+Réserves de certification exhaustive maintenues : parcours transactionnels positifs Mobility/Events, confidentialité média et cohérence Pass/PAID. Le 100% des jobs exécutés ne vaut pas 100% du CDC.
+
+---
+
 # B4 — CORRECTION EXCLUSIVE MOBILITY / EVENTS — 02/12/2026
 
 ## Preuves et cause racine
