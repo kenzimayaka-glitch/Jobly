@@ -1,3 +1,22 @@
+# B4 — CORRECTION EXCLUSIVE MOBILITY / EVENTS — 02/12/2026
+
+## Preuves et cause racine
+SHA 6ec124d2 : B4 **3/4 jobs verts**, métier Mobility et Events + technique verts ; applicative **22/24**, cleanupVerified=true. Deux rouges : GET dossier sans identifiant 401 au lieu de 400 et dossier inconnu 401 au lieu de 404, malgré Auth réelle. [Journal](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46757549844/job/143037139563).
+Cause commune : helper Mobility legacy interprète mal le préfixe Bearer (double échappement regex), utilise seulement SERVICE_ROLE_KEY malgré le SECRET_KEY E2E et n'applique pas les sessions/appareils canoniques. Contradictions supplémentaires du gate : TRIALING au lieu de TRIAL, période nulle admise, absence de filtre produit et dernier abonnement pending susceptible de masquer un droit valide.
+
+## Correctif publié
+SHA **db83e6e23a37c1628477b95008d615931047db40** : 26 routes Mobility raccordées à l'adapter B4, réutilisation getAuthUser/adminClient/ensureUser, getActivePlanCode TALENT, plans START/PREMIUM/PRO inchangés. Aucun changement des consommateurs legacy hors B4 ni des helpers canoniques. Recette de gate runtime avec doubles, inventaire exhaustif des routes raccordées, +11 assertions API négatives/positives bornées B4 (droits, rôles, dossiers, prestataire, programmes et refus Events). Contrôle syntaxe avant publication. Aucun paiement ou décaissement réel. Aucun changement métier Events ni B1–B3. Réserves du CDC non encore qualifiées (parcours transactionnels complets, confidentialité médias, cohérence du pass et de l'état PAID) non certifiées. [Mandat](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B234-PARALLEL-QUALIFICATION.md).
+
+## Relance et périmètre
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630162 — in_progress
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630239 — queued
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630266 — in_progress
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630241 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46811630191 — completed / success
+Le workflow partagé déclenche automatiquement des campagnes transversales sur push ; celles-ci ne signifient pas des corrections B1–B3. Cible B4 4/4, preuves attendues ; pas de vert anticipé. B1–B3 restent dans leur état précédent, aucune intervention PROD.
+
+---
+
 # BULKS B1–B4 — QUALIFICATION SIMULTANÉE AUTORISÉE — 01/12/2026
 
 Décision utilisateur : lever le verrou séquentiel et lancer simultanément B2, B3 et B4 dans leurs recettes applicatives, techniques et métier. B1 reste ouvert : SHA a69d3501, 25/27 jobs, 382/383 assertions, cleanup non confirmé [matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252990/job/142942900512) ; Android instrumentation bloquée par Maven HTTP 429 [journal](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46731252907/job/142942897835).
