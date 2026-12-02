@@ -1,3 +1,25 @@
+# JOBLY — B1 DERNIER ROUGE : NETTOYAGE E2E — 02/12/2026
+
+## Acquis confirmés sur c693b774
+- 🟢 B2 4/4 : applicative 36/36, technique 12/12, CV/candidature 18/18, recrutement/droits/Gmail 5/5 ; nettoyage vrai. [Rapport](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817327091/job/143242132090).
+- 🟢 B3 5/5 : applicative 43/43 et nettoyage vrai, technique/Career OS/JIA/écosystème verts.
+- 🟢 B4 4/4 : applicative 35/35 et nettoyage vrai, technique/Mobility/Events verts.
+- 🟢 CI transversale 5/5 ; 🟢 B1 18/19, seuls cleanup-confirmed LOT00 et cleanupVerified=false dans [matrice 382/383](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46817326979/job/143242131779). Total 36/37 (97,30%). Réserves CDC historiques conservées ; les preuves ne constituent pas une certification exhaustive.
+
+## Cause et correctif B1
+Lecture seule du catalogue JOBLY-E2E : Subscription n'a pas de FK vers User ; Payment.subscriptionId ON DELETE SET NULL et Payment.userId ON DELETE CASCADE. Le runner supprimait User avant de vérifier Subscription, empêchant la suppression Auth lorsque le contrôle échouait. 24 abonnements orphelins globaux ; 12 comptes Auth de test B1 (6 Talent et 6 Recruteur, six marqueurs de campagne, métadonnées synthétiques concordantes) sans User lié ; aucun User matrix ni promo B1 résiduel, aucun objet talent-cvs associé aux 12 comptes. Correspondance quantitative avec les fixtures de six campagnes, pas de preuve individuelle de rattachement des 24 abonnements après perte du User.id. Aucune suppression historique effectuée ; pas de nettoyage global à l'aveugle.
+SHA **5a272c10f5af46a1f73b4793579a4a6e883fd831** : cinq fichiers, mémorisation exacte des IDs des subscriptions avant insertion, validation ownership, suppression explicite avant User, confirmation d'absence, maintien des contrôles de cascade, diagnostic d'étape sans données privées. Trois tests unitaires du helper ajoutés : isolation/idempotence, refus des lignes inattendues, erreurs ou suppression inefficace. Syntaxe précontrôlée ; qualification réelle attendue. Aucun changement métier ni schéma, aucun paiement, aucune production. B2/B3/B4 préservés historiquement.
+
+## Relance
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820984997 — queued
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820985121 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820985108 — completed / success
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820984978 — in_progress
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46820984983 — in_progress
+Cible B1 19/19 et 383/383 ; réconciliation historique distincte, ne pas déclarer les données anciennes purgées. [Détail B1](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B1-FINAL-CLOSURE.md).
+
+---
+
 # JOBLY — REGISTRE DES VERTS ET REPRISE B2 — 02/12/2026
 
 ## VERTS CONFIRMÉS — SHA 389bc35e
