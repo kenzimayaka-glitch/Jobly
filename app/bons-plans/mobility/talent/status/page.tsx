@@ -10,6 +10,7 @@ export default function StatusPage() {
   const router = useRouter();
   const [request, setRequest] = useState<any>(null);
   const [message, setMessage] = useState("");
+  const [plans,setPlans]=useState<any[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +28,7 @@ export default function StatusPage() {
       if (!active) return;
       if (response.ok && payload.request) {
         setRequest(payload.request);
+        setPlans(payload.repaymentPlans||[]);
         localStorage.setItem("jobly-mobility-request", JSON.stringify(payload.request));
       } else if (!response.ok) { setRequest(null); setMessage(payload.message || "Actualisation du dossier impossible."); }
     })().catch(() => { if (active) setMessage("Actualisation du dossier impossible."); });
@@ -62,6 +64,7 @@ export default function StatusPage() {
                 </button>
               </div>
             </div>
+            {plans.length>0&&<div className="mt-6 talent-card rounded-[24px] border bg-white p-5 shadow-sm"><h2 className="text-lg font-black">Mes avances remboursables</h2>{plans.map(p=><article key={p.id} className="mt-3 border-t pt-3 text-sm"><b>{Number(p.totalAmount).toLocaleString("fr-FR")} {p.currency} · {p.installmentCount} mois</b><p>Solde vérifié : {Math.max(0,Number(p.totalAmount)-Number(p.paidAmount||0)).toLocaleString("fr-FR")} {p.currency}</p><p>{Array.from({length:p.installmentCount},(_,i)=>"M"+(i+1)+": "+(i===p.installmentCount-1?Number(p.totalAmount)-Number(p.installmentAmount)*i:Number(p.installmentAmount)).toLocaleString("fr-FR",{maximumFractionDigits:2})).join(" · ")}</p><p>{p.status} · {p.startAt?"Début : "+p.startAt:"Dates contractuelles à confirmer"}</p></article>)}</div>}
             <div className="mt-6 talent-card rounded-[24px] border bg-white p-5 shadow-sm">
               <h2 className="text-lg font-black">Progression</h2>
               {MOBILITY_STEPS.map((step, index) => {

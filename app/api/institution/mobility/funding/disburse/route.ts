@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
     const evidenceUrl = String(body.evidenceUrl || "").trim();
     const idempotencyKey = String(body.idempotencyKey || "").trim();
     const amount = Number(body.amount);
+    const kind = body.kind === "REPAYMENT" ? "REPAYMENT" : "DISBURSEMENT";
     if (!allocationId || !providerId || !externalReference || !isHttps(evidenceUrl) || !idempotencyKey
       || !Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ message: "Allocation, prestataire financier vérifié, montant, référence externe, preuve HTTPS et clé d'idempotence requis." }, { status: 400 });
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (!program || !institutionIds.includes(String(program.institutionId))) {
       return NextResponse.json({ message: "Allocation hors du périmètre institutionnel autorisé." }, { status: 403 });
     }
-    const { data, error } = await db.rpc("mobility_record_funding_disbursement", {
+    const { data, error } = await db.rpc(kind === "REPAYMENT" ? "mobility_record_repayment" : "mobility_record_funding_disbursement", {
       p_allocation_id: allocationId,
       p_provider_id: providerId,
       p_actor_user_id: String(user.id),
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     });
     if (error) {
       const message = String(error.message || "Décaissement impossible.");
-      const clientError = /MOBILITY_(DISBURSEMENT_EVIDENCE_REQUIRED|ALLOCATION_NOT_FOUND|ALLOCATION_NOT_DISBURSABLE|INSTITUTION_ADMIN_REQUIRED|VERIFIED_FINANCE_PROVIDER_REQUIRED|DISBURSEMENT_CURRENCY_NOT_SUPPORTED|DISBURSEMENT_EXCEEDS_ALLOCATION)/.test(message);
+      const clientError = /MOBILITY_(DISBURSEMENT_EVIDENCE_REQUIRED|ALLOCATION_NOT_FOUND|ALLOCATION_NOT_DISBURSABLE|INSTITUTION_ADMIN_REQUIRED|VERIFIED_FINANCE_PROVIDER_REQUIRED|DISBURSEMENT_CURRENCY_NOT_SUPPORTED|DISBURSEMENT_EXCEEDS_ALLOCATION|REPAYMENT_[A-Z_]+)/.test(message);
       return NextResponse.json({ message }, { status: clientError ? 422 : 500 });
     }
     return NextResponse.json({

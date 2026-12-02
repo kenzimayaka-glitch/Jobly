@@ -16,7 +16,7 @@ export default function InstitutionalMobilityDashboard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [programDraft, setProgramDraft] = useState({
     institutionId: "", code: "", name: "", budgetTotal: "", capacity: "",
-    commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed: false,
+    commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed: false, fundingModel:"REPAYABLE_ADVANCE",
   });
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [disbursements, setDisbursements] = useState<Record<string, { providerId: string; amount: string; reference: string; evidenceUrl: string }>>({});
@@ -92,7 +92,7 @@ export default function InstitutionalMobilityDashboard() {
       currency: "XAF",
     };
     await requestJson("/api/institution/mobility/programs", "POST", body, "program");
-    setProgramDraft((current) => ({ ...current, code: "", name: "", budgetTotal: "", capacity: "", commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed:false }));
+    setProgramDraft((current) => ({ ...current, code: "", name: "", budgetTotal: "", capacity: "", commitmentReference: "", commitmentEvidenceUrl: "", description: "", coFundingAllowed:false, fundingModel:"REPAYABLE_ADVANCE" }));
   }
 
   async function allocate(application: any) {
@@ -123,6 +123,7 @@ export default function InstitutionalMobilityDashboard() {
     }
     await requestJson("/api/institution/mobility/funding/disburse", "POST", {
       allocationId: allocation.id,
+      kind: allocation.status==="DISBURSED"?"REPAYMENT":"DISBURSEMENT",
       providerId: draft.providerId,
       amount: Number(draft.amount),
       externalReference: draft.reference.trim(),
@@ -167,6 +168,7 @@ export default function InstitutionalMobilityDashboard() {
                 <input type="number" min="1" value={programDraft.capacity} onChange={(e) => setProgramDraft({ ...programDraft, capacity: e.target.value })} placeholder="Capacité (facultatif)" className="rounded-xl border p-3 text-sm" />
                 <input value={programDraft.commitmentReference} onChange={(e) => setProgramDraft({ ...programDraft, commitmentReference: e.target.value })} placeholder="Référence d'engagement budgétaire" className="rounded-xl border p-3 text-sm" />
                 <input value={programDraft.commitmentEvidenceUrl} onChange={(e) => setProgramDraft({ ...programDraft, commitmentEvidenceUrl: e.target.value })} placeholder="URL HTTPS de la preuve d'engagement" className="rounded-xl border p-3 text-sm md:col-span-2" />
+                <select aria-label="Modèle de financement" value={programDraft.fundingModel} onChange={e=>setProgramDraft({...programDraft,fundingModel:e.target.value})} className="rounded-xl border p-3 text-sm"><option value="REPAYABLE_ADVANCE">Avance remboursable</option><option value="NON_REPAYABLE_GRANT">Subvention non remboursable</option></select>
                 <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={programDraft.coFundingAllowed} onChange={e=>setProgramDraft({...programDraft,coFundingAllowed:e.target.checked})}/> Cofinancement autorisé par les règles du programme</label>
                 <textarea value={programDraft.description} onChange={(e) => setProgramDraft({ ...programDraft, description: e.target.value })} placeholder="Description et population cible" className="rounded-xl border p-3 text-sm md:col-span-2" />
               </div>
@@ -245,17 +247,19 @@ export default function InstitutionalMobilityDashboard() {
 
             <section className="mt-8 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Échéanciers des avances vérifiées</h2>
-              {(data.repaymentPlans||[]).map(plan=><article key={plan.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><b>Allocation : {plan.allocationId}</b><p>Principal : {Number(plan.totalAmount).toLocaleString("fr-FR")} {plan.currency} · {plan.installmentCount} mois · {plan.status}</p><p>{Array.from({length:plan.installmentCount},(_,i)=>"M"+(i+1)+": "+(i===plan.installmentCount-1?Number(plan.totalAmount)-Number(plan.installmentAmount)*i:Number(plan.installmentAmount)).toLocaleString("fr-FR",{maximumFractionDigits:2})).join(" · ")}</p><p className="text-xs text-slate-500">{plan.startAt?"Début : "+plan.startAt:"Dates à confirmer selon le contrat de travail. Aucune retenue automatique."}</p></article>)}
+              {(data.repaymentPlans||[]).map(plan=><article key={plan.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><b>Allocation : {plan.allocationId}</b><p>Principal : {Number(plan.totalAmount).toLocaleString("fr-FR")} {plan.currency} · {plan.installmentCount} mois · {plan.status}</p><p>Remboursé vérifié : {Number(plan.paidAmount||0).toLocaleString("fr-FR")} {plan.currency} · En contrôle : {Number(plan.pendingAmount||0).toLocaleString("fr-FR")} · Solde : {Math.max(0,Number(plan.totalAmount)-Number(plan.paidAmount||0)).toLocaleString("fr-FR")}</p><p>{Array.from({length:plan.installmentCount},(_,i)=>"M"+(i+1)+": "+(i===plan.installmentCount-1?Number(plan.totalAmount)-Number(plan.installmentAmount)*i:Number(plan.installmentAmount)).toLocaleString("fr-FR",{maximumFractionDigits:2})).join(" · ")}</p><p className="text-xs text-slate-500">{plan.startAt?"Début : "+plan.startAt:"Dates à confirmer selon le contrat de travail. Aucune retenue automatique."}</p></article>)}
               {!(data.repaymentPlans||[]).length&&<p className="text-sm text-slate-500">Aucun échéancier d'avance vérifiée.</p>}
             </section>
             <section className="mt-8 rounded-[24px] border bg-white p-5">
-              <h2 className="text-xl font-black">Soumettre une preuve de décaissement externe</h2>
+              <h2 className="text-xl font-black">Soumettre une preuve de décaissement ou de remboursement externe</h2>
               <p className="mt-2 text-sm text-slate-500">Cette étape enregistre une preuve à vérifier par Jobly. Elle ne marque pas le paiement comme exécuté.</p>
-              {data.allocations.filter((allocation) => ["APPROVED", "PARTIALLY_DISBURSED"].includes(allocation.status)).map((allocation) => {
-                const draft = disbursements[allocation.id] || { providerId: "", amount: String(allocation.approvedAmount), reference: "", evidenceUrl: "" };
+              {data.allocations.filter((allocation) => ["APPROVED", "PARTIALLY_DISBURSED"].includes(allocation.status) || (allocation.status==="DISBURSED" && (data.repaymentPlans||[]).some(p=>p.allocationId===allocation.id&&Number(p.totalAmount)>Number(p.paidAmount||0)+Number(p.pendingAmount||0)))).map((allocation) => {
+                const repayment=allocation.status==="DISBURSED";
+                const plan=(data.repaymentPlans||[]).find(p=>p.allocationId===allocation.id);
+                const draft = disbursements[allocation.id] || { providerId: "", amount: String(repayment?Math.max(0,Number(plan?.totalAmount)-Number(plan?.paidAmount||0)-Number(plan?.pendingAmount||0)):allocation.approvedAmount), reference: "", evidenceUrl: "" };
                 return (
                   <article key={allocation.id} className="mt-4 rounded-2xl bg-slate-50 p-4">
-                    <b>{allocation.mobilityRequestId} · {Number(allocation.approvedAmount).toLocaleString("fr-FR")} XAF approuvés</b>
+                    <b>{repayment?"Remboursement":"Décaissement"} · {allocation.mobilityRequestId} · {Number(allocation.approvedAmount).toLocaleString("fr-FR")} XAF approuvés</b>
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
                       <select value={draft.providerId} onChange={(e) => setDisbursements({ ...disbursements, [allocation.id]: { ...draft, providerId: e.target.value } })} className="rounded-xl border p-2 text-sm">
                         <option value="">Prestataire financier vérifié</option>

@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     }
 
     let query = sb.from("MobilityRequest")
-      .select("id,departCity,arriveeCity,distanceKm,costTotal,subventionPercent,status,eligibilityStatus,eligibilityBurdenPercent,createdAt")
+      .select("id,departCity,arriveeCity,distanceKm,costTotal,subventionPercent,status,eligibilityStatus,eligibilityBurdenPercent,recruiterGuaranteed,createdAt")
       .order("createdAt", { ascending: false });
     if (!isAdmin) {
       const ids = [...requestIds];

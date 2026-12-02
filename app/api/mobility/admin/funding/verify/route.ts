@@ -15,13 +15,16 @@ export async function POST(req: NextRequest) {
     if (!transactionId || body.confirmExternalTransfer !== true) {
       return NextResponse.json({ message: "Identifiant et confirmation explicite du transfert externe requis." }, { status: 400 });
     }
-    const { data, error } = await db.rpc("mobility_verify_funding_disbursement", {
+    const lookup = await db.from("MobilityFundingTransaction").select("transactionType").eq("id",transactionId).maybeSingle();
+    if(lookup.error) throw new Error(lookup.error.message);
+    if(!lookup.data) return NextResponse.json({message:"Transaction introuvable."},{status:404});
+    const { data, error } = await db.rpc(lookup.data.transactionType === "REPAYMENT" ? "mobility_verify_repayment" : "mobility_verify_funding_disbursement", {
       p_transaction_id: transactionId,
       p_admin_user_id: String(user.id),
     });
     if (error) {
       const message = String(error.message || "Vérification impossible.");
-      const clientError = /MOBILITY_(ADMIN_REQUIRED|TRANSACTION_NOT_FOUND|TRANSACTION_NOT_VERIFIABLE|REPAYMENT_TERMS_INVALID|REPAYMENT_FUNDING_UNVERIFIED|DISBURSEMENT_EXCEEDS_ALLOCATION)/.test(message);
+      const clientError = /MOBILITY_(ADMIN_REQUIRED|TRANSACTION_NOT_FOUND|TRANSACTION_NOT_VERIFIABLE|REPAYMENT_TERMS_INVALID|REPAYMENT_FUNDING_UNVERIFIED|DISBURSEMENT_EXCEEDS_ALLOCATION|REPAYMENT_[A-Z_]+)/.test(message);
       return NextResponse.json({ message }, { status: clientError ? 422 : 500 });
     }
     return NextResponse.json({ transaction: data, message: "Transfert externe contrôlé et confirmé." });

@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
     const allocationIds=(allocations||[]).map((row:{id:string})=>row.id);
     const plans=allocationIds.length?await db.from("MobilityRepaymentPlan").select("id,allocationId,totalAmount,currency,installmentCount,installmentAmount,startAt,endAt,status").in("allocationId",allocationIds):{data:[],error:null};
     if(plans.error)throw new Error(plans.error.message);
+    const repayments=allocationIds.length?await db.from("MobilityFundingTransaction").select("allocationId,amount,status").in("allocationId",allocationIds).eq("transactionType","REPAYMENT").in("status",["EXECUTED","PENDING_VERIFICATION"]):{data:[],error:null};
+    if(repayments.error)throw new Error(repayments.error.message);
+    const repaymentPlans=(plans.data||[]).map((plan:any)=>({...plan,paidAmount:(repayments.data||[]).filter((t:any)=>t.allocationId===plan.allocationId&&t.status==="EXECUTED").reduce((sum:number,t:any)=>sum+Number(t.amount),0),pendingAmount:(repayments.data||[]).filter((t:any)=>t.allocationId===plan.allocationId&&t.status==="PENDING_VERIFICATION").reduce((sum:number,t:any)=>sum+Number(t.amount),0)}));
     const requestIds = [...new Set((allocations || []).map((row: { mobilityRequestId: string }) => row.mobilityRequestId))];
     const { data: requests, error: requestError } = requestIds.length
       ? await db.from("MobilityRequest").select("id,departCity,arriveeCity,costTotal,status,eligibilityStatus,eligibilityBurdenPercent,createdAt").in("id", requestIds)
@@ -43,7 +46,7 @@ export async function GET(req: NextRequest) {
       programs: programs || [],
       requests: requests || [],
       allocations: allocations || [],
-      repaymentPlans: plans.data || [],
+      repaymentPlans,
       communications: communications || [],
       kpis: {
         programCount: (programs || []).length,

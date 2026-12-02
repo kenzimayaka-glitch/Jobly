@@ -29,7 +29,15 @@ export async function GET(req: NextRequest) {
     if (costsError) throw new Error(costsError.message);
     if (decisionError) throw new Error(decisionError.message);
     if (applicationError) throw new Error(applicationError.message);
-    return NextResponse.json({ request, costs: costs || [], decision: decisions?.[0] || null, programApplications: applications || [] });
+    const allocations=await db.from("MobilityFundingAllocation").select("id,status,approvedAmount,currency").eq("mobilityRequestId",requestId);
+    if(allocations.error)throw new Error(allocations.error.message);
+    const ids=(allocations.data||[]).map((a:{id:string})=>a.id);
+    const plans=ids.length?await db.from("MobilityRepaymentPlan").select("id,allocationId,totalAmount,currency,installmentCount,installmentAmount,startAt,status").in("allocationId",ids):{data:[],error:null};
+    if(plans.error)throw new Error(plans.error.message);
+    const payments=ids.length?await db.from("MobilityFundingTransaction").select("allocationId,amount").in("allocationId",ids).eq("transactionType","REPAYMENT").eq("status","EXECUTED"):{data:[],error:null};
+    if(payments.error)throw new Error(payments.error.message);
+    const repaymentPlans=(plans.data||[]).map((p:any)=>({...p,paidAmount:(payments.data||[]).filter((t:any)=>t.allocationId===p.allocationId).reduce((sum:number,t:any)=>sum+Number(t.amount),0)}));
+    return NextResponse.json({ request, costs: costs || [], decision: decisions?.[0] || null, programApplications: applications || [], allocations:allocations.data||[], repaymentPlans },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Dossier Mobility indisponible." }, { status: 500 });
   }

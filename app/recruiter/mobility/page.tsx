@@ -115,8 +115,8 @@ export default function RecruiterMobility() {
                 <div className="flex flex-wrap items-start justify-between gap-2"><b>{row.departCity} → {row.arriveeCity}</b><span className="text-xs font-bold">{row.status}</span></div>
                 <p className="mt-1 text-sm text-slate-500">Charge Mobility : {row.eligibilityBurdenPercent ?? "—"} % · Éligibilité : {row.eligibilityStatus || "—"}</p>
                 <p className="mt-1 text-xs text-slate-500">Dossier : {row.id}</p>
-                {agreement?.accepted && row.eligibilityStatus !== "ELIGIBLE" && <p className="mt-2 text-xs text-amber-800">La garantie ne contourne jamais une inéligibilité ou une information manquante.</p>}
-                {agreement?.accepted && row.eligibilityStatus === "ELIGIBLE" && !row.recruiterGuaranteed && (
+                {agreement?.accepted && row.eligibilityStatus === "INELIGIBLE" && <p className="mt-2 text-xs text-amber-800">La garantie ne contourne jamais une inéligibilité ou une information manquante.</p>}
+                {agreement?.accepted && ["DRAFT","GUARANTEED"].includes(row.status) && row.eligibilityStatus !== "INELIGIBLE" && !row.recruiterGuaranteed && (
                   <button disabled={busy === row.id} onClick={() => guarantee(row.id)} className="mt-3 rounded-full bg-[#0A3D9C] px-4 py-2 text-xs font-black text-white disabled:opacity-40">{busy === row.id ? "Traitement…" : "Accepter la garantie"}</button>
                 )}
               </article>

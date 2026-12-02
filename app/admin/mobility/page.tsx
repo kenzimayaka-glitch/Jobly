@@ -13,6 +13,7 @@ export default function AdminMobility() {
   const [message, setMessage] = useState("Chargement des contrôles Mobility…");
   const [busy, setBusy] = useState<string | null>(null);
   const [passRequestId,setPassRequestId]=useState("");
+  const [subsidyPercent,setSubsidyPercent]=useState("");
 
   async function token() {
     const session = await getSupabaseClient().auth.getSession();
@@ -124,18 +125,23 @@ export default function AdminMobility() {
         <section className="mt-7 rounded-[24px] border bg-white p-5">
           <h2 className="text-xl font-black">Pass Mobility</h2>
           <p className="mt-2 text-sm text-slate-500">Émettre le pass après financement intégral vérifié et validation de la subvention. Cette action ne crée aucun paiement.</p>
+          <form className="mt-4 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();void post("/api/mobility/partner/validate",{requestId:passRequestId,subventionPercent:Number(subsidyPercent)},"subsidy");}}>
+            <input required aria-label="Dossier pour validation" value={passRequestId} onChange={e=>setPassRequestId(e.target.value)} placeholder="Identifiant du dossier" className="rounded-xl border p-3 text-sm"/>
+            <input required type="number" min="0" max="100" step="any" aria-label="Taux de subvention" value={subsidyPercent} onChange={e=>setSubsidyPercent(e.target.value)} placeholder="Taux validé (%)" className="rounded-xl border p-3 text-sm"/>
+            <button disabled={busy!==null||subsidyPercent===""} className="rounded-full border px-4 py-2 text-xs font-bold">Valider la subvention</button>
+          </form>
           <form className="mt-4 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();void post("/api/mobility/admin/generate-pass",{requestId:passRequestId},"pass");}}>
             <input aria-label="Identifiant du dossier Mobility" required value={passRequestId} onChange={e=>setPassRequestId(e.target.value)} placeholder="Identifiant du dossier" className="min-w-0 flex-1 rounded-xl border p-3 text-sm"/>
             <button disabled={busy!==null} className="rounded-full bg-[#0A3D9C] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Générer le pass</button>
           </form>
         </section>
         <section className="mt-7 rounded-[24px] border bg-white p-5">
-          <h2 className="text-xl font-black">Preuves de décaissement à vérifier</h2>
+          <h2 className="text-xl font-black">Preuves de décaissement et remboursement à vérifier</h2>
           <p className="mt-2 text-sm text-slate-500">Seule la confirmation d'un transfert externe documenté fait passer une transaction à EXECUTED.</p>
           <div className="mt-4 space-y-3">
             {pending.map((transaction) => (
               <article key={transaction.id} className="rounded-2xl bg-slate-50 p-4">
-                <b>{Number(transaction.amount).toLocaleString("fr-FR")} {transaction.currency}</b>
+                <b>{transaction.transactionType==="REPAYMENT"?"Remboursement":"Décaissement"} · {Number(transaction.amount).toLocaleString("fr-FR")} {transaction.currency}</b>
                 <p className="mt-1 text-xs text-slate-500">Référence : {transaction.externalReference} · Prestataire : {transaction.provider}</p>
                 <p className="mt-1 text-xs text-slate-500">Allocation : {transaction.allocationId}</p>
                 {transaction.evidenceUrl && <a href={transaction.evidenceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#0A3D9C] underline">Consulter la preuve de transfert</a>}

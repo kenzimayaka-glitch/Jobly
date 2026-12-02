@@ -49,36 +49,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Le dossier ne respecte pas la règle Mobility courante de 50 %." }, { status: 422 });
     }
 
-    const { data, error } = await sb.from("MobilityRequest").update({
-      subventionPercent: percentage,
-      currentStep: 4,
-      status: "SUBSIDY_VALIDATED",
-      updatedAt: new Date().toISOString(),
-    }).eq("id", requestId).select("*").maybeSingle();
-    if (error) throw new Error("MOBILITY_SUBSIDY_VALIDATION_FAILED: " + error.message);
-    if (!data) return NextResponse.json({ message: "Dossier Mobility introuvable." }, { status: 404 });
-
-    const { error: eventError } = await sb.from("MobilityProcessEvent").insert({
-      mobilityRequestId: requestId,
-      actorUserId: String(user.id),
-      actorRole: String(user.role || "INSTITUTION_ADMIN"),
-      eventType: "SUBSIDY_VALIDATED",
-      fromStatus: "GUARANTEED",
-      toStatus: "SUBSIDY_VALIDATED",
-      title: "Subvention validée",
-      description: "Le taux de subvention a été validé par un acteur institutionnel autorisé.",
-      metadata: { subventionPercent: percentage },
-      visibleToTalent: true,
-      visibleToRecruiter: true,
-      visibleToInstitution: true,
-    });
-    if (eventError) {
-      return NextResponse.json({
-        message: "La validation a été enregistrée, mais l'événement d'audit n'a pas pu être écrit : " + eventError.message,
-        request: data,
-        auditError: true,
-      }, { status: 500 });
-    }
+    const {data,error}=await sb.rpc("mobility_validate_subsidy",{p_request_id:requestId,p_actor_user_id:String(user.id),p_percentage:percentage});
+    if(error){const msg=String(error.message);return NextResponse.json({message:"Validation refusée ou indisponible."},{status:msg.includes("FORBIDDEN")?403:msg.includes("ALREADY_LOCKED")?409:msg.includes("NOT_READY")?422:503});}
     return NextResponse.json({ request: data });
   } catch (error) {
     return NextResponse.json({
