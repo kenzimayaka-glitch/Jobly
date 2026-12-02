@@ -55,3 +55,71 @@ DO $$ BEGIN
  IF public.mobility_pass_ready('00000000-0000-0000-0000-000000000004') THEN RAISE EXCEPTION 'revoked guarantee accepted'; END IF;
 END $$;
 SELECT 'MOBILITY_PASS_SQL_OK' AS result;
+
+
+ALTER TABLE public."MobilityCompanyAgreement" ADD COLUMN "payrollDeductionMonths" integer DEFAULT 3;
+ALTER TABLE public."MobilityRecruiterGuarantee" ADD COLUMN "repaymentMonths" integer DEFAULT 3, ADD COLUMN "terminationStillDue" boolean DEFAULT true;
+ALTER TABLE public."MobilityProgram" ADD COLUMN "institutionId" uuid, ADD COLUMN status text DEFAULT 'ACTIVE', ADD COLUMN "budgetTotal" numeric DEFAULT 1000, ADD COLUMN "eligibilityRule" jsonb DEFAULT '{"coFundingAllowed":true}', ADD COLUMN "fundingModel" text DEFAULT 'REPAYABLE_ADVANCE';
+ALTER TABLE public."MobilityFundingAllocation" ALTER COLUMN id SET DEFAULT gen_random_uuid(), ADD COLUMN "approvedAt" timestamptz, ADD COLUMN "approvedByUserId" text, ADD COLUMN "updatedAt" timestamptz;
+CREATE TABLE public."InstitutionMember" ("institutionId" uuid,"userId" text,active boolean,role text);
+CREATE TABLE public."MobilityProgramApplication" ("programId" uuid,"mobilityRequestId" uuid,status text);
+CREATE TABLE public."MobilityServiceProvider"(id uuid PRIMARY KEY,"userId" text,"providerType" text,status text,"kycStatus" text);
+CREATE TABLE public."MobilityProviderService"(id uuid PRIMARY KEY,"providerId" uuid,"serviceType" text,status text);
+CREATE TABLE public."MobilityProviderAssignment"(id uuid PRIMARY KEY,"mobilityRequestId" uuid,"providerId" uuid,"serviceId" uuid,status text);
+CREATE TABLE public."MobilityRepaymentPlan"(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),"allocationId" uuid,"guarantorRecruiterUserId" uuid,"totalAmount" numeric,currency text,"installmentCount" integer,"installmentAmount" numeric,"deductionMethod" text,status text,"terminationStillDue" boolean);
+GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA public TO service_role;
+\ir b5-mobility-settlement-patch.sql
+\ir b5-mobility-settlement-patch.sql
+DO $qa$
+DECLARE r uuid:='00000000-0000-0000-0000-000000000004'; p1 uuid:='00000000-0000-0000-0000-000000000005'; p2 uuid:=gen_random_uuid(); inst uuid:=gen_random_uuid();
+ a1 uuid:='00000000-0000-0000-0000-000000000006'; a2 uuid; t1 uuid:='00000000-0000-0000-0000-000000000007'; t2 uuid:=gen_random_uuid(); t3 uuid:=gen_random_uuid();
+ prov uuid:=gen_random_uuid(); srv uuid; assignments uuid[]:=ARRAY[]::uuid[]; aid uuid; i integer; x jsonb;
+ code text:='JOBLY-MOB-11111111111111111111111111111111';
+BEGIN
+ UPDATE public."MobilityRecruiterGuarantee" SET accepted=true;
+ UPDATE public."MobilityProgram" SET "institutionId"=inst;
+ INSERT INTO public."MobilityProgram"(id,code,name,currency,"commitmentVerifiedAt","commitmentReference","commitmentEvidenceUrl","institutionId","fundingModel") VALUES(p2,'SYNTHETIC-SECOND','Second fixture','XAF',now(),'fixture','https://example.invalid/evidence',inst,'NON_REPAYABLE_GRANT');
+ INSERT INTO public."InstitutionMember" VALUES(inst,'institution',true,'INSTITUTION_ADMIN');
+ INSERT INTO public."MobilityProgramApplication" VALUES(p2,r,'APPROVED');
+ BEGIN PERFORM public.mobility_approve_funding_allocation(p2,r,'institution',1,'XAF'); RAISE EXCEPTION 'overfund accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_FUNDING_EXCEEDS_MOBILITY_COST' THEN RAISE; END IF; END;
+ UPDATE public."MobilityFundingAllocation" SET "approvedAmount"=40,status='APPROVED' WHERE id=a1;
+ UPDATE public."MobilityFundingTransaction" SET amount=20,status='PENDING_VERIFICATION',"executedAt"=NULL,"verifiedAt"=NULL,"verifiedByUserId"=NULL WHERE id=t1;
+ UPDATE public."MobilityProgram" SET "eligibilityRule"='{"coFundingAllowed":false}' WHERE id=p2;
+ BEGIN PERFORM public.mobility_approve_funding_allocation(p2,r,'institution',60,'XAF'); RAISE EXCEPTION 'unauthorized cofund accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_COFUNDING_NOT_AUTHORIZED' THEN RAISE; END IF; END;
+ UPDATE public."MobilityProgram" SET "eligibilityRule"='{"coFundingAllowed":true}' WHERE id=p2;
+ x:=public.mobility_approve_funding_allocation(p2,r,'institution',60,'XAF'); a2:=(x->>'id')::uuid;
+ PERFORM public.mobility_verify_funding_disbursement(t1,'admin');
+ IF (SELECT status FROM public."MobilityFundingAllocation" WHERE id=a1)<>'PARTIALLY_DISBURSED' OR EXISTS(SELECT 1 FROM public."MobilityRepaymentPlan") OR public.mobility_pass_ready(r) THEN RAISE EXCEPTION 'partial funding incorrectly ready'; END IF;
+ INSERT INTO public."MobilityFundingTransaction" VALUES(t2,a1,'DISBURSEMENT','PENDING_VERIFICATION','XAF',20,NULL,NULL,NULL,'fixture2','https://example.invalid/evidence');
+ PERFORM public.mobility_verify_funding_disbursement(t2,'admin');
+ PERFORM public.mobility_verify_funding_disbursement(t2,'admin');
+ IF (SELECT count(*) FROM public."MobilityRepaymentPlan")<>1 OR NOT EXISTS(SELECT 1 FROM public."MobilityRepaymentPlan" WHERE "allocationId"=a1 AND "totalAmount"=40 AND "installmentCount"=3 AND "installmentAmount"=13.33) THEN RAISE EXCEPTION 'repayment plan incorrect'; END IF;
+ IF public.mobility_pass_ready(r) THEN RAISE EXCEPTION 'remaining funding ignored'; END IF;
+ INSERT INTO public."MobilityFundingTransaction" VALUES(t3,a2,'DISBURSEMENT','PENDING_VERIFICATION','XAF',60,NULL,NULL,NULL,'fixture3','https://example.invalid/evidence');
+ PERFORM public.mobility_verify_funding_disbursement(t3,'admin');
+ IF (SELECT count(*) FROM public."MobilityRepaymentPlan")<>1 OR NOT public.mobility_pass_ready(r) THEN RAISE EXCEPTION 'cofund or grant incorrect'; END IF;
+ INSERT INTO public."MobilityServiceProvider" VALUES(prov,'provider','TRANSPORT','ACTIVE','VERIFIED');
+ FOR i IN 1..4 LOOP
+  srv:=gen_random_uuid(); aid:=gen_random_uuid(); assignments:=array_append(assignments,aid);
+  INSERT INTO public."MobilityProviderService" VALUES(srv,prov,'TRANSPORT','ACTIVE');
+  INSERT INTO public."MobilityProviderAssignment" VALUES(aid,r,prov,srv,'IN_PROGRESS');
+ END LOOP;
+ BEGIN PERFORM public.mobility_consume_pass(assignments[1],'intruder',code); RAISE EXCEPTION 'wrong owner accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_PASS_ASSIGNMENT_DENIED' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.mobility_consume_pass(assignments[1],'provider','wrong-code'); RAISE EXCEPTION 'wrong code accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_PASS_INVALID' THEN RAISE; END IF; END;
+ FOR i IN 1..3 LOOP
+  x:=public.mobility_consume_pass(assignments[i],'provider',code);
+  IF (x->>'remaining')::int<>3-i THEN RAISE EXCEPTION 'wrong remaining count'; END IF;
+ END LOOP;
+ x:=public.mobility_consume_pass(assignments[1],'provider',code);
+ IF x->>'reused'<>'true' OR (x->>'remaining')::int<>0 THEN RAISE EXCEPTION 'replay debited'; END IF;
+ BEGIN PERFORM public.mobility_consume_pass(assignments[4],'provider',code); RAISE EXCEPTION 'fourth use accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MOBILITY_PASS_EXHAUSTED' THEN RAISE; END IF; END;
+ IF (SELECT count(*) FROM public."MobilityPassUse")<>3 OR (SELECT count(*) FROM public."MobilityProcessEvent" WHERE "eventType"='PASS_USED')<>3 OR (SELECT count(*) FROM public."MobilityFundingTransaction")<>3 THEN RAISE EXCEPTION 'incorrect usage or financial side effects'; END IF;
+ IF has_function_privilege('authenticated','public.mobility_consume_pass(uuid,text,text)','EXECUTE') OR has_table_privilege('anon','public."MobilityPassUse"','SELECT') THEN RAISE EXCEPTION 'pass use exposed'; END IF;
+END;
+$qa$;
+SELECT 'MOBILITY_SETTLEMENT_SQL_OK' AS result;
