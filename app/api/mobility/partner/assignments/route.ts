@@ -38,62 +38,13 @@ export async function PATCH(req: NextRequest) {
     }
     const db = adminClient();
     const user = await ensureUser(db, auth);
-    const { data: provider, error: providerError } = await db.from("MobilityServiceProvider")
-      .select("id,status,kycStatus")
-      .eq("userId", user.id)
-      .maybeSingle();
-    if (providerError) throw new Error(providerError.message);
-    if (!provider || provider.status !== "ACTIVE" || provider.kycStatus !== "VERIFIED") {
-      return NextResponse.json({ message: "Prestataire Mobility vérifié et actif requis." }, { status: 403 });
+    const result = await db.rpc("mobility_transition_assignment", {p_assignment_id: assignmentId,p_actor_user_id: String(user.id),p_next_status: nextStatus});
+    if (result.error) {
+      const code = String(result.error.message);
+      const status = code.includes("MOBILITY_PROVIDER_REQUIRED") ? 403 : code.includes("MOBILITY_ASSIGNMENT_NOT_FOUND") ? 404 : code.includes("MOBILITY_ASSIGNMENT_TRANSITION_DENIED") ? 409 : code.includes("MOBILITY_ASSIGNMENT_INVALID") || result.error.code === "22P02" ? 400 : 500;
+      return NextResponse.json({message: status===403 ? "Prestataire Mobility vérifié et actif requis." : status===404 ? "Affectation introuvable." : status===409 ? "Transition d'affectation non autorisée." : status===400 ? "Affectation ou statut invalide." : "Mise à jour de l'affectation impossible."},{status});
     }
-    const { data: current, error: currentError } = await db.from("MobilityProviderAssignment")
-      .select("id,status,mobilityRequestId")
-      .eq("id", assignmentId)
-      .eq("providerId", provider.id)
-      .maybeSingle();
-    if (currentError) throw new Error(currentError.message);
-    if (!current) return NextResponse.json({ message: "Affectation introuvable." }, { status: 404 });
-
-    const allowed: Record<string, string[]> = {
-      PROPOSED: ["ACCEPTED", "DECLINED"],
-      ACCEPTED: ["IN_PROGRESS"],
-      IN_PROGRESS: ["COMPLETED"],
-      DECLINED: [],
-      COMPLETED: [],
-      CANCELLED: [],
-    };
-    if (!allowed[String(current.status)]?.includes(nextStatus)) {
-      return NextResponse.json({ message: "Transition d'affectation non autorisée." }, { status: 409 });
-    }
-    const now = new Date().toISOString();
-    const updates: Record<string, unknown> = { status: nextStatus, updatedAt: now };
-    if (nextStatus === "ACCEPTED") updates.acceptedAt = now;
-    if (nextStatus === "COMPLETED") updates.completedAt = now;
-    const { data, error } = await db.from("MobilityProviderAssignment")
-      .update(updates)
-      .eq("id", assignmentId)
-      .eq("providerId", provider.id)
-      .select("id,status,acceptedAt,completedAt")
-      .single();
-    if (error) throw new Error(error.message);
-    const { error: eventError } = await db.from("MobilityProcessEvent").insert({
-      mobilityRequestId: current.mobilityRequestId,
-      actorUserId: user.id,
-      actorRole: "MOBILITY_PROVIDER",
-      eventType: "PROVIDER_ASSIGNMENT_" + nextStatus,
-      fromStatus: current.status,
-      toStatus: nextStatus,
-      title: "Mise à jour du service partenaire",
-      description: "Le prestataire a mis à jour l'état de sa mission.",
-      metadata: { assignmentId },
-      visibleToTalent: true,
-      visibleToRecruiter: true,
-      visibleToInstitution: true,
-    });
-    if (eventError) {
-      return NextResponse.json({ message: "L'état a changé, mais l'événement d'audit n'a pas pu être écrit: " + eventError.message, assignment: data }, { status: 500 });
-    }
-    return NextResponse.json({ assignment: data });
+    return NextResponse.json({assignment: result.data});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Mise à jour de l'affectation impossible." }, { status: 500 });
   }
