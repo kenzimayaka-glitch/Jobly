@@ -1,3 +1,19 @@
+# B3 — CORRECTION DES DEUX DERNIERS ROUGES PARTENAIRE — 02/12/2026
+
+## Qualification vérifiée avant correction
+SHA d521e7c8 : B3 4/5 jobs verts ; [matrice](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393922/job/143228947228) 41/43 PASS (95,35%), 2 FAIL, cleanupVerified=true. [Artefact](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46813393922/artifacts/15572526184). JIA persistance/idempotence/isolation, administration, Career Brain, autres écrans et commissions verts ; technique et trois suites métier vertes. B4 4/4 et 35/35 applicatives sur ce SHA ; acquis historiques conservés. Deux derniers rouges B3 : UI 390 /partner (response navigation absente), UI 1280 /partner (execution failed).
+## Audit et correction
+Le runner réutilisait un document entre Campus et Partner ; Campus déclenchait router.replace('/login?next=/campus') après résolution asynchrone de session ; /login est absente de l'arbre du dépôt. Course de navigation plausible, à confirmer par CI, défaut de destination confirmé. SHA **389bc35e0690d53ca1dd2d07eb95bad885ce1a67** : Campus état connexion requise et lien / ; Partner chargement stable indépendamment du router, invalidation du contenu privé si API 401 ; chaque route B3 dans un contexte Chromium propre, vérification explicite état anonyme et URL sur Campus/Career Brain/Partner, rechargement Partner mobile/desktop. Aucune assertion supprimée. Contrôle syntaxe du runner réussi. Aucun changement des fonctionnalités métier ou des bulks B1/B2/B4, aucun PROD. Les parcours authentifiés complets restent distincts de la qualification anonyme.
+## Relance
+- Jobly Security Core — isolated migration tests : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442281 — in_progress
+- JOBLY B2 B3 B4 — qualification simultanée : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442265 — queued
+- JOBLY B1 — qualification parallèle : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442141 — queued
+- Jobly CI — Typecheck & Build : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442179 — in_progress
+- Verify Africa source registry : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/46814442334 — completed / success
+Cible B3 5/5 et 43/43. Déclencheurs communs de non-régression automatiques, aucune correction hors B3. Ne pas déclarer les deux assertions vertes avant preuve. [Document détaillé](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/B234-PARALLEL-QUALIFICATION.md).
+
+---
+
 # B3 — BULK CORRECTIF EXCLUSIF J'IA, CAREER, ADMIN ET PARTENAIRE — 02/12/2026
 
 ## Baseline confirmée
