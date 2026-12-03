@@ -1,3 +1,11 @@
+# CHECKPOINT — livraison portail unifié (03/12/2026)
+
+- Révision 3dfae561 : navigateur public LOT-01/17 143938202385 désormais SUCCESS ; les deux rouges Typecheck & Build / LOT-01 Identité proviennent de la même erreur de syntaxe introduite dans l'assertion regexp du script authentication-flow-regression.test.mjs. B2/B3/B4 13/13, B5 8/8, Afrique et Security Core verts. Matrice intégrée encore en cours au contrôle.
+- Correction minimale : remplacement de la regexp invalide par un contrôle littéral du bouton exact, unicité, type button, garde busy, nettoyage et traduction backLogin. Vérification de la chaîne attendue sur le JSX réel avant publication. Aucune modification de l'application, aucun assouplissement des contrôles Chromium.
+- Mandat utilisateur : appliquer la fusion et déployer. Preview Vercel protégé du candidat demandé après publication ; bascule publique soumise à qualification intégrale et garde de livraison production existante (sauvegarde externe complète non certifiée, smoke hébergé non certifié). Pas de dépense ni de migration supplémentaire.
+
+---
+
 # CHECKPOINT CTO — clôture du résiduel du portail unifié (03/12/2026)
 
 - Révision 85a183d1 : 43/45 jobs SUCCESS, 1 rouge, 1 en cours au contrôle. B2/B3/B4 13/13, Typecheck & Build 3/3, B5 8/8, Security 1/1, Afrique 1/1. B1 17/19, matrice intégrée 143931040703 encore en cours ; LOT-01/17 143931041090 rouge. Le rapport de cycle Auth réel est PASS après récupération des fixtures isolées ; UI 5 PASS, 1 FAIL, AUTH-006/007 bloqués faute de réconciliation après interruption. Ne pas déclarer le lot vert.

@@ -25,7 +25,8 @@ test("username login errors are visible on the login screen exactly once", () =>
   assert.match(loginScreen, /aria-live="assertive"/);
   assert.equal((loginScreen.match(/aria-live="assertive"/g) || []).length, 1);
   const recovery = home.slice(home.indexOf('{screen === "forgot" && ('), home.indexOf('{screen === "reset-sent" && ('));
-  assert.match(recovery, /<button type="button" disabled=\{busy\} onClick=\{\(\) => \{ setMessage\(""); goTo\("login"\); \}\}[^>]*>← \{translations\[lang\]\.backLogin\}<\/button>/);
+  const returnButtons = recovery.split("\n").filter((line) => line.includes("<button type=\"button\" disabled={busy} onClick={() => { setMessage(\"\"); goTo(\"login\"); }}") && line.trimEnd().endsWith(">← {translations[lang].backLogin}</button>"));
+  assert.equal(returnButtons.length, 1, "Recovery must expose one guarded, translated, non-submit return button.");
   assert.match(home, /backLogin: "Retour à la connexion"/);
   assert.match(home, /backLogin: "Back to sign in"/);
 });
