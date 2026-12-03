@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — scroll, transparence et footer JOBLY (03/12/2026)
+
+- Mandat utilisateur : scroll naturel, photographie de fond nette, interface centrale plus transparente, footer identique dans sa structure à LOYABLE. Défilement documentaire unique sur portail (html scroll, body non captif, flux sans hauteur fixe) ; autres écrans inchangés. Aucun flou CSS sur la photo ni derrière le panneau ; opacité panneau clair 65 % (avant 80 %), sombre 70 % (avant 83 %), champs lisibles inchangés. Les trois photos originales, rotation 5 s, fondu, voile 40 %, titre et quatre cartes restent inchangés.
+- Footer inspiré du code source LOYABLE 1b620f25 en lecture seule : JOBLY officiel à gauche, Copyright © 2026 NAXA, All rights reserved au centre, NAXA officiel à droite. PNG NAXA copié byte-for-byte (blob 35bcabde901a60c7e92f44e9003fb22a1e722007), pas de modification LOYABLE. Remplacement de la signature Team M du portail uniquement.
+- Recettes existantes renforcées : scroll à 280 px, accès au footer, absence de flou, opacité panneau, logos chargés et alignement des trois zones. Aucun changement métier/auth, aucune nouvelle campagne. CI et rendu hébergé à confirmer ; aucune promotion production.
+
+---
+
 # CHECKPOINT DESIGN — titre et cartes d'accès JOBLY (03/12/2026)
 
 - Mandat utilisateur : placer « Votre avenir commence ici » au-dessus de la carte, centraliser et resserrer la carte, restaurer les petites cartes. Titre FR/EN déplacé hors panneau ; groupe titre/panneau centré ; largeur maximale 390 px au lieu de 460 px, espacements internes réduits, angles droits et flou 36 px conservés.

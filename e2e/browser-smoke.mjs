@@ -163,6 +163,8 @@ try {
         photoPosition: getComputedStyle(photo).objectPosition,
         radius: panelStyle.borderRadius,
         blur: panelStyle.backdropFilter,
+        photoFilter: getComputedStyle(photo).filter,
+        panelAlpha: Number(panelStyle.backgroundColor.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] ?? 1),
         cards: document.querySelectorAll(".jobly-entry-panel").length,
         panelWidth: b.width,
         promoCards: Array.from(document.querySelectorAll(".jobly-entry-benefit")).map(el => { const style=getComputedStyle(el); return style.boxShadow!=="none" && style.borderTopWidth!=="0px" && style.backgroundColor!=="rgba(0, 0, 0, 0)" && Boolean(el.querySelector(".jobly-entry-benefit-icon")); }),
@@ -171,7 +173,9 @@ try {
     assert.ok(geometry.fullBackground && geometry.centered, "Background/panel geometry incorrect at " + width + ": " + JSON.stringify(geometry));
     assert.equal(geometry.photoPosition,"50% 50%");
     assert.equal(geometry.radius,"0px");
-    assert.match(geometry.blur,/blur/);
+    assert.equal(geometry.blur,"none","Access panel must not blur the underlying photo");
+    assert.equal(geometry.photoFilter,"none","Background photo must remain sharp");
+    assert.ok(geometry.panelAlpha >= .64 && geometry.panelAlpha <= .71,"Access panel must remain translucent");
     assert.equal(geometry.cards,1);
     assert.ok(geometry.panelWidth <= 391, "Access panel is not compact");
     assert.equal(geometry.promoCards.length,4);
@@ -181,6 +185,17 @@ try {
     assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(),"Contrast overlay missing");
     assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
     assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);
+    const brandFooter = mobile.locator(".jobly-entry-site-footer");
+    assert.equal(await brandFooter.count(),1);
+    assert.equal(await brandFooter.locator("span").innerText(),"Copyright © 2026 NAXA, All rights reserved");
+    await mobile.waitForFunction(() => [...document.querySelectorAll(".jobly-entry-site-footer img")].length === 2 && [...document.querySelectorAll(".jobly-entry-site-footer img")].every(img => img.complete && img.naturalWidth > 0),null,{timeout:15000});
+    const footerGeometry = await brandFooter.evaluate(el => {
+      const [left,right] = [...el.querySelectorAll("img")].map(img=>img.getBoundingClientRect());
+      const center = el.querySelector("span").getBoundingClientRect();
+      const outer = el.getBoundingClientRect();
+      return left.right <= center.left+1 && center.right <= right.left+1 && Math.abs((center.left+center.right)/2-(outer.left+outer.right)/2)<=1;
+    });
+    assert.ok(footerGeometry,"Footer branding is not aligned at "+width);
     const submit = form.locator('button[type="submit"]');
     await submit.scrollIntoViewIfNeeded();
     const reachable = await submit.evaluate(el => {
@@ -192,6 +207,7 @@ try {
     const signup = mobile.getByRole("button", {name:"Créer un compte",exact:true});
     await signup.scrollIntoViewIfNeeded();
     assert.ok(await signup.isEnabled(), "Signup inaccessible at " + width);
+    if (height <= 568) assert.ok(viewportDimensions.scrollHeight > height + 1,"Compact screen must expose document scrolling");
     if (viewportDimensions.scrollHeight > height + 1) {
       const scrollProof = await mobile.evaluate(() => {
         const scroller = document.scrollingElement;
@@ -202,6 +218,8 @@ try {
         return bottom;
       });
       assert.ok(scrollProof > 0, "Vertical document scrolling is locked at " + width);
+      await brandFooter.scrollIntoViewIfNeeded();
+      assert.ok(await brandFooter.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=-1 && r.bottom<=innerHeight+1}),"Footer is unreachable at "+width);
     }
     layoutEvidence.push({width,height,...viewportDimensions,submitReachable:reachable});
     if (width === 390) {

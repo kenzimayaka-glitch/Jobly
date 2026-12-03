@@ -856,8 +856,8 @@ export default function Home() {
   async function forgot() { if (!email.includes("@")) return setMessage("Entre l'adresse e-mail associée à ton compte."); setBusy(true); setMessage(""); try { await requestPasswordReset(email); goTo("reset-sent"); } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail de récupération."); } finally { setBusy(false); } }
 
   const isEntry = screen === "welcome" || screen === "login";
-  return <main className={`relative isolate flex min-h-[100dvh] w-full flex-col overflow-x-hidden ${isEntry ? "jobly-entry-root" : "bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
-    <div className="relative z-10 flex min-h-0 flex-1 w-full flex-col gap-0">
+  return <main className={`relative isolate flex min-h-[100dvh] w-full flex-col ${isEntry ? "jobly-entry-root" : "overflow-x-hidden bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
+    <div className={`relative z-10 flex min-h-0 w-full flex-col gap-0 ${isEntry ? "jobly-entry-flow" : "flex-1"}`}>
       {!isEntry && !["signup", "signup-otp", "signup-password", "forgot", "reset-sent"].includes(screen) && <header className="relative z-20 flex h-[84px] w-full shrink-0 items-start px-4 pt-5 sm:px-8">
         <div className="rounded-2xl bg-white/95 p-2 shadow-2xl">
           <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} className="h-auto w-[150px] object-contain" priority />
@@ -890,7 +890,6 @@ export default function Home() {
                   </div>;
                 })}
               </div>
-              <p className="jobly-entry-signature">Built with <span aria-label="love">❤️</span> by Team <strong>M</strong></p>
             </>
           }
           headerAction={

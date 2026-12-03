@@ -142,7 +142,12 @@ export default function AuthExperienceShell({
             </div>
           </div>
           </div>
-          <footer className="jobly-entry-editorial">{entryVisual}</footer>
+          <div className="jobly-entry-editorial">{entryVisual}</div>
+          <footer className="jobly-entry-site-footer">
+            <Image src="/jobly-logo-official-transparent.png" alt="JOBLY" width={400} height={120} className="jobly-entry-footer-jobly" />
+            <span>Copyright © 2026 NAXA, All rights reserved</span>
+            <Image src="/naxa-sticker-logo.png" alt="NAXA" width={680} height={172} className="jobly-entry-footer-naxa" />
+          </footer>
         </div>
       </section>
     );
