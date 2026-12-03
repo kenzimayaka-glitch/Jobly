@@ -1,3 +1,12 @@
+# CHECKPOINT CTO — correction groupée portail unifié (03/12/2026)
+
+- Révision dd526ccc : 41/45 jobs initialement SUCCESS, trois rouges, un en cours ; B3 et Typecheck & Build échouent sur la même assertion statique ancienne dans jia-responsive-layout.test.mjs (52/53), B1 LOT-01 Chromium sur le bouton welcome supprimé. Rapport de vérification LOT-01 indique auth PASS après récupération, mais UI 2 PASS / 1 FAIL et contrôles suivants BLOQUÉS, pas de vert fictif.
+- Correction applicative : défilement vertical documentaire explicite sans hauteur fixe, clip horizontal uniquement, limites de largeur/focus, photo et texte séparés sur mobile/tablette pour préserver l'invariant historique de non-recouvrement, desktop garde la composition diagonale et superposition éditoriale volontaire avec voile de contraste. Aucun changement de handler auth, d'API, de schéma ou de production.
+- Recettes existantes corrigées sans suppression de garde : test statique vérifie désormais les règles exactes de la nouvelle architecture. Smoke navigateur conserve les mêmes identifiants et assertions Auth/API, vérifie formulaire unique et accès direct, images chargées, absence de chevauchement du formulaire, absence de débordement et accès réel au bouton après défilement sur 280, 390, 768, 1024, 1440 px. Vérifie aussi route historique ?screen=login, FR/EN et récupération sans soumission mail. Test avancé OTP/session aligné sur le formulaire direct, sans changement des règles réseau ni fixtures. Aucun test désactivé.
+- Nouvelle CI à contrôler. Pas de promotion main/production, ni dépense. Preview précédent READY sur 5d5d59e6, ne contient pas ce correctif.
+
+---
+
 # CHECKPOINT DESIGN — portail unifié accueil + connexion (03/12/2026)
 
 - Mandat : troisième maquette (photographie immersive, panneau bleu nuit à découpe diagonale, accent jaune, formulaire accessible immédiatement), pas d'autre écran ni changement backend. Audit : welcome et login étaient dans app/page.tsx, mêmes états et handlers. Compatibilité des valeurs screen et liens /?screen=login, history, OAuth, récupération, inscription, OTP, retour support conservée. Un seul formulaire pour les deux écrans, une seule alerte, handlers métier comparés byte-for-byte. Les anciens effets décoratifs de transition CTA, bulles et cœur animé sont retirés du portail ; footer signature statique conservé.

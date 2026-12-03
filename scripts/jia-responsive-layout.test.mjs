@@ -66,20 +66,24 @@ test("mobile choices, status badges and business cards preserve readable wrappin
 
 
 
-test("public welcome page remains vertically scrollable on mobile, tablet and desktop web", () => {
-  const homeRule = globalStyles.split(".jobly-public-home {")[1]?.split("}")[0] || "";
-  const heroRule = globalStyles.split(".jobly-public-home .jobly-public-home-hero {")[1]?.split("}")[0] || "";
-  const desktopMedia = globalStyles.split("@media (min-width: 768px)")[1] || "";
-  const desktopRule = desktopMedia.split(".jobly-public-home {")[1]?.split("}")[0] || "";
-
-  assert.ok(homePage.includes('screen === "welcome" ? "jobly-public-home'));
-  assert.ok(homeRule.includes("height: auto;"));
-  assert.ok(homeRule.includes("min-height: 100svh;"));
-  assert.ok(homeRule.includes("max-height: none;"));
-  assert.ok(homeRule.includes("overflow-y: visible;"));
-  assert.ok(!homeRule.includes("height: 100dvh;"));
-  assert.ok(!homeRule.includes("overflow: hidden;"));
-  assert.ok(heroRule.includes("overflow-y: visible;"));
-  assert.ok(!desktopRule.includes("overflow-y: auto;"));
-  assert.ok(!desktopRule.includes("overflow: hidden;"));
+test("unified public entry remains vertically scrollable on mobile, tablet and desktop web", () => {
+  const rootRule = globalStyles.split(".jobly-entry-root {")[1]?.split("}")[0] || "";
+  const shellRule = globalStyles.split(".jobly-entry.jobly-login-editorial {")[1]?.split("}")[0] || "";
+  const layoutRule = globalStyles.split(".jobly-entry-layout {")[1]?.split("}")[0] || "";
+  assert.match(homePage, /const isEntry = screen === "welcome" \|\| screen === "login"/);
+  assert.match(homePage, /isEntry \? "jobly-entry-root"/);
+  for (const rule of [rootRule, shellRule, layoutRule]) {
+    assert.match(rule, /(?:^|\s)height:\s*auto;/);
+    assert.match(rule, /max-height:\s*none;/);
+    assert.match(rule, /overflow-y:\s*visible;/);
+    assert.doesNotMatch(rule, /(?:^|\s)height:\s*100dvh;/);
+    assert.doesNotMatch(rule, /overflow:\s*hidden;/);
+  }
+  assert.match(rootRule, /min-height:\s*100svh;/);
+  assert.match(rootRule, /min-height:\s*100dvh;/);
+  assert.match(rootRule, /overflow-x:\s*clip;/);
+  assert.match(shellRule, /overflow-x:\s*clip;/);
+  assert.match(globalStyles, /padding-top:\s*calc\(var\(--entry-photo-height\) \+ 18px\)/);
+  assert.match(globalStyles, /height:\s*var\(--entry-photo-height\) !important;/);
+  assert.match(globalStyles, /\.jobly-entry-editorial \{ margin-top: 0; padding-top: 0; \}/);
 });

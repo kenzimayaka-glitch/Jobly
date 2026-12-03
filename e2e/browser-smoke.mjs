@@ -83,10 +83,11 @@ try {
   if (!publicUiOnly) results.push({ id: "JOBLY-E2E-HOME-001", status: "PASS", evidence: `HTTP 200 · ${homeStats.offersCount} offres · ${homeStats.talentsCount} talents` });
   activeCheckId = "JOBLY-E2E-AUTH-002";
 
-  // JOBLY-E2E-AUTH-002 — the welcome login journey reaches the username/password form.
-  const loginCta = page.locator(".jobly-public-home-cta > button").nth(1);
-  await loginCta.waitFor({ state: "visible", timeout: 10000 });
-  await loginCta.click();
+  // JOBLY-E2E-AUTH-002 — the merged welcome renders the real sign-in form directly.
+  const entryForm = page.locator(".jobly-login-form");
+  await entryForm.waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await entryForm.count(), 1, "Exactly one login form must be rendered.");
+  assert.ok(await entryForm.getByRole("button", { name: /Se connecter/i }).isEnabled(), "Direct sign-in is not usable.");
   const username = page.locator('input[autocomplete="username"]');
   await username.waitFor({ state: "visible", timeout: 15000 });
   const password = page.locator('input[autocomplete="current-password"]');
@@ -95,6 +96,7 @@ try {
   await page.screenshot({ path: path.join(evidenceDir, "auth-login-desktop.png"), fullPage: true });
   results.push({ id: "JOBLY-E2E-AUTH-002", status: "PASS", evidence: "auth-login-desktop.png" });
 
+  activeCheckId = "JOBLY-E2E-AUTH-003";
   // JOBLY-E2E-AUTH-003 — password visibility control is reversible.
   const showPassword = page.getByRole("button", { name: "Afficher le mot de passe" });
   await showPassword.click();
@@ -114,28 +116,85 @@ try {
   results.push({ id: "JOBLY-E2E-AUTH-004", status: "PASS", evidence: "auth-signup-desktop.png" });
   activeCheckId = "JOBLY-E2E-AUTH-005";
 
-  // JOBLY-E2E-AUTH-005 — mobile welcome screen has no horizontal viewport overflow.
+  // JOBLY-E2E-AUTH-005 — actual layout, scrolling and access across viewport classes.
   const mobile = await context.newPage();
-  await mobile.setViewportSize({ width: 390, height: 844 });
-  await mobile.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await mobile.locator('img[alt="JOBLY — Your Career OS"]').waitFor({ state: "visible", timeout: 15000 });
-  const dimensions = await mobile.evaluate(() => ({
-    viewport: window.innerWidth,
-    document: document.documentElement.scrollWidth,
-    body: document.body.scrollWidth,
-  }));
-  assert.ok(dimensions.document <= dimensions.viewport + 1, `Mobile horizontal overflow detected: viewport=${dimensions.viewport}, document=${dimensions.document}`);
-
-  // The hero copy and artwork must not overlap at phone widths.
-  const copyBox = await mobile.locator(".jobly-public-home-copy").boundingBox();
-  const imageBox = await mobile.locator(".jobly-public-home-image").boundingBox();
-  assert.ok(copyBox && imageBox, "Mobile hero copy or artwork is missing.");
-  const overlapX = Math.min(copyBox.x + copyBox.width, imageBox.x + imageBox.width) - Math.max(copyBox.x, imageBox.x);
-  const overlapY = Math.min(copyBox.y + copyBox.height, imageBox.y + imageBox.height) - Math.max(copyBox.y, imageBox.y);
-  assert.ok(overlapX <= 0 || overlapY <= 0, `Mobile hero copy overlaps the artwork: copy=${JSON.stringify(copyBox)}, image=${JSON.stringify(imageBox)}`);
-
-  await mobile.screenshot({ path: path.join(evidenceDir, "auth-home-mobile.png"), fullPage: true });
-  results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png" });
+  mobile.on("pageerror", (error) => pageErrors.push(error.message));
+  const layoutEvidence = [];
+  let dimensions = null;
+  for (const [width, height] of [[280, 568], [390, 844], [768, 900], [1024, 768], [1440, 900]]) {
+    await mobile.setViewportSize({ width, height });
+    // Deep link and ordinary entry must expose the same real form.
+    const target = width === 768 ? new URL("?screen=login", baseURL).href : baseURL;
+    await mobile.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await mobile.locator('img[alt="JOBLY — Your Career OS"]').waitFor({ state: "visible", timeout: 15000 });
+    await mobile.locator(".jobly-entry-photo").waitFor({ state: "visible", timeout: 10000 });
+    await mobile.waitForFunction(() => {
+      const photo = document.querySelector(".jobly-entry-photo");
+      return photo instanceof HTMLImageElement && photo.complete && photo.naturalWidth > 0;
+    }, null, { timeout: 15000 });
+    const form = mobile.locator(".jobly-login-form");
+    await form.waitFor({ state: "visible", timeout: 15000 });
+    assert.equal(await form.count(), 1, "Unexpected duplicated sign-in form at " + width);
+    const viewportDimensions = await mobile.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      height: window.innerHeight,
+      scrollHeight: document.scrollingElement.scrollHeight,
+    }));
+    assert.ok(viewportDimensions.document <= width + 1 && viewportDimensions.body <= width + 1, "Horizontal overflow at " + width + ": " + JSON.stringify(viewportDimensions));
+    const copy = await mobile.locator(".jobly-entry-editorial").boundingBox();
+    const photo = await mobile.locator(".jobly-entry-photo").boundingBox();
+    const panel = await mobile.locator(".jobly-entry-panel").boundingBox();
+    const formBox = await form.boundingBox();
+    assert.ok(copy && photo && panel && formBox, "Missing portal layout at " + width);
+    const overlaps = (a,b) => Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1 && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;
+    if (width < 1024) {
+      assert.ok(!overlaps(copy,photo), "Mobile/tablet copy overlaps photograph at " + width);
+      assert.ok(!overlaps(panel,photo) && !overlaps(panel,copy), "Mobile/tablet login overlaps hero at " + width);
+    } else {
+      // Desktop deliberately overlays editorial copy on the shaded photo, not on the login form.
+      assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(), "Desktop contrast overlay missing");
+      assert.ok(!overlaps(copy,formBox), "Desktop hero copy overlaps login controls");
+    }
+    assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);
+    const submit = form.locator('button[type="submit"]');
+    await submit.scrollIntoViewIfNeeded();
+    const reachable = await submit.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return r.top >= -1 && r.bottom <= innerHeight+1 && (hit === el || el.contains(hit));
+    });
+    assert.ok(reachable, "Submit is clipped or covered at " + width);
+    const signup = mobile.getByRole("button", {name:"Créer un compte",exact:true});
+    await signup.scrollIntoViewIfNeeded();
+    assert.ok(await signup.isEnabled(), "Signup inaccessible at " + width);
+    if (viewportDimensions.scrollHeight > height + 1) {
+      const scrollProof = await mobile.evaluate(() => {
+        const scroller = document.scrollingElement;
+        const old = scroller.scrollTop;
+        scroller.scrollTop = scroller.scrollHeight;
+        const bottom = scroller.scrollTop;
+        scroller.scrollTop = old;
+        return bottom;
+      });
+      assert.ok(scrollProof > 0, "Vertical document scrolling is locked at " + width);
+    }
+    layoutEvidence.push({width,height,...viewportDimensions,submitReachable:reachable});
+    if (width === 390) {
+      dimensions = viewportDimensions;
+      await mobile.screenshot({ path: path.join(evidenceDir, "auth-home-mobile.png"), fullPage: true });
+    }
+  }
+  // Language switch and recovery navigation are local; no external mail is sent.
+  await mobile.getByRole("button",{name:"English",exact:true}).click();
+  await mobile.getByRole("button",{name:/Sign in/i}).waitFor({state:"visible"});
+  await mobile.getByRole("button",{name:"Français",exact:true}).click();
+  await mobile.getByRole("button",{name:"Mot de passe oublié ?",exact:true}).click();
+  await mobile.locator('input[autocomplete="email"]').waitFor({state:"visible"});
+  await mobile.getByRole("button",{name:/Retour à la connexion/i}).click();
+  await mobile.locator(".jobly-login-form").waitFor({state:"visible"});
+  results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png · 5 viewports · direct/deep-link login · locale · recovery navigation" });
 
   // JOBLY-E2E-AUTH-008..013 — protected Talent APIs deny anonymous visitors.
   // This checks the authorization boundary only; it never uses a real account token.
@@ -241,6 +300,7 @@ try {
     publicUiOnly,
     results,
     mobileDimensions: dimensions,
+    layoutEvidence,
     pageErrors,
     homeStatsResponses,
     limitations: [

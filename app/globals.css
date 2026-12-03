@@ -952,3 +952,63 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
  .jobly-entry-panel{padding-left:20px;padding-right:20px}
 }
 @media(prefers-reduced-motion:reduce){.jobly-entry *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Entry scroll contract: document owns vertical scrolling at every viewport.
+   Clip horizontal decoration only; never clip the form, focus or error text. */
+.jobly-entry-root {
+  height: auto;
+  min-height: 100svh;
+  min-height: 100dvh;
+  max-height: none;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.jobly-entry.jobly-login-editorial {
+  height: auto;
+  max-height: none;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.jobly-entry-layout {
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow-y: visible;
+}
+.jobly-entry-form-content, .jobly-entry-editorial {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobly-entry .jobly-login-options { min-width: 0; }
+.jobly-entry .jobly-login-remember { min-width: 0; }
+.jobly-entry .jobly-login-recover { max-width: 100%; overflow-wrap: anywhere; }
+.jobly-entry .jobly-login-password-input:focus { box-shadow: none; }
+@media(max-width:1023px) {
+  .jobly-entry-visual {
+    --entry-photo-height: clamp(168px, 35vw, 280px);
+    display: block;
+    min-height: 0;
+    padding-top: calc(var(--entry-photo-height) + 18px);
+  }
+  .jobly-entry-photo {
+    height: var(--entry-photo-height) !important;
+    object-position: center 30%;
+  }
+  .jobly-entry-photo-shade {
+    bottom: auto;
+    height: var(--entry-photo-height);
+    background: linear-gradient(180deg,rgba(6,16,32,.2),transparent 65%,rgba(8,20,40,.55));
+  }
+  .jobly-entry-brand { position: absolute; top: max(12px,env(safe-area-inset-top)); left: 18px; }
+  .jobly-entry-editorial { margin-top: 0; padding-top: 0; }
+  .jobly-entry-headline-rotation { min-height: 0; }
+  .jobly-entry-benefits { margin-top: 14px; padding-top: 12px; }
+}
+@media(max-width:340px) {
+  .jobly-entry-visual { padding-left: 14px; padding-right: 14px; }
+  .jobly-entry-panel { padding-left: 14px; padding-right: 14px; }
+  .jobly-entry-controls { gap: 8px; }
+  .jobly-entry-headline { font-size: 27px; }
+  .jobly-entry-highlight { padding-left: 7px; padding-right: 7px; }
+  .jobly-entry-benefits { grid-template-columns: minmax(0,1fr); }
+}

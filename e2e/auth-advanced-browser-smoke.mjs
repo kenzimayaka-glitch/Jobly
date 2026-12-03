@@ -116,17 +116,17 @@ async function openHome(browser, authHandler) {
 }
 
 async function clickSignup(page) {
-  const signup = page.getByRole("button", { name: "Créer mon compte", exact: true });
+  const signup = page.getByRole("button", { name: "Créer un compte", exact: true });
   await signup.waitFor({ state: "visible", timeout: 20000 });
   await signup.click();
   await page.locator('input[autocomplete="family-name"]').waitFor({ state: "visible", timeout: 25000 });
 }
 
 async function clickLogin(page) {
-  const loginCta = page.locator(".jobly-public-home-cta > button").nth(1);
-  await loginCta.waitFor({ state: "visible", timeout: 20000 });
-  await loginCta.click();
-  await page.locator('input[autocomplete="username"]').waitFor({ state: "visible", timeout: 20000 });
+  const form = page.locator(".jobly-login-form");
+  await form.waitFor({ state: "visible", timeout: 20000 });
+  assert.equal(await form.count(), 1, "Le portail doit exposer un seul formulaire de connexion.");
+  await form.locator('input[autocomplete="username"]').waitFor({ state: "visible", timeout: 20000 });
 }
 
 async function scenarioOtp(browser) {
