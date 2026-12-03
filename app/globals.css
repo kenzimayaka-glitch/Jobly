@@ -903,7 +903,7 @@ body:has(.jobly-entry-root) {
   --login-accent:#ffd60a;
   --login-line:#98a7bd;
   --login-field:rgba(255,255,255,.96);
-  --entry-panel:rgba(255,255,255,.65);
+  --entry-panel:rgba(255,255,255,.20);
   height: auto;
   max-height: none;
   overflow-x: clip;
@@ -1053,7 +1053,7 @@ html.dark .jobly-entry-benefit-detail,html[data-theme="dark"] .jobly-entry-benef
 .jobly-entry-site-footer span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:540px){.jobly-entry-site-footer{gap:6px;font-size:.62rem;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}}
 html.dark .jobly-entry.jobly-login-editorial,html[data-theme="dark"] .jobly-entry.jobly-login-editorial{
-  --entry-panel:rgba(17,31,52,.70);
+  --entry-panel:rgba(17,31,52,.20);
   --login-ink:#f3f6fc;
   --login-muted:#d0d8e6;
   --login-line:#8595ac;

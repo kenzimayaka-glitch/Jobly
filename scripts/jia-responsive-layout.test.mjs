@@ -90,7 +90,8 @@ test("unified public entry remains vertically scrollable on mobile, tablet and d
   assert.ok(panelRule.includes("border-radius:0;"));
   assert.ok(panelRule.includes("backdrop-filter:none;"));
   assert.ok(photoRule.includes("filter:none;"));
-  assert.ok(shellRule.includes("--entry-panel:rgba(255,255,255,.65);"));
+  assert.ok(shellRule.includes("--entry-panel:rgba(255,255,255,.20);"));
+  assert.ok(globalStyles.includes("--entry-panel:rgba(17,31,52,.20);"));
   assert.match(globalStyles, /html:has\(\.jobly-entry-root\)\s*\{/);
   assert.match(globalStyles, /\.jobly-entry-site-footer\{direction:ltr;display:grid;/);
   assert.ok(panelRule.includes("width:min(100%,390px);"));

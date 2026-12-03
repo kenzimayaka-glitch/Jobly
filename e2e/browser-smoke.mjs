@@ -175,7 +175,7 @@ try {
     assert.equal(geometry.radius,"0px");
     assert.equal(geometry.blur,"none","Access panel must not blur the underlying photo");
     assert.equal(geometry.photoFilter,"none","Background photo must remain sharp");
-    assert.ok(geometry.panelAlpha >= .64 && geometry.panelAlpha <= .71,"Access panel must remain translucent");
+    assert.ok(Math.abs(geometry.panelAlpha - .20) <= .01,"Access panel must have 80% transparency");
     assert.equal(geometry.cards,1);
     assert.ok(geometry.panelWidth <= 391, "Access panel is not compact");
     assert.equal(geometry.promoCards.length,4);

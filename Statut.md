@@ -1,3 +1,9 @@
+# CHECKPOINT DESIGN — transparence centrale JOBLY 80 % (03/12/2026)
+
+- Clarification utilisateur : panneau central transparent à 80 %, soit alpha de fond 0,20 en mode clair et sombre. Seul le fond du panneau change ; champs, textes, logos, cartes, dimensions, footer, scroll et photos inchangés. Aucun flou réintroduit. Recettes existantes ajustées à la valeur exacte ; lisibilité visuelle sur les trois photos et CI à confirmer. Aucun changement métier, aucune promotion production.
+
+---
+
 # CHECKPOINT DESIGN — scroll, transparence et footer JOBLY (03/12/2026)
 
 - Mandat utilisateur : scroll naturel, photographie de fond nette, interface centrale plus transparente, footer identique dans sa structure à LOYABLE. Défilement documentaire unique sur portail (html scroll, body non captif, flux sans hauteur fixe) ; autres écrans inchangés. Aucun flou CSS sur la photo ni derrière le panneau ; opacité panneau clair 65 % (avant 80 %), sombre 70 % (avant 83 %), champs lisibles inchangés. Les trois photos originales, rotation 5 s, fondu, voile 40 %, titre et quatre cartes restent inchangés.
