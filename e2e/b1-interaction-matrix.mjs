@@ -439,11 +439,22 @@ try{
         const res=await page.goto(base,{waitUntil:"domcontentloaded",timeout:20000});assert.equal(res.status(),200);
         await page.locator('img[alt="JOBLY — Your Career OS"]').waitFor({state:"visible",timeout:10000});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-        if(width<=639){const c=await page.locator(".jobly-public-home-copy").boundingBox(),im=await page.locator(".jobly-public-home-image").boundingBox();assert.ok(c&&im);assert.ok(Math.min(c.x+c.width,im.x+im.width)-Math.max(c.x,im.x)<=0||Math.min(c.y+c.height,im.y+im.height)-Math.max(c.y,im.y)<=0);}
-        const cta=page.locator(".jobly-public-home-cta > button").nth(1);
-        await cta.focus();await page.keyboard.press("Enter");
-        await page.locator('input[autocomplete="username"]').waitFor({state:"visible",timeout:10000});
-        await page.locator('input[autocomplete="current-password"]').waitFor({state:"visible",timeout:10000});
+        await page.getByRole("button",{name:locale==="fr-FR"?"Français":"English",exact:true}).click();
+        const form=page.locator(".jobly-login-form");
+        await form.waitFor({state:"visible",timeout:10000});
+        assert.equal(await form.count(),1);
+        const panel=await page.locator(".jobly-entry-panel").boundingBox(), tips=await page.locator(".jobly-entry-floating-messages").boundingBox();
+        assert.ok(panel&&tips,"Unified entry panel and editorial track must exist");
+        assert.equal(await page.locator(".jobly-entry-floating-tip").count(),25);
+        assert.ok(width>1000 ? tips.x+tips.width<=panel.x+1 : tips.y>=panel.y+panel.height-1,"Editorial track must not overlap the central panel");
+        const username=form.locator('input[autocomplete="username"]');
+        const password=form.locator('input[autocomplete="current-password"]');
+        await username.waitFor({state:"visible",timeout:10000});
+        await password.waitFor({state:"visible",timeout:10000});
+        await username.focus();
+        await page.keyboard.press("Tab");
+        assert.ok(await password.evaluate(el=>document.activeElement===el),"Keyboard navigation must reach the password field");
+        assert.equal(await page.locator(".jobly-entry-visual img").count(),1);
       }finally{await context.close();}
     });
   }
