@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — fond JOBLY original PNG (03/12/2026)
+
+- Image fournie par le fondateur sur main au commit 008e5a783f128bc056db7421debd553646254f8f : Équipe africaine au cœur de l’innovation.png. Copie du blob Git original 585c0b08098607cd4dae69d970ce5ebef31ed8f4 sous public/design-images/jobly-equipe-africaine.png, sans recompression, rééchantillonnage ni réencodage.
+- Seule la constante ENTRY_PHOTO est modifiée dans l'interface ; Next Image reste unoptimized, fond unique sans voile, flou ou alternance, opacité 100 %. Panneau 80 % transparent, textes animés, logos, footer, scroll, FR/EN et authentification inchangés. Recette navigateur AUTH-005 existante alignée sur le chemin PNG. Aucune nouvelle recette.
+- Les résultats CI, le déploiement Preview et le contraste/cadrage hébergés de cette révision restent à constater. La production canonique n'est pas promue avant qualification et levée des réserves de livraison. Aucun autre chantier ni dépense.
+
+---
+
 # CHECKPOINT CTO — qualification et séparation Preview/Production (03/12/2026)
 
 - Révision applicative contrôlée : abfaf54f0c2584bf6508e93bbf6de8f240236806, tête de la branche de travail au contrôle. 4/4 workflows push terminés SUCCESS, 24/24 jobs : B1 19/19 (47065787138), build/typecheck 3/3 (47065787195), sécurité 1/1 (47065787201), registre Afrique 1/1 (47065787168). LOT-01/17 Auth réel et navigateur public et matrice B1 sont SUCCESS. Ne pas additionner les résultats B234/B5/Android historiques à cette SHA.

@@ -264,7 +264,7 @@ try {
   }
   // A single original photo must remain unchanged even with motion enabled.
   const background = mobile.locator(".jobly-entry-visual img");
-  const originalPath = "/design-images/vecteezy_a-group-of-business-people-are-standing-in-a-line_70259235.jpeg";
+  const originalPath = "/design-images/jobly-equipe-africaine.png";
   await mobile.bringToFront();
   await mobile.emulateMedia({ reducedMotion:"no-preference" });
   await mobile.waitForFunction(() => !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches, null, {timeout:10000});
