@@ -1,3 +1,12 @@
+# CHECKPOINT CTO — qualification et séparation Preview/Production (03/12/2026)
+
+- Révision applicative contrôlée : abfaf54f0c2584bf6508e93bbf6de8f240236806, tête de la branche de travail au contrôle. 4/4 workflows push terminés SUCCESS, 24/24 jobs : B1 19/19 (47065787138), build/typecheck 3/3 (47065787195), sécurité 1/1 (47065787201), registre Afrique 1/1 (47065787168). LOT-01/17 Auth réel et navigateur public et matrice B1 sont SUCCESS. Ne pas additionner les résultats B234/B5/Android historiques à cette SHA.
+- Vercel Preview READY pour abfaf54f : https://jobly-c0651-ow0ovbyi3-portfolio-5555.vercel.app (dpl_G7wj1gniHecD4DsjdT2YczmLouKy). READY ne prouve pas le contraste réel, le smoke hébergé ni l'isolation de la configuration. Production canonique https://jobly-c0651.vercel.app toujours READY sur 979f2ccfec9258bc30989af18433cf6adb1b4698 ; aucun basculement réalisé.
+- Dernier upload retrouvé 2dd2ce6442f1966045c86f4a492224486f7d25af : nouvelle photo de poignée de main à la racine ; 5/5 workflows push SUCCESS sur cette révision distincte. Ne pas confondre cet upload avec la photo d'équipe effectivement intégrée au candidat abfaf54f. Pas de remplacement de photo sans validation explicite.
+- Priorité : qualification visuelle et hébergée du candidat exact, vérification de l'isolation, puis garde de livraison (sauvegarde externe complète et restauration isolée non prouvées). Aucune promotion ni mutation SQL, aucune dépense, aucun changement métier ou autre application. Ce checkpoint met à jour les preuves documentaires, sans déclarer la production intégralement verte.
+
+---
+
 # CHECKPOINT DESIGN — remplacement photo de fond JOBLY (03/12/2026)
 
 - Mandat : remplacer uniquement la photographie du portail accueil/connexion par le nouveau JPEG ajouté sur main au commit e6bc3422. Copie Git du blob original d9ca2713ce7ed4ce1ef263f885867ce71cb954e3 (3 031 150 octets) sous public/design-images/vecteezy_a-group-of-business-people-are-standing-in-a-line_70259235.jpeg ; aucun réencodage, ancienne photo conservée dans le dépôt pour retour arrière.
