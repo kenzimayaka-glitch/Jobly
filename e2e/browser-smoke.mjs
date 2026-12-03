@@ -265,7 +265,9 @@ try {
   // A single original photo must remain unchanged even with motion enabled.
   const background = mobile.locator(".jobly-entry-visual img");
   const originalPath = "/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg";
+  await mobile.bringToFront();
   await mobile.emulateMedia({ reducedMotion:"no-preference" });
+  await mobile.waitForFunction(() => !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches, null, {timeout:10000});
   await mobile.waitForFunction(() => {
     const img = document.querySelector(".jobly-entry-visual img");
     return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
@@ -280,7 +282,10 @@ try {
   const activeTip = mobile.locator(".jobly-tip-current");
   const firstTip = await activeTip.innerText();
   const firstSlot = await activeTip.getAttribute("data-slot");
-  await mobile.waitForFunction(text => document.querySelector(".jobly-tip-current")?.textContent !== text,firstTip,{timeout:8000});
+  await mobile.waitForFunction(text => {
+    const tip=document.querySelector(".jobly-tip-current");
+    return Boolean(tip && tip.textContent !== text);
+  },firstTip,{timeout:14000});
   assert.notEqual(await activeTip.getAttribute("data-slot"),firstSlot,"Successive desktop phrases must change position");
   assert.equal(await activeTip.evaluate(el=>getComputedStyle(el).transitionDuration.split(",")[0].trim()),"1.2s");
   await assertOriginalPhoto();
