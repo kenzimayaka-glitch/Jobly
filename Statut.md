@@ -1,3 +1,37 @@
+# CONTINUITÉ DESIGN JOBLY — référence courante (03/12/2026)
+
+**Périmètre :** portail Web JOBLY unifié (accueil/connexion), exclusivement. Branche `fix/jobly-b1-freshness-20261201`. Révision applicative de référence : `db5c1560f39b17e73b72ce75ed2a37829c3a0cd6`. Ce checkpoint prévaut sur les décisions historiques ci-dessous, qui restent conservées pour traçabilité.
+
+## Design à conserver
+
+- Titre FR/EN « Votre avenir commence ici » au-dessus du panneau, centré. Panneau carré centré, largeur maximale 390 px, espacements compacts.
+- Fond unique : `public/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg` (photo originale de la femme), plein cadre centré, sans recompression, opacité 100 %, aucun filtre, voile, flou, fondu ni alternance. Les deux autres JPEG demeurent dans le dépôt, mais ne sont plus affichés.
+- Panneau central : transparence 80 % (opacité du fond 20 %, clair et sombre), sans backdrop-filter. Les champs, boutons et textes conservent leurs styles propres. Quatre petites cartes originales restaurées (gratuit, offres Afrique, pipeline talents, J’IA) avec leurs icônes et compteurs existants ; quatre colonnes desktop, deux sur mobile.
+- Défilement vertical du document naturel, sans blocage ni défilement horizontal. Footer à trois zones repris de LOYABLE : PNG officiel JOBLY à gauche, « Copyright © 2026 NAXA, All rights reserved » centré, PNG NAXA officiel à droite (blob identique à LOYABLE `35bcabde901a60c7e92f44e9003fb22a1e722007`). Pas de nouvelle signature. Aucune régression d'authentification ou modification des handlers métier demandée.
+- Décisions remplacées : diaporama 3 photos/5 secondes, voile 40 %, panneau 460 px, opacités 80/65/70 % et flou 36 px, suppression des petites cartes. Ne pas les réintroduire.
+
+## Preuves et état au dernier contrôle
+
+| Campagne | Vert / total | État | Run GitHub |
+|---|---:|---|---|
+| B1 | 17/19 | 2 en cours | 47057104512 |
+| B2/B3/B4 | 10/13 | 3 en cours | 47057104410 |
+| B5 | 8/8 | Vert | 47057104447 |
+| Typecheck & Build | 2/3 | 1 en cours | 47057104520 |
+| Afrique | 1/1 | Vert | 47057104445 |
+| Security Core | 1/1 | Vert | 47057104612 |
+| Total | 39/45 (86,67 %) | 6 en cours, 0 rouge observé | |
+
+Les six exécutions restantes : matrice intégrée B1, LOT-01/17 Auth réel/navigateur public, B2/B3/B4 applicative E2E API et Chromium, Typecheck and production build. Les recettes sont celles existantes, adaptées au mandat. Aucun nouveau lot de recettes. AUTH-005 vérifie cinq viewports, scroll, centrage, quatre cartes, logos/copyright, image unique opaque sans filtre ni voile et stabilité après 6 secondes. Le résultat effectif de cette recette est encore attendu ; lisibilité visuelle non certifiée.
+
+**Vercel Preview :** déploiement `dpl_H9g5WdBQkkHrhXSRNpHa35212C9S`, SHA applicative exacte ci-dessus, statut BUILDING constaté. URL : https://jobly-c0651-mevxniyyb-portfolio-5555.vercel.app . Pas de promotion production. Maintenir les gardes de livraison existantes (qualification complète, smoke hébergé, sauvegarde/restauration non certifiées) ; ne pas lancer de migration ou modifier une autre application. Ne pas confondre le commit documentaire de capitalisation avec la révision applicative testée.
+
+## Reprise
+
+Contrôler les six jobs restants et le statut du déploiement exact ; en cas d'échec, analyser la cause et corriger sans affaiblir les assertions. Vérifier le rendu réel desktop/mobile, le scroll et la lisibilité de la carte sur le fond non voilé. Conserver les décisions ci-dessus. Cette mise à jour est documentaire uniquement, sans nouvelle campagne CI ni nouvelle publication applicative.
+
+---
+
 # CHECKPOINT DESIGN — photographie unique JOBLY (03/12/2026)
 
 - Mandat utilisateur : utiliser exclusivement la photo de la femme (JPEG original vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg), sans alternance, sans transparence ni flou. Suppression du minuteur et des deux autres images du rendu, des transitions de fond et du voile sombre 40 %. Image non optimisée, opacité 1, aucun filtre, centrage plein cadre responsive conservé ; aucun fichier photo modifié ou supprimé.
