@@ -813,3 +813,60 @@ html[data-theme="dark"] .jobly-theme-option[data-active="true"] {
 @media (prefers-reduced-motion: reduce) {
   .jobly-home-story-caption { animation: none !important; }
 }
+
+
+/* JOBLY: isolated editorial authentication only. No global theme overrides. */
+.jobly-login-editorial{--login-bg:#081e34;--login-ink:#fff;--login-muted:#c7d5e4;--login-line:#6e8298;--login-field:#102b43;--login-accent:#ffd21a;background:var(--login-bg);color:var(--login-ink);min-height:100dvh;width:100%;color-scheme:dark}
+html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field:#17364e}
+.jobly-login-layout{display:grid;min-height:100dvh;grid-template-columns:minmax(0,1fr);align-items:start}
+.jobly-login-panel{display:flex;flex-direction:column;min-width:0;min-height:100dvh;padding:clamp(18px,3vw,48px) clamp(24px,5vw,76px) max(24px,env(safe-area-inset-bottom));background:var(--login-bg)}
+.jobly-login-panel-header{display:flex;justify-content:flex-end;min-height:44px;padding-top:env(safe-area-inset-top)}
+.jobly-login-content{width:100%;max-width:490px;margin:auto; padding:12px 0 28px}
+.jobly-login-brand{display:flex;justify-content:center;margin:0 0 clamp(24px,4vh,44px)}
+.jobly-login-logo{width:clamp(170px,23vw,260px);height:auto;object-fit:contain}
+.jobly-login-title{margin-bottom:clamp(22px,3vh,34px)}
+.jobly-login-kicker{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--login-accent);line-height:1.5}
+.jobly-login-title h1{font-size:clamp(32px,3.5vw,49px);font-weight:800;letter-spacing:-.045em;line-height:1.07;margin:10px 0 8px;color:white}
+.jobly-login-title>p:last-of-type{color:var(--login-muted);font-size:15px;line-height:1.55}
+.jobly-login-rule{display:block;height:4px;width:68px;background:var(--login-accent);margin-top:20px}
+.jobly-login-form{display:flex;flex-direction:column;gap:17px}
+.jobly-login-label{display:block;color:var(--login-ink);font-size:13px;font-weight:700;margin-bottom:8px}
+.jobly-login-editorial .jobly-login-input,.jobly-login-password{display:flex;width:100%;min-height:54px;border:1px solid var(--login-line);background:var(--login-field);border-radius:3px;padding:0 15px;color:white;font-size:16px;font-weight:600;outline:none;align-items:center}
+.jobly-login-editorial .jobly-login-input:focus,.jobly-login-password:focus-within{border-color:var(--login-accent);outline:2px solid var(--login-accent);outline-offset:2px}
+.jobly-login-editorial .jobly-login-password-input{width:100%;min-width:0;background:transparent!important;border:0!important;box-shadow:none!important;color:white!important;outline:none!important;font-size:16px;font-weight:600;padding:0}
+.jobly-login-editorial input::placeholder{color:#acbfd0!important;opacity:1}
+.jobly-login-eye{color:#c7d5e4;min-width:44px;min-height:44px;display:grid;place-items:center}
+.jobly-login-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.jobly-login-remember{display:flex;align-items:center;gap:9px;color:var(--login-muted);font-size:13px;font-weight:600;min-height:44px}
+.jobly-login-recover{color:var(--login-accent);font-size:13px;font-weight:800;min-height:44px;text-align:right}
+.jobly-login-submit,.jobly-login-google,.jobly-login-register{min-height:54px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:15px;width:100%;padding:12px 16px}
+.jobly-login-submit{background:var(--login-accent);color:#081e34;border:1px solid var(--login-accent)}
+.jobly-login-submit:hover:not(:disabled){background:#ffe05c}
+.jobly-login-google,.jobly-login-register{background:transparent;color:white;border:1px solid var(--login-line)}
+.jobly-login-google:hover:not(:disabled),.jobly-login-register:hover{border-color:white;background:#193b55}
+.jobly-login-divider{display:flex;align-items:center;gap:13px}
+.jobly-login-divider-line{height:1px;flex:1;background:#516980}
+.jobly-login-divider-text{font-size:11px;font-weight:700;color:var(--login-muted);text-transform:uppercase}
+.jobly-login-google-note,.jobly-login-footer-copy{font-size:11px;color:var(--login-muted);line-height:1.55;text-align:center}
+.jobly-login-footer{border-top:1px solid #516980;margin-top:25px;padding-top:18px}
+.jobly-login-register-copy{display:flex;flex-direction:column;gap:12px;text-align:center;font-size:13px;color:var(--login-muted)}
+.jobly-login-footer-copy{margin-top:20px}
+.jobly-login-error{border:1px solid #f5a7a7;padding:12px;color:#ffd8d8;background:#3e202a;font-size:13px;line-height:1.5}
+.jobly-login-theme-toggle{display:grid;place-items:center;width:44px;height:44px;background:transparent;border:1px solid var(--login-line);border-radius:3px;color:white}
+.jobly-login-editorial button:focus-visible,.jobly-login-editorial input[type="checkbox"]:focus-visible{outline:2px solid var(--login-accent);outline-offset:3px}
+.jobly-login-visual{display:none;min-width:0;background:#0a2036;color:white}
+.jobly-login-photo{position:relative;min-height:100dvh;width:100%;overflow:hidden;background:#0a2036}
+.jobly-login-photo-img{object-fit:contain;object-position:center;filter:none!important;opacity:1}
+.jobly-login-sidecopy{padding:clamp(24px,4vw,60px);border-top:1px solid #516980}
+.jobly-login-side-logo{width:150px;height:auto;margin-bottom:28px}
+.jobly-login-sidecopy h2{font-size:clamp(26px,3vw,44px);font-weight:800;line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+.jobly-login-sidecopy>p:not(.jobly-login-kicker){font-size:14px;color:var(--login-muted);line-height:1.6}
+.jobly-login-points{display:flex;flex-direction:column;margin:24px 0}
+.jobly-login-point{display:flex;gap:16px;align-items:flex-start;padding:15px 0;border-top:1px solid #516980}
+.jobly-login-point>span{font-size:15px;color:var(--login-accent);font-weight:800}
+.jobly-login-point p:first-child{font-weight:800;font-size:15px;color:white}
+.jobly-login-point p:last-child{font-size:13px;line-height:1.5;color:var(--login-muted);margin-top:4px}
+.jobly-login-editorial .jobly-login-side-end{font-size:11px;letter-spacing:.05em}
+@media(min-width:1024px){.jobly-login-layout{grid-template-columns:minmax(0,1fr) minmax(440px,1fr);align-items:start}.jobly-login-visual{display:block}.jobly-login-panel{position:sticky;top:0;min-height:100dvh}.jobly-login-content{padding:0 0 20px}}
+@media(max-width:480px){.jobly-login-panel{padding-left:22px;padding-right:22px}.jobly-login-content{margin:10px auto auto}.jobly-login-brand{margin-bottom:24px}.jobly-login-title{margin-bottom:22px}.jobly-login-form{gap:14px}}
+@media(max-height:850px) and (min-width:1024px){.jobly-login-panel{position:relative}.jobly-login-brand{margin-bottom:22px}.jobly-login-content{margin:10px auto}.jobly-login-form{gap:13px}}

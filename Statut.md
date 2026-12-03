@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — connexion JOBLY (03/12/2026)
+
+- Périmètre exclusif écran login : nouvelle variante de AuthExperienceShell, styles isolés .jobly-login-editorial, champs, libellés, FR/EN, handlers et logique conservés. Comparaison automatique du bloc login hors className et prop appearance : identique. Autres écrans continuent à utiliser l'ancienne variante.
+- Photos 15 JFIF récupérées de jobly-design-images (f4081cae); original (3) alias login-portrait.jpg, même blob, non réencodé. Choix provisoire selon taille fichier, impossible d'inspecter le contenu binaire via connecteur; validation cadrage/netteté requise. Object-fit contain sans flou ni texte sur la photo. Logo officiel maintenu. Typographie existante, poids 800, pas de police nouvelle.
+- Pas d'intégration main, pas de déploiement, aucune modification métier. Recettes de non-régression existantes à contrôler après push. Maquette responsive à vérifier en Chromium et sur mobile.
+
+---
+
 # CHECKPOINT CTO — A–D / 02-12-2026
 
 # JOBLY — Clôture coordonnée des chantiers A–D (02/12/2026)

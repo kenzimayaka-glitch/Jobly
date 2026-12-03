@@ -1054,60 +1054,61 @@ export default function Home() {
 
             {screen === "login" && (
         <AuthExperienceShell
+          appearance="login-editorial"
           language={lang}
           eyebrow={lang === "fr" ? "ESPACE PERSONNEL" : "YOUR ACCOUNT"}
           title={translations[lang].loginTitle}
           description={translations[lang].loginSubtitle}
           headerAction={
-            <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="grid h-10 w-10 place-items-center rounded-xl border border-[#E8EDF4] bg-white text-base shadow-sm transition hover:border-[#C7D3E3] dark:border-white/10 dark:bg-white/10 dark:text-white">
+            <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="jobly-login-theme-toggle">
               {darkMode ? "☀️" : "🌙"}
             </button>
           }
           footer={
-            <p className="text-center text-[13px] text-[#6E7A8C] dark:text-slate-300">
+            <p className="jobly-login-register-copy">
               {translations[lang].noAccount}{" "}
-              <button type="button" onClick={() => { reset(); goTo("signup"); }} className="font-extrabold text-[#2457A7] underline-offset-4 hover:underline dark:text-[#91B7FF]">Créer un compte</button>
+              <button type="button" onClick={() => { reset(); goTo("signup"); }} className="jobly-login-register">Créer un compte</button>
             </p>
           }
         >
-          <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); login(); }}>
+          <form className="jobly-login-form" onSubmit={(e) => { e.preventDefault(); login(); }}>
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].username}</span>
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ex. Kenzi" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="h-[54px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[15px] font-medium text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] hover:border-[#C8D3E1] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-white/10" />
+              <span className="jobly-login-label">{translations[lang].username}</span>
+              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ex. Kenzi" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="jobly-login-input" />
             </label>
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].password}</span>
-              <div className="flex h-[54px] items-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 transition hover:border-[#C8D3E1] focus-within:border-[#2457A7] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:focus-within:bg-white/10">
-                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className="w-full bg-transparent text-[15px] font-medium text-[#0A1931] outline-none placeholder:text-[#A4ADBA] dark:text-white dark:placeholder:text-slate-500" placeholder="••••••••" />
-                <button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setShowPassword((value) => !value)} className="ml-3 shrink-0 text-[#7D8998] transition hover:text-[#2457A7] dark:text-slate-400"><EyeIcon open={showPassword} /></button>
+              <span className="jobly-login-label">{translations[lang].password}</span>
+              <div className="jobly-login-password">
+                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className="jobly-login-password-input" placeholder="••••••••" />
+                <button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setShowPassword((value) => !value)} className="jobly-login-eye"><EyeIcon open={showPassword} /></button>
               </div>
             </label>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-              <label className="flex items-center gap-2 text-[12px] font-semibold text-[#536176] dark:text-slate-300">
+            <div className="jobly-login-options">
+              <label className="jobly-login-remember">
                 <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMeState(e.target.checked)} className="h-4 w-4 rounded accent-[#FFD60A]" />
                 Rester connecté
               </label>
-              <button type="button" onClick={() => { setMessage(""); goTo("forgot"); }} className="text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF]">{translations[lang].forgot}</button>
+              <button type="button" onClick={() => { setMessage(""); goTo("forgot"); }} className="jobly-login-recover">{translations[lang].forgot}</button>
             </div>
 
-            <button type="submit" disabled={busy} aria-busy={busy} className="mt-1 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] px-5 text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(255,214,10,0.28)] active:translate-y-0 disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={busy} aria-busy={busy} className="jobly-login-submit">
               {busy ? "Connexion…" : `${translations[lang].login} →`}
             </button>
 
-            <div className="flex items-center gap-3" aria-hidden="true">
-              <span className="h-px flex-1 bg-[#E8EDF4] dark:bg-white/10" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#A0AAB8]">{translations[lang].or}</span>
-              <span className="h-px flex-1 bg-[#E8EDF4] dark:bg-white/10" />
+            <div className="jobly-login-divider" aria-hidden="true">
+              <span className="jobly-login-divider-line" />
+              <span className="jobly-login-divider-text">{translations[lang].or}</span>
+              <span className="jobly-login-divider-line" />
             </div>
 
-            <button type="button" onClick={google} disabled={busy} className="flex h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white text-[13px] font-bold text-[#24344B] shadow-sm transition hover:border-[#B9C8DC] hover:bg-[#FAFBFD] disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">
+            <button type="button" onClick={google} disabled={busy} className="jobly-login-google">
               <GoogleIcon className="h-5 w-5" />
               {translations[lang].google}
             </button>
-            <p className="-mt-2 text-center text-[10px] text-[#9AA4B2] dark:text-slate-500">{lang === "fr" ? "Le sélecteur Google te permet de choisir le compte à utiliser." : "Google will let you choose which account to use."}</p>
+            <p className="jobly-login-google-note">{lang === "fr" ? "Le sélecteur Google te permet de choisir le compte à utiliser." : "Google will let you choose which account to use."}</p>
 
-            {message && <div role="alert" aria-live="assertive" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-red-700">{message}</div>}
+            {message && <div role="alert" aria-live="assertive" className="jobly-login-error">{message}</div>}
           </form>
         </AuthExperienceShell>
       )}
