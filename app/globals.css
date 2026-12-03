@@ -1042,3 +1042,8 @@ html.dark .jobly-entry.jobly-login-editorial,html[data-theme="dark"] .jobly-entr
  .jobly-entry-benefit{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){.jobly-entry *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Match the earlier global light-theme selector's specificity on the public entry. */
+html[data-theme="light"]:not(.dark) .jobly-entry.jobly-login-editorial {
+  --login-field:rgba(255,255,255,.96);
+}
