@@ -1,3 +1,13 @@
+# CHECKPOINT CTO — intégration de livraison JOBLY (03/12/2026)
+
+- Dernier candidat fonctionnel ea096675 : six workflows SUCCESS 45/45 jobs (B1 19, B234 13, B5 8, build 3, Security 1, Africa 1); Android 3/3 dernier run sur 5df38d52, non relancé sur refonte, ne pas additionner à la même SHA. Révisions b6782ce9 et 363a4631 uniquement documentation.
+- Comparaison arbre Git complète des deux branches depuis merge base 9d1c6d11 : main 37 commits propres, une seule différence cumulée Statut.md ; branche qualifiée 69 commits propres, 164 fichiers. Aucun conflit fonctionnel. Historique main conservé comme deuxième parent d'un commit d'intégration sur branche de travail, copie exacte de Statut.md main préservée sous docs/continuity/MAIN-54c5e156-Statut.md. Main non déplacé ; aucun force-push. Code et assets qualifiés inchangés.
+- E2E branche e2e/recette diverge de 964 commits : ne pas remplacer ni forcer. Preview de la branche de travail non isolé, précédente configuration bloquée. PROD SQL déjà migrée, mais dernière production Vercel READY 979f2ccf. Aucune publication automatique ou promotion de domaine avant garde de livraison.
+- Sauvegarde complète externe : guide gratuit et vérification de restauration locale dans docs/e2e/JOBLY-BACKUP-LOCAL.md ; pas de dump réel effectué, absence d'accès client authentifié et de cible chiffrée. Ne pas considérer le point de récupération ciblé comme backup complet. Qualification hébergée et promotion encore ouvertes.
+- Aucune dépense, aucune mutation des autres applications.
+
+---
+
 # CHECKPOINT CTO — Migration JOBLY-E2E → JOBLY-PROD appliquée (03/12/2026)
 
 **Migration SQL PROD exécutée et vérifiée.** Mandat utilisateur explicite « execute la migration », sans dépense, après avertissement préalable sur l'absence de sauvegarde complète. Décision CTO : lot transactionnel limité, sans réécriture de données historiques et point de récupération privé ciblé. Ce choix ne constitue pas une sauvegarde externe complète et ne lève pas cette réserve générale de livraison.
