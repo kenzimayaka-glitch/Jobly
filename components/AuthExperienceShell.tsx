@@ -14,6 +14,7 @@ type AuthExperienceShellProps = {
   stepLabel?: string;
   language?: "fr" | "en";
   appearance?: "login-editorial";
+  entryVisual?: ReactNode;
 };
 
 export default function AuthExperienceShell({
@@ -27,6 +28,7 @@ export default function AuthExperienceShell({
   stepLabel,
   language = "fr",
   appearance,
+  entryVisual,
 }: AuthExperienceShellProps) {
   const copy = language === "fr"
     ? {
@@ -56,35 +58,20 @@ export default function AuthExperienceShell({
 
   if (appearance === "login-editorial") {
     return (
-      <section className="jobly-login-editorial">
-        <div className="jobly-login-layout">
-          <aside className="jobly-login-visual">
-            <div className="jobly-login-photo">
-              {/* Original supplied JPEG, no filter, blur, mask or re-encoding. */}
-              <Image src="/design-images/login-portrait.jpg" alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" priority unoptimized className="jobly-login-photo-img" />
+      <section className="jobly-login-editorial jobly-entry">
+        <div className="jobly-entry-layout">
+          <aside className="jobly-entry-visual">
+            <Image src="/hero-jobly-community.webp" alt="" fill sizes="(min-width: 1024px) 64vw, 100vw" priority unoptimized className="jobly-entry-photo" />
+            <div className="jobly-entry-photo-shade" aria-hidden="true" />
+            <div className="jobly-entry-brand">
+              <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} priority className="jobly-entry-logo" />
             </div>
-            <div className="jobly-login-sidecopy">
-              <Image src="/jobly-logo-official-transparent.png" alt="JOBLY" width={400} height={120} className="jobly-login-side-logo" />
-              <p className="jobly-login-kicker">{copy.kicker}</p>
-              <h2>{copy.sideTitle}</h2>
-              <p>{copy.sideDescription}</p>
-              <div className="jobly-login-points">
-                {copy.points.map(([number, heading, detail]) => (
-                  <div key={number} className="jobly-login-point">
-                    <span>{number}</span>
-                    <div><p>{heading}</p><p>{detail}</p></div>
-                  </div>
-                ))}
-              </div>
-              <p className="jobly-login-side-end">JOBLY · AFRICA · CAREER · OPPORTUNITY</p>
-            </div>
+            <div className="jobly-entry-editorial">{entryVisual}</div>
           </aside>
-          <div className="jobly-login-panel">
-            <div className="jobly-login-panel-header">{headerAction}</div>
-            <div className="jobly-login-content">
-              <div className="jobly-login-brand">
-                <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} priority className="jobly-login-logo" />
-              </div>
+          <div className="jobly-entry-panel">
+            <span className="jobly-entry-diagonal-accent" aria-hidden="true" />
+            <div className="jobly-entry-controls">{headerAction}</div>
+            <div className="jobly-entry-form-content">
               <div className="jobly-login-title">
                 <p className="jobly-login-kicker">{eyebrow}</p>
                 <h1>{title}</h1>

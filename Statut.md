@@ -1,3 +1,12 @@
+# CHECKPOINT DESIGN — portail unifié accueil + connexion (03/12/2026)
+
+- Mandat : troisième maquette (photographie immersive, panneau bleu nuit à découpe diagonale, accent jaune, formulaire accessible immédiatement), pas d'autre écran ni changement backend. Audit : welcome et login étaient dans app/page.tsx, mêmes états et handlers. Compatibilité des valeurs screen et liens /?screen=login, history, OAuth, récupération, inscription, OTP, retour support conservée. Un seul formulaire pour les deux écrans, une seule alerte, handlers métier comparés byte-for-byte. Les anciens effets décoratifs de transition CTA, bulles et cœur animé sont retirés du portail ; footer signature statique conservé.
+- Logo officiel du dépôt, photo existante hero-jobly-community.webp inspectée (1536×1515, non réencodée) plutôt que photo JFIF de faible résolution ou filigranée. Différence avec photo exacte maquette assumée ; aucune utilisation d'une capture de maquette comme fond. Texte de l'accueil, phrases alternantes, indicateurs existants et libellés de connexion conservés, avec FR/EN sur le portail et lien inscription traduit. Les offsets historiques des compteurs publics sont conservés (non vérifiés, pas de nouvelle statistique inventée). Aucun changement de police globale.
+- Responsive CSS : desktop 60/40 découpe diagonale, mobile en flux vertical sans recouvrement du formulaire, clavier/focus, reduced motion, erreurs et état busy. Test de régression existant adapté uniquement au nouvel emplacement du formulaire partagé et renforcé par unicité.
+- Contrôle structurel effectué avant commit. CI et contrôle visuel Chromium/mobile à vérifier après publication sur branche de travail. Aucun merge main ni déploiement Vercel dans ce lot.
+
+---
+
 # CHECKPOINT CTO — intégration de livraison JOBLY (03/12/2026)
 
 - Dernier candidat fonctionnel ea096675 : six workflows SUCCESS 45/45 jobs (B1 19, B234 13, B5 8, build 3, Security 1, Africa 1); Android 3/3 dernier run sur 5df38d52, non relancé sur refonte, ne pas additionner à la même SHA. Révisions b6782ce9 et 363a4631 uniquement documentation.

@@ -18,7 +18,9 @@ test("existing username/password authentication is not blocked by new-password s
 });
 
 test("username login errors are visible on the login screen exactly once", () => {
-  const loginScreen = home.slice(home.indexOf('{screen === "login" && ('), home.indexOf('{screen === "signup" && ('));
+  const loginScreen = home.slice(home.indexOf('{isEntry && ('), home.indexOf('{screen === "signup" && ('));
+  assert.match(home, /const isEntry = screen === "welcome" \|\| screen === "login"/);
+  assert.equal((home.match(/<form className="jobly-login-form"/g) || []).length, 1);
   assert.match(loginScreen, /role="alert"/);
   assert.match(loginScreen, /aria-live="assertive"/);
   assert.equal((loginScreen.match(/aria-live="assertive"/g) || []).length, 1);

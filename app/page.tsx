@@ -15,10 +15,8 @@ import {
 } from "../lib/auth";
 import { setRememberMe, getSupabaseClient } from "../lib/supabase";
 import { assertPasswordNotPwned } from "../lib/pwnedPasswords";
-import BubbleField from "../components/BubbleField";
 import JoblyLogo from "../components/JoblyLogo";
 import AuthExperienceShell from "../components/AuthExperienceShell";
-import HomeCtaStory, { type HomeCtaStoryKind } from "../components/HomeCtaStory";
 import WaterScene from "../components/WaterScene";
 import {
   GoogleIcon,
@@ -492,7 +490,6 @@ const JOURNEY_SLIDES = [
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("welcome");
-  const [homeStory, setHomeStory] = useState<HomeCtaStoryKind | null>(null);
   const [headlineIndex, setHeadlineIndex] = useState(0);
   const prefersReducedMotion = useReducedMotion();
   const [homeStats, setHomeStats] = useState<PublicHomeStats | null>(null);
@@ -518,10 +515,6 @@ export default function Home() {
   const journeyPointerRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const [jiaLine, setJiaLine] = useState(0);
   const [dropLanded, setDropLanded] = useState(false);
-  const homeRootRef = useRef<HTMLElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
-  const heartTargetRef = useRef<HTMLSpanElement>(null);
-  const [heartPath, setHeartPath] = useState<{ startX: number; startY: number; endX: number; endY: number } | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [rememberMe, setRememberMeState] = useState(false);
 
@@ -572,12 +565,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (screen !== "welcome") return;
+    if ((screen !== "welcome" && screen !== "login") || prefersReducedMotion) return;
     const interval = window.setInterval(() => {
       setHeadlineIndex((current) => (current + 1) % HOME_HEADLINES.fr.length);
     }, 4000);
     return () => window.clearInterval(interval);
-  }, [screen]);
+  }, [screen, prefersReducedMotion]);
 
   // Piège "retour" DÉFINITIF (15/09/2026) : la version du 14/09 encodait bien
   // l'écran dans history.state, mais elle ne posait qu'UNE seule entrée de
@@ -765,72 +758,7 @@ export default function Home() {
     const t4 = setTimeout(() => { window.location.assign("/ecosystem"); }, 6000);
     return () => { clearTimeout(tImpact); clearTimeout(t1); clearTimeout(t2); clearTimeout(t4); };
   }, [screen]);
-  useEffect(() => {
-    if (screen !== "welcome") return;
-
-    const heartSize = 18;
-    let active = true;
-    let firstFrame = 0;
-    let secondFrame = 0;
-
-    const measureHeartPath = () => {
-      if (!active) return;
-      const logo = logoRef.current;
-      const target = heartTargetRef.current;
-      if (!logo || !target) return;
-
-      const logoRect = logo.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      setHeartPath({
-        startX: logoRect.right - heartSize,
-        startY: logoRect.top + logoRect.height * 0.42,
-        endX: targetRect.left + (targetRect.width - heartSize) / 2,
-        endY: targetRect.top + (targetRect.height - heartSize) / 2,
-      });
-    };
-
-    // Wait for the page's first layout pass before measuring the landing slot.
-    firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(measureHeartPath);
-    });
-
-    const resizeObserver = typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(measureHeartPath)
-      : null;
-    if (logoRef.current) resizeObserver?.observe(logoRef.current);
-    if (heartTargetRef.current) resizeObserver?.observe(heartTargetRef.current);
-    if (homeRootRef.current) resizeObserver?.observe(homeRootRef.current);
-
-    window.addEventListener("resize", measureHeartPath, { passive: true });
-    window.addEventListener("scroll", measureHeartPath, true);
-    document.fonts?.ready.then(measureHeartPath).catch(() => {});
-
-    return () => {
-      active = false;
-      window.cancelAnimationFrame(firstFrame);
-      window.cancelAnimationFrame(secondFrame);
-      resizeObserver?.disconnect();
-      window.removeEventListener("resize", measureHeartPath);
-      window.removeEventListener("scroll", measureHeartPath, true);
-    };
-  }, [screen, lang]);
   const reset = () => { setMessage(""); setBusy(false); setResendBusy(false); setOtp(""); };
-  function startHomeStory(next: HomeCtaStoryKind) {
-    if (homeStory || busy) return;
-    if (prefersReducedMotion) {
-      reset();
-      goTo(next);
-      return;
-    }
-    setHomeStory(next);
-  }
-
-  function finishHomeStory(next: HomeCtaStoryKind) {
-    setHomeStory(null);
-    reset();
-    goTo(next);
-  }
-
 
   // Filet de sécurité (14/09/2026) : si l'utilisateur clique quand même sur un
   // lien reçu par e-mail (au lieu de saisir le code sur cet écran), Supabase
@@ -927,147 +855,57 @@ export default function Home() {
   }
   async function forgot() { if (!email.includes("@")) return setMessage("Entre l'adresse e-mail associée à ton compte."); setBusy(true); setMessage(""); try { await requestPasswordReset(email); goTo("reset-sent"); } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail de récupération."); } finally { setBusy(false); } }
 
-  return <main ref={homeRootRef} className={`relative isolate flex w-full flex-col ${screen === "welcome" ? "jobly-public-home bg-white text-[#0A1931]" : "min-h-[100dvh] overflow-x-hidden bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
-    {screen === "welcome" && <BubbleField />}
+  const isEntry = screen === "welcome" || screen === "login";
+  return <main className={`relative isolate flex min-h-[100dvh] w-full flex-col overflow-x-hidden ${isEntry ? "jobly-entry-root" : "bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
     <div className="relative z-10 flex min-h-0 flex-1 w-full flex-col gap-0">
-      {!["login", "signup", "signup-otp", "signup-password", "forgot", "reset-sent"].includes(screen) && <header className={screen === "welcome" ? "jobly-public-home-header relative z-30 flex shrink-0 items-center justify-between px-4 pt-[max(4px,env(safe-area-inset-top))] sm:h-[104px] sm:px-8" : "relative z-20 flex h-[84px] w-full shrink-0 items-start px-4 pt-5 sm:px-8"}>
-        <div ref={logoRef} className={screen === "welcome" ? "shrink-0" : "rounded-2xl bg-white/95 p-2 shadow-2xl"}>
-          <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} className={screen === "welcome" ? "h-auto w-[116px] object-contain sm:w-[175px]" : "h-auto w-[150px] object-contain"} priority />
+      {!isEntry && !["signup", "signup-otp", "signup-password", "forgot", "reset-sent"].includes(screen) && <header className="relative z-20 flex h-[84px] w-full shrink-0 items-start px-4 pt-5 sm:px-8">
+        <div className="rounded-2xl bg-white/95 p-2 shadow-2xl">
+          <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} className="h-auto w-[150px] object-contain" priority />
         </div>
-        {screen === "welcome" && <div role="group" aria-label="Choisir la langue / Choose language" className="relative isolate flex items-center gap-1 rounded-full bg-[#EEF1F5] p-1.5 shadow-inner">
-          <motion.button type="button" aria-label="Français" aria-pressed={lang === "fr"} whileTap={{ scale: 0.94 }} onClick={() => { setLang("fr"); setHeadlineIndex(0); try { localStorage.setItem("jobly-lang", "fr"); } catch {} }} className="relative isolate inline-flex min-w-[64px] items-center justify-center gap-1 rounded-full px-2 py-2.5 text-[13px] font-bold tracking-wide text-[#0A1931] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD60A] focus-visible:ring-offset-2">
-            {lang === "fr" && <motion.span layoutId="jobly-language-active" transition={{ type: "spring", stiffness: 420, damping: 32 }} className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_2px_9px_rgba(10,25,49,0.13)]" />}
-            <motion.span aria-hidden="true" animate={lang === "fr" ? { y: [0, -1, 0], rotate: [0, -3, 0, 3, 0] } : { y: 0, rotate: 0 }} transition={lang === "fr" ? { duration: 2.8, repeat: Infinity, ease: "easeInOut" } : { duration: 0.18 }} className="relative z-10 text-[21px] leading-none">🇫🇷</motion.span>
-            <span className="relative z-10">FR</span>
-          </motion.button>
-          <motion.button type="button" aria-label="English" aria-pressed={lang === "en"} whileTap={{ scale: 0.94 }} onClick={() => { setLang("en"); setHeadlineIndex(0); try { localStorage.setItem("jobly-lang", "en"); } catch {} }} className="relative isolate inline-flex min-w-[64px] items-center justify-center gap-1 rounded-full px-2 py-2.5 text-[13px] font-bold tracking-wide text-[#0A1931] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD60A] focus-visible:ring-offset-2">
-            {lang === "en" && <motion.span layoutId="jobly-language-active" transition={{ type: "spring", stiffness: 420, damping: 32 }} className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_2px_9px_rgba(10,25,49,0.13)]" />}
-            <motion.span aria-hidden="true" animate={lang === "en" ? { y: [0, -1, 0], rotate: [0, -3, 0, 3, 0] } : { y: 0, rotate: 0 }} transition={lang === "en" ? { duration: 2.8, repeat: Infinity, ease: "easeInOut" } : { duration: 0.18 }} className="relative z-10 text-[21px] leading-none">🇬🇧</motion.span>
-            <span className="relative z-10">EN</span>
-          </motion.button>
-        </div>}
       </header>}
-      {screen === "welcome" && (
-        <>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.section
-              key={lang}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.32, ease: "easeOut" }}
-              className="jobly-public-home-hero relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col overflow-hidden lg:flex-row lg:items-center lg:px-10"
-            >
-              <div className="jobly-public-home-hero-inner relative w-full flex-1">
-                <div aria-hidden="true" className="pointer-events-none absolute right-[7%] top-[13%] z-[3] text-[#FFD60A]">
-                  <svg viewBox="0 0 54 58" className="h-12 w-12 sm:h-14 sm:w-14" fill="none">
-                    <path d="M25 1l4.5 17.5L47 23l-17.5 4.5L25 45l-4.5-17.5L3 23l17.5-4.5L25 1Z" fill="currentColor"/>
-                    <path d="M46 38l2.2 7.8L56 48l-7.8 2.2L46 58l-2.2-7.8L36 48l7.8-2.2L46 38Z" fill="currentColor" opacity=".65"/>
-                  </svg>
-                </div>
-                <div className="jobly-public-home-copy relative z-20 ml-4 sm:ml-8 lg:ml-0 lg:mt-0 lg:w-[43%]">
-                  <h1 className="font-[var(--font-inter)] text-[clamp(2rem,7.4vw,3.8rem)] font-extrabold leading-[0.98] tracking-[-1.25px] text-[#0A1931]">
-                    {translations[lang].title.split("\n").map((line, i) => (
-                      <span key={i} className="block">{line}</span>
-                    ))}
-                  </h1>
-                  <svg aria-hidden="true" width="56" height="8" viewBox="0 0 56 8" className="mt-4 overflow-visible sm:mt-5">
-                    <path d="M2 2 C18 6 39 6 54 2" fill="none" stroke="#FFD60A" strokeWidth="5" strokeLinecap="round" />
-                  </svg>
-                  <div aria-live="off" className="relative mt-3 h-[76px] w-full max-w-[220px] sm:mt-4 sm:h-[80px] sm:max-w-[250px]">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.p
-                        key={`${lang}-${headlineIndex}`}
-                        initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -7 }}
-                        transition={{ duration: prefersReducedMotion ? 0.18 : 0.55, ease: "easeOut" }}
-                        className="absolute inset-0 flex items-center font-[var(--font-inter)] text-[13px] font-semibold leading-[1.3] tracking-[-0.01em] text-[#27364A] sm:text-[15px]"
-                      >
-                        {HOME_HEADLINES[lang][headlineIndex]}
-                      </motion.p>
-                    </AnimatePresence>
-                  </div>
-                </div>
-                <div className="jobly-public-home-image pointer-events-none absolute bottom-0 right-[-10%] top-[10%] z-10 w-[82%] sm:right-[-5%] sm:top-[8%] sm:w-[78%] lg:right-0 lg:top-[2%] lg:w-[62%]">
-                  <Image
-                    fill
-                    priority
-                    src="/hero-jobly-community.webp"
-                    alt="Des jeunes professionnels africains réunis au sein de la communauté Jobly"
-                    sizes="(max-width: 640px) 82vw, 62vw"
-                    className="object-cover object-top drop-shadow-[0_18px_34px_rgba(10,25,49,0.16)]"
-                    style={{
-                      WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 16%, black 100%), linear-gradient(to bottom, transparent 0%, black 8%, black 86%, transparent 100%)",
-                      maskImage: "linear-gradient(to right, transparent 0%, black 16%, black 100%), linear-gradient(to bottom, transparent 0%, black 8%, black 86%, transparent 100%)",
-                      WebkitMaskComposite: "destination-in",
-                      maskComposite: "intersect",
-                    }}
-                  />
-                </div>
-              </div>
-            </motion.section>
-          </AnimatePresence>
-          <div className="jobly-public-home-cta relative z-20 mx-auto grid min-h-[52px] w-full max-w-[1100px] grid-cols-2 gap-2 px-4 sm:min-h-[66px] sm:gap-5 sm:px-8" aria-busy={Boolean(homeStory)}>
-            {homeStory === "signup" ? (
-              <HomeCtaStory kind="signup" lang={lang} onComplete={() => finishHomeStory("signup")} />
-            ) : (
-              <button type="button" onClick={() => startHomeStory("signup")} className="min-h-[52px] rounded-[18px] bg-[#2865DC] px-2 font-[var(--font-inter)] font-extrabold text-white shadow-[0_10px_24px_rgba(40,101,220,0.2)] transition-transform hover:-translate-y-0.5 active:scale-[0.97] sm:h-[66px] sm:rounded-[22px] sm:text-[17px]">
-                {translations[lang].create}
-              </button>
-            )}
-            {homeStory === "login" ? (
-              <HomeCtaStory kind="login" lang={lang} onComplete={() => finishHomeStory("login")} />
-            ) : (
-              <button type="button" onClick={() => startHomeStory("login")} className="min-h-[52px] rounded-[18px] bg-[#FFD60A] px-2 font-[var(--font-inter)] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.2)] transition-transform hover:-translate-y-0.5 active:scale-[0.97] sm:h-[66px] sm:rounded-[22px] sm:text-[17px]">
-                {translations[lang].login}
-              </button>
-            )}
-          </div>
-          <div className="jobly-public-home-benefits relative z-20 mx-auto mt-2 grid w-full max-w-[1100px] grid-cols-2 gap-2 px-3 sm:mt-6 sm:grid-cols-4 sm:gap-3 sm:px-6 lg:gap-4 lg:px-8">
-            {BENEFITS[lang].map(({ Icon, kind, title, subtitle, iconClass }) => {
-              const metric = kind === "offers"
-                ? homeStats?.offersCount ?? null
-                : kind === "talents"
-                  ? homeStats?.talentsCount ?? null
-                  : null;
-              const displayedMetric = metric === null
-                ? null
-                : metric + (kind === "offers" ? PUBLIC_HOME_OFFERS_BASE : PUBLIC_HOME_TALENTS_BASE);
-
-              return (
-                <div key={title} className="flex min-w-0 flex-col items-center justify-center rounded-[16px] border border-slate-100 bg-white px-1 py-2 text-center shadow-[0_5px_18px_rgba(10,25,49,0.055)] sm:min-h-[124px] sm:rounded-[24px] sm:px-2 sm:py-3 lg:rounded-[28px] lg:px-3">
-                  <Icon className={`mb-1 h-6 w-6 sm:mb-2 sm:h-7 sm:w-7 ${iconClass}`} />
-                  <p className="font-[var(--font-inter)] text-[10px] font-extrabold leading-tight text-[#0A1931] sm:text-[14px]">{title}</p>
-                  {kind !== "static" && (
-                    <div className="mt-1 font-[var(--font-inter)] text-[18px] font-extrabold leading-none tracking-tight text-[#0A1931] sm:text-[25px]">
-                      <AnimatedCounter value={displayedMetric} locale={lang === "fr" ? "fr-FR" : "en-US"} />
-                    </div>
-                  )}
-                  <p className="mt-1 font-[var(--font-inter)] text-[9px] leading-tight text-[#737A85] sm:text-[12px]">{subtitle}</p>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-            {screen === "login" && (
+      {isEntry && (
         <AuthExperienceShell
           appearance="login-editorial"
           language={lang}
           eyebrow={lang === "fr" ? "ESPACE PERSONNEL" : "YOUR ACCOUNT"}
           title={translations[lang].loginTitle}
           description={translations[lang].loginSubtitle}
+          entryVisual={
+            <>
+              <h2 className="jobly-entry-headline">{translations[lang].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
+              <div className="jobly-entry-headline-rule" aria-hidden="true"/>
+              <div className="jobly-entry-headline-rotation" aria-live="off">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.p key={`${lang}-${headlineIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}>{HOME_HEADLINES[lang][headlineIndex]}</motion.p>
+                </AnimatePresence>
+              </div>
+              <div className="jobly-entry-benefits">
+                {BENEFITS[lang].map(({ kind, title, subtitle }) => {
+                  const metric = kind === "offers" ? homeStats?.offersCount ?? null : kind === "talents" ? homeStats?.talentsCount ?? null : null;
+                  const displayedMetric = metric === null ? null : metric + (kind === "offers" ? PUBLIC_HOME_OFFERS_BASE : PUBLIC_HOME_TALENTS_BASE);
+                  return <div key={title} className="jobly-entry-benefit">
+                    <span aria-hidden="true" className="jobly-entry-tick">✓</span>
+                    <div><p className="jobly-entry-benefit-title">{title}</p>{kind !== "static" && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={lang === "fr" ? "fr-FR" : "en-US"} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
+                  </div>;
+                })}
+              </div>
+              <p className="jobly-entry-signature">Built with <span aria-label="love">❤️</span> by Team <strong>M</strong></p>
+            </>
+          }
           headerAction={
-            <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="jobly-login-theme-toggle">
-              {darkMode ? "☀️" : "🌙"}
-            </button>
+            <>
+              <div role="group" aria-label="Choisir la langue / Choose language" className="jobly-entry-language">
+                {(["fr", "en"] as const).map((language) => <button key={language} type="button" aria-label={language === "fr" ? "Français" : "English"} aria-pressed={lang === language} onClick={() => { setLang(language); setHeadlineIndex(0); try { localStorage.setItem("jobly-lang", language); } catch {} }} className="jobly-entry-language-option">{language.toUpperCase()}</button>)}
+              </div>
+              <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="jobly-login-theme-toggle">
+                {darkMode ? "☀️" : "🌙"}
+              </button>
+            </>
           }
           footer={
             <p className="jobly-login-register-copy">
               {translations[lang].noAccount}{" "}
-              <button type="button" onClick={() => { reset(); goTo("signup"); }} className="jobly-login-register">Créer un compte</button>
+              <button type="button" disabled={busy} onClick={() => { reset(); goTo("signup"); }} className="jobly-login-register">{lang === "fr" ? "Créer un compte" : translations[lang].create}</button>
             </p>
           }
         >
@@ -1372,41 +1210,6 @@ export default function Home() {
         </AuthExperienceShell>
       )}
 
-{message && screen !== "journey" && screen !== "jia-welcome" && !["login", "signup", "signup-otp", "signup-password", "forgot", "reset-sent"].includes(screen) && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-center text-xs text-blue-800">{message}</div>}
-      {!["journey", "jia-welcome", "login", "signup", "signup-otp", "signup-password", "forgot", "reset-sent"].includes(screen) && <footer className={screen === "welcome" ? "jobly-public-home-footer relative z-30 mt-auto w-full px-3 text-center sm:px-4 sm:pb-6 sm:pt-5" : "absolute bottom-0 left-0 right-0 z-30 px-4 pb-4 pt-2 text-center"}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={`footer-${lang}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}>
-            
-            
-            {screen === "welcome" && (
-              <>
-                <div className="jobly-public-home-footer-divider mx-auto h-px w-[120px] bg-slate-200"/>
-                <div className="jobly-public-home-footer-trail relative mx-auto h-[12px] w-[120px]" aria-hidden="true">
-                  <motion.svg viewBox="0 0 120 29" className="absolute inset-0 h-full w-full">
-                    <motion.path d="M58 27 C44 23 46 12 61 9 C72 7 77 2 74 0" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: [0, 0.7, 0.12, 0] }} transition={{ duration: 2.2, ease: "easeOut" }} />
-                  </motion.svg>
-                </div>
-                <p className="jobly-public-home-footer-signature mt-1 text-[13px] leading-none text-[#5F6670] sm:mt-2 sm:text-[15px]">Built with <span ref={heartTargetRef} className="mx-[2px] inline-block h-[14px] w-[22px] align-[-3px]" aria-hidden="true">&nbsp;</span> by Team <strong className="ml-1 text-[17px] font-extrabold text-[#FFD60A] sm:text-[18px]">M</strong></p>
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </footer>}
     </div>
-    {screen === "welcome" && heartPath && (
-      <motion.span
-        className="pointer-events-none fixed left-0 top-0 z-[60] grid h-[18px] w-[18px] place-items-center text-[16px] leading-none drop-shadow-[0_2px_5px_rgba(239,68,68,0.28)]"
-        initial={{ x: heartPath.startX, y: heartPath.startY, scale: 0.94 }}
-        animate={{ x: heartPath.endX, y: heartPath.endY, scale: [0.94, 1.06, 1] }}
-        transition={{
-          x: { duration: 2.65, ease: [0.16, 1, 0.3, 1] },
-          y: { duration: 2.65, ease: [0.16, 1, 0.3, 1] },
-          scale: { duration: 2.65, ease: "easeOut" },
-        }}
-        aria-hidden="true"
-      >
-        <span className="block">❤️</span>
-      </motion.span>
-    )}
   </main>;
 }
