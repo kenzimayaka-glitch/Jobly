@@ -45,7 +45,7 @@ function EntryPhotoSlideshow() {
           alt=""
           aria-hidden="true"
           fill
-          sizes="(min-width: 1024px) 64vw, 100vw"
+          sizes="100vw"
           priority={index === 0}
           loading={index === 0 ? undefined : "eager"}
           unoptimized
@@ -116,18 +116,16 @@ export default function AuthExperienceShell({
     return (
       <section className="jobly-login-editorial jobly-entry">
         <div className="jobly-entry-layout">
-          <aside className="jobly-entry-visual">
+          <div className="jobly-entry-visual" aria-hidden="true">
             <EntryPhotoSlideshow />
-            <div className="jobly-entry-photo-shade" aria-hidden="true" />
-            <div className="jobly-entry-brand">
-              <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} priority className="jobly-entry-logo" />
-            </div>
-            <div className="jobly-entry-editorial">{entryVisual}</div>
-          </aside>
+            <div className="jobly-entry-photo-shade" />
+          </div>
+          <header className="jobly-entry-controls">{headerAction}</header>
           <div className="jobly-entry-panel">
-            <span className="jobly-entry-diagonal-accent" aria-hidden="true" />
-            <div className="jobly-entry-controls">{headerAction}</div>
             <div className="jobly-entry-form-content">
+              <div className="jobly-entry-brand">
+                <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} priority className="jobly-entry-logo" />
+              </div>
               <div className="jobly-login-title">
                 <p className="jobly-login-kicker">{eyebrow}</p>
                 <h1>{title}</h1>
@@ -139,6 +137,7 @@ export default function AuthExperienceShell({
               <p className="jobly-login-footer-copy">{copy.footer}</p>
             </div>
           </div>
+          <footer className="jobly-entry-editorial">{entryVisual}</footer>
         </div>
       </section>
     );

@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — accès JOBLY inspiré LOYABLE (03/12/2026)
+
+- Mandat : supprimer les cartes de l'écran, centrer les 3 fonds, reprendre la structure des accès locataire/bailleur LOYABLE. Audit source LOYABLE à 1b620f25 : tenant-workspace.css et owner-login.css, grille verticale, fond plein cadre centré, seul panneau carré translucide, blur 36px. Aucune modification de LOYABLE.
+- JOBLY : suppression du split diagonal, fond pleine page sur toute la hauteur, centrage 50%/50%, trois JPEG d'origine inchangés, alternance 5000 ms/fondu 900 ms inchangés. Voile uniforme 40% choisi pour la lisibilité. Panneau central unique 460 px max, angles droits, opacité 80% et blur 36px ; logo transparent centré, commandes FR/EN et thème en haut. Accroches, compteurs et signature existants déplacés en pied de page sous forme de texte libre, sans carte. Contraste clair/sombre et document scrollable. Aucune réécriture des handlers, aucun changement d'API, de données ou de parcours secondaire.
+- Tests existants adaptés à la nouvelle géométrie : cinq viewports, image plein cadre, centrage exact, panneau unique, carré/flouté, aucun bloc promotionnel encadré, texte hors formulaire, accès réel aux contrôles et boucle de 3 photos conservés. CI à confirmer sur la révision exacte ; aucune certification visuelle prématurée. Preview demandé ; production inchangée.
+
+---
+
 # CHECKPOINT UI — fonds photographiques JOBLY (03/12/2026)
 
 - Trois fichiers JPEG déposés par le propriétaire dans public/design-images (commit 274dbe4a), réutilisés directement sans recompression : vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg ; vecteezy_hiring-event-sign-welcoming-job-seekers-to-a-recruitment_79133097.jpg ; vecteezy_man-s-signature-close-view_59470229 (1).jpg. Le dépôt contient les trois blobs originaux (1 525 323, 877 022 et 966 134 octets).

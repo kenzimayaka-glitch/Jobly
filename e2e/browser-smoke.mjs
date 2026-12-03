@@ -149,14 +149,31 @@ try {
     const formBox = await form.boundingBox();
     assert.ok(copy && photo && panel && formBox, "Missing portal layout at " + width);
     const overlaps = (a,b) => Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1 && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;
-    if (width < 1024) {
-      assert.ok(!overlaps(copy,photo), "Mobile/tablet copy overlaps photograph at " + width);
-      assert.ok(!overlaps(panel,photo) && !overlaps(panel,copy), "Mobile/tablet login overlaps hero at " + width);
-    } else {
-      // Desktop deliberately overlays editorial copy on the shaded photo, not on the login form.
-      assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(), "Desktop contrast overlay missing");
-      assert.ok(!overlaps(copy,formBox), "Desktop hero copy overlaps login controls");
-    }
+    // Full-bleed image is intentional behind the sole centered access panel.
+    const geometry = await mobile.evaluate(() => {
+      const root = document.querySelector(".jobly-entry-layout");
+      const panel = document.querySelector(".jobly-entry-panel");
+      const photo = document.querySelector(".jobly-entry-photo");
+      const a = root.getBoundingClientRect(), b = panel.getBoundingClientRect(), c = photo.getBoundingClientRect();
+      const panelStyle = getComputedStyle(panel);
+      return {
+        fullBackground: Math.abs(a.left-c.left)<=1 && Math.abs(a.top-c.top)<=1 && Math.abs(a.width-c.width)<=1 && Math.abs(a.height-c.height)<=1,
+        centered: Math.abs((a.left+a.right)/2-(b.left+b.right)/2)<=1,
+        photoPosition: getComputedStyle(photo).objectPosition,
+        radius: panelStyle.borderRadius,
+        blur: panelStyle.backdropFilter,
+        cards: document.querySelectorAll(".jobly-entry-panel").length,
+        promoCard: Array.from(document.querySelectorAll(".jobly-entry-benefit")).some(el => { const style=getComputedStyle(el); return style.boxShadow!=="none" || style.borderTopWidth!=="0px" || style.backgroundColor!=="rgba(0, 0, 0, 0)"; }),
+      };
+    });
+    assert.ok(geometry.fullBackground && geometry.centered, "Background/panel geometry incorrect at " + width + ": " + JSON.stringify(geometry));
+    assert.equal(geometry.photoPosition,"50% 50%");
+    assert.equal(geometry.radius,"0px");
+    assert.match(geometry.blur,/blur/);
+    assert.equal(geometry.cards,1);
+    assert.equal(geometry.promoCard,false);
+    assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(),"Contrast overlay missing");
+    assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
     assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);
     const submit = form.locator('button[type="submit"]');
     await submit.scrollIntoViewIfNeeded();
