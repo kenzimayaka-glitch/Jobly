@@ -874,7 +874,7 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
 
 
 /* JOBLY public entry — immersive centred access, inspired by LOYABLE tenant/owner.
-   Single square access surface, no promotional cards or diagonal split. */
+   Single square access surface with restored benefit tiles; no diagonal split. */
 .jobly-entry-root {
   height: auto;
   min-height: 100svh;
@@ -952,12 +952,27 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
 .jobly-entry-language-option{min-width:44px;min-height:44px;color:white;font-weight:700;border-bottom:2px solid transparent;text-shadow:0 1px 6px #000}
 .jobly-entry-language-option[aria-pressed="true"]{color:#ffd60a;border-bottom-color:#ffd60a}
 .jobly-entry .jobly-login-theme-toggle{background:rgba(19,35,68,.85);border-color:#aebbd0;color:white;box-shadow:none}
+.jobly-entry-access {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  align-self:center;
+}
+.jobly-entry-heading {
+  max-width:100%;
+  text-align:center;
+  color:white;
+  text-shadow:0 2px 6px rgba(0,0,0,.95);
+}
 .jobly-entry-panel {
-  width:min(100%,460px);
-  max-width:460px;
+  width:min(100%,390px);
+  max-width:390px;
   min-width:0;
   margin:0;
-  padding:clamp(16px,2.4vw,30px);
+  padding:clamp(14px,2vw,22px);
   background:var(--entry-panel);
   border:1px solid rgba(255,255,255,.75);
   border-radius:0;
@@ -967,14 +982,14 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
   color:var(--login-ink);
 }
 .jobly-entry-form-content{width:100%;min-width:0;overflow-wrap:anywhere}
-.jobly-entry-brand{display:flex;justify-content:center;align-items:center;margin:0 0 12px;background:transparent;box-shadow:none;border:0}
+.jobly-entry-brand{display:flex;justify-content:center;align-items:center;margin:0 0 8px;background:transparent;box-shadow:none;border:0}
 .jobly-entry-logo{width:clamp(130px,18vw,192px);max-width:100%;height:auto;object-fit:contain;background:transparent}
-.jobly-entry .jobly-login-title{text-align:center;margin-bottom:16px}
+.jobly-entry .jobly-login-title{text-align:center;margin-bottom:12px}
 .jobly-entry .jobly-login-title h1{font-size:clamp(26px,2.6vw,34px);font-weight:800;line-height:1.12;color:var(--login-ink);margin:5px 0 6px}
 .jobly-entry .jobly-login-kicker{color:var(--login-ink);font-size:10px}
 .jobly-entry .jobly-login-title>p:last-of-type{color:var(--login-muted);font-size:13px}
 .jobly-entry .jobly-login-rule{width:60px;height:3px;margin:12px auto 0;background:#ffd60a}
-.jobly-entry .jobly-login-form{gap:10px}
+.jobly-entry .jobly-login-form{gap:8px}
 .jobly-entry .jobly-login-label{color:var(--login-ink);margin-bottom:5px}
 .jobly-entry .jobly-login-input,.jobly-entry .jobly-login-password{background:var(--login-field)!important;color:var(--login-ink)!important;border:1px solid var(--login-line);border-radius:6px;min-height:50px;box-shadow:none}
 .jobly-entry .jobly-login-password-input{background:transparent!important;color:var(--login-ink)!important}
@@ -1009,12 +1024,15 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
 .jobly-entry-highlight{color:#ffd60a;background:none;padding:0}
 .jobly-entry-headline-rule{display:none}
 .jobly-entry-headline-rotation{font-size:clamp(12px,1.3vw,15px);line-height:1.5;min-height:3em;margin:6px auto 0;max-width:680px;color:white}
-.jobly-entry-benefits{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;margin:7px 0 0;padding:0;border:0;background:transparent;box-shadow:none}
-.jobly-entry-benefit{display:flex;align-items:flex-start;gap:5px;max-width:220px;min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;text-align:left}
-.jobly-entry-tick{color:#ffd60a;font-weight:800;font-size:15px;line-height:1.3}
-.jobly-entry-benefit-title{font-size:10px;line-height:1.3;font-weight:800;color:white}
-.jobly-entry-benefit-detail{font-size:10px;line-height:1.4;color:white}
-.jobly-entry-metric{font-size:16px;font-weight:800;color:#ffd60a}
+.jobly-entry-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:920px;margin:8px auto 0;padding:0}
+.jobly-entry-benefit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 8px;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 5px 18px rgba(10,25,49,.10);text-align:center;text-shadow:none;color:#0a1931}
+.jobly-entry-benefit-icon{width:24px;height:24px;flex-shrink:0}
+.jobly-entry-benefit-title{font-size:11px;line-height:1.3;font-weight:800;color:#0a1931}
+.jobly-entry-benefit-detail{font-size:10px;line-height:1.4;color:#46536a}
+.jobly-entry-metric{display:block;font-size:18px;font-weight:800;color:#0a1931}
+html.dark .jobly-entry-benefit,html[data-theme="dark"] .jobly-entry-benefit{background:rgba(17,31,52,.94);border-color:#8595ac;color:#f3f6fc}
+html.dark .jobly-entry-benefit-title,html[data-theme="dark"] .jobly-entry-benefit-title,html.dark .jobly-entry-metric,html[data-theme="dark"] .jobly-entry-metric{color:#f3f6fc}
+html.dark .jobly-entry-benefit-detail,html[data-theme="dark"] .jobly-entry-benefit-detail{color:#d0d8e6}
 .jobly-entry-signature{font-size:11px;margin-top:10px;color:white}
 .jobly-entry-signature strong{color:#ffd60a}
 html.dark .jobly-entry.jobly-login-editorial,html[data-theme="dark"] .jobly-entry.jobly-login-editorial{
@@ -1031,15 +1049,14 @@ html.dark .jobly-entry.jobly-login-editorial,html[data-theme="dark"] .jobly-entr
 }
 @media(max-width:540px) {
  .jobly-entry-layout{padding-inline:12px;gap:12px}
- .jobly-entry-panel{padding:20px 16px 16px}
- .jobly-entry-benefits{gap:8px 14px}
- .jobly-entry-benefit{max-width:calc(50% - 7px)}
+ .jobly-entry-panel{padding:16px 14px}
+ .jobly-entry-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 @media(max-width:340px) {
  .jobly-entry-layout{padding-inline:10px}
  .jobly-entry-panel{padding-inline:13px}
  .jobly-entry-controls{gap:6px}
- .jobly-entry-benefit{max-width:100%}
+ .jobly-entry-benefit{padding:8px 5px}
 }
 @media(prefers-reduced-motion:reduce){.jobly-entry *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 

@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — titre et cartes d'accès JOBLY (03/12/2026)
+
+- Mandat utilisateur : placer « Votre avenir commence ici » au-dessus de la carte, centraliser et resserrer la carte, restaurer les petites cartes. Titre FR/EN déplacé hors panneau ; groupe titre/panneau centré ; largeur maximale 390 px au lieu de 460 px, espacements internes réduits, angles droits et flou 36 px conservés.
+- Quatre cartes historiques restaurées sous le panneau (gratuit, offres Afrique, pipeline talents, J’IA), icônes, libellés, compteurs et textes existants inchangés. Grille 4 colonnes desktop, 2 mobile. Photos, alternance 5 s, fondu, voile, formulaire et handlers métier conservés.
+- Recettes existantes de géométrie et responsive adaptées au mandat : titre centré au-dessus, panneau <=390 px, quatre cartes avec icônes, absence de recouvrement ; contrôles auth, photos et accès réels maintenus. Qualification de la nouvelle SHA à constater. Aucun déploiement production ni changement autre application.
+
+---
+
 # CHECKPOINT DESIGN — accès JOBLY inspiré LOYABLE (03/12/2026)
 
 - Mandat : supprimer les cartes de l'écran, centrer les 3 fonds, reprendre la structure des accès locataire/bailleur LOYABLE. Audit source LOYABLE à 1b620f25 : tenant-workspace.css et owner-login.css, grille verticale, fond plein cadre centré, seul panneau carré translucide, blur 36px. Aucune modification de LOYABLE.

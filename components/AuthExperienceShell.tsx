@@ -70,6 +70,7 @@ type AuthExperienceShellProps = {
   stepLabel?: string;
   language?: "fr" | "en";
   appearance?: "login-editorial";
+  entryHeading?: ReactNode;
   entryVisual?: ReactNode;
 };
 
@@ -84,6 +85,7 @@ export default function AuthExperienceShell({
   stepLabel,
   language = "fr",
   appearance,
+  entryHeading,
   entryVisual,
 }: AuthExperienceShellProps) {
   const copy = language === "fr"
@@ -121,6 +123,8 @@ export default function AuthExperienceShell({
             <div className="jobly-entry-photo-shade" />
           </div>
           <header className="jobly-entry-controls">{headerAction}</header>
+          <div className="jobly-entry-access">
+            {entryHeading && <div className="jobly-entry-heading">{entryHeading}</div>}
           <div className="jobly-entry-panel">
             <div className="jobly-entry-form-content">
               <div className="jobly-entry-brand">
@@ -136,6 +140,7 @@ export default function AuthExperienceShell({
               {footer && <div className="jobly-login-footer">{footer}</div>}
               <p className="jobly-login-footer-copy">{copy.footer}</p>
             </div>
+          </div>
           </div>
           <footer className="jobly-entry-editorial">{entryVisual}</footer>
         </div>

@@ -144,10 +144,11 @@ try {
     }));
     assert.ok(viewportDimensions.document <= width + 1 && viewportDimensions.body <= width + 1, "Horizontal overflow at " + width + ": " + JSON.stringify(viewportDimensions));
     const copy = await mobile.locator(".jobly-entry-editorial").boundingBox();
+    const heading = await mobile.locator(".jobly-entry-heading").boundingBox();
     const photo = await mobile.locator(".jobly-entry-photo").boundingBox();
     const panel = await mobile.locator(".jobly-entry-panel").boundingBox();
     const formBox = await form.boundingBox();
-    assert.ok(copy && photo && panel && formBox, "Missing portal layout at " + width);
+    assert.ok(copy && heading && photo && panel && formBox, "Missing portal layout at " + width);
     const overlaps = (a,b) => Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1 && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;
     // Full-bleed image is intentional behind the sole centered access panel.
     const geometry = await mobile.evaluate(() => {
@@ -163,7 +164,8 @@ try {
         radius: panelStyle.borderRadius,
         blur: panelStyle.backdropFilter,
         cards: document.querySelectorAll(".jobly-entry-panel").length,
-        promoCard: Array.from(document.querySelectorAll(".jobly-entry-benefit")).some(el => { const style=getComputedStyle(el); return style.boxShadow!=="none" || style.borderTopWidth!=="0px" || style.backgroundColor!=="rgba(0, 0, 0, 0)"; }),
+        panelWidth: b.width,
+        promoCards: Array.from(document.querySelectorAll(".jobly-entry-benefit")).map(el => { const style=getComputedStyle(el); return style.boxShadow!=="none" && style.borderTopWidth!=="0px" && style.backgroundColor!=="rgba(0, 0, 0, 0)" && Boolean(el.querySelector(".jobly-entry-benefit-icon")); }),
       };
     });
     assert.ok(geometry.fullBackground && geometry.centered, "Background/panel geometry incorrect at " + width + ": " + JSON.stringify(geometry));
@@ -171,7 +173,11 @@ try {
     assert.equal(geometry.radius,"0px");
     assert.match(geometry.blur,/blur/);
     assert.equal(geometry.cards,1);
-    assert.equal(geometry.promoCard,false);
+    assert.ok(geometry.panelWidth <= 391, "Access panel is not compact");
+    assert.equal(geometry.promoCards.length,4);
+    assert.ok(geometry.promoCards.every(Boolean), "Original benefit tiles must all be restored");
+    assert.ok(heading.y + heading.height <= panel.y + 1 && Math.abs(heading.x + heading.width/2 - (panel.x + panel.width/2)) <= 1, "Headline must be centered above the access panel at " + width);
+    assert.ok(copy.y >= panel.y + panel.height - 1, "Benefit tiles must remain below the access panel");
     assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(),"Contrast overlay missing");
     assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
     assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);

@@ -870,21 +870,22 @@ export default function Home() {
           eyebrow={lang === "fr" ? "ESPACE PERSONNEL" : "YOUR ACCOUNT"}
           title={translations[lang].loginTitle}
           description={translations[lang].loginSubtitle}
+          entryHeading={
+            <h2 className="jobly-entry-headline">{translations[lang].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
+          }
           entryVisual={
             <>
-              <h2 className="jobly-entry-headline">{translations[lang].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
-              <div className="jobly-entry-headline-rule" aria-hidden="true"/>
               <div className="jobly-entry-headline-rotation" aria-live="off">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.p key={`${lang}-${headlineIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}>{HOME_HEADLINES[lang][headlineIndex]}</motion.p>
                 </AnimatePresence>
               </div>
               <div className="jobly-entry-benefits">
-                {BENEFITS[lang].map(({ kind, title, subtitle }) => {
+                {BENEFITS[lang].map(({ Icon, kind, title, subtitle, iconClass }) => {
                   const metric = kind === "offers" ? homeStats?.offersCount ?? null : kind === "talents" ? homeStats?.talentsCount ?? null : null;
                   const displayedMetric = metric === null ? null : metric + (kind === "offers" ? PUBLIC_HOME_OFFERS_BASE : PUBLIC_HOME_TALENTS_BASE);
                   return <div key={title} className="jobly-entry-benefit">
-                    <span aria-hidden="true" className="jobly-entry-tick">✓</span>
+                    <Icon className={`jobly-entry-benefit-icon ${iconClass}`} />
                     <div><p className="jobly-entry-benefit-title">{title}</p>{kind !== "static" && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={lang === "fr" ? "fr-FR" : "en-US"} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
                   </div>;
                 })}
