@@ -1,3 +1,12 @@
+# CHECKPOINT CTO — reprise des textes flottants JOBLY (03/12/2026)
+
+- Audit du commit a48fe338 : Preview Vercel READY dpl_CankRwGabdWExe7kUxJarqe1yGYQ (https://jobly-c0651-kuyld1kss-portfolio-5555.vercel.app). 25 messages FR/EN et palette déjà intégrés ; ne pas dupliquer. Production distincte 979f2ccf, non promue.
+- CI de cette SHA : 43/45 jobs verts, 5/6 workflows verts. B1 run 47059221511 : matrice 367/383 (16 viewports en échec sur les anciens sélecteurs de la page d'accueil), LOT-01/17 AUTH-005 timeout de rotation et authentification E2E invalid_credentials. Nettoyage de la matrice vérifié.
+- Correctif ciblé : alignement de la matrice existante sur le portail unifié (16 viewports, sélection FR/EN, géométrie, 25 messages, clavier, photo unique) ; rotation sensible à la préférence de mouvement effective à chaque intervalle ; AUTH-005 place la page au premier plan, vérifie visibilité et préférence de mouvement, attend un vrai changement de texte. Aucun changement de police, couleur, photo, cadence, formulaire ou logique métier ; aucune nouvelle recette.
+- Les secrets/comptes E2E ne sont pas modifiés dans ce chantier. Les résultats des nouvelles exécutions, contraste visuel réel et smoke hébergé restent à constater. La garde production (sauvegarde/restauration externe complète et qualification) reste en vigueur. Aucune autre solution touchée, aucune dépense engagée.
+
+---
+
 # CHECKPOINT DESIGN — 25 textes flottants JOBLY (03/12/2026)
 
 - Mandat : reprendre le modèle LOYABLE (source 1b620f25) : cadence 6 s, fondu CSS 1200 ms avec la même courbe, police et graisse identiques aux plages responsive LOYABLE. Sur desktop >1000 px, colonne gauche indépendante, trois positions haut/milieu/bas en boucle sans répétition de position consécutive, y compris au passage 25→1. Sur mobile/tablette, zone sous le panneau et avant les cartes ; aucun recouvrement. Pas de cadre, pas de contrôles de lecture. Rotation suspendue en onglet masqué ou mouvement réduit.
