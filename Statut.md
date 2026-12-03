@@ -1,3 +1,13 @@
+# CHECKPOINT CTO — clôture du résiduel du portail unifié (03/12/2026)
+
+- Révision 85a183d1 : 43/45 jobs SUCCESS, 1 rouge, 1 en cours au contrôle. B2/B3/B4 13/13, Typecheck & Build 3/3, B5 8/8, Security 1/1, Afrique 1/1. B1 17/19, matrice intégrée 143931040703 encore en cours ; LOT-01/17 143931041090 rouge. Le rapport de cycle Auth réel est PASS après récupération des fixtures isolées ; UI 5 PASS, 1 FAIL, AUTH-006/007 bloqués faute de réconciliation après interruption. Ne pas déclarer le lot vert.
+- Cause exacte du dernier rouge : e2e/browser-smoke.mjs ligne 195 attend « Retour à la connexion » alors que l'écran forgot rendait « ← Se connecter » via translations[lang].login. Les cinq contrôles de viewport, le login direct, l'inscription, la visibilité mot de passe et l'entrée dans forgot ont été franchis avant le timeout. Aucun incident de connexion utilisateur démontré par ce dernier échec.
+- Correctif ciblé : réutilisation de la traduction existante backLogin FR/EN dans le bouton réel de retour, type button (pas de soumission de récupération), désactivation pendant busy, effacement du message transitoire avant goTo("login"). Aucun changement de handler de login, OTP, reset, API, route, base, design du portail ou données. Navigation historique inchangée.
+- Recettes existantes renforcées : vérification du retour dans les deux langues, unicité du formulaire et du bouton, type non-submit, disparition du formulaire de récupération, conservation de l'identifiant, absence de message résiduel ; pas d'envoi d'e-mail. Assertion statique synchronisée avec le contrat existant. Aucun test neutralisé, aucune nouvelle campagne. Les contrôles d'API et la réconciliation Auth restent obligatoires.
+- Publication sur branche de travail uniquement ; qualification CI à confirmer sur la SHA exacte. Main 5d5d59e6 et Preview antérieur non modifiés. Pas de déploiement, aucune dépense.
+
+---
+
 # CHECKPOINT CTO — correction groupée portail unifié (03/12/2026)
 
 - Révision dd526ccc : 41/45 jobs initialement SUCCESS, trois rouges, un en cours ; B3 et Typecheck & Build échouent sur la même assertion statique ancienne dans jia-responsive-layout.test.mjs (52/53), B1 LOT-01 Chromium sur le bouton welcome supprimé. Rapport de vérification LOT-01 indique auth PASS après récupération, mais UI 2 PASS / 1 FAIL et contrôles suivants BLOQUÉS, pas de vert fictif.

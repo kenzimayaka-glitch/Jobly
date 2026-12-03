@@ -24,6 +24,10 @@ test("username login errors are visible on the login screen exactly once", () =>
   assert.match(loginScreen, /role="alert"/);
   assert.match(loginScreen, /aria-live="assertive"/);
   assert.equal((loginScreen.match(/aria-live="assertive"/g) || []).length, 1);
+  const recovery = home.slice(home.indexOf('{screen === "forgot" && ('), home.indexOf('{screen === "reset-sent" && ('));
+  assert.match(recovery, /<button type="button" disabled=\{busy\} onClick=\{\(\) => \{ setMessage\(""); goTo\("login"\); \}\}[^>]*>← \{translations\[lang\]\.backLogin\}<\/button>/);
+  assert.match(home, /backLogin: "Retour à la connexion"/);
+  assert.match(home, /backLogin: "Back to sign in"/);
 });
 
 test("Google OAuth asks the user to choose an account", () => {

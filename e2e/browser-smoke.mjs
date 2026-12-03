@@ -186,14 +186,31 @@ try {
       await mobile.screenshot({ path: path.join(evidenceDir, "auth-home-mobile.png"), fullPage: true });
     }
   }
-  // Language switch and recovery navigation are local; no external mail is sent.
-  await mobile.getByRole("button",{name:"English",exact:true}).click();
-  await mobile.getByRole("button",{name:/Sign in/i}).waitFor({state:"visible"});
-  await mobile.getByRole("button",{name:"Français",exact:true}).click();
-  await mobile.getByRole("button",{name:"Mot de passe oublié ?",exact:true}).click();
-  await mobile.locator('input[autocomplete="email"]').waitFor({state:"visible"});
-  await mobile.getByRole("button",{name:/Retour à la connexion/i}).click();
-  await mobile.locator(".jobly-login-form").waitFor({state:"visible"});
+  // Language and recovery round trip, no recovery submission or external mail.
+  const savedUsername = "jobly-ui-check";
+  await mobile.locator('input[autocomplete="username"]').fill(savedUsername);
+  for (const locale of [
+    { language: "English", login: /Sign in/i, forgot: "Forgot password?", back: /Back to sign in/i },
+    { language: "Français", login: /Se connecter/i, forgot: "Mot de passe oublié ?", back: /Retour à la connexion/i },
+  ]) {
+    await mobile.getByRole("button",{name:locale.language,exact:true}).click();
+    const form = mobile.locator(".jobly-login-form");
+    await form.getByRole("button",{name:locale.login}).waitFor({state:"visible"});
+    await form.getByRole("button",{name:locale.forgot,exact:true}).click();
+    await mobile.locator('input[autocomplete="email"]').waitFor({state:"visible"});
+    assert.equal(await form.count(),0,"Recovery must not display a duplicate login form.");
+    const back = mobile.getByRole("button",{name:locale.back});
+    await back.waitFor({state:"visible"});
+    assert.equal(await back.count(),1,"Recovery return must be unique.");
+    assert.equal(await back.getAttribute("type"),"button","Return must not submit recovery.");
+    assert.ok(await back.isEnabled(),"Recovery return unavailable.");
+    await back.click();
+    await form.waitFor({state:"visible"});
+    assert.equal(await form.count(),1,"Return must restore a single login form.");
+    assert.equal(await mobile.locator('input[autocomplete="email"]').count(),0,"Recovery screen must be unmounted.");
+    assert.equal(await form.locator('input[autocomplete="username"]').inputValue(),savedUsername,"Return lost the existing username.");
+    assert.equal(await form.locator('[role="alert"]').count(),0,"Recovery status leaked into sign-in.");
+  }
   results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png · 5 viewports · direct/deep-link login · locale · recovery navigation" });
 
   // JOBLY-E2E-AUTH-008..013 — protected Talent APIs deny anonymous visitors.

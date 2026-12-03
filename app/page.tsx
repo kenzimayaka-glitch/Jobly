@@ -1190,7 +1190,7 @@ export default function Home() {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" required placeholder="vous@exemple.com" className="h-[54px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white" />
             </label>
             <button type="submit" disabled={busy} aria-busy={busy} className="mt-1 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? "Envoi…" : translations[lang].reset + " →"}</button>
-            <button type="button" onClick={() => goTo("login")} className="h-11 text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF]">← {translations[lang].login}</button>
+            <button type="button" disabled={busy} onClick={() => { setMessage(""); goTo("login"); }} className="h-11 text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF] disabled:cursor-not-allowed disabled:opacity-60">← {translations[lang].backLogin}</button>
             {message && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-blue-800">{message}</div>}
           </form>
         </AuthExperienceShell>
