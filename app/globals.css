@@ -936,19 +936,11 @@ body:has(.jobly-entry-root) {
   pointer-events:none;
   background:#132344;
 }
-.jobly-entry-photo-slide {
+.jobly-entry-photo {
   object-fit:cover;
   object-position:center center;
   filter:none;
-  opacity:0;
-  pointer-events:none;
-  transition:opacity 900ms ease-in-out;
-}
-.jobly-entry-photo-slide[data-active="true"] { opacity:1; }
-.jobly-entry-photo-shade {
-  position:absolute;
-  inset:0;
-  background:rgba(9,20,39,.40);
+  opacity:1;
   pointer-events:none;
 }
 .jobly-entry-controls {

@@ -1,3 +1,10 @@
+# CHECKPOINT DESIGN — photographie unique JOBLY (03/12/2026)
+
+- Mandat utilisateur : utiliser exclusivement la photo de la femme (JPEG original vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg), sans alternance, sans transparence ni flou. Suppression du minuteur et des deux autres images du rendu, des transitions de fond et du voile sombre 40 %. Image non optimisée, opacité 1, aucun filtre, centrage plein cadre responsive conservé ; aucun fichier photo modifié ou supprimé.
+- Panneau de connexion transparent à 80 %, titre, cartes, footer, défilement, textes et authentification inchangés. Recette existante adaptée : une seule source originale, chargée, opaque, sans filtre ni voile, toujours identique après 6 s en mode mouvement normal ; les cinq viewports et contrôles métier restent couverts. CI et rendu hébergé à confirmer.
+
+---
+
 # CHECKPOINT DESIGN — transparence centrale JOBLY 80 % (03/12/2026)
 
 - Clarification utilisateur : panneau central transparent à 80 %, soit alpha de fond 0,20 en mode clair et sombre. Seul le fond du panneau change ; champs, textes, logos, cartes, dimensions, footer, scroll et photos inchangés. Aucun flou réintroduit. Recettes existantes ajustées à la valeur exacte ; lisibilité visuelle sur les trois photos et CI à confirmer. Aucun changement métier, aucune promotion production.

@@ -164,6 +164,7 @@ try {
         radius: panelStyle.borderRadius,
         blur: panelStyle.backdropFilter,
         photoFilter: getComputedStyle(photo).filter,
+        photoOpacity: getComputedStyle(photo).opacity,
         panelAlpha: Number(panelStyle.backgroundColor.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] ?? 1),
         cards: document.querySelectorAll(".jobly-entry-panel").length,
         panelWidth: b.width,
@@ -175,6 +176,7 @@ try {
     assert.equal(geometry.radius,"0px");
     assert.equal(geometry.blur,"none","Access panel must not blur the underlying photo");
     assert.equal(geometry.photoFilter,"none","Background photo must remain sharp");
+    assert.equal(geometry.photoOpacity,"1","Background photo must be fully opaque");
     assert.ok(Math.abs(geometry.panelAlpha - .20) <= .01,"Access panel must have 80% transparency");
     assert.equal(geometry.cards,1);
     assert.ok(geometry.panelWidth <= 391, "Access panel is not compact");
@@ -182,7 +184,8 @@ try {
     assert.ok(geometry.promoCards.every(Boolean), "Original benefit tiles must all be restored");
     assert.ok(heading.y + heading.height <= panel.y + 1 && Math.abs(heading.x + heading.width/2 - (panel.x + panel.width/2)) <= 1, "Headline must be centered above the access panel at " + width);
     assert.ok(copy.y >= panel.y + panel.height - 1, "Benefit tiles must remain below the access panel");
-    assert.ok(await mobile.locator(".jobly-entry-photo-shade").isVisible(),"Contrast overlay missing");
+    assert.equal(await mobile.locator(".jobly-entry-photo-shade").count(),0,"No tint or veil may cover the original photo");
+    assert.equal(await mobile.locator(".jobly-entry-visual img").count(),1,"Only the woman photo may be displayed");
     assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
     assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);
     const brandFooter = mobile.locator(".jobly-entry-site-footer");
@@ -252,20 +255,23 @@ try {
     assert.equal(await form.locator('input[autocomplete="username"]').inputValue(),savedUsername,"Return lost the existing username.");
     assert.equal(await form.locator('[role="alert"]').count(),0,"Recovery status leaked into sign-in.");
   }
-  // Verify the three actual backgrounds and the default 5-second loop.
-  // Existing viewport checks use reduced-motion, so the active image is stable there.
-  const slides = mobile.locator(".jobly-entry-photo-slide");
-  assert.equal(await slides.count(),3,"Exactly three user-supplied backgrounds are required.");
-  await mobile.waitForFunction(() => Array.from(document.querySelectorAll(".jobly-entry-photo-slide")).every(img => img.complete && img.naturalWidth > 0), null, {timeout:20000});
-  const sourcePaths = await slides.evaluateAll(images => images.map(img => decodeURIComponent(new URL(img.currentSrc).pathname)));
-  assert.deepEqual(sourcePaths, ["/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg","/design-images/vecteezy_hiring-event-sign-welcoming-job-seekers-to-a-recruitment_79133097.jpg","/design-images/vecteezy_man-s-signature-close-view_59470229 (1).jpg"]);
-  const activeIndex = () => mobile.locator('.jobly-entry-photo-slide[data-active="true"]').getAttribute("data-entry-photo-index");
-  assert.equal(await activeIndex(),"0","Reduced-motion should preserve the initial image.");
+  // A single original photo must remain unchanged even with motion enabled.
+  const background = mobile.locator(".jobly-entry-visual img");
+  const originalPath = "/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg";
   await mobile.emulateMedia({ reducedMotion:"no-preference" });
-  for (const expected of ["1","2","0"]) {
-    await mobile.waitForFunction(index => document.querySelector('.jobly-entry-photo-slide[data-active="true"]')?.getAttribute("data-entry-photo-index") === index, expected, {timeout:7500});
-    assert.equal(await mobile.locator('.jobly-entry-photo-slide[data-active="true"]').count(),1);
-  }
+  await mobile.waitForFunction(() => {
+    const img = document.querySelector(".jobly-entry-visual img");
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+  }, null, {timeout:20000});
+  const assertOriginalPhoto = async () => {
+    assert.equal(await background.count(),1);
+    assert.equal(await background.evaluate(img => decodeURIComponent(new URL(img.currentSrc).pathname)),originalPath);
+    assert.equal(await background.evaluate(img => getComputedStyle(img).opacity),"1");
+    assert.equal(await background.evaluate(img => getComputedStyle(img).filter),"none");
+  };
+  await assertOriginalPhoto();
+  await mobile.waitForTimeout(6000);
+  await assertOriginalPhoto();
   await mobile.emulateMedia({ reducedMotion:"reduce" });
   results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png · 5 viewports · direct/deep-link login · locale · recovery navigation" });
 
