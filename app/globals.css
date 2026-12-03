@@ -1012,3 +1012,23 @@ html[data-theme="light"] .jobly-login-editorial{--login-bg:#0c263d;--login-field
   .jobly-entry-highlight { padding-left: 7px; padding-right: 7px; }
   .jobly-entry-benefits { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Three original JOBLY backgrounds; 5 s cadence, independent of form state. */
+.jobly-entry-photo-slide {
+  object-fit: cover;
+  object-position: center 28%;
+  filter: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms ease-in-out;
+}
+.jobly-entry-photo-slide[data-active="true"] { opacity: 1; }
+@media (max-width:1023px) {
+  .jobly-entry-photo-slide {
+    height: var(--entry-photo-height) !important;
+    object-position: center 30%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jobly-entry-photo-slide { transition: none !important; }
+}

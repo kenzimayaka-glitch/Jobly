@@ -1,7 +1,63 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+const ENTRY_PHOTOS = [
+  "/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg",
+  "/design-images/vecteezy_hiring-event-sign-welcoming-job-seekers-to-a-recruitment_79133097.jpg",
+  "/design-images/vecteezy_man-s-signature-close-view_59470229%20(1).jpg"
+] as const;
+const ENTRY_PHOTO_INTERVAL_MS = 5000;
+
+function EntryPhotoSlideshow() {
+  const [active, setActive] = useState(0);
+  const loaded = useRef(new Set<number>());
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    function configure() {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = undefined;
+      if (reduced.matches) return;
+      timer = window.setInterval(() => {
+        if (document.hidden) return;
+        setActive(current => {
+          const next = (current + 1) % ENTRY_PHOTOS.length;
+          return loaded.current.has(next) ? next : current;
+        });
+      }, ENTRY_PHOTO_INTERVAL_MS);
+    }
+    configure();
+    reduced.addEventListener("change", configure);
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      reduced.removeEventListener("change", configure);
+    };
+  }, []);
+
+  return (
+    <>
+      {ENTRY_PHOTOS.map((src, index) => (
+        <Image
+          key={src}
+          src={src}
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes="(min-width: 1024px) 64vw, 100vw"
+          priority={index === 0}
+          loading={index === 0 ? undefined : "eager"}
+          unoptimized
+          onLoad={() => loaded.current.add(index)}
+          data-entry-photo-index={index}
+          data-active={index === active}
+          className={`jobly-entry-photo-slide${index === active ? " jobly-entry-photo" : ""}`}
+        />
+      ))}
+    </>
+  );
+}
 
 type AuthExperienceShellProps = {
   eyebrow: string;
@@ -61,7 +117,7 @@ export default function AuthExperienceShell({
       <section className="jobly-login-editorial jobly-entry">
         <div className="jobly-entry-layout">
           <aside className="jobly-entry-visual">
-            <Image src="/hero-jobly-community.webp" alt="" fill sizes="(min-width: 1024px) 64vw, 100vw" priority unoptimized className="jobly-entry-photo" />
+            <EntryPhotoSlideshow />
             <div className="jobly-entry-photo-shade" aria-hidden="true" />
             <div className="jobly-entry-brand">
               <Image src="/jobly-logo-official-transparent.png" alt="JOBLY — Your Career OS" width={400} height={120} priority className="jobly-entry-logo" />

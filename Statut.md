@@ -1,3 +1,11 @@
+# CHECKPOINT UI — fonds photographiques JOBLY (03/12/2026)
+
+- Trois fichiers JPEG déposés par le propriétaire dans public/design-images (commit 274dbe4a), réutilisés directement sans recompression : vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg ; vecteezy_hiring-event-sign-welcoming-job-seekers-to-a-recruitment_79133097.jpg ; vecteezy_man-s-signature-close-view_59470229 (1).jpg. Le dépôt contient les trois blobs originaux (1 525 323, 877 022 et 966 134 octets).
+- Portail fusionné uniquement : diaporama 5 000 ms, fondu 900 ms, boucle 1 → 2 → 3 → 1, chargement anticipé, pas de changement tant que la prochaine image n'est pas prête. Rotation suspendue en onglet masqué et préférence mouvement réduit. Même recadrage CSS et même voile, aucun changement de formulaire, de textes, de logo, de navigation, d'API ou de backend.
+- Recette navigateur existante AUTH-005 renforcée : vérifie les 3 URL, le chargement, le cycle complet, et le mode mouvement réduit ; contrôles existants préservés. Qualification de cette SHA et rendu hébergé non encore certifiés. Pas de nouvelle campagne ni bascule de production.
+
+---
+
 # CHECKPOINT — livraison portail unifié (03/12/2026)
 
 - Révision 3dfae561 : navigateur public LOT-01/17 143938202385 désormais SUCCESS ; les deux rouges Typecheck & Build / LOT-01 Identité proviennent de la même erreur de syntaxe introduite dans l'assertion regexp du script authentication-flow-regression.test.mjs. B2/B3/B4 13/13, B5 8/8, Afrique et Security Core verts. Matrice intégrée encore en cours au contrôle.

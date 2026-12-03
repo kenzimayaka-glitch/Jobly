@@ -211,6 +211,21 @@ try {
     assert.equal(await form.locator('input[autocomplete="username"]').inputValue(),savedUsername,"Return lost the existing username.");
     assert.equal(await form.locator('[role="alert"]').count(),0,"Recovery status leaked into sign-in.");
   }
+  // Verify the three actual backgrounds and the default 5-second loop.
+  // Existing viewport checks use reduced-motion, so the active image is stable there.
+  const slides = mobile.locator(".jobly-entry-photo-slide");
+  assert.equal(await slides.count(),3,"Exactly three user-supplied backgrounds are required.");
+  await mobile.waitForFunction(() => Array.from(document.querySelectorAll(".jobly-entry-photo-slide")).every(img => img.complete && img.naturalWidth > 0), null, {timeout:20000});
+  const sourcePaths = await slides.evaluateAll(images => images.map(img => decodeURIComponent(new URL(img.currentSrc).pathname)));
+  assert.deepEqual(sourcePaths, ["/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg","/design-images/vecteezy_hiring-event-sign-welcoming-job-seekers-to-a-recruitment_79133097.jpg","/design-images/vecteezy_man-s-signature-close-view_59470229 (1).jpg"]);
+  const activeIndex = () => mobile.locator('.jobly-entry-photo-slide[data-active="true"]').getAttribute("data-entry-photo-index");
+  assert.equal(await activeIndex(),"0","Reduced-motion should preserve the initial image.");
+  await mobile.emulateMedia({ reducedMotion:"no-preference" });
+  for (const expected of ["1","2","0"]) {
+    await mobile.waitForFunction(index => document.querySelector('.jobly-entry-photo-slide[data-active="true"]')?.getAttribute("data-entry-photo-index") === index, expected, {timeout:7500});
+    assert.equal(await mobile.locator('.jobly-entry-photo-slide[data-active="true"]').count(),1);
+  }
+  await mobile.emulateMedia({ reducedMotion:"reduce" });
   results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png · 5 viewports · direct/deep-link login · locale · recovery navigation" });
 
   // JOBLY-E2E-AUTH-008..013 — protected Talent APIs deny anonymous visitors.
