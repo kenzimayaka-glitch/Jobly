@@ -1,3 +1,11 @@
+# CHECKPOINT DESIGN — remplacement photo de fond JOBLY (03/12/2026)
+
+- Mandat : remplacer uniquement la photographie du portail accueil/connexion par le nouveau JPEG ajouté sur main au commit e6bc3422. Copie Git du blob original d9ca2713ce7ed4ce1ef263f885867ce71cb954e3 (3 031 150 octets) sous public/design-images/vecteezy_a-group-of-business-people-are-standing-in-a-line_70259235.jpeg ; aucun réencodage, ancienne photo conservée dans le dépôt pour retour arrière.
+- Seule la référence ENTRY_PHOTO change dans le code UI. Fond unique plein cadre, opacité 100 %, aucun flou, voile ni alternance ; panneau, textes, palette, animations, logo, scroll et parcours d’accès inchangés. Recette AUTH-005 existante alignée sur le nouveau chemin, mêmes contrôles de netteté et stabilité. Pas de nouvelle recette.
+- Les quatre workflows déclenchés sur 0cfef478 sont SUCCESS (B1, build/typecheck, Afrique, sécurité). Nouveau résultat CI et Preview à constater ; contraste et cadrage sur la nouvelle photo à contrôler visuellement. Production non promue tant que gardes de livraison non levées. Aucune autre application modifiée.
+
+---
+
 # CHECKPOINT CTO — reprise des textes flottants JOBLY (03/12/2026)
 
 - Audit du commit a48fe338 : Preview Vercel READY dpl_CankRwGabdWExe7kUxJarqe1yGYQ (https://jobly-c0651-kuyld1kss-portfolio-5555.vercel.app). 25 messages FR/EN et palette déjà intégrés ; ne pas dupliquer. Production distincte 979f2ccf, non promue.

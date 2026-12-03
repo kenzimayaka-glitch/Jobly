@@ -3,7 +3,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-const ENTRY_PHOTO = "/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg";
+const ENTRY_PHOTO = "/design-images/vecteezy_a-group-of-business-people-are-standing-in-a-line_70259235.jpeg";
 
 type AuthExperienceShellProps = {
   eyebrow: string;

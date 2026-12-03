@@ -192,7 +192,7 @@ try {
     if (width > 1000) assert.ok(messageRegion.x+messageRegion.width <= panel.x+1,"Desktop messages must remain exclusively on the left");
     else assert.ok(messageRegion.y >= panel.y+panel.height-1,"Mobile messages must remain below the central access");
     assert.equal(await mobile.locator(".jobly-entry-photo-shade").count(),0,"No tint or veil may cover the original photo");
-    assert.equal(await mobile.locator(".jobly-entry-visual img").count(),1,"Only the woman photo may be displayed");
+    assert.equal(await mobile.locator(".jobly-entry-visual img").count(),1,"Only the selected original background photo may be displayed");
     assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
     assert.ok(formBox.x >= -1 && formBox.x + formBox.width <= width + 1, "Form leaves the viewport at " + width);
     const brandFooter = mobile.locator(".jobly-entry-site-footer");
@@ -264,7 +264,7 @@ try {
   }
   // A single original photo must remain unchanged even with motion enabled.
   const background = mobile.locator(".jobly-entry-visual img");
-  const originalPath = "/design-images/vecteezy_confused-young-black-woman-reflecting-deeply-on-business_27184047.jpg";
+  const originalPath = "/design-images/vecteezy_a-group-of-business-people-are-standing-in-a-line_70259235.jpeg";
   await mobile.bringToFront();
   await mobile.emulateMedia({ reducedMotion:"no-preference" });
   await mobile.waitForFunction(() => !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches, null, {timeout:10000});
