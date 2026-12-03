@@ -17,6 +17,7 @@ type AuthExperienceShellProps = {
   language?: "fr" | "en";
   appearance?: "login-editorial";
   entryHeading?: ReactNode;
+  entryMessages?: ReactNode;
   entryVisual?: ReactNode;
 };
 
@@ -32,6 +33,7 @@ export default function AuthExperienceShell({
   language = "fr",
   appearance,
   entryHeading,
+  entryMessages,
   entryVisual,
 }: AuthExperienceShellProps) {
   const copy = language === "fr"
@@ -96,6 +98,7 @@ export default function AuthExperienceShell({
             </div>
           </div>
           </div>
+          {entryMessages}
           <div className="jobly-entry-editorial">{entryVisual}</div>
           <footer className="jobly-entry-site-footer">
             <Image src="/jobly-logo-official-transparent.png" alt="JOBLY" width={400} height={120} className="jobly-entry-footer-jobly" />

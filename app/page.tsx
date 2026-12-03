@@ -259,32 +259,34 @@ const translations = {
   },
 } as const;
 
-const HOME_HEADLINES = {
-  fr: [
-    "L’Afrique regorge de talents, d’idées et d’opportunités.",
-    "Trouvez les talents qui feront grandir votre organisation.",
-    "Accédez à des milliers d’opportunités à travers l’Afrique.",
-    "Recrutez autrement et découvrez de nouveaux potentiels.",
-    "Développez votre carrière, vos projets et votre réseau.",
-    "Connectez votre entreprise aux compétences dont elle a besoin.",
-    "Faites avancer vos ambitions avec un écosystème qui vous accompagne.",
-    "Créez des connexions, développez des partenariats et ouvrez de nouvelles perspectives.",
-    "Avec J’IA, transformez vos idées en actions.",
-    "Ensemble, construisons l’avenir professionnel de l’Afrique.",
-  ],
-  en: [
-    "Africa is rich in talent, ideas and opportunities.",
-    "Find the talent that will help your organization grow.",
-    "Access thousands of opportunities across Africa.",
-    "Recruit differently and discover new potential.",
-    "Grow your career, projects and network.",
-    "Connect your business with the skills it needs.",
-    "Move your ambitions forward with an ecosystem that supports you.",
-    "Build connections, grow partnerships and open new perspectives.",
-    "With J’IA, turn your ideas into action.",
-    "Together, let’s build Africa’s professional future.",
-  ],
-} as const;
+const HOME_HEADLINES = [
+  { kind: "brand", fr: "L’Afrique regorge de talents et d’opportunités.", en: "Africa is rich in talent and opportunities." },
+  { kind: "usage", fr: "Complétez votre profil pour valoriser vos compétences.", en: "Complete your profile to showcase your skills." },
+  { kind: "brand", fr: "Votre talent mérite de nouvelles perspectives.", en: "Your talent deserves new opportunities." },
+  { kind: "security", fr: "Vérifiez l’identité du recruteur avant tout engagement.", en: "Verify the recruiter's identity before making any commitment." },
+  { kind: "brand", fr: "Découvrez des opportunités au-delà de vos frontières.", en: "Discover opportunities beyond your borders." },
+  { kind: "usage", fr: "Actualisez régulièrement votre CV.", en: "Update your CV regularly." },
+  { kind: "brand", fr: "Rapprochons les talents et les entreprises.", en: "Bring talent and employers closer together." },
+  { kind: "usage", fr: "Personnalisez vos candidatures selon les offres.", en: "Tailor your applications to each vacancy." },
+  { kind: "brand", fr: "Les compétences d’aujourd’hui construisent l’Afrique de demain.", en: "Today's skills build tomorrow's Africa." },
+  { kind: "security", fr: "Ne versez jamais d’argent pour obtenir un emploi.", en: "Never pay money to obtain a job." },
+  { kind: "brand", fr: "Accédez gratuitement aux opportunités professionnelles.", en: "Access career opportunities for free." },
+  { kind: "usage", fr: "Consultez régulièrement le suivi de vos candidatures.", en: "Check your application status regularly." },
+  { kind: "brand", fr: "Trouvez les compétences qui feront grandir votre entreprise.", en: "Find the skills that will help your business grow." },
+  { kind: "usage", fr: "Activez vos notifications pour ne manquer aucune opportunité.", en: "Enable notifications so you never miss an opportunity." },
+  { kind: "brand", fr: "Avec J’IA, donnez une nouvelle dimension à votre carrière.", en: "With J’IA, take your career to a new level." },
+  { kind: "security", fr: "Ne communiquez jamais vos identifiants de connexion.", en: "Never share your login credentials." },
+  { kind: "brand", fr: "Un seul espace pour construire votre parcours professionnel.", en: "One place to build your professional journey." },
+  { kind: "usage", fr: "Renseignez vos disponibilités et vos préférences professionnelles.", en: "Enter your availability and career preferences." },
+  { kind: "brand", fr: "Développez votre réseau, élargissez vos horizons.", en: "Grow your network and broaden your horizons." },
+  { kind: "security", fr: "Ne transmettez jamais vos codes de vérification à un tiers.", en: "Never share verification codes with anyone." },
+  { kind: "brand", fr: "Transformez vos ambitions en opportunités.", en: "Turn your ambitions into opportunities." },
+  { kind: "usage", fr: "Préparez vos entretiens en consultant les informations du recruteur.", en: "Prepare for interviews by reviewing the employer's information." },
+  { kind: "brand", fr: "Construisons ensemble l’avenir professionnel de l’Afrique.", en: "Together, let’s build Africa’s professional future." },
+  { kind: "usage", fr: "Vérifiez vos coordonnées avant d’envoyer une candidature.", en: "Check your contact details before submitting an application." },
+  { kind: "security", fr: "Signalez toute offre suspecte ou demande inhabituelle.", en: "Report suspicious job listings or unusual requests." },
+] as const;
+const HOME_HEADLINE_PERIOD_MS = 6000;
 
 const BENEFITS = {
   fr: [
@@ -567,8 +569,8 @@ export default function Home() {
   useEffect(() => {
     if ((screen !== "welcome" && screen !== "login") || prefersReducedMotion) return;
     const interval = window.setInterval(() => {
-      setHeadlineIndex((current) => (current + 1) % HOME_HEADLINES.fr.length);
-    }, 4000);
+      if (!document.hidden) setHeadlineIndex((current) => (current + 1) % (HOME_HEADLINES.length * 3));
+    }, HOME_HEADLINE_PERIOD_MS);
     return () => window.clearInterval(interval);
   }, [screen, prefersReducedMotion]);
 
@@ -873,13 +875,19 @@ export default function Home() {
           entryHeading={
             <h2 className="jobly-entry-headline">{translations[lang].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
           }
+          entryMessages={
+            <div className="jobly-entry-floating-messages" aria-live="off">
+              {HOME_HEADLINES.map((phrase, i) => {
+                const current = headlineIndex % HOME_HEADLINES.length;
+                const active = i === current;
+                const distance = (current - i + HOME_HEADLINES.length) % HOME_HEADLINES.length;
+                const slot = ((headlineIndex - distance) % 3 + 3) % 3;
+                return <p key={i} data-kind={phrase.kind} data-slot={slot} aria-hidden={!active} className={`jobly-entry-floating-tip ${active ? "jobly-tip-current" : "jobly-tip-hidden"}`}>{phrase[lang]}</p>;
+              })}
+            </div>
+          }
           entryVisual={
             <>
-              <div className="jobly-entry-headline-rotation" aria-live="off">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.p key={`${lang}-${headlineIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}>{HOME_HEADLINES[lang][headlineIndex]}</motion.p>
-                </AnimatePresence>
-              </div>
               <div className="jobly-entry-benefits">
                 {BENEFITS[lang].map(({ Icon, kind, title, subtitle, iconClass }) => {
                   const metric = kind === "offers" ? homeStats?.offersCount ?? null : kind === "talents" ? homeStats?.talentsCount ?? null : null;

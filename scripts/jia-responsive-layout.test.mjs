@@ -100,6 +100,10 @@ test("unified public entry remains vertically scrollable on mobile, tablet and d
   assert.ok(panelRule.includes("max-width:390px;"));
   assert.match(globalStyles, /\.jobly-entry-benefits\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(homePage, /entryHeading=\{/);
+  assert.match(homePage, /entryMessages=\{/);
+  assert.match(homePage, /HOME_HEADLINE_PERIOD_MS = 6000/);
+  assert.match(globalStyles, /\.jobly-entry-floating-messages\{grid-column:1;grid-row:2;/);
+  assert.match(globalStyles, /transition:opacity 1200ms cubic-bezier\(\.45,0,\.55,1\)/);
   assert.match(homePage, /<Icon className=\{`jobly-entry-benefit-icon/);
   assert.ok(layoutRule.includes("justify-items:center;"));
 });

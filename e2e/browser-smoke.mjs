@@ -145,10 +145,11 @@ try {
     assert.ok(viewportDimensions.document <= width + 1 && viewportDimensions.body <= width + 1, "Horizontal overflow at " + width + ": " + JSON.stringify(viewportDimensions));
     const copy = await mobile.locator(".jobly-entry-editorial").boundingBox();
     const heading = await mobile.locator(".jobly-entry-heading").boundingBox();
+    const messageRegion = await mobile.locator(".jobly-entry-floating-messages").boundingBox();
     const photo = await mobile.locator(".jobly-entry-photo").boundingBox();
     const panel = await mobile.locator(".jobly-entry-panel").boundingBox();
     const formBox = await form.boundingBox();
-    assert.ok(copy && heading && photo && panel && formBox, "Missing portal layout at " + width);
+    assert.ok(copy && heading && messageRegion && photo && panel && formBox, "Missing portal layout at " + width);
     const overlaps = (a,b) => Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1 && Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;
     // Full-bleed image is intentional behind the sole centered access panel.
     const geometry = await mobile.evaluate(() => {
@@ -184,6 +185,12 @@ try {
     assert.ok(geometry.promoCards.every(Boolean), "Original benefit tiles must all be restored");
     assert.ok(heading.y + heading.height <= panel.y + 1 && Math.abs(heading.x + heading.width/2 - (panel.x + panel.width/2)) <= 1, "Headline must be centered above the access panel at " + width);
     assert.ok(copy.y >= panel.y + panel.height - 1, "Benefit tiles must remain below the access panel");
+    assert.equal(await mobile.locator(".jobly-entry-floating-tip").count(),25);
+    assert.equal(await mobile.locator(".jobly-tip-current").count(),1);
+    for (const [kind, count] of [["brand",12],["usage",8],["security",5]]) assert.equal(await mobile.locator('.jobly-entry-floating-tip[data-kind="'+kind+'"]').count(),count);
+    assert.ok(!overlaps(messageRegion,panel) && !overlaps(messageRegion,heading),"Floating text overlaps the central access at "+width);
+    if (width > 1000) assert.ok(messageRegion.x+messageRegion.width <= panel.x+1,"Desktop messages must remain exclusively on the left");
+    else assert.ok(messageRegion.y >= panel.y+panel.height-1,"Mobile messages must remain below the central access");
     assert.equal(await mobile.locator(".jobly-entry-photo-shade").count(),0,"No tint or veil may cover the original photo");
     assert.equal(await mobile.locator(".jobly-entry-visual img").count(),1,"Only the woman photo may be displayed");
     assert.ok(!overlaps(copy,panel) && !overlaps(copy,formBox),"Editorial text overlaps login at " + width);
@@ -270,7 +277,12 @@ try {
     assert.equal(await background.evaluate(img => getComputedStyle(img).filter),"none");
   };
   await assertOriginalPhoto();
-  await mobile.waitForTimeout(6000);
+  const activeTip = mobile.locator(".jobly-tip-current");
+  const firstTip = await activeTip.innerText();
+  const firstSlot = await activeTip.getAttribute("data-slot");
+  await mobile.waitForFunction(text => document.querySelector(".jobly-tip-current")?.textContent !== text,firstTip,{timeout:8000});
+  assert.notEqual(await activeTip.getAttribute("data-slot"),firstSlot,"Successive desktop phrases must change position");
+  assert.equal(await activeTip.evaluate(el=>getComputedStyle(el).transitionDuration.split(",")[0].trim()),"1.2s");
   await assertOriginalPhoto();
   await mobile.emulateMedia({ reducedMotion:"reduce" });
   results.push({ id: "JOBLY-E2E-AUTH-005", status: "PASS", evidence: "auth-home-mobile.png · 5 viewports · direct/deep-link login · locale · recovery navigation" });

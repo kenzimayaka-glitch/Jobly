@@ -1,3 +1,12 @@
+# CHECKPOINT DESIGN — 25 textes flottants JOBLY (03/12/2026)
+
+- Mandat : reprendre le modèle LOYABLE (source 1b620f25) : cadence 6 s, fondu CSS 1200 ms avec la même courbe, police et graisse identiques aux plages responsive LOYABLE. Sur desktop >1000 px, colonne gauche indépendante, trois positions haut/milieu/bas en boucle sans répétition de position consécutive, y compris au passage 25→1. Sur mobile/tablette, zone sous le panneau et avant les cartes ; aucun recouvrement. Pas de cadre, pas de contrôles de lecture. Rotation suspendue en onglet masqué ou mouvement réduit.
+- 25 phrases FR/EN intercalées : 12 JOBLY, 8 usage, 5 sécurité (les 8 conseils initiaux incluaient 3 sécurité ; +3 usage et +2 sécurité). Nouvelles consignes : disponibilités/préférences, préparation des entretiens, vérification des coordonnées, confidentialité des codes, signalement des offres suspectes.
+- Photo originale vérifiée visuellement : terracotta à gauche, chemise bleu-vert. Palette textuelle choisie : encre #142a35 (JOBLY), vert pétrole #103d39 (usage), brun profond #421c18 (sécurité). Aucune retouche, opacité ou voile sur la photo. Panneau à 80 % de transparence, 390 px, titre, quatre cartes, footer, scroll et auth conservés. Rendu réel et contraste à confirmer sur les appareils.
+- Recette existante AUTH-005 adaptée : 25 phrases, répartition par catégorie, géométrie desktop/mobile, transition 1,2 s, position successive différente, fond original stable. Aucun nouveau lot ; CI et preview à constater.
+
+---
+
 # CONTINUITÉ DESIGN JOBLY — référence courante (03/12/2026)
 
 **Périmètre :** portail Web JOBLY unifié (accueil/connexion), exclusivement. Branche `fix/jobly-b1-freshness-20261201`. Révision applicative de référence : `db5c1560f39b17e73b72ce75ed2a37829c3a0cd6`. Ce checkpoint prévaut sur les décisions historiques ci-dessous, qui restent conservées pour traçabilité.
