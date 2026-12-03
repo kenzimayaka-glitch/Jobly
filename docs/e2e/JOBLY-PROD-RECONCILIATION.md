@@ -1,3 +1,20 @@
+# CHECKPOINT CTO — Migration JOBLY-E2E → JOBLY-PROD appliquée (03/12/2026)
+
+**Migration SQL PROD exécutée et vérifiée.** Mandat utilisateur explicite « execute la migration », sans dépense, après avertissement préalable sur l'absence de sauvegarde complète. Décision CTO : lot transactionnel limité, sans réécriture de données historiques et point de récupération privé ciblé. Ce choix ne constitue pas une sauvegarde externe complète et ne lève pas cette réserve générale de livraison.
+
+- Cible JOBLY-PROD mpoyaegtwtmhookdzqdy ; source JOBLY-E2E ofqqrryamslxoqkklraw, utilisée en lecture seule. Référence code ea096675 et plan b6782ce9. Aucun import de données E2E.
+- Préconditions stables, zéro paiement, abonnement, dossier Mobility, allocation, transaction, média Event ou candidature Gmail à réattribuer. Hashes des 3 RPC remplacés conformes à l'état préalable. Lock timeout 1.5 s, statement timeout 30 s.
+- Rehearsal transactionnel renforcé JOBLY_PROD_GUARDED_REHEARSAL_OK puis rollback indépendant confirmé (schéma récupération, AdminIdentity, RPC refund absents). Application permanente réussie : migration Supabase **20261203003614_jobly_prod_e2e_reconciliation_guarded**.
+- SQL exact enregistré par Supabase dans supabase_migrations.schema_migrations (1 entrée statements, 74395 caractères). Les fichiers source demeurent ceux du plan ordonné ; le lot inclut les gardes et contrôles atomiques. Extraction de l'archive SQL vers GitHub non aboutie ; historique Supabase reste la référence du lot exact. Ne pas rejouer la migration ni les historiques en masse.
+- Postcheck indépendant : 16/16 nouvelles tables avec RLS active et accès SELECT service_role uniquement, 2/2 colonnes et 2/2 index, 5/5 buckets privés, 14/14 RPC comparés identiques à E2E (dont 13 créés/remplacés/contrôlés dans lot, et 1 préexistant inchangé). Aucun EXECUTE anon/authenticated, service_role autorisé. Finalizer SMS, remboursement, Analytics et Mobility conformes aux empreintes E2E.
+- PROD : 9 User, 10 auth.users, 5 Application, 7 Storage objects, 0 Payment, 0 Subscription, 0 MobilityRequest ; cardinalités préservées ; empreinte des cinq candidatures hors nouvelle colonne identique. Aucun paiement réel, aucune suppression de données, aucun compte test importé. JOBLY_PROD_RPC_NEGATIVE_SMOKE_OK sous service_role, rollback, aucune écriture métier.
+- Schéma privé jobly_release_recovery_20261203 : 4 définitions RPC originales, propriétaire, ACL, empreintes, inventaire et état initial bucket. RLS active sur les 2 tables, schéma inaccessible à anon, authenticated et service_role. Ne pas exposer ni supprimer automatiquement. Point de récupération ciblé interne ; pas de copie complète Auth, fichiers Storage ou données de production, ni preuve de restauration complète externe. Après utilisation réelle des nouvelles structures, ne pas supprimer les tables ni rouvrir le bucket en rollback automatique.
+- Advisor sécurité PROD : 0 ERROR, 2 WARN préexistants (extension pg_net public, leaked password protection désactivée), 1 INFO.
+- Aucun coût supplémentaire, aucun changement de forfait. Pas de merge main, pas de déploiement Vercel, pas de modification autre application. La qualification applicative hébergée et la sauvegarde externe complète restent ouvertes ; le verrou de livraison du code demeure distinct. Le périmètre de réconciliation SQL ci-dessus est VERT, pas la certification intégrale de production.
+
+
+---
+
 # JOBLY — plan de réconciliation de production
 **Exécuter uniquement après sauvegarde complète chiffrée, restauration isolée réussie et autorisation release.** Ne pas appliquer aveuglément le répertoire complet.
 
