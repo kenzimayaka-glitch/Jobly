@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, animate, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, animate } from "framer-motion";
 import {
   loginWithUsernamePassword,
   requestEmailOtp,
@@ -493,7 +493,6 @@ const JOURNEY_SLIDES = [
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("welcome");
   const [headlineIndex, setHeadlineIndex] = useState(0);
-  const prefersReducedMotion = useReducedMotion();
   const [homeStats, setHomeStats] = useState<PublicHomeStats | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -567,12 +566,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if ((screen !== "welcome" && screen !== "login") || prefersReducedMotion) return;
+    if (screen !== "welcome" && screen !== "login") return;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const interval = window.setInterval(() => {
-      if (!document.hidden) setHeadlineIndex((current) => (current + 1) % (HOME_HEADLINES.length * 3));
+      if (!document.hidden && !motionPreference.matches) setHeadlineIndex((current) => (current + 1) % (HOME_HEADLINES.length * 3));
     }, HOME_HEADLINE_PERIOD_MS);
     return () => window.clearInterval(interval);
-  }, [screen, prefersReducedMotion]);
+  }, [screen]);
 
   // Piège "retour" DÉFINITIF (15/09/2026) : la version du 14/09 encodait bien
   // l'écran dans history.state, mais elle ne posait qu'UNE seule entrée de
