@@ -151,6 +151,7 @@ jobs:
           const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           p.pnpm.overrides['cross-env>cross-spawn'] = '7.1.1';
           p.pnpm.overrides['archiver-utils>glob'] = '14.0.6';
+          p.pnpm.overrides['exceljs>unzipper'] = '0.12.3';
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           NODE
           pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
@@ -190,6 +191,10 @@ jobs:
               const streamRead = new ExcelJS.Workbook();
               await streamRead.xlsx.readFile(target);
               assert.equal(streamRead.getWorksheet('Stream').getCell('B1').value, 42);
+              const reader = new ExcelJS.stream.xlsx.WorkbookReader(target, {worksheets: 'emit', sharedStrings: 'cache'});
+              const streamed = [];
+              for await (const sheet of reader) for await (const row of sheet) streamed.push(row.getCell(2).value);
+              assert.deepEqual(streamed, [42]);
             } finally { await fs.rm(dir, {recursive: true, force: true}); }
             console.log('JOBLY_XLSX_AND_GLOB_COMPATIBILITY_OK');
           })().catch(e => { console.error(e); process.exitCode = 1; });
@@ -198,7 +203,17 @@ jobs:
       - run: pnpm test:auth && pnpm test:offline-first && pnpm test:billing
       - run: pnpm build
       - name: Seal exact qualified candidate
-        run: sha256sum package.json pnpm-lock.yaml | tee candidate-sha256.txt
+        run: |
+          sha256sum package.json pnpm-lock.yaml | tee candidate-sha256.txt
+          git hash-object package.json pnpm-lock.yaml | tee candidate-git-blobs.txt
+          node - <<'NODE'
+          const fs = require('node:fs');
+          for (const [label, file] of [['MANIFEST', 'package.json'], ['LOCKFILE', 'pnpm-lock.yaml']]) {
+            const encoded = fs.readFileSync(file).toString('base64');
+            const parts = encoded.match(/.{1,2048}/g);
+            parts.forEach((part, i) => console.log(`JOBLY_CANDIDATE_${label}_${i+1}/${parts.length}:${part}`));
+          }
+          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: jobly-december-dependency-candidate
@@ -206,5 +221,6 @@ jobs:
             package.json
             pnpm-lock.yaml
             candidate-sha256.txt
+            candidate-git-blobs.txt
           if-no-files-found: error
           retention-days: 7
