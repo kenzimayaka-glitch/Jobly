@@ -1,3 +1,15 @@
+# CHECKPOINT CTO / SDET / Release — B5 9/9, contrôle du déploiement (06/12/2026)
+
+- Candidat intégré b0dc2e12a3b7b42599fb03f11bd773f1f4ed3beb, HEAD documentaire eb75c2db inchangé avant cette passe. Sept runs contrôlés, premier relevé 41/49, second 42/49 SUCCESS (85,71 %), 7 IN_PROGRESS, 0 FAIL, 0 queued. B1 17/19 (47710898034), B234 10/13 (47710898081), B5 **9/9 final** (47710898096), Build 2/3 (47710898109), Android 2/3 (47710898038, APK debug vert), Security 1/1 (47710898076), Afrique 1/1 (47710898122).
+- Les deux contrôles du graphe ACTIF sont verts : audit 146276066963 et régression 146276066993. Journal du second confirme No known vulnerabilities found, JOBLY_XLSX_AND_GLOB_COMPATIBILITY_OK, auth 9/9, offline 11/11, billing 10/10, génération 208/208 pages, JOBLY_BUILT_SERVER_REPORT_AUTH_OK. Aucune exclusion d'audit. B5 clôturé au niveau CI de ce commit ; preuve locale runner, pas production hébergée.
+- Sept jobs résiduels : Auth navigateur public 146276066387, matrice B1 146276066532, B3 E2E 146276066592, B2 E2E 146276066794, B4 E2E 146276066863, build 146276067233, Android instrumentation 146276066172. Tous actifs, pas de relance doublon ni correctif sans échec démontré.
+- Contrôle Vercel indépendant du domaine canonique jobly-c0651.vercel.app : READY, target production, dpl_6Y76jPe7goU8s8bUDJRp8euJAkKM, SHA c5fd570a89260111b8b912c5efce3bc435f6df76 (ancien graphe). Recherche Vercel par SHA exacte b0dc2e12 : 0 déploiement ; liste branche confirme que le plus récent reste c5fd570a, également preview dpl_a5Zudu3KYNzLk1tQ1WH91zdN1nQ6. Aucune preuve d'un preview corrigé ni d'une production corrigée à ce contrôle. Ne pas interpréter READY de l'ancienne révision comme remédiation déployée.
+- Prochaine reprise : recontrôler 7 jobs restants, artefacts et compteurs B1-B4, qualifier preview exact avec environnement E2E isolé avant toute promotion et maintenir garde de release (preuve sauvegarde DB/Auth/Storage externe chiffrée, restauration isolée, réconciliation PROD, smoke hébergé, appareil physique, intégrations et conformité). Production workflow explicite sur main avec reçus exigés ; ne pas inventer ces reçus ni contourner les gardes. Aucun code métier ou donnée modifiés, aucun déploiement/promote volontaire, aucune autre solution touchée durant cette passe.
+
+**Verdict : B5 100 % CI, 42/49 global sur le correctif, 0 échec ; production encore ancienne. Clôture finale non certifiée.**
+
+---
+
 # CHECKPOINT CTO / DevSecOps / Release — intégration atomique du candidat V3 validé (06/12/2026)
 
 - V3 job 146273452267, run 47710074178, SHA b900cedd : SUCCESS intégral. Journal confirme audit strict « No known vulnerabilities found », JOBLY_XLSX_AND_GLOB_COMPATIBILITY_OK, typecheck, 30 tests auth/offline/billing, compilation 208/208 pages et JOBLY_BUILT_SERVER_REPORT_AUTH_OK (accueil 200, rapport XLSX non authentifié 401). Artefact 16012183691, digest archive SHA256 078bd8276a47824e2ec4945ad798b0c4142c41977ebe17fa6a1656871a58a801. L'audit du graphe antérieur échouait encore sur cette campagne 8/9 ; B1 précédent 47709174592 terminé 19/19.
