@@ -124,3 +124,87 @@ jobs:
       - run: node scripts/b5-schema-preflight.mjs
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+
+  dependency-candidate:
+    name: B5 — candidat correctif dépendances décembre
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Prepare candidate without changing repository dependencies
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          p.pnpm.overrides['cross-env>cross-spawn'] = '7.1.1';
+          p.pnpm.overrides['archiver-utils>glob'] = '14.0.6';
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          NODE
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict security audit, no exclusions
+        run: pnpm audit --prod --audit-level moderate
+      - name: Real workbook and archive compatibility
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const ExcelJS = require('exceljs');
+          const {createRequire} = require('node:module');
+          const fs = require('node:fs/promises');
+          const os = require('node:os');
+          const path = require('node:path');
+          (async () => {
+            const w = new ExcelJS.Workbook();
+            w.addWorksheet('JOBLY').addRow(['Candidat', 42, 'Épreuve']);
+            const bytes = await w.xlsx.writeBuffer();
+            const r = new ExcelJS.Workbook();
+            await r.xlsx.load(bytes);
+            assert.equal(r.getWorksheet('JOBLY').getCell('B1').value, 42);
+            assert.equal(r.getWorksheet('JOBLY').getCell('C1').value, 'Épreuve');
+            const excelRequire = createRequire(require.resolve('exceljs'));
+            const archiverRequire = createRequire(excelRequire.resolve('archiver'));
+            const utils = archiverRequire('archiver-utils');
+            const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'jobly-glob-'));
+            try {
+              await fs.writeFile(path.join(dir, 'keep.txt'), 'ok');
+              await fs.writeFile(path.join(dir, 'skip.txt'), 'no');
+              const files = utils.file.expand({cwd: dir, ignore: 'skip.txt'}, '*.txt');
+              assert.deepEqual(files, ['keep.txt']);
+              const target = path.join(dir, 'stream.xlsx');
+              const writer = new ExcelJS.stream.xlsx.WorkbookWriter({filename: target});
+              writer.addWorksheet('Stream').addRow(['JOBLY', 42]).commit();
+              await writer.commit();
+              const streamRead = new ExcelJS.Workbook();
+              await streamRead.xlsx.readFile(target);
+              assert.equal(streamRead.getWorksheet('Stream').getCell('B1').value, 42);
+            } finally { await fs.rm(dir, {recursive: true, force: true}); }
+            console.log('JOBLY_XLSX_AND_GLOB_COMPATIBILITY_OK');
+          })().catch(e => { console.error(e); process.exitCode = 1; });
+          NODE
+      - run: pnpm typecheck
+      - run: pnpm test:auth && pnpm test:offline-first && pnpm test:billing
+      - run: pnpm build
+      - name: Seal exact qualified candidate
+        run: sha256sum package.json pnpm-lock.yaml | tee candidate-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobly-december-dependency-candidate
+          path: |
+            package.json
+            pnpm-lock.yaml
+            candidate-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
