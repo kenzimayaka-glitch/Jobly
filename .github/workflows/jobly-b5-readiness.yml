@@ -126,7 +126,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
 
   dependency-candidate:
-    name: B5 — candidat correctif dépendances décembre
+    name: B5 — régression XLSX et serveur compilé
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -144,27 +144,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Prepare candidate without changing repository dependencies
-        run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          p.pnpm.overrides['cross-env>cross-spawn'] = '7.1.1';
-          p.pnpm.overrides['archiver-utils>glob'] = '14.0.6';
-          p.pnpm.overrides['exceljs>unzipper'] = '0.12.3';
-          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
-          NODE
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const file = 'next.config.mjs';
-          const before = fs.readFileSync(file, 'utf8');
-          const old = 'serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],';
-          const replacement = '// ExcelJS uses Node ZIP streams; do not bundle optional S3 adapters.\n  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "exceljs"],';
-          if (before.split(old).length !== 2) throw new Error('Unexpected Next config baseline');
-          fs.writeFileSync(file, before.replace(old, replacement));
-          NODE
-          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
-          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install the exact committed dependency graph
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Strict security audit, no exclusions
         run: pnpm audit --prod --audit-level moderate
       - name: Real workbook and archive compatibility
@@ -223,26 +204,3 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3218/)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3218/api/mobility/partner/reports?format=xlsx')" = 401
           echo JOBLY_BUILT_SERVER_REPORT_AUTH_OK
-      - name: Seal exact qualified candidate
-        run: |
-          sha256sum package.json pnpm-lock.yaml next.config.mjs | tee candidate-sha256.txt
-          git hash-object package.json pnpm-lock.yaml next.config.mjs | tee candidate-git-blobs.txt
-          node - <<'NODE'
-          const fs = require('node:fs');
-          for (const [label, file] of [['MANIFEST', 'package.json'], ['LOCKFILE', 'pnpm-lock.yaml'], ['NEXTCONFIG', 'next.config.mjs']]) {
-            const encoded = fs.readFileSync(file).toString('base64');
-            const parts = encoded.match(/.{1,2048}/g);
-            parts.forEach((part, i) => console.log(`JOBLY_CANDIDATE_${label}_${i+1}/${parts.length}:${part}`));
-          }
-          NODE
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jobly-december-dependency-candidate
-          path: |
-            package.json
-            pnpm-lock.yaml
-            next.config.mjs
-            candidate-sha256.txt
-            candidate-git-blobs.txt
-          if-no-files-found: error
-          retention-days: 7
