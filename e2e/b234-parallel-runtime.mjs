@@ -46,6 +46,14 @@ try{
  for(const [route,method] of config.guards)await expected("anonymous "+method+" "+route,route,401,null,method,method==="POST"?{}:undefined);
  const talent=await provision("TALENT");checks.push({id:"real disposable Auth TALENT",status:"PASS"});
  if(bulk==="B2"){
+  await expected("anonymous visibility read","/api/talent/discoverability",401);
+  await expected("anonymous visibility write","/api/talent/discoverability",401,null,"POST",{publicDiscoverable:true});
+  await expected("profile fixture creation","/api/profile",200,talent,"PUT",{section:"profil",headline:"Synthetic visibility fixture"});
+  await expected("visibility private persisted","/api/talent/discoverability",200,talent,"POST",{publicDiscoverable:false},x=>x?.ok===true&&x.publicDiscoverable===false);
+  await expected("visibility private reloaded","/api/talent/discoverability",200,talent,"GET",undefined,x=>x?.publicDiscoverable===false);
+  await expected("visibility string refused","/api/talent/discoverability",400,talent,"POST",{publicDiscoverable:"false"});
+  await expected("visibility invalid did not change","/api/talent/discoverability",200,talent,"GET",undefined,x=>x?.publicDiscoverable===false);
+  // Never publish even a synthetic profile on the shared E2E discovery directory.
   await expected("own applications empty","/api/applications",200,talent,"GET",undefined,x=>Array.isArray(x?.applications)&&x.applications.length===0);
   await expected("invalid application rejected","/api/applications",400,talent,"POST",{},null);
   await expected("notifications scoped empty","/api/notifications",200,talent,"GET",undefined,x=>x?.count===0&&x.notifications.length===0);
@@ -162,6 +170,10 @@ finally{
       const remainingMessages=await db.from("JiaConversationMessage").select("id",{count:"exact",head:true}).in("conversationId",ids);assert.equal(remainingMessages.error,null);assert.equal(remainingMessages.count,0);
      }
      const remaining=await db.from("JiaConversation").select("id",{count:"exact",head:true}).eq("userId",a.id);assert.equal(remaining.error,null);assert.equal(remaining.count,0);
+    }
+    if(bulk==="B2"){
+     const delProfile=await db.from("Profile").delete().eq("userId",a.id);assert.equal(delProfile.error,null);
+     const remainingProfile=await db.from("Profile").select("id",{count:"exact",head:true}).eq("userId",a.id);assert.equal(remainingProfile.error,null);assert.equal(remainingProfile.count,0);
     }
     const del=await db.from("User").delete().eq("id",a.id).eq("authUserId",a.authId).eq("email",a.email);assert.equal(del.error,null);
     const remains=await db.from("User").select("id").eq("id",a.id).maybeSingle();assert.equal(remains.error,null);assert.equal(remains.data,null);
