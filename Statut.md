@@ -1,3 +1,25 @@
+# CHECKPOINT CTO / QA / RELEASE — JOBLY exclusivement (06/12/2026, 22h35 WAT)
+
+**Mandat inchangé : clôture contradictoire de tous les lots, aucun faux vert, aucune autre solution.**
+
+## Faits vérifiés dans cette passe
+- HEAD applicatif de la branche `fix/jobly-b1-freshness-20261201` avant ce checkpoint : `c5fd570a89260111b8b912c5efce3bc435f6df76` ; comparaison HEAD/SHA identique. Le déploiement canonique https://jobly-c0651.vercel.app résout effectivement vers dpl_6Y76jPe7goU8s8bUDJRp8euJAkKM, READY, target production, même SHA et branche. [Vercel](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/6Y76jPe7goU8s8bUDJRp8euJAkKM). Ceci remplace l'ancien constat de production 979f2ccf ; ne constitue pas une recette hébergée exhaustive.
+- Quatre workflows push terminés SUCCESS, 24/24 jobs au total sur cette SHA : [B1 19/19](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47087177294), [Typecheck/build 3/3](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47087177245), [Security Core 1/1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47087177550), [Afrique 1/1](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47087177327). B1 inclut auth réel, matrice rôles/écrans, pipeline, SMS, abonnement, remboursement, PDF, PWA/offline et automatisation. Aucun échec ni job en attente dans les quatre runs.
+- Baseline historique ea096675 : 6 workflows SUCCESS, 45 jobs selon continuité précédente ; Android 3/3 sur 5df38d52 distinct. Historique 497/497 assertions sur bb045fb9. Ne pas additionner les SHA ou certifier B234/B5/Android sur c5fd570a sans exécution correspondante. Comparaison ea096675...c5fd570a : modifications principalement portail, CSS, tests de navigateur/auth et photos. Le dernier commit remonté par la recherche de main 008e5a78 correspond à un upload d'image, distinct du candidat déployé. Ne pas mélanger les branches.
+- Migration SQL PROD du 03/12 documentée et contrôlée antérieurement (16 tables RLS, 14 RPC comparées). Non rejouée dans cette passe. Aucun changement de données, configuration, tarifs, design, code métier ni autre application.
+
+## Restes à prouver et décisions de reprise
+1. QA/CI : rejouer B2/B3/B4, B5, Android sur un candidat strictement équivalent à c5fd570a avec preuve SHA, sans réduire la couverture ; distinguer appareil physique/signature de l'émulateur. Aucun workflow dispatch disponible dans le connecteur de cette passe ; pas de relance revendiquée.
+2. SRE : smoke hébergé public et authentifié, isolation réelle preview/E2E, monitoring, cron et fournisseurs ; READY n'est pas un résultat E2E. Ne pas utiliser de fixtures financières en production.
+3. DBA/Security : sauvegarde externe chiffrée DB/Auth + Storage et restauration isolée réelle de PROD restent non prouvées ; point de récupération ciblé et test de restauration de fixture ne les remplacent pas. Garder les réserves et les contrôles de sécurité.
+4. Full-stack/QA : raccordement JOBLY à My NAXA et réinitialisation des accès (JB-NOM, mot de passe min. 8 caractères avec minuscule, majuscule et chiffre), à vérifier sur le code et en E2E avant tout vert ; ne pas dupliquer un module existant. Aucun changement de My NAXA dans ce mandat.
+5. Product/Compliance : preuves des prestataires et comptes marchands, identité juridique, conditions et autres réserves historiques à confronter au réel ; aucune déclaration de conformité ni de GO LIVE intégral anticipée.
+6. Le fichier nommé AUDIT_CLOTURE_B0_B9.md n'a pas été retrouvé aux trois chemins contrôlés du dépôt main ; ne pas inventer son emplacement. Statut.md de la branche active est le registre effectivement retrouvé et mis à jour ; conserver tout son historique.
+
+**Verdict : production READY confirmée et CI observée 24/24 verte ; clôture globale NON certifiée, couverture résiduelle et gardes ouvertes.** Checkpoint documentaire uniquement, sans promotion ni déclenchement volontaire d'un déploiement. 
+
+---
+
 # CHECKPOINT DESIGN — fond JOBLY original PNG (03/12/2026)
 
 - Image fournie par le fondateur sur main au commit 008e5a783f128bc056db7421debd553646254f8f : Équipe africaine au cœur de l’innovation.png. Copie du blob Git original 585c0b08098607cd4dae69d970ce5ebef31ed8f4 sous public/design-images/jobly-equipe-africaine.png, sans recompression, rééchantillonnage ni réencodage.
