@@ -1,3 +1,14 @@
+# CHECKPOINT DevSecOps / CTO — deuxième candidat de remédiation (06/12/2026)
+
+- Qualification historique 1ae77be8 : 47/48, 497/497 assertions et cleanup confirmés, inchangée. Candidat isolé d64a3d5a : job 146268826409 FAILED au strict audit après installation frozen réussie. cross-spawn 7.1.1 supprime l'alerte high ; override archiver-utils>glob 14.0.6 supprime ce chemin, mais un second chemin ExcelJS>unzipper>fstream>rimraf>glob reste moderate. B5 run 47708622035 : 7/9 PASS, audit du graphe actif et candidat FAIL, aucun artefact. Les tests XLSX/build du premier candidat n'ont pas été exécutés après le gate audit. B1 run 47708622024 : 18/19 au contrôle, matrice encore active ; Build 3/3, Security 1/1, Afrique 1/1. Ne pas fusionner les scores.
+- Correctif candidat v2 dans workflow B5 uniquement : commit b5714256970c61a28f225a57b828b6738affbb80, conservation des deux overrides et ajout ciblé exceljs>unzipper 0.12.3 afin de supprimer la branche historique fstream/rimraf plutôt que forcer une API glob incompatible avec rimraf 2. Vérification de la version publiée et de l'historique amont : https://github.com/exceljs/exceljs/issues/2866 ; compatibilité JOBLY non acquise. Ajout du test de lecture streaming ExcelJS, conservation export buffer, écriture/lecture streaming, test glob, typecheck, auth/offline/billing, build et audit strict. Empreintes SHA256 et Git blob des deux fichiers, artefact et export base64 des deux seuls fichiers publics du dépôt dans logs si tous les tests passent ; pas de secrets, pas d'export environnement.
+- Cinq campagnes déclenchées sur b5714256 : B5 47709174545, B1 47709174592, Build 47709174618, Security 47709174532, Afrique 47709174525. [Candidat v2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47709174545/job/146270592964) effectivement IN_PROGRESS au contrôle. Ne pas confondre le graphe candidat du runner avec les dépendances actives (inchangées et encore vulnérables).
+- Reprise prioritaire : analyser résultat du job 146270592964 ; si PASS, récupérer les deux fichiers exacts, vérifier empreintes, publier atomiquement sur branche active et relancer tous les bulks ; si FAIL corriger la cause réelle sans abaisser audit ni supprimer test. Contrôler le graph de production publié avant vert. Aucun changement du code métier, données ou configuration PROD, aucune autre application, aucune promotion. Les réserves de clôture globale restent distinctes.
+
+**Verdict : progrès démontré de 2 à 1 alerte dans le candidat v1, v2 en qualification ; pas de 48/48 anticipé.**
+
+---
+
 # CHECKPOINT CTO / DevSecOps / SDET — 47/48 et 497/497 (06/12/2026)
 
 - Campagne commune 1ae77be836bded3d05f851784e75be7a861f12d8 terminée : B1 19/19, B234 13/13, B5 7/8, Build 3/3, Android 3/3, Security 1/1, Afrique 1/1. 47/48 jobs, 97,92 %, un seul échec, aucune attente. Voir les sept runs du checkpoint précédent.
