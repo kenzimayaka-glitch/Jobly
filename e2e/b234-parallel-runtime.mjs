@@ -6,6 +6,7 @@ import {mkdir,writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 import path from "node:path";
 import {createClient} from "@supabase/supabase-js";
+import sharp from "sharp";
 const bulk=process.argv[2],ref="ofqqrryamslxoqkklraw",url="https://"+ref+".supabase.co",base="http://127.0.0.1:3217";
 assert.ok(["B2","B3","B4"].includes(bulk));
 assert.equal(process.env.E2E_PROJECT_REF,ref);assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);assert.equal(process.env.E2E_BASE_URL,base);
@@ -22,6 +23,18 @@ async function api(route,actor=null,method="GET",body){
  if(body!==undefined)headers["content-type"]="application/json";
  const res=await fetch(base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:"manual",signal:AbortSignal.timeout(30000)});
  return {status:res.status,data:await res.json().catch(()=>null)};
+}
+async function uploadPhoto(actor,bytes,mime,kind="profile",filename="fixture.bin"){
+ const form=new FormData();form.append("kind",kind);form.append("photo",new Blob([bytes],{type:mime}),filename);
+ const headers=actor?{authorization:"Bearer "+actor.token,"x-jobly-device-id":"bulk-"+actor.id}:{};
+ const res=await fetch(base+"/api/auth/profile-photo",{method:"POST",headers,body:form,redirect:"manual",signal:AbortSignal.timeout(30000)});
+ return {status:res.status,data:await res.json().catch(()=>null)};
+}
+function fixturePhotoPath(raw,actor){
+ const u=new URL(raw),prefix="/storage/v1/object/public/profile-photos/"+actor.authId+"/";
+ assert.equal(u.origin,url);assert.ok(u.pathname.startsWith(prefix));assert.equal(u.search,"");assert.equal(u.hash,"");
+ const name=u.pathname.slice(prefix.length);assert.match(name,/^[0-9a-f-]{36}\.(jpg|png|webp)(\.hero\.png)?$/i);
+ return actor.authId+"/"+name;
 }
 async function expected(id,route,status,actor=null,method="GET",body,verify){
  await check(id,async()=>{const r=await api(route,actor,method,body);assert.equal(r.status,status,"HTTP "+r.status+" expected "+status);if(verify)assert.ok(verify(r.data),"Business invariant");});
@@ -53,6 +66,34 @@ try{
   await expected("visibility private reloaded","/api/talent/discoverability",200,talent,"GET",undefined,x=>x?.publicDiscoverable===false);
   await expected("visibility string refused","/api/talent/discoverability",400,talent,"POST",{publicDiscoverable:"false"});
   await expected("visibility invalid did not change","/api/talent/discoverability",200,talent,"GET",undefined,x=>x?.publicDiscoverable===false);
+  // Only synthetic images; verify the existing E2E bucket before writing.
+  const bucket=await db.storage.getBucket("profile-photos");assert.equal(bucket.error,null);assert.equal(bucket.data?.public,true);
+  const png=await sharp({create:{width:32,height:24,channels:4,background:{r:32,g:64,b:96,alpha:0.5}}}).png().toBuffer();
+  const jpg=await sharp({create:{width:32,height:24,channels:3,background:"blue"}}).jpeg().withMetadata({orientation:1}).toBuffer();
+  let uploaded=null;
+  await check("photo upload requires authentication",async()=>{assert.equal((await uploadPhoto(null,png,"image/png")).status,401);});
+  await check("photo rejects forged MIME and SVG",async()=>{
+   assert.equal((await uploadPhoto(talent,png,"image/jpeg")).status,400);
+   assert.equal((await uploadPhoto(talent,Buffer.from("<svg/>"),"image/svg+xml")).status,400);
+   const listed=await db.storage.from("profile-photos").list(talent.authId);assert.equal(listed.error,null);assert.equal(listed.data.length,0);
+  });
+  await check("photo hero requires existing source",async()=>{assert.equal((await uploadPhoto(talent,png,"image/png","hero")).status,409);});
+  await check("photo upload stores normalized JPEG and owner reference",async()=>{
+   const res=await uploadPhoto(talent,jpg,"image/jpeg","profile","misleading.svg");assert.equal(res.status,200);assert.equal(res.data?.ok,true);
+   const key=fixturePhotoPath(res.data.url,talent);assert.ok(key.endsWith(".jpg"));assert.equal(fixturePhotoPath(res.data.heroUrl,talent),key+".hero.png");
+   const stored=await db.storage.from("profile-photos").download(key);assert.equal(stored.error,null);
+   const meta=await sharp(Buffer.from(await stored.data.arrayBuffer())).metadata();assert.equal(meta.format,"jpeg");assert.equal(meta.exif,undefined);
+   const row=await db.from("User").select("profilePhotoUrl").eq("id",talent.id).single();assert.equal(row.error,null);assert.equal(row.data.profilePhotoUrl,res.data.url);
+   uploaded={url:res.data.url,key,heroUrl:res.data.heroUrl};
+  });
+  await check("photo hero PNG preserves alpha and derived owner path",async()=>{
+   assert.ok(uploaded);const res=await uploadPhoto(talent,png,"image/png","hero","hero.png");assert.equal(res.status,200);assert.equal(res.data.url,uploaded.heroUrl);
+   const stored=await db.storage.from("profile-photos").download(fixturePhotoPath(res.data.url,talent));assert.equal(stored.error,null);
+   const meta=await sharp(Buffer.from(await stored.data.arrayBuffer())).metadata();assert.equal(meta.format,"png");assert.equal(meta.hasAlpha,true);
+  });
+  await check("photo reference survives profile reload",async()=>{
+   assert.ok(uploaded);const res=await api("/api/profile",talent);assert.equal(res.status,200);assert.equal(res.data.user.profilePhotoUrl,uploaded.url);assert.equal(res.data.user.heroPhotoUrl,uploaded.heroUrl);
+  });
   // Never publish even a synthetic profile on the shared E2E discovery directory.
   await expected("own applications empty","/api/applications",200,talent,"GET",undefined,x=>Array.isArray(x?.applications)&&x.applications.length===0);
   await expected("invalid application rejected","/api/applications",400,talent,"POST",{},null);
@@ -172,6 +213,12 @@ finally{
      const remaining=await db.from("JiaConversation").select("id",{count:"exact",head:true}).eq("userId",a.id);assert.equal(remaining.error,null);assert.equal(remaining.count,0);
     }
     if(bulk==="B2"){
+     // Only the disposable actor's exact verified UUID prefix; no global bucket cleanup.
+     const storage=db.storage.from("profile-photos");
+     const listed=await storage.list(a.authId,{limit:100});assert.equal(listed.error,null);
+     const names=(listed.data||[]).map(x=>x.name);assert.ok(names.every(x=>/^[0-9a-f-]{36}\.(jpg|png|webp)(\.hero\.png)?$/i.test(x)));
+     if(names.length){const removed=await storage.remove(names.map(x=>a.authId+"/"+x));assert.equal(removed.error,null);}
+     const residual=await storage.list(a.authId,{limit:100});assert.equal(residual.error,null);assert.equal(residual.data.length,0);
      const delProfile=await db.from("Profile").delete().eq("userId",a.id);assert.equal(delProfile.error,null);
      const remainingProfile=await db.from("Profile").select("id",{count:"exact",head:true}).eq("userId",a.id);assert.equal(remainingProfile.error,null);assert.equal(remainingProfile.count,0);
     }
