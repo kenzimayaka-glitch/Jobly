@@ -1,3 +1,12 @@
+# CHECKPOINT QA / RELEASE — requalification bulk JOBLY (06/12/2026)
+
+- Candidat applicatif déployé : c5fd570a89260111b8b912c5efce3bc435f6df76 ; dernier checkpoint documentaire cd034b7c4dcfe08f9132db89df810bc6b25b0d4b. HEAD identique à ce dernier avant relance. CI du candidat déployé : 24/24 jobs, dont B1 19/19. 
+- Relance coordonnée demandée par le mandat de clôture : ce chemin est explicitement inclus dans les filtres push des workflows jobly-b234-qualification.yml, jobly-b5-readiness.yml et android-jia.yml de la branche active. Le présent changement documentaire doit déclencher les trois campagnes sans changement de code, de tests ni de configuration. B234 utilise exclusivement le projet E2E dédié et B5 son préflight en lecture seule et PostgreSQL isolé ; Android utilise un émulateur et un APK debug. Conserver toutes les matrices, aucun skip CI.
+- Vérifier les runs du nouveau commit, les 13+8+3 jobs attendus et leurs artefacts avant tout reclassement. Ces nombres sont une cible, pas un résultat acquis. Comparer le diff avec c5fd570a pour établir l'équivalence applicative. Ne pas additionner des résultats de révisions non équivalentes.
+- Aucun déclenchement du workflow de publication production (workflow_dispatch explicite sur main), aucune promotion demandée, aucune mutation SQL PROD. Un éventuel preview automatique doit être contrôlé séparément, sans fixture sur PROD. Les réserves backup complet, restauration, smoke hébergé, appareil physique, intégrations et conformité restent ouvertes.
+
+---
+
 # CHECKPOINT CTO — Migration JOBLY-E2E → JOBLY-PROD appliquée (03/12/2026)
 
 **Migration SQL PROD exécutée et vérifiée.** Mandat utilisateur explicite « execute la migration », sans dépense, après avertissement préalable sur l'absence de sauvegarde complète. Décision CTO : lot transactionnel limité, sans réécriture de données historiques et point de récupération privé ciblé. Ce choix ne constitue pas une sauvegarde externe complète et ne lève pas cette réserve générale de livraison.
