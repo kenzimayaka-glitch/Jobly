@@ -1,3 +1,16 @@
+# CHECKPOINT CTO / DBA / Release — réconciliation PROD/E2E (06/12/2026)
+
+- Sept workflows de b0dc2e12a3b7b42599fb03f11bd773f1f4ed3beb recontrôlés SUCCESS, HEAD ff9e00d1 inchangé avant passe. 49/49 CI et 497/497 matrices acquis. Pas de relance inutile.
+- vercel-production.yml : workflow_dispatch main, deploy=true, backup_receipt et reconciliation_receipt obligatoires, GitHub Environment production ; VERCEL_TOKEN de cet environnement. Aucun workflow preview isolé trouvé. B234 local runner E2E, non hébergé. Ne pas contourner le gate, copier secrets ni déployer sur v0-project.
+- Audit DBA réel BEGIN READ ONLY / ROLLBACK : PROD mpoyaegtwtmhookdzqdy et E2E ofqqrryamslxoqkklraw ACTIVE_HEALTHY, eu-west-1, PostgreSQL 17.6 et 17.11 respectivement. PROD : 181 tables public, 0 sans RLS, 10 auth.users, 9 User, 5 Application, 7 buckets, 7 objets Storage, 0 Payment, 0 Subscription. E2E : 182 tables public, 0 sans RLS, 17 auth.users, 5 User, 0 Application, 8 buckets, 0 objet Storage, 0 Payment, 24 Subscription. Aucun export de données personnelles. Ne pas supprimer fixtures sans attribution.
+- Comparaison noms : api_rate_limit_buckets uniquement E2E ; aucune table uniquement PROD. Six buckets privés PROD également privés E2E ; profile-photos public dans les deux ; profile-photos-private uniquement E2E. Migration 20261203003614 présente une fois PROD, absente E2E (spécifique PROD). Route app/api/auth/profile-photo/route.ts utilise explicitement bucket public et getPublicUrl ; ne pas le rendre privé sans migration des références et recette de visibilité. Recherche code api_rate_limit_buckets incomplète, besoin non établi ; ne pas créer à l'aveugle. RLS activée ne prouve pas équivalence policies/RPC.
+- Inventaire n'est pas un dump : aucun backup complet chiffré externe/restauration isolée effectué. Action Supabase restore_project ne constitue pas restauration de backup. Ne pas stocker dumps clients ni secrets dans GitHub. Preview et liaison canonique restent à établir. Aucun changement base, Vercel, code métier ni autre application.
+- Reprise : rapprocher les deux écarts de structure et vérifier dépendances/policies ; préparer preuve de backup DB/Auth/Storage vers destination contrôlée par propriétaire et restauration isolée ; qualifier isolation preview et liaison projet canonique, puis smoke hébergé. Revoir pipeline prod (CLI épinglé et staging/promotion) avant autorisation, conserver garde existante.
+
+**Verdict : GO CI conservé ; inventaire DBA vérifié, deux écarts de structure à qualifier ; NO-GO opérationnel tant que backup et isolation hébergée non prouvés.**
+
+---
+
 # CHECKPOINT CTO / QA / Release — CLÔTURE CI 49/49, 497/497 ; garde hébergée (06/12/2026)
 
 - **49/49 SUCCESS définitif, 7/7 campagnes terminées, 0 échec, 0 attente, même SHA b0dc2e12a3b7b42599fb03f11bd773f1f4ed3beb.** B1 19/19 (47710898034), B234 13/13 (47710898081), B5 9/9 (47710898096), Build 3/3 (47710898109), Android 3/3 (47710898038), Security 1/1 (47710898076), Afrique 1/1 (47710898122). Aucun mélange de SHA. Dernier audit 146276066963 « No known vulnerabilities found ». Régression XLSX/serveur 146276066993 SUCCESS et instrumentation Android 146276066172 BUILD SUCCESSFUL.
