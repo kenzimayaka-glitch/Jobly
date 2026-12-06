@@ -1,3 +1,14 @@
+# CHECKPOINT CTO / SDET — relance bulk effective JOBLY (06/12/2026)
+
+- Blocage de dispatch levé via le filtre push existant commun au registre docs/e2e/B5-PRODUCTION-READINESS.md. Commit de qualification 1ae77be836bded3d05f851784e75be7a861f12d8. Compare avec c5fd570a : seuls Statut.md et le registre B5 ont changé, aucun code, test, workflow ou configuration. Aucun changement autre solution, aucun paiement réel, aucune promotion volontaire.
+- Sept workflows effectivement créés par GitHub Actions sur la même révision, 48 jobs constatés (5 SUCCESS, 19 en cours, 24 en file, zéro échec au relevé). Détail : Android 1/3 [47706783647](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783647), B1 1/19 [47706783652](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783652), B234 2/13 [47706783674](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783674), Build 0/3 [47706783651](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783651), B5 0/8 [47706783711](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783711), Security 0/1 [47706783730](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783730), Afrique 1/1 [47706783645](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/47706783645). Ne pas confondre en cours et PASS.
+- B234 : environnement E2E dédié et Chromium ; B5 : contrats, audit dépendances, SQL isolé et préflight E2E lecture seule ; Android : confidentialité, APK debug, instrumentation émulateur. Déclencheurs et cibles vérifiés avant push. Le workflow production ne se déclenche que sur dispatch explicite main ; aucune publication initiée. Un éventuel preview Git doit être contrôlé séparément.
+- Prochaine reprise : contrôler ces sept runs par identifiants, analyser tous les logs rouges éventuels, corriger uniquement causes démontrées et relancer en bulk. Relever les artefacts et compteurs d'assertions exacts ; maintenir les 24/24 historiques distincts. Les réserves sauvegarde/restauration complète PROD, smoke hébergé/isolation, appareil physique, intégrations, conformité et raccordement My NAXA ne sont pas levées par cette relance.
+
+**Verdict : relance technique effective, 48 jobs identifiés, qualification finale en cours ; aucune clôture globale anticipée.**
+
+---
+
 # CHECKPOINT CTO / QA / RELEASE — JOBLY exclusivement (06/12/2026, 22h35 WAT)
 
 **Mandat inchangé : clôture contradictoire de tous les lots, aucun faux vert, aucune autre solution.**
