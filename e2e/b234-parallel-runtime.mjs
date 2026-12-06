@@ -94,6 +94,14 @@ try{
   await check("photo reference survives profile reload",async()=>{
    assert.ok(uploaded);const res=await api("/api/profile",talent);assert.equal(res.status,200);assert.equal(res.data.user.profilePhotoUrl,uploaded.url);assert.equal(res.data.user.heroPhotoUrl,uploaded.heroUrl);
   });
+  await check("photo replacement updates only the current owned reference",async()=>{
+   assert.ok(uploaded);
+   const next=await uploadPhoto(talent,png,"image/png","profile","new.png");assert.equal(next.status,200);assert.equal(next.data.ok,true);
+   assert.notEqual(next.data.url,uploaded.url);const nextPath=fixturePhotoPath(next.data.url,talent);assert.ok(nextPath.endsWith(".png"));
+   const profile=await api("/api/profile",talent);assert.equal(profile.status,200);assert.equal(profile.data.user.profilePhotoUrl,next.data.url);
+   // Do not remove historical public media without a validated retention policy.
+   const prior=await db.storage.from("profile-photos").download(uploaded.key);assert.equal(prior.error,null);
+  });
   // Never publish even a synthetic profile on the shared E2E discovery directory.
   await expected("own applications empty","/api/applications",200,talent,"GET",undefined,x=>Array.isArray(x?.applications)&&x.applications.length===0);
   await expected("invalid application rejected","/api/applications",400,talent,"POST",{},null);

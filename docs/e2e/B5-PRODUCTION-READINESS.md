@@ -1,3 +1,10 @@
+# CHECKPOINT QA — confirmation de persistance photo et compensation sûre (07/12/2026)
+
+- Baselines 888174c1 49/49 jobs, 504/504 matrices ; 2195eceb 37/37 jobs, 510/510 matrices, cleanup vérifié. Nouvelle révision : réutilisation du modèle CV avec confirmation de ligne, compare-and-set du pointeur photo, vérification de l'état en cas d'erreur avant compensation, contrôle canonique de la source Hero, refus Hero devenu obsolète et nettoyage uniquement du fichier nouvellement créé si changement confirmé. Pas de suppression des anciennes photos publiques ni de migration du bucket.
+- Recette de remplacement ajoutée à B2 ; cible 511 assertions, non acquise. Ce checkpoint relance toutes les campagnes. Ne pas assimiler aux preuves d'une panne réseau simulée, ni à la confidentialité du stockage public.
+
+---
+
 # CHECKPOINT QA — requalification intégrale du durcissement photo et visibilité (06/12/2026)
 
 - Candidat précédent bcfda953 : B2 43/43 (7 nouvelles assertions), B3 43/43, B4 35/35, cleanup vérifié. Nouvelle révision : validation de contenu image avec Sharp existant, JPEG/PNG/WebP, Hero PNG, limite pixels et taille, suppression metadata, extension serveur, cache réduit. Test réel de décodage/encodage ajouté au contrat B5.
