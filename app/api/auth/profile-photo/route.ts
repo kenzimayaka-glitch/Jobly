@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, getAuthUser } from "../../../../lib/server-auth";
 import crypto from "node:crypto";
+import { normalizeProfileImage, ProfileImageError } from "@/lib/b5-profile-image";
+
+export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
     const authUser = await getAuthUser(request);
     if (!authUser) return NextResponse.json({ message: "Session requise." }, { status: 401 });
-    const form = await request.formData();
+    const form = await request.formData().catch(() => null);
+    if (!form) return NextResponse.json({ message: "Formulaire invalide." }, { status: 400 });
     const kind = form.get("kind") === "hero" ? "hero" : "profile";
     const file = form.get("photo");
     if (!(file instanceof File)) return NextResponse.json({ message: "Photo manquante." }, { status: 400 });
-    if (!file.type.startsWith("image/")) return NextResponse.json({ message: "Le fichier doit être une image." }, { status: 400 });
-    if (kind === "hero" && file.type !== "image/png") return NextResponse.json({ message: "Le visuel Hero doit être un PNG transparent." }, { status: 400 });
-    if (file.size > (kind === "hero" ? 10 : 5) * 1024 * 1024) return NextResponse.json({ message: kind === "hero" ? "Le visuel Hero est trop volumineux." : "La photo doit faire au maximum 5 Mo." }, { status: 400 });
+    if (file.size > (kind === "hero" ? 10 : 5) * 1024 * 1024) return NextResponse.json({ message: "Image trop volumineuse." }, { status: 413 });
+    const image = await normalizeProfileImage(new Uint8Array(await file.arrayBuffer()), file.type, kind);
 
     const supabase = adminClient();
     const bucket = "profile-photos";
@@ -35,11 +38,9 @@ export async function POST(request: NextRequest) {
       if (!sourcePath || !sourcePath.startsWith(`${authUser.id}/`)) return NextResponse.json({ message: "Photo source invalide." }, { status: 403 });
       path = `${sourcePath}.hero.png`;
     } else {
-      const extension = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "jpg";
-      path = `${authUser.id}/${crypto.randomUUID()}.${extension}`;
+      path = `${authUser.id}/${crypto.randomUUID()}.${image.extension}`;
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, bytes, { contentType: file.type, upsert: false, cacheControl: "31536000" });
+    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, image.bytes, { contentType: image.mime, upsert: false, cacheControl: "60" });
     if (uploadError && !(kind === "hero" && /already exists|duplicate/i.test(uploadError.message))) throw new Error(uploadError.message);
     const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(path);
 
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, url: publicData.publicUrl });
   } catch (error) {
-    return NextResponse.json({ message: error instanceof Error ? error.message : "Impossible d'enregistrer la photo." }, { status: 500 });
+    if (error instanceof ProfileImageError) return NextResponse.json({ message: error.message }, { status: error.status });
+    return NextResponse.json({ message: "Impossible d'enregistrer la photo." }, { status: 500 });
   }
 }

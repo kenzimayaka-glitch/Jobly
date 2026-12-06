@@ -28,7 +28,7 @@ jobs:
       matrix:
         include:
           - scope: sécurité des médias et propriété Gmail
-            command: node --experimental-strip-types --test scripts/b5-release-boundaries.test.mjs
+            command: node --experimental-strip-types --test scripts/b5-release-boundaries.test.mjs scripts/b5-profile-image.test.mjs
           - scope: parcours métier et sécurité
             command: node --test scripts/security-entitlements.test.mjs scripts/external-application-assistant.test.mjs
           - scope: exploitation et résilience

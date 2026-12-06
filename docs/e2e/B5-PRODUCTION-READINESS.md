@@ -1,3 +1,10 @@
+# CHECKPOINT QA — requalification intégrale du durcissement photo et visibilité (06/12/2026)
+
+- Candidat précédent bcfda953 : B2 43/43 (7 nouvelles assertions), B3 43/43, B4 35/35, cleanup vérifié. Nouvelle révision : validation de contenu image avec Sharp existant, JPEG/PNG/WebP, Hero PNG, limite pixels et taille, suppression metadata, extension serveur, cache réduit. Test réel de décodage/encodage ajouté au contrat B5.
+- Ce checkpoint déclenche les campagnes Android et B234 en plus des autres workflows. Aucune modification de bucket, aucune migration ni suppression des photos existantes. Ne pas assimiler le durcissement à une confidentialité des anciennes URL publiques. Cible 49 jobs et 504 assertions de matrice ; résultat à vérifier sur le SHA exact.
+
+---
+
 # CHECKPOINT QA / RELEASE — requalification bulk JOBLY (06/12/2026)
 
 - Candidat applicatif déployé : c5fd570a89260111b8b912c5efce3bc435f6df76 ; dernier checkpoint documentaire cd034b7c4dcfe08f9132db89df810bc6b25b0d4b. HEAD identique à ce dernier avant relance. CI du candidat déployé : 24/24 jobs, dont B1 19/19. 
