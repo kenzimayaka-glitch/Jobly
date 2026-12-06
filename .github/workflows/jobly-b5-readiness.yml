@@ -154,6 +154,15 @@ jobs:
           p.pnpm.overrides['exceljs>unzipper'] = '0.12.3';
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           NODE
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const file = 'next.config.mjs';
+          const before = fs.readFileSync(file, 'utf8');
+          const old = 'serverExternalPackages: ["pdf-parse", "@napi-rs/canvas"],';
+          const replacement = '// ExcelJS uses Node ZIP streams; do not bundle optional S3 adapters.\n  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "exceljs"],';
+          if (before.split(old).length !== 2) throw new Error('Unexpected Next config baseline');
+          fs.writeFileSync(file, before.replace(old, replacement));
+          NODE
           pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
           pnpm install --frozen-lockfile --ignore-scripts
       - name: Strict security audit, no exclusions
@@ -202,13 +211,25 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:auth && pnpm test:offline-first && pnpm test:billing
       - run: pnpm build
+      - name: Smoke built server and protected Mobility report route
+        run: |
+          pnpm start --hostname 127.0.0.1 --port 3218 > /tmp/jobly-dependency-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3218/)" = 200 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3218/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3218/api/mobility/partner/reports?format=xlsx')" = 401
+          echo JOBLY_BUILT_SERVER_REPORT_AUTH_OK
       - name: Seal exact qualified candidate
         run: |
-          sha256sum package.json pnpm-lock.yaml | tee candidate-sha256.txt
-          git hash-object package.json pnpm-lock.yaml | tee candidate-git-blobs.txt
+          sha256sum package.json pnpm-lock.yaml next.config.mjs | tee candidate-sha256.txt
+          git hash-object package.json pnpm-lock.yaml next.config.mjs | tee candidate-git-blobs.txt
           node - <<'NODE'
           const fs = require('node:fs');
-          for (const [label, file] of [['MANIFEST', 'package.json'], ['LOCKFILE', 'pnpm-lock.yaml']]) {
+          for (const [label, file] of [['MANIFEST', 'package.json'], ['LOCKFILE', 'pnpm-lock.yaml'], ['NEXTCONFIG', 'next.config.mjs']]) {
             const encoded = fs.readFileSync(file).toString('base64');
             const parts = encoded.match(/.{1,2048}/g);
             parts.forEach((part, i) => console.log(`JOBLY_CANDIDATE_${label}_${i+1}/${parts.length}:${part}`));
@@ -220,6 +241,7 @@ jobs:
           path: |
             package.json
             pnpm-lock.yaml
+            next.config.mjs
             candidate-sha256.txt
             candidate-git-blobs.txt
           if-no-files-found: error
