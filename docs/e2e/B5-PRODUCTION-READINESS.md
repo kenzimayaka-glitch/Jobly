@@ -1,3 +1,11 @@
+# CHECKPOINT RELEASE — réconciliation non destructive main / candidat (07/12/2026)
+
+- Qualification de référence 05b72ac3 : 49/49 jobs, 511/511 assertions, cleanup vérifié. Branche gelée release/jobly-20261207-qualified préservée.
+- Merge de préparation en branche de travail : deux parents, dernier checkpoint documentaire et main 008e5a78 ; seules les trois images racine de main sont reprises par leurs blobs Git originaux. Aucun changement de code, dépendance, configuration ou recette. Ce document déclenche la requalification existante sur la SHA de fusion, sans déploiement. Main reste intact jusqu'à validation des prérequis opérationnels.
+- Ne pas comptabiliser la campagne avant résultats. Sauvegarde complète/restauration et preview isolée restent des gates indépendants.
+
+---
+
 # CHECKPOINT QA — confirmation de persistance photo et compensation sûre (07/12/2026)
 
 - Baselines 888174c1 49/49 jobs, 504/504 matrices ; 2195eceb 37/37 jobs, 510/510 matrices, cleanup vérifié. Nouvelle révision : réutilisation du modèle CV avec confirmation de ligne, compare-and-set du pointeur photo, vérification de l'état en cas d'erreur avant compensation, contrôle canonique de la source Hero, refus Hero devenu obsolète et nettoyage uniquement du fichier nouvellement créé si changement confirmé. Pas de suppression des anciennes photos publiques ni de migration du bucket.
