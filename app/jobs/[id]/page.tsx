@@ -365,7 +365,7 @@ function JobDetailInner() {
     <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-[#17212B]">
       <TalentBackground/>
       <div className="relative z-10">
-        <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent"/>
+        <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent" contextActions={[{id:"save",label:saved?"Retirer des favoris":"Ajouter aux favoris",onSelect:()=>setSaved(v=>!v)},{id:"share",label:"Partager",onSelect:()=>void shareOffer()}]}/>
         <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
           <section className="relative isolate overflow-hidden rounded-[30px] border border-slate-100 bg-white shadow-[0_18px_55px_rgba(23,33,43,0.07)]">
             <JoblyOfferWatermark/>

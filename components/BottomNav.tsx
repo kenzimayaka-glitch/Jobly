@@ -1,6 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import { ALPHA_TABS, alphaActive, alphaLabel, type AlphaRole } from "@/lib/alpha-navigation";
+import { useAndroidAlphaNavigation } from "./useAndroidAlphaNavigation";
 import {useState} from "react";
 import {MoreHorizontal} from "lucide-react";
 import ExperienceMenu from "./ExperienceMenu";
@@ -144,10 +146,14 @@ function NavIcon({ id, className }: { id: string; className?: string }) {
 
 export default function BottomNav({ active, items }: { active: string; items?: NavItem[] }) {
   const router = useRouter();
-  const { t } = useI18n();
-  const navItems = items ?? TALENT_NAV;
+  const { t, lang } = useI18n();
+  const pathname=usePathname()??active;
+  const android=useAndroidAlphaNavigation();
+  const alphaRole: AlphaRole|null = !items || items===TALENT_NAV ? "talent" : items===RECRUITER_NAV ? "recruiter" : items===PARTNER_NAV ? "partner" : null;
+  const alpha=android&&alphaRole!==null;
+  const navItems: NavItem[] = alpha&&alphaRole ? ALPHA_TABS[alphaRole].map(i=>({...i,label:alphaLabel(i,lang)})) : items ?? TALENT_NAV;
   const [more,setMore]=useState(false);
-  const primary=navItems.slice(0,4),secondary=navItems.slice(4);
+  const primary=alpha?navItems:navItems.slice(0,4),secondary=alpha?[]:navItems.slice(4);
   // `active` peut contenir une query (?mode=…) : on compare au chemin seul.
   const activePath = active.split("?")[0];
   // Un seul onglet actif : le plus spécifique (ex. /recruiter/jobs l’emporte sur /recruiter).
@@ -162,13 +168,13 @@ export default function BottomNav({ active, items }: { active: string; items?: N
       <div className={`mx-auto flex items-center justify-between gap-0.5 px-2 py-2 ${navItems.length >= 6 ? "max-w-lg" : navItems.length === 5 ? "max-w-md" : "max-w-sm"}`}>
         {primary.map(({ icon, label, labelKey, href }, index) => {
           const hrefPath = href.split("?")[0];
-          const isActive = best >= 0 && scores[index] === best;
+          const isActive = alpha&&alphaRole ? alphaActive(alphaRole,pathname)===href : best >= 0 && scores[index] === best;
           const text = labelKey ? t(labelKey) : label;
           return (
             <button
               key={href + label}
               type="button"
-              onClick={() => { if (hrefPath !== activePath) router.replace(href); }}
+              onClick={() => { if (alpha) { if (hrefPath !== pathname) router.push(href); } else if (hrefPath !== activePath) router.replace(href); }}
               aria-current={isActive ? "page" : undefined}
               className={`jobly-focus jobly-m3-nav-item flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-bold transition-all active:scale-95 ${
                 isActive

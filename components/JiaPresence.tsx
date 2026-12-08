@@ -21,6 +21,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { JIA_OPEN_EVENT } from "@/lib/alpha-navigation";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import type { JIAMove } from "./JIA/JIA";
@@ -1278,6 +1279,9 @@ export default function JiaPresence() {
       setCommandBusy(false);
     }
   }, [appendConversationMessage, pendingAction, router, say]);
+
+  // Open the existing conversation only on explicit user action and existing consent.
+  useEffect(()=>{const open=(event:Event)=>{if(!visible||suspended)return;event.preventDefault();setPanelOpen(true);};window.addEventListener(JIA_OPEN_EVENT,open);return()=>window.removeEventListener(JIA_OPEN_EVENT,open);},[visible,suspended]);
 
   // ── Candidature externe : ouvrir J'IA avec le contexte de l'offre ─────────
   useEffect(() => {

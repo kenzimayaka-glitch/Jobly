@@ -310,7 +310,7 @@ export default function TalentCVs() {
   return <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-navy">
     <TalentBackground />
     <div className="relative z-10 print:bg-white">
-      <PageHeader label="Mes CV" eyebrow="TALENT" initial="T" onBack={() => router.push("/talent/profile")} theme="talent" />
+      <PageHeader label="Mes CV" eyebrow="TALENT" initial="T" onBack={() => router.push("/talent/profile")} theme="talent" contextActions={[{id:"preview",label:"Voir le CV",onSelect:()=>setPreviewOpen(true)},{id:"export-ats",label:"Télécharger version ATS",disabled:busy,onSelect:()=>void exportPdf("ATS")},{id:"export-optimized",label:"Télécharger CV optimisé",disabled:busy,onSelect:()=>void exportPdf("OPTIMIZED")}]}/>
       <div className="mx-auto max-w-4xl space-y-4 px-5 py-5">
         <section className="rounded-[24px] bg-white p-5 shadow-sm print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">

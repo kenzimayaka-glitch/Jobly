@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import JoblyLogo from "./JoblyLogo";
 import {Menu,MoreVertical} from "lucide-react";
-import ExperienceMenu from "./ExperienceMenu";
+import ExperienceMenu, {type ExperienceMenuItem} from "./ExperienceMenu";
+import {ALPHA_DRAWER,ALPHA_ACCOUNT,alphaLabel} from "@/lib/alpha-navigation";
+import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
 import {TALENT_NAV,RECRUITER_NAV,PARTNER_NAV} from "./BottomNav";
 import { useI18n } from "@/lib/i18n";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -34,6 +36,7 @@ export default function PageHeader({
   theme = "default",
   role,
   transparent = false,
+  contextActions = [],
 }: {
   label: string;
   eyebrow?: string;
@@ -43,14 +46,19 @@ export default function PageHeader({
   theme?: "default" | "talent";
   role?: Role;
   transparent?: boolean;
+  contextActions?: ExperienceMenuItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const alpha=useAndroidAlphaNavigation();
+  const [account,setAccount]=useState(false);
   const [canSwitchAdmin, setCanSwitchAdmin] = useState(false);
   const [drawer,setDrawer]=useState(false);const [overflow,setOverflow]=useState(false);
   const eco = resolveRole(role, theme, eyebrow, pathname);
-  const destinations=(eco==="talent"?TALENT_NAV:eco==="recruiter"?RECRUITER_NAV:PARTNER_NAV).map(i=>({href:i.href,label:i.labelKey?t(i.labelKey):i.label}));
+  const destinations=alpha?ALPHA_DRAWER[eco].map(i=>({href:i.href,label:alphaLabel(i,lang)})):(eco==="talent"?TALENT_NAV:eco==="recruiter"?RECRUITER_NAV:PARTNER_NAV).map(i=>({href:i.href,label:i.labelKey?t(i.labelKey):i.label}));
+  const accountItems=ALPHA_ACCOUNT[eco].map(i=>({href:i.href,label:alphaLabel(i,lang)}));
+  const globalOptions=[{label:t("header.openProfile"),href:PROFILE[eco]},{label:"Paramètres et sauvegarde",href:"/settings"},{label:"Aide et support",href:"/support"},{label:t("header.notifications"),href:"/notifications"}];
 
   useEffect(() => {
     let alive = true;
@@ -97,7 +105,7 @@ export default function PageHeader({
               ADMIN ↗
             </button>
           )}
-          <button
+          {!alpha && <button
             type="button"
             onClick={() => router.push("/notifications")}
             aria-label={t("header.notifications")}
@@ -107,9 +115,9 @@ export default function PageHeader({
               <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-          </button>
+          </button>}
 
-          <button type="button" onClick={() => router.push(PROFILE[eco])} aria-label={t("header.openProfile")} className="jobly-focus rounded-full">
+          <button type="button" onClick={() => alpha?setAccount(true):router.push(PROFILE[eco])} aria-label={t("header.openProfile")} className="jobly-focus rounded-full">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt={t("header.profilePhoto")} className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-[0_4px_12px_rgba(11,31,75,0.12)]" />
@@ -119,7 +127,7 @@ export default function PageHeader({
               </span>
             )}
           </button>
-          <button type="button" aria-label="Autres options" aria-haspopup="dialog" aria-expanded={overflow} className="jobly-menu-button" onClick={()=>setOverflow(true)}><MoreVertical size={22}/></button>
+          {(!alpha||contextActions.length>0)&&<button type="button" aria-label="Autres options" aria-haspopup="dialog" aria-expanded={overflow} className="jobly-menu-button" onClick={()=>setOverflow(true)}><MoreVertical size={22}/></button>}
         </div>
       </div>
 
@@ -129,6 +137,6 @@ export default function PageHeader({
           {label && <div className="text-[13px] font-semibold text-muted">{label}</div>}
         </div>
       )}
-    </header><ExperienceMenu open={drawer} onClose={()=>setDrawer(false)} title="Navigation JOBLY" items={destinations}/><ExperienceMenu open={overflow} onClose={()=>setOverflow(false)} title="Autres options" side="right" items={[{label:t("header.openProfile"),href:PROFILE[eco]},{label:"Paramètres et sauvegarde",href:"/settings"},{label:"Aide et support",href:"/support"},{label:t("header.notifications"),href:"/notifications"}]}/></>
+    </header><ExperienceMenu open={drawer} onClose={()=>setDrawer(false)} title="Navigation JOBLY" items={destinations}/><ExperienceMenu open={overflow} onClose={()=>setOverflow(false)} title="Autres options" side="right" items={alpha?contextActions:globalOptions}/>{alpha&&<ExperienceMenu open={account} onClose={()=>setAccount(false)} title={lang==="en"?"My account":"Mon compte"} side="right" items={accountItems}/>}</>
   );
 }

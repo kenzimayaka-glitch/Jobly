@@ -6,6 +6,8 @@ import Link from "next/link";
 import { getSupabaseClient } from "../lib/supabase";
 import PageHeader from "./PageHeader";
 import BottomNav from "./BottomNav";
+import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
+import {JIA_OPEN_EVENT} from "@/lib/alpha-navigation";
 import TalentBackground from "./TalentBackground";
 
 /* ---------- Renderer structuré pour la sortie J'IA ----------
@@ -349,6 +351,9 @@ export default function AiCareerAgent({
     }
   }
 
+  const alpha=useAndroidAlphaNavigation();
+  const [conversationUnavailable,setConversationUnavailable]=useState(false);
+  function openConversation(){setConversationUnavailable(window.dispatchEvent(new Event(JIA_OPEN_EVENT,{cancelable:true})));}
   return (
     <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-navy">
       <TalentBackground />
@@ -359,6 +364,7 @@ export default function AiCareerAgent({
             <p className="text-xs font-black uppercase tracking-wider text-jobly-blue">J'IA · Intelligence JOBLY</p>
             <h1 className="mt-2 text-3xl font-black">{title}</h1>
             <p className="mt-2 text-slate-600">{description}</p>
+            {alpha&&operation==="CAREER_COMPANION"&&<div className="mt-4"><button type="button" onClick={openConversation} className="rounded-2xl bg-jobly-blue px-4 py-3 font-bold text-white">Ouvrir la conversation J’IA</button>{conversationUnavailable&&<p role="status" className="mt-2 text-sm">Conversation indisponible. Vérifie ta session et tes préférences J’IA.</p>}</div>}
 
             {exchanges.length > 0 && (
               <div className="mt-6 space-y-4">

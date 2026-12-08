@@ -109,7 +109,7 @@ export default function CandidaturesPage() {
       <TalentBackground />
 
       <div className="relative z-10">
-        <PageHeader label="Session active" initial="J" theme="talent" />
+        <PageHeader label="Session active" initial="J" theme="talent" contextActions={token?[{id:"refresh",label:"Actualiser mes candidatures",onSelect:()=>void load(token)}]:[]}/>
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
           <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">Mes candidatures</h1>
