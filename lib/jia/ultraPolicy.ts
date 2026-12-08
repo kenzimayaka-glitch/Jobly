@@ -9,6 +9,6 @@ export const JIA_ULTRA_POLICY = {
   allowVideoSubstitute:false,
   allowFaceReplacementOnAppearanceChange:false,
   conversationIndependent:true,
-  floatingPresence:{defaultAnchor:"BOTTOM_RIGHT",manualDragOnly:true,screenConstrained:true,aboveNavigation:true,allowOrbit:false,maxHeadYawDegrees:15,followPointerGaze:false},
+  floatingPresence:{defaultAnchor:"BOTTOM_RIGHT",manualDragOnly:false,manualDrag:true,contextualRelocation:true,relocationTransition:"FADE_OUT_IN",randomRelocation:false,pointingReadOnly:true,screenConstrained:true,aboveNavigation:true,allowOrbit:false,maxHeadYawDegrees:15,followPointerGaze:false},
   animationScope:{framing:"UPPER_BODY",facePriority:true,rootRotation:false,rootTranslation:false,walk:false,jump:false,turnAround:false,headPitchDegrees:8,headRollDegrees:6,arms:true,hands:true,continuousGestureTransitions:true},
 } as const;

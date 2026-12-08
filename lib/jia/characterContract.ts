@@ -26,12 +26,16 @@ export const JIA_CHARACTER = {
   },
   motion: {
     rig: "V3",
-    required: ["skeleton", "head", "eyes", "facial motion", "speech gestures", "idle", "walking"],
+    required: ["skeleton", "head", "eyes", "facial motion", "speech gestures", "idle", "upper-body pointing"],
     rule: "autonomous contextual semantic movement; never random relocation",
     autonomy: "observe → evaluate → decide → act",
   },
   presence: {
     draggable: true,
+    defaultAnchor:"BOTTOM_RIGHT",
+    contextualRelocation:"FADE_OUT_IN",
+    rootBodyTravel:false,
+    guideOnlyRegisteredControls:true,
     randomPositioning: false,
     compactByDefault: true,
     nonBlocking: true,

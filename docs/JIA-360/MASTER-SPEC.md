@@ -431,3 +431,6 @@ La refonte ne peut être déclarée terminée que si les preuves démontrent :
 
 ---
 Fin du cahier directeur J’IA 360.
+
+## Amendement du 08/12/2026 — Présence flottante guidée (Android Alpha)
+Le visage authentique et la fluidité du haut du corps priment. Par défaut J’IA est ancrée en bas à droite, déplaçable manuellement. Sur intention contextuelle utile et autorisée, elle disparaît en fondu, réapparaît près d'un contrôle réel, le désigne du doigt sans l'obstruer ni l'activer, puis revient à son emplacement précédent. Pas de marche, de saut, de retournement ni rotation libre ; la relocalisation 2D est distincte de la racine 3D immobile. Réduction de mouvement, interruption immédiate à l'interaction et contrôle utilisateur conservés. Ne jamais confondre marque de présence transitoire et avatar Ultra qualifié.
