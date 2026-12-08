@@ -1,3 +1,17 @@
+# CHECKPOINT B02 — Architecture de l'information / passe 1 sur 2 — 08/12/2026
+
+Mandat : suivre le canevas séquentiellement. B02 exclusivement ; B03/B04/B08 non lancés. Alpha, Ultra exclusivement, périmètre Android intégral, sans extension métier.
+
+- Matrice contractuelle versionnée : [JOBLY-ALPHA-B02-NAVIGATION.json](JOBLY-ALPHA-B02-NAVIGATION.json), commit 523857f7b02c3c3de9e16d8670fa69174306f97c. Baseline 10ae143624b7e497b200c7d339d9bd6449b28d91. Comparaison exhaustive avec arbre Git non tronqué : 117/117 routes classées, 0 omission, 0 doublon, 0 route fictive. Relecture JSON après commit : 117 entrées distinctes.
+- Répartition : 24 racines d'onglet entre profils, 17 entrées tiroir, 8 compte/profil, 43 sous-destinations, 25 parcours directs/auth/partage. Audiences UX : Talent 31, Recruiter 13, Partner 6, Mobility Partner 8, Institution 2, Admin 17, partagé conditionnel 18, parcours public/token/auth 22. Ces catégories n'octroient aucun droit ; préserver les gardes et entitlements serveur, notamment les tokens et rôles ADMIN/Institution.
+- Candidat : Accueil, Emplois, J’IA, Candidatures, Carrière. Recruteur : Accueil, Offres, Talents, Candidatures, ATS. Partenaire : Accueil, Parrainage, Paiements. Mobilité partenaire : Accueil, Demandes, Dossiers, Financements. Institution : Accueil, Mobilité. Admin : Accueil, Comptes, Opérations, Finances, Pilotage. Aucun onglet artificiel pour atteindre cinq dans tous les espaces.
+- Le profil professionnel Talent est une sous-destination Carrière (/talent/profile, composant TalentShowcaseStudio) ; icône profil = compte, sécurité, préférences, identité, changement d'espace autorisé. Ne pas supprimer les fonctions de profil existantes. J’IA : /ai/companion existe (Career Companion), mais n'est pas la conversation complète ; réutiliser JiaConversationSurface/présence et contrat existants, destination logique à concrétiser. Carrière : /career-os comme hub proposé, Career Brain et Journey conservés.
+- Audit direct BottomNav : quatre premiers + Plus, router.replace ; PageHeader duplique destinations et menu global ; laboratoire Android 4 tabs, pile unique, menu paramètres/à propos, données non connectées. B02-P2 doit corriger l'organisation cible, sans anticiper B03 (migration native). Tiroir uniquement secondaire, actions ⋮ strictement contextuelles, masquées si non disponibles, confirmations destructives, pas d'action factice. Raccourcis accueil = liens canoniques, pas d'écrans concurrents. Historique et deep links à conserver.
+- Notifications : page existante explicitement sans moteur backend dans le code lu. Mon Afrique, Messagerie, Entreprises : pas de page autonome dans l'arbre ; recenser capacités internes/API avant tout lien, ne pas inventer une fonctionnalité. Anomalie à examiner : /bons-plans renvoie vers /login?next=... sans page /login dans l'arbre ; possible réécriture non vérifiée, ne pas conclure à une panne avant contrôle. Les actions CV/offre/candidature/J’IA sont candidates et à vérifier contre les handlers réels en P2.
+- Statut : P1 exécutée (contrat de navigation et couverture des routes), P2 non lancée (raccordement et tests des destinations, garde des rôles/actions et contrôle des parcours). Pas de validation runtime, de conformité 1–3 gestes ni de preuve de non-régression métier à ce stade. Aucune modification applicative/PROD, aucun déploiement. Prochaine passe unique B02-P2. Réserves Identity V2 et Ultra maintenues.
+
+---
+
 # JOBLY Android Alpha — B01 passe 1/1 — 08/12/2026
 
 ## Décisions exécutoires (priment sur les notes historiques)
