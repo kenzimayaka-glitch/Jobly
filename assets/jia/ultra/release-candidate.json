@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "status": "blocked",
-  "reason": "No reconstructed and visually approved rigged face asset exists.",
+  "reason": "Usage rights confirmed by project owner on 2026-12-08; no reconstructed and visually approved rigged face asset exists.",
   "asset": null,
   "assetSha256": null,
   "referenceManifestSha256": null,
   "review": {
-    "rightsConfirmed": false,
+    "rightsConfirmed": true,
     "front": false,
     "threeQuarterLeft": false,
     "threeQuarterRight": false,
@@ -20,5 +20,10 @@
     "reviewer": null,
     "evidence": null
   },
-  "rendererQualified": false
+  "rendererQualified": false,
+  "rightsAttestation": {
+    "date": "2026-12-08",
+    "source": "Project owner conversation",
+    "scope": "Usage rights affirmed by user; no independent legal verification or public release approval"
+  }
 }

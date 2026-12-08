@@ -1,3 +1,13 @@
+# CHECKPOINT ACTIF — A04-P1 reconstruction bloquée / A04-P2 socle préparé — 08/12/2026
+
+Mandat utilisateur : confirmation explicite des droits d'usage des références le 08/12/2026 ; attestation consignée dans release-candidate.json (usage, non validation visuelle ni avis juridique indépendant). Aucune approbation fictive. Une photo originale WA0132 importée avec succès depuis GitHub dans l'espace personnel privé Magnific. Simulation de reconstruction par Hi3D Portrait 2.1, Hi3D 2.1/3.0, Tripo P1/P2/H3.1, Meshy 7.1/6/T2, Trellis 2 et Hunyuan : accès refusé par le plan Magnific (aucune génération ni dépense de crédits ; 11 moteurs testés). Aucun candidat GLB obtenu. Les 20 vidéos décodées précédemment ne sont pas encore visionnées. Pas de nouvelle publication des sources ni de modèle approximatif.
+
+A04-P2 : à la demande de poursuivre, socle indépendant préparé sans prétendre clôturer P1 : JiaUltraStage dédié WebGL/Three.js dans WebView Android Alpha, asset même origine GLB hash SHA-256 vérifié, ressources externes refusées, contrôle des nœuds et rig, éclairage et caméra adaptatifs, rendu à la demande sans animation continue, limite DPR 1.5, nettoyage GPU et arrêt si hors vue/reduced-motion par composant parent, conversation disponible en échec. Module runtime candidat public ne contient que asset/sha256, actuellement null/null ; tests CI imposent correspondance exacte avec release-candidate et qualification --release avant activation. Ancien avatar Web conservé, jamais monté dans Android Alpha. Les nœuds séparés sont un prérequis ; changement effectif de tenues/coiffures, tests appareil, gestes et visèmes non livrés. Renderer WebView et non moteur natif Filament. Aucune qualification du nouveau rendu sans maillage, aucune modification métier ni production. Tests nouveau SHA à relever ; aucun résultat CI anticipé.
+
+Avancement plan strict : 9/15 passes exécutées = 60 %, P1 ouverte, P2 socle technique anticipé seulement, P3/A05 non démarrées. Débloquer moteur spécialisé ou chaîne DCC privée, sélectionner vues réelles et réaliser reconstruction/retopologie/rig facial, revue multi-angle, puis qualification P2. Ne pas fusionner main ni ouvrir production. Le dépôt reste public au dernier contrôle ; droits d'usage confirmés ne valent pas autorisation de diffusion additionnelle.
+
+---
+
 # J’IA Ultra — A04-P1 : pipeline de fidélité et qualification
 
 Les fichiers d'origine restent dans ../reference-photos. Le manifeste fixe chaque blob Git et sa taille, sans dupliquer les images. 97 JPG/96 distincts, 20 MP4 distincts, 129968407 octets. Vérification binaire des 3 GLB historiques : aucun skin ni morph facial. Ne pas promouvoir un de ces assets.
