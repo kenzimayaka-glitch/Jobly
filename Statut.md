@@ -1,3 +1,10 @@
+# CHECKPOINT IAM — BULK 3 passe 1 (08/12/2026)
+
+- Migration E2E jobly_identity_v2_registry_native_session appliquée avec succès le 08/12/2026, projet ofqqrryamslxoqkklraw exclusivement. Préflight : aucune campagne in_progress, 5 utilisateurs/alias, zéro doublon/vide, tables V2 absentes. Postcheck : 5 alias, 185 politiques, RPC client false/service true, fingerprint historique inchangé 4a20abc5c5c11e4d4824f98cb12b5b95. Code a7cbc132 : 7/7 campagnes SUCCESS. Aucun changement PROD.
+- Corrections contact/recovery : signal générique envoi non confirmé, fermeture sessions inattendues/rejeu/échec cookie. Qualification CI à relever. Boîte de test et configuration SMTP/templates non accessibles par outils actuels, recette native et notification réelle non exécutées. Voir docs/e2e/JOBLY-IDENTITY-V2-BULK3.md. Flags PROD OFF. Passe 2 conditionnée à la recette réelle ; aucun nouveau chantier.
+
+---
+
 # PREUVES — BULK 2 passe 2/2 (08/12/2026)
 
 - Code a7cbc132 ; Security Core SUCCESS 48080472255/job 147526824934, cinq marqueurs SQL vérifiés. Répétition V2 réelle E2E : JOBLY_V2_REAL_SCHEMA_REHEARSAL_OK, 185 politiques, RPC serveur seul, session manquante refusée, rollback confirmé et zéro politique résiduelle. Aucun changement DB durable.

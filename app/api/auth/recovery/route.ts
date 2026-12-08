@@ -59,7 +59,8 @@ export async function POST(request: NextRequest) {
       if (verified) {
         // Provider recovery template must contain {{ .Token }}. Existing link
         // remains available. No account creation and no password in this call.
-        await provider.auth.resetPasswordForEmail(email, { redirectTo: request.nextUrl.origin + "/auth/reset-password" });
+        const sent=await provider.auth.resetPasswordForEmail(email, { redirectTo: request.nextUrl.origin + "/auth/reset-password" });
+        if(sent.error) console.warn("JOBLY_RECOVERY_DELIVERY_UNCONFIRMED");
       }
       return withProof(reply({ message: generic }), { kind: "challenge", nonce: recoveryNonce(), email, mode, expiresAt: Date.now() + RECOVERY_CODE_TTL_SECONDS * 1000, userId: verified ? candidate?.authUserId : undefined }, RECOVERY_CODE_TTL_SECONDS);
     }
@@ -71,15 +72,21 @@ export async function POST(request: NextRequest) {
       if (!(await reserveRecoveryAttempt(db, proof))) return clear(reply({message: invalid}, 429));
       if (!proof.userId) return reply({message: invalid}, 400);
       const { data, error } = await provider.auth.verifyOtp({ email: proof.email, token: body.code, type: "recovery" });
-      if (error || !data.session || data.user?.id !== proof.userId) return reply({message: invalid}, 400);
-      if (!(await consumeRecoveryProof(db, proof))) return clear(reply({message: invalid}, 400));
+      if (error || !data.session || data.user?.id !== proof.userId) {
+        if(data.session) await provider.auth.signOut({scope:"local"});
+        return reply({message: invalid}, 400);
+      }
+      if (!(await consumeRecoveryProof(db, proof))) {
+        await provider.auth.signOut({scope:"local"});
+        return clear(reply({message: invalid}, 400));
+      }
       if (proof.mode === "identifier") {
         const result = await db.from("User").select("username").eq("authUserId", proof.userId).maybeSingle();
         await provider.auth.signOut({ scope: "local" });
         if (result.error || !result.data?.username) return clear(reply({message: "Impossible de retrouver cet accès. Contactez l’assistance."}, 409));
         return clear(reply({ identifier: result.data.username }));
       }
-      return withProof(reply({ verified: true }), { kind: "grant", nonce: recoveryNonce(), email: proof.email, mode: "password", userId: proof.userId, accessToken: data.session.access_token, refreshToken: data.session.refresh_token, expiresAt: Date.now() + RECOVERY_GRANT_TTL_SECONDS * 1000 }, RECOVERY_GRANT_TTL_SECONDS);
+      try { return withProof(reply({ verified: true }), { kind: "grant", nonce: recoveryNonce(), email: proof.email, mode: "password", userId: proof.userId, accessToken: data.session.access_token, refreshToken: data.session.refresh_token, expiresAt: Date.now() + RECOVERY_GRANT_TTL_SECONDS * 1000 }, RECOVERY_GRANT_TTL_SECONDS); } catch { await provider.auth.signOut({scope:"local"}); return clear(reply({message:"Service momentanément indisponible."},503)); }
     }
     if (body.action === "reset") {
       const grant = openRecoveryProof(request.cookies.get(COOKIE)?.value, "grant");

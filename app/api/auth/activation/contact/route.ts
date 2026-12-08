@@ -29,12 +29,16 @@ export async function POST(req:NextRequest){
   if(!url||!key)throw Error("CONTACT_PROVIDER_UNAVAILABLE");
   const provider=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   if(requesting){
-   await provider.auth.signInWithOtp({email:owner.email!,options:{shouldCreateUser:false}});
+   const sent=await provider.auth.signInWithOtp({email:owner.email!,options:{shouldCreateUser:false}});
+   if(sent.error) console.warn("JOBLY_CONTACT_DELIVERY_UNCONFIRMED");
    return reply({message:generic});
   }
   if(!isActivationCode(body.code))return invalid();
   const verified=await provider.auth.verifyOtp({email:owner.email!,token:body.code,type:"email"});
-  if(verified.error||verified.data.user?.id!==owner.id||!verified.data.user.email_confirmed_at||!verified.data.session)return invalid();
+  if(verified.error||verified.data.user?.id!==owner.id||!verified.data.user.email_confirmed_at||!verified.data.session){
+   if(verified.data.session)await provider.auth.signOut({scope:"local"});
+   return invalid();
+  }
   const logout=await provider.auth.signOut({scope:"local"});
   if(logout.error)return reply({message:"Demandez un nouveau code pour terminer."},409);
   const updated=await db.from("AdminManagedAccount").update({status:"ACTIVE",updatedAt:new Date().toISOString()}).eq("userId",user.data.id).in("status",["INVITED","ACTIVE"]).select("id").maybeSingle();
