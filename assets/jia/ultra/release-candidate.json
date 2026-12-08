@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "blocked",
+  "reason": "No reconstructed and visually approved rigged face asset exists.",
+  "asset": null,
+  "assetSha256": null,
+  "referenceManifestSha256": null,
+  "review": {
+    "rightsConfirmed": false,
+    "front": false,
+    "threeQuarterLeft": false,
+    "threeQuarterRight": false,
+    "profileLeft": false,
+    "profileRight": false,
+    "neutral": false,
+    "smile": false,
+    "expressionContinuity": false,
+    "wardrobeInvariance": false,
+    "videoMotion": false,
+    "reviewer": null,
+    "evidence": null
+  },
+  "rendererQualified": false
+}

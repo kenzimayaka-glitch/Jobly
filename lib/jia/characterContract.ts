@@ -12,6 +12,10 @@ export const JIA_CHARACTER = {
   archetype: "modern griotte / keeper of memory",
   agePresentation: "late 20s",
   visual: {
+    alphaQuality: "ULTRA_ONLY",
+    faceSource: "assets/jia/ultra/reference-manifest.json",
+    faceInvariant: "Reference-locked mesh and skin; no replacement during wardrobe or hair changes",
+    visualApprovalRequired: true,
     skin: "African",
     blazer: "blue",
     scarf: "amber-gold",

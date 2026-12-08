@@ -181,6 +181,11 @@ jobs:
       - name: J’IA 360 adaptive experience engine tests
         run: pnpm test:jia-experience
 
+      - name: J’IA Ultra source integrity and release gate contracts
+        run: |
+          node --test scripts/jia-ultra-assets.test.mjs
+          node scripts/jia-ultra-qualify.mjs
+
       - name: JOBLY Android Alpha navigation contract
         run: node --experimental-strip-types --test scripts/jobly-alpha-navigation.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/jobly-alpha-integration.test.mjs
 
