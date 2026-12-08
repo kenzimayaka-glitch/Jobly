@@ -7,6 +7,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from PIL import Image, ImageOps
+from multiview import BINS,pose_bin,fuse,similarity_align
 
 def main():
     p=argparse.ArgumentParser()
@@ -26,11 +27,14 @@ def main():
     unique=set()
     counts=dict(photos=0,videos=0,frames=0,usable=0,rejected=0)
     best=None
+    candidates={b:{} for b in BINS}
+    holdout={b:0 for b in BINS}
+    coverage={b:0 for b in BINS}
     options=mp.tasks.vision.FaceLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(a.model.resolve())),
         running_mode=mp.tasks.vision.RunningMode.IMAGE,
         num_faces=2, min_face_detection_confidence=0.65,
-        min_face_presence_confidence=0.65, output_face_blendshapes=True)
+        min_face_presence_confidence=0.65, output_face_blendshapes=True, output_facial_transformation_matrixes=True)
     with mp.tasks.vision.FaceLandmarker.create_from_options(options) as detector:
         def assess(rgb, sha, timestamp):
             nonlocal best
@@ -65,7 +69,23 @@ def main():
             expression=sum(float(scores.get(k,0)) for k in ("jawOpen","mouthSmileLeft","mouthSmileRight","eyeBlinkLeft","eyeBlinkRight","mouthPucker"))
             score=math.log1p(sharp)+math.log1p(min(x1-x0,y1-y0))-4*symmetry-3*tilt-3*expression
             counts["usable"]+=1
-            if best is None or score>best[0]:
+            transforms=result.facial_transformation_matrixes
+            label=pose_bin(transforms[0]) if transforms else None
+            if label is not None:
+                coverage[label]+=1
+                # Entire source held out, not individual adjacent video frames.
+                if int(sha[:8],16)%5==0:
+                    holdout[label]+=1
+                    return
+                if expression<=1.0:
+                    bucket=candidates[label]
+                    old=bucket.get(sha)
+                    if old is None or score>old[0]:
+                        bucket[sha]=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy() if label=="front" else None)
+                    if len(bucket)>6:
+                        del bucket[min(bucket,key=lambda k:bucket[k][0])]
+            # Fallback selection remains training-only.
+            if int(sha[:8],16)%5!=0 and (best is None or score>best[0]):
                 best=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy())
         for f in refs:
             source=(root/f["path"]).resolve()
@@ -96,8 +116,17 @@ def main():
                     if decoded==0: raise ValueError("Empty video")
                 finally: cap.release()
     if counts["photos"]!=manifest["counts"]["uniquePhoto"] or counts["videos"]!=manifest["counts"]["uniqueVideo"]: raise ValueError("Incomplete corpus")
-    if best is None: raise RuntimeError("No usable single-face frame")
+    if best is None: raise RuntimeError("No usable training frame")
+    front=sorted(candidates["front"].values(),key=lambda x:x[0],reverse=True)
+    if front: best=front[0]
     _,xyz,sha,timestamp,w,h,rgb=best
+    # Distinct source per selected pose; never mix adjacent frames of one video.
+    chosen={}; used_sources={sha}
+    if front:
+        for label in BINS[1:]:
+            for candidate in sorted(candidates[label].values(),key=lambda x:x[0],reverse=True):
+                if candidate[2] not in used_sources:
+                    chosen[label]=candidate[1]; used_sources.add(candidate[2]); break
     # Project only the visible face from the selected frame, not a complete skin atlas.
     lo=np.floor(xyz[:,:2].min(axis=0)).astype(int); hi=np.ceil(xyz[:,:2].max(axis=0)).astype(int)
     x0,y0=lo; x1,y1=hi
@@ -114,14 +143,17 @@ def main():
             if len(face)!=3 or min(face)<0 or max(face)>=468: raise ValueError("Invalid topology")
             faces.append(face)
     if canonical_vertices!=468 or not faces: raise ValueError("Unexpected canonical topology")
+    # UVs still reference the single frontal texture. The geometry fusion is
+    # experimental, not a complete skin atlas or reconstruction of occluded areas.
+    xyz,accepted,fused=fuse(xyz,chosen)
     center=xyz.mean(axis=0); xyz-=center
     scale=float(np.linalg.norm(xyz[33]-xyz[263]))
     xyz/=scale
     xyz[:,1:]*=-1
     draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces,uv=uv.tolist(),
-               referenceSha=sha,timestamp=timestamp,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
+               referenceSha=sha,timestamp=timestamp,experimentalFusion=fused,acceptedPoseBins=accepted,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending")))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused)))
 if __name__=="__main__": main()
