@@ -7,7 +7,8 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from PIL import Image, ImageOps
-from multiview import BINS,pose_bin,fuse,similarity_align
+from multiview import BINS,pose_bin,pose_yaw,fuse,similarity_align
+from profile_coverage import lateral_class,choose_distinct,evidence_gate
 from atlas import read_topology,bake_atlas
 
 def main():
@@ -28,6 +29,13 @@ def main():
     unique=set()
     counts=dict(photos=0,videos=0,frames=0,usable=0,rejected=0)
     best=None
+    lateral_keys=("lateral_negative","lateral_positive","near_profile_negative","near_profile_positive")
+    lateral_frames={k:0 for k in lateral_keys}
+    lateral_sources={k:set() for k in lateral_keys}
+    lateral_train={k:set() for k in lateral_keys}
+    lateral_holdout={k:set() for k in lateral_keys}
+    baseline_profiles={k:0 for k in BINS[3:]}
+    decoded_video_frames=0
     candidates={b:{} for b in BINS}
     holdout={b:0 for b in BINS}
     coverage={b:0 for b in BINS}
@@ -37,7 +45,7 @@ def main():
         num_faces=2, min_face_detection_confidence=0.65,
         min_face_presence_confidence=0.65, output_face_blendshapes=True, output_facial_transformation_matrixes=True)
     with mp.tasks.vision.FaceLandmarker.create_from_options(options) as detector:
-        def assess(rgb, sha, timestamp):
+        def assess(rgb, sha, timestamp, baseline_sample=False):
             nonlocal best
             counts["frames"]+=1
             h,w=rgb.shape[:2]
@@ -71,23 +79,35 @@ def main():
             score=math.log1p(sharp)+math.log1p(min(x1-x0,y1-y0))-4*symmetry-3*tilt-3*expression
             counts["usable"]+=1
             transforms=result.facial_transformation_matrixes
+            yaw=pose_yaw(transforms[0]) if transforms else None
             label=pose_bin(transforms[0]) if transforms else None
+            lateral=lateral_class(yaw) if yaw is not None else None
+            reserved=int(sha[:8],16)%5==0
+            if lateral:
+                lateral_frames[lateral]+=1
+                lateral_sources[lateral].add(sha)
+                if expression<=1.0:
+                    (lateral_holdout if reserved else lateral_train)[lateral].add(sha)
+            if baseline_sample and label in baseline_profiles:
+                baseline_profiles[label]+=1
             if label is not None:
                 coverage[label]+=1
                 # Entire source held out, not individual adjacent video frames.
-                if int(sha[:8],16)%5==0:
+                if reserved:
                     holdout[label]+=1
                     return
                 if expression<=1.0:
                     bucket=candidates[label]
                     old=bucket.get(sha)
-                    if old is None or score>old[0]:
-                        bucket[sha]=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy())
+                    rank=lambda c: (abs(c[7])>=70,c[0]) if label.startswith("profile_") else (False,c[0])
+                    candidate=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy(),yaw)
+                    if old is None or rank(candidate)>rank(old):
+                        bucket[sha]=candidate
                     if len(bucket)>6:
-                        del bucket[min(bucket,key=lambda k:bucket[k][0])]
+                        del bucket[min(bucket,key=lambda k:rank(bucket[k]))]
             # Fallback selection remains training-only.
             if int(sha[:8],16)%5!=0 and (best is None or score>best[0]):
-                best=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy())
+                best=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy(),yaw if yaw is not None else 0.)
         for f in refs:
             source=(root/f["path"]).resolve()
             if root/"assets/jia/reference-photos" not in source.parents: raise ValueError("Invalid path")
@@ -98,7 +118,7 @@ def main():
             unique.add(sha)
             if f["kind"]=="photo":
                 counts["photos"]+=1
-                with Image.open(source) as im: assess(np.asarray(ImageOps.exif_transpose(im).convert("RGB")),sha,None)
+                with Image.open(source) as im: assess(np.asarray(ImageOps.exif_transpose(im).convert("RGB")),sha,None,True)
             elif f["kind"]=="video":
                 counts["videos"]+=1
                 cap=cv2.VideoCapture(str(source))
@@ -110,24 +130,25 @@ def main():
                         ok,bgr=cap.read()
                         if not ok: break
                         decoded+=1
-                        if index/fps+1e-6>=next_sample:
-                            assess(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB),sha,index/fps)
-                            next_sample+=.5
+                        baseline=index/fps+1e-6>=next_sample
+                        if baseline: next_sample+=.5
+                        assess(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB),sha,index/fps,baseline)
                         index+=1
+                        decoded_video_frames+=1
                     if decoded==0: raise ValueError("Empty video")
                 finally: cap.release()
     if counts["photos"]!=manifest["counts"]["uniquePhoto"] or counts["videos"]!=manifest["counts"]["uniqueVideo"]: raise ValueError("Incomplete corpus")
     if best is None: raise RuntimeError("No usable training frame")
     front=sorted(candidates["front"].values(),key=lambda x:x[0],reverse=True)
     if front: best=front[0]
-    _,xyz,sha,timestamp,w,h,rgb=best
-    # Distinct source per selected pose; never mix adjacent frames of one video.
-    chosen={}; chosen_images={}; used_sources={sha}
-    if front:
-        for label in BINS[1:]:
-            for candidate in sorted(candidates[label].values(),key=lambda x:x[0],reverse=True):
-                if candidate[2] not in used_sources:
-                    chosen[label]=candidate[1]; chosen_images[label]=candidate[6]; used_sources.add(candidate[2]); break
+    _,xyz,sha,timestamp,w,h,rgb,_=best
+    selection=choose_distinct(best,candidates) if front else {}
+    chosen={k:v[1] for k,v in selection.items()}
+    chosen_images={k:v[6] for k,v in selection.items()}
+    # Verify actual source coverage, not repeated frames from a single clip.
+    profile_gate=evidence_gate(lateral_train,lateral_holdout)
+    if decoded_video_frames!=2500 or counts["frames"]!=2596:
+        raise ValueError("Full frame corpus differs from verified video audit")
     faces,loop_uv=read_topology(a.topology)
     source_xyz=xyz.copy()
     xyz,accepted,fused=fuse(xyz,chosen)
@@ -145,5 +166,5 @@ def main():
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024)))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate)))
 if __name__=="__main__": main()

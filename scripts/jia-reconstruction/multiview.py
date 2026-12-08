@@ -6,7 +6,7 @@ import numpy as np
 ANCHORS=np.array([1,4,6,10,33,133,168,263,362,127,356,234,454])
 BINS=("front","oblique_negative","oblique_positive","profile_negative","profile_positive")
 
-def pose_bin(matrix):
+def pose_yaw(matrix):
     m=np.asarray(matrix,dtype=float)
     if m.shape!=(4,4) or not np.isfinite(m).all(): return None
     # Head transform, not anatomical left/right certification; degrees of yaw.
@@ -17,6 +17,11 @@ def pose_bin(matrix):
     pitch=float(np.degrees(np.arctan2(-r[1,2],np.hypot(r[0,2],r[2,2]))))
     roll=float(np.degrees(np.arctan2(r[1,0],r[1,1])))
     if abs(pitch)>30 or abs(roll)>30 or abs(yaw)>85: return None
+    return yaw
+
+def pose_bin(matrix):
+    yaw=pose_yaw(matrix)
+    if yaw is None: return None
     if abs(yaw)<15: return "front"
     side="negative" if yaw<0 else "positive"
     return ("oblique_" if abs(yaw)<45 else "profile_")+side

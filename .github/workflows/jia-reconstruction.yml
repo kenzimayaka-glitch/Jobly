@@ -9,7 +9,7 @@ permissions:
 jobs:
   local-reconstruction:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +28,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jia-tools"
           curl --fail --silent --show-error --location --retry 2 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o "$RUNNER_TEMP/jia-tools/face_landmarker.task"
           curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/modules/face_geometry/data/canonical_face_model.obj -o "$RUNNER_TEMP/jia-tools/canonical.obj"
-      - name: Test pose and geometry math on synthetic inputs
+      - name: Test pose, geometry, atlas and profile coverage on synthetic inputs
         run: python -m unittest discover -s scripts/jia-reconstruction -p 'test_*.py' -v
       - name: Analyze authorized corpus and export ephemeral draft
         run: |
