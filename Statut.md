@@ -1,3 +1,9 @@
+# CHECKPOINT IAM — BULK 3 passe 2/2 (08/12/2026)
+
+Passe 2/2 : revue récupération, contrat reset strict action+password+confirmation, fermeture session native en cas de grant rejoué, identité inattendue ou modification non confirmée ; contact no-sniff. Baseline 29dcc8bf : 5/7 campagnes success, B1 et UI en cours au relevé. Pas de preuve de réception SMTP ni notification réelle ; aucun envoi aux comptes historiques. Aucun changement PROD. Les deux passes sont exécutées mais clôture native non certifiée ; CI du nouveau SHA et boîte de test contrôlée restent nécessaires. Ne pas activer les flags PROD.
+
+---
+
 # CHECKPOINT IAM — BULK 3 passe 1 (08/12/2026)
 
 - Migration E2E jobly_identity_v2_registry_native_session appliquée avec succès le 08/12/2026, projet ofqqrryamslxoqkklraw exclusivement. Préflight : aucune campagne in_progress, 5 utilisateurs/alias, zéro doublon/vide, tables V2 absentes. Postcheck : 5 alias, 185 politiques, RPC client false/service true, fingerprint historique inchangé 4a20abc5c5c11e4d4824f98cb12b5b95. Code a7cbc132 : 7/7 campagnes SUCCESS. Aucun changement PROD.

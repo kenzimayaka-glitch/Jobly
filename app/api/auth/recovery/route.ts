@@ -93,16 +93,25 @@ export async function POST(request: NextRequest) {
       if (!grant?.userId || !grant.accessToken || !grant.refreshToken || grant.mode !== "password") return clear(reply({message: "Autorisation expirée. Recommencez la récupération."}, 401));
       const limited = await enforceApiRateLimit(request, db, { scope: "recovery-reset", identity: grant.userId, accountWindows: [{limit: 5, windowSeconds: 600}], ipWindows: [{limit: 15, windowSeconds: 600}], requireIp: true });
       if (limited) return limited;
-      if (typeof body.password !== "string" || body.password !== body.confirmation) return reply({message: "Les mots de passe ne correspondent pas."}, 400);
+      if (Object.keys(body).sort().join(",") !== "action,confirmation,password" || typeof body.password !== "string" || body.password !== body.confirmation) return reply({message: "Les mots de passe ne correspondent pas."}, 400);
       const issue = validateRecoveryPassword(body.password);
       if (issue) return reply({message: issue}, 400);
       try { await assertPasswordNotPwned(body.password); }
       catch (error) { return reply({message: error instanceof Error ? error.message : "Vérification de sécurité indisponible."}, 400); }
       const session = await provider.auth.setSession({ access_token: grant.accessToken, refresh_token: grant.refreshToken });
-      if (session.error || session.data.user?.id !== grant.userId || normalizeRecoveryEmail(session.data.user?.email) !== grant.email) return clear(reply({message: "Autorisation expirée. Recommencez la récupération."}, 401));
-      if (!(await consumeRecoveryProof(db, grant))) return clear(reply({message: "Autorisation déjà utilisée."}, 409));
+      if (session.error || session.data.user?.id !== grant.userId || normalizeRecoveryEmail(session.data.user?.email) !== grant.email) {
+        if(session.data.session) await provider.auth.signOut({scope:"local"});
+        return clear(reply({message: "Autorisation expirée. Recommencez la récupération."}, 401));
+      }
+      if (!(await consumeRecoveryProof(db, grant))) {
+        await provider.auth.signOut({scope:"local"});
+        return clear(reply({message: "Autorisation déjà utilisée."}, 409));
+      }
       const changed = await provider.auth.updateUser({ password: body.password });
-      if (changed.error || changed.data.user?.id !== grant.userId) return clear(reply({message: "Modification non confirmée. Recommencez la récupération."}, 409));
+      if (changed.error || changed.data.user?.id !== grant.userId) {
+        await provider.auth.signOut({scope:"local"});
+        return clear(reply({message: "Modification non confirmée. Recommencez la récupération."}, 409));
+      }
       // Revoke Jobly device sessions and native refresh sessions. Existing JWTs
       // may remain valid until expiry; qualify the exact runtime and RLS guards.
       const owner = await db.from("User").select("id").eq("authUserId", grant.userId).maybeSingle();

@@ -6,7 +6,7 @@ import {canonicalJoblyIdentifier} from "@/lib/identity-v2";
 import {MANAGED_ACTIVATION_ENABLED,isActivationCode} from "@/lib/managed-activation-policy";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-const reply=(body:Record<string,unknown>,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
+const reply=(body:Record<string,unknown>,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const generic="Si votre accès est configuré, un code sera envoyé à l’adresse associée.";
 const invalid=()=>reply({message:"Code invalide, expiré ou compte indisponible."},400);
 export async function POST(req:NextRequest){
