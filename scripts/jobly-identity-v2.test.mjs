@@ -19,3 +19,9 @@ test("password and exactly three setup fields",()=>{
  assert.equal(validateIdentitySetup({identifier:"JB-MENDOMO",password:"abcdefghi",confirmation:"other"}).ok,false);
  assert.equal(validateIdentitySetup({identifier:"JB-MENDOMO",password:"abcdefghi",confirmation:"abcdefghi",code:"123456"}).ok,false);
 });
+
+import {literalIdentityPattern} from "../lib/identity-query.ts";
+test("identifier matching treats SQL wildcard characters literally",()=>{
+ assert.equal(literalIdentityPattern("A%B_C"),"A\\%B\\_C");
+ assert.equal(literalIdentityPattern("A\\B"),"A\\\\B");
+});

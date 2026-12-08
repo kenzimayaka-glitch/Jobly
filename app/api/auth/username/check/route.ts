@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminClient } from "@/lib/server-auth";
+import { adminClient, getAuthUser } from "@/lib/server-auth";
 import {literalIdentityPattern} from "@/lib/identity-query";
-import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {JOBLY_IDENTITY_V2,canonicalJoblyIdentifier} from "@/lib/identity-v2";
 import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
 import {enforceApiRateLimit} from "@/lib/server-security";
 
@@ -25,8 +25,14 @@ export async function GET(request: NextRequest) {
 
     const supabase = adminClient();
     if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED){
-      const limited=await enforceApiRateLimit(request,supabase,{scope:"identity-availability",ipWindows:[{limit:60,windowSeconds:600}],requireIp:true});
+      const auth=await getAuthUser(request);
+      if(!auth?.email_confirmed_at)return NextResponse.json({message:"Vérification e-mail requise."},{status:401,headers:{"Cache-Control":"no-store"}});
+      const limited=await enforceApiRateLimit(request,supabase,{scope:"identity-availability",identity:auth.id,accountWindows:[{limit:60,windowSeconds:600}],ipWindows:[{limit:100,windowSeconds:600}],requireIp:true});
       if(limited)return limited;
+      const own=await supabase.from("User").select("id,username").eq("authUserId",auth.id).maybeSingle();
+      if(own.error)throw Error("Vérification indisponible.");
+      if(own.data?.username?.toLowerCase()===username)return NextResponse.json({available:true,reason:null},{headers:{"Cache-Control":"no-store"}});
+      if(!canonicalJoblyIdentifier(username))return NextResponse.json({available:false,reason:"format"},{headers:{"Cache-Control":"no-store"}});
       const reserved=await supabase.from("JoblyIdentityAlias").select("normalized").eq("normalized",username).maybeSingle();
       if(reserved.error)throw Error("Vérification indisponible.");
       if(reserved.data)return NextResponse.json({available:false,reason:"taken"},{headers:{"Cache-Control":"no-store"}});

@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — correction contre-audit et dépendances (08/12/2026)
+
+- Révision 527afe54 publiée (16 fichiers, cinq lots), campagne SQL échec identifié 147490580903 : dollar-quoting tronqué, corrigé sans désactiver le contrôle. Contrôle disponibilité V2 authentifié et compte propre historique préservé, CAS sur update alias, ILIKE littéral. 
+- B5 : correction unzipper 0.12.4 et fs-extra 11.3.1, versions et intégrités vérifiées via métadonnées officielles registre npm obtenues par Firecrawl. package.json et pnpm-lock.yaml alignés. Aucune exclusion; installation frozen et audits stricts à confirmer. 
+- Voir docs/e2e/JOBLY-IDENTITY-V2-FIVE-BULKS.md. Flags OFF, pas de migration, pas de compte réel ni de déploiement. Tous les lots restent soumis à recette native et CI.
+
+---
+
 # CHECKPOINT IAM — traitement groupé 5 BULKS (08/12/2026)
 
 - Base c5ffac50 : build et Security Core SUCCESS, job 147483650990 JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK ; B5 7/9 (147483656011/147483656083 audit dépendances). Nouveau lot : preuve e-mail native après configuration, pending jusqu'à OTP, garde état/statut live, RLS suspendu/actif, registre alias retirés et ILIKE littéral, raccord Institution Mobility via membership réel, liens Partenaire, tests et reprise UI.

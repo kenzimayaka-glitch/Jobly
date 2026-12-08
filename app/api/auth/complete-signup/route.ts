@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { adminClient, getAuthUser } from "../../../../lib/server-auth";
 import { canonicalJoblyIdentifier, JOBLY_IDENTITY_V2 } from "../../../../lib/identity-v2";
+import {literalIdentityPattern} from "../../../../lib/identity-query";
 
 // 15/09/2026 : seule l'unicité du username est exigée désormais — plus de
 // contrainte de format à la création du compte (elle rejetait encore un
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
         username=canonical;
       }
     }
-    const { data: conflict, error: conflictError } = await supabase.from("User").select("id").ilike("username", username).maybeSingle();
+    const { data: conflict, error: conflictError } = await supabase.from("User").select("id").ilike("username", literalIdentityPattern(username)).maybeSingle();
     if (conflictError) throw new Error("Vérification de l'unicité du username impossible.");
     if (conflict && conflict.id !== existing?.id) {
       return NextResponse.json({ message: "Ce username est déjà utilisé. Choisis-en un autre." }, { status: 409 });
@@ -50,7 +51,11 @@ export async function POST(request: NextRequest) {
 
     let userId = existing?.id;
     if (userId) {
-      const { error } = await supabase.from("User").update(payload).eq("id", userId); if (error) throw new Error(error.message);
+      const update=supabase.from("User").update(payload).eq("id",userId).eq("authUserId",authUser.id);
+      const guarded=JOBLY_IDENTITY_V2?(existing?.username?update.eq("username",existing.username):update.is("username",null)):update;
+      const {data:updated,error}=await guarded.select("id").maybeSingle();
+      if(error?.code==="23505"||(!error&&!updated))return NextResponse.json({message:"Identifiant indisponible ou compte modifié. Réessayez."},{status:409});
+      if(error)throw Error(error.message);
     } else {
       const { data, error } = await supabase.from("User").insert({ id: crypto.randomUUID(), ...payload, ...welcomeFields }).select("id").single(); if (error?.code === "23505") return NextResponse.json({message:"Cet identifiant ou ce compte est déjà utilisé."},{status:409}); if (error) throw new Error(error.message); userId = data.id;
     }

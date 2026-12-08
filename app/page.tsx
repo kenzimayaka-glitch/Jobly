@@ -16,7 +16,7 @@ import {
 } from "../lib/auth";
 import { setRememberMe, getSupabaseClient } from "../lib/supabase";
 import { assertPasswordNotPwned } from "../lib/pwnedPasswords";
-import { JOBLY_IDENTITY_V2, canonicalJoblyIdentifier } from "../lib/identity-v2";
+import { JOBLY_IDENTITY_V2 } from "../lib/identity-v2";
 import JoblyLogo from "../components/JoblyLogo";
 import AuthExperienceShell from "../components/AuthExperienceShell";
 import WaterScene from "../components/WaterScene";
@@ -832,7 +832,6 @@ export default function Home() {
     // Verrouille immédiatement le bouton pour éviter les doubles soumissions
     // et valide localement les trois prérequis avant tout appel réseau.
     if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
-    if (JOBLY_IDENTITY_V2 && !canonicalJoblyIdentifier(username)) return setMessage("Choisissez un identifiant commençant par JB-.");
     if (passwordError) return setMessage(passwordError);
     if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
     if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");

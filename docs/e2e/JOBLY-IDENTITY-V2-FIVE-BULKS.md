@@ -7,3 +7,6 @@ Base c5ffac50: build SUCCESS 48068188134, Security Core SUCCESS 48068188137/job/
 5. Web/PWA/Android: shell responsive existant réutilisé, auth/API exclus cache SW, aucun secret local. Tests statiques/SQL intégrés, build et CI à lire, recette réelle flag-on et appareil physique restantes.
 B5: unzipper 0.12.4 annoncé corrigé (GHSA-2756-j7rr-9464). Registre npm inaccessible ici; pas de lockfile inventé. Aucun seuil affaibli.
 Flags OFF, aucune migration, aucun compte réel modifié, aucun déploiement. Les cinq lots sont groupés, non clôturés sans qualification réelle. Verrous backup/PROD inchangés.
+
+## Contre-audit et correction de clôture technique
+Révision 527afe54 : Security Core échec 147490580903, syntaxe dollar-quoting SQL, correction effectuée sans retrait de test. Disponibilité V2 authentifiée, alias historique propre accepté, mise à jour compte CAS pour éviter race d'alias, échappement ILIKE. Tests ajoutés. Correction B5: métadonnées registre npm obtenues via Firecrawl https://registry.npmjs.org/unzipper/0.12.4 et https://registry.npmjs.org/fs-extra/11.3.1. Version unzipper 0.12.4 avec intégrité officielle et dépendance exacte fs-extra 11.3.1; lockfile adapté, aucune exclusion. Install frozen et audit strict doivent confirmer. Pas de migration ni déploiement.

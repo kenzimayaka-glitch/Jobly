@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "../../lib/supabase";
 import { completeSignupProfile, checkUsernameAvailable, validatePassword, suggestJoblyIdentifier } from "../../lib/auth";
 import { assertPasswordNotPwned } from "../../lib/pwnedPasswords";
-import { JOBLY_IDENTITY_V2, canonicalJoblyIdentifier } from "../../lib/identity-v2";
+import { JOBLY_IDENTITY_V2 } from "../../lib/identity-v2";
 
 const DRAFT_KEY = "jobly-signup-draft";
 
@@ -237,7 +237,6 @@ export default function OnboardingPage() {
   async function submit() {
     if (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim() || !draft.country) return setMessage("Les informations d'inscription sont introuvables. Reviens à l'inscription et réessaie.");
     if (!username.trim() || username.trim().length > 40) return setMessage("Choisis un username de 1 à 40 caractères.");
-    if (JOBLY_IDENTITY_V2 && !canonicalJoblyIdentifier(username)) return setMessage("Choisissez un identifiant commençant par JB-.");
     if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
     if (!email) return setMessage("Adresse e-mail vérifiée introuvable.");
     if (usernameStatus === "taken") return setMessage("Username indisponible");

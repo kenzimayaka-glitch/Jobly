@@ -48,11 +48,11 @@ alter table public."JoblyManagedActivation" enable row level security;
 revoke all on public."JoblyManagedActivation" from public,anon,authenticated;
 grant all on public."JoblyManagedActivation" to service_role;
 -- Live check for suspended or incomplete managed accounts, including stale JWTs.
-create function jobly_identity_private.managed_access_allowed() returns boolean language sql stable security definer set search_path=pg_catalog,public as $
+create function jobly_identity_private.managed_access_allowed() returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
  select case when coalesce(auth.jwt()->'app_metadata'->>'jobly_activation_pending','false')='true' then false
  when exists(select 1 from public."JoblyManagedActivation" a where a."authUserId"=auth.jwt()->>'sub') or coalesce(auth.jwt()->'app_metadata'->>'jobly_managed_v2','false')='true' then exists(select 1 from public."JoblyManagedActivation" a join public."AdminManagedAccount" m on m."userId"=a."userId" where a."authUserId"=auth.jwt()->>'sub' and a.state='ACTIVE' and m.status='ACTIVE')
  else true end
-$;
+$$;
 revoke all on function jobly_identity_private.managed_access_allowed() from public,anon,authenticated;
 grant usage on schema jobly_identity_private to authenticated;
 grant execute on function jobly_identity_private.managed_access_allowed() to authenticated;

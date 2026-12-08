@@ -3,6 +3,7 @@ import { getJoblySessionManager } from "./session-manager";
 import { assertPasswordNotPwned } from "./pwnedPasswords";
 import { validateRecoveryPassword } from "./recovery-policy";
 import { JOBLY_IDENTITY_V2, validateIdentityPassword } from "./identity-v2";
+import { MANAGED_ACTIVATION_ENABLED } from "./managed-activation-policy";
 
 function translateAuthError(message: string) {
   const normalized = message.toLowerCase();
@@ -95,7 +96,8 @@ export function isValidUsernameFormat(value: string) {
 export async function checkUsernameAvailable(username: string): Promise<boolean> {
   const value = username.trim().toLowerCase();
   if (!isValidUsernameFormat(value)) return false;
-  const response = await fetch(`/api/auth/username/check?username=${encodeURIComponent(value)}`);
+  const url=`/api/auth/username/check?username=${encodeURIComponent(value)}`;
+  const response = JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED ? await getJoblySessionManager().authenticatedFetch(url,{cache:"no-store"}) : await fetch(url,{cache:"no-store"});
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || "Vérification du username impossible.");
   return Boolean(body.available);
