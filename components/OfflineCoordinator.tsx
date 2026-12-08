@@ -146,7 +146,7 @@ export default function OfflineCoordinator() {
 
     const auth = getSupabaseClient().auth.onAuthStateChange((event,session) => {
       const next=session?.user.id??null;
-      if(next!==owner.current||event==="SIGNED_OUT"){owner.current=next;generation.current++;setPendingCount(0);setMessage("");}
+      if(next!==owner.current||event==="SIGNED_OUT"){owner.current=next;generation.current++;setPendingCount(0);setMessage("");setConnectivity(navigator.onLine?"online":"offline");}
       if (event === "SIGNED_OUT") {
         setConnectivity(navigator.onLine ? "online" : "offline");
       } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {

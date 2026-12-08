@@ -64,6 +64,7 @@ export default function OfflineWorkspacePage() {
 
   async function saveProfile() {
     if (!snapshot || owner.current!==snapshot.authUserId) return;
+    const g=generation.current;
     const operation = {
       id: crypto.randomUUID(),
       type: "profile.update" as const,
@@ -75,19 +76,21 @@ export default function OfflineWorkspacePage() {
         ...snapshot,
         profile: { ...snapshot.profile, headline: headline.trim(), summary: summary.trim() },
       };
-      await saveOfflineSnapshot(updated);
       await enqueueOfflineOperation(snapshot.userId, operation);
+      await saveOfflineSnapshot(updated);
+      if(g!==generation.current)return;
       setSnapshot(updated);
       setNotice({ tone: "success", message: online
         ? "Modification enregistrée sur cet appareil. Elle sera synchronisée automatiquement."
         : "Modification sauvegardée localement. Elle sera envoyée au retour d'Internet." });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible d'enregistrer la modification." });
+      if(g===generation.current)setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible d'enregistrer la modification." });
     }
   }
 
   async function saveRecruiterDraft() {
     if (!snapshot || owner.current!==snapshot.authUserId) return;
+    const g=generation.current;
     if (!draftTitle.trim() || !draftDescription.trim()) {
       setNotice({ tone: "error", message: "Le titre et la description de l'offre sont obligatoires." });
       return;
@@ -99,17 +102,19 @@ export default function OfflineWorkspacePage() {
         createdAt: new Date().toISOString(),
         payload: { title: draftTitle.trim(), description: draftDescription.trim(), location: draftLocation.trim() },
       });
+      if(g!==generation.current)return;
       setNotice({ tone: "success", message: "Brouillon de poste enregistré localement. Il sera créé comme brouillon non publié dès le retour d'Internet." });
       setDraftTitle("");
       setDraftDescription("");
       setDraftLocation("");
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible d'enregistrer le brouillon." });
+      if(g===generation.current)setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible d'enregistrer le brouillon." });
     }
   }
 
   async function prepareApplication(jobId: string) {
     if (!snapshot || owner.current!==snapshot.authUserId) return;
+    const g=generation.current;
     try {
       const operation = {
         id: crypto.randomUUID(),
@@ -118,9 +123,10 @@ export default function OfflineWorkspacePage() {
         payload: { jobId, language: "fr" },
       };
       await enqueueOfflineOperation(snapshot.userId, operation);
+      if(g!==generation.current)return;
       setNotice({ tone: "success", message: "Candidature préparée et enregistrée dans la file de synchronisation. Elle n'a pas été envoyée au recruteur." });
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible de préparer la candidature." });
+      if(g===generation.current)setNotice({ tone: "error", message: error instanceof Error ? error.message : "Impossible de préparer la candidature." });
     }
   }
 

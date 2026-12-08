@@ -41,7 +41,7 @@ export function useNativeAlphaTabs(enabled:boolean,role:AlphaNativeRole|null,pat
     void client.auth.getSession().then(({data})=>{
       if(!authObserved)syncOwner(data.session?.user.id??null);
     }).catch(()=>{});
-    const revoked=()=>syncOwner(null);
+    const revoked=()=>{authObserved=true;syncOwner(null);};
     window.addEventListener("jobly:device-session-revoked",revoked);
     return()=>{alive=false;window.removeEventListener("jobly:device-session-revoked",revoked);subscription.unsubscribe();window.removeEventListener("jobly:alpha-native-ready",ack);window.removeEventListener("jobly:alpha-native-navigate",navigate);send("ALPHA_NAV_HIDE",{nonce});};
   },[enabled,role,pathname,lang,router]);
