@@ -424,7 +424,7 @@ export default function JiaPresence() {
   const visible = signedIn && prefs.enabled && !hiddenRoute && !hiddenHere;
   const suspended = typing || dialogOpen;
   const guideState=useJiaGuide(pathname,visible&&!suspended&&!panelOpen&&!sensitiveRoute,prefs.proactive,constraintsRef);
-  const {guide,phase:guidePhase,start:startGuide,cancel:cancelGuide}=guideState;
+  const {guide,phase:guidePhase,start:startGuide,cancel:cancelGuide,reduced:guideReduced}=guideState;
 
   // ── Message / voix ────────────────────────────────────────────────────────
   const dismissBubble = useCallback(() => {
@@ -1565,7 +1565,7 @@ export default function JiaPresence() {
       )}
 
       <AnimatePresence>
-        {guide && !suspended && !panelOpen && <motion.div key="jia-guidance" initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:0.18}} className="pointer-events-none fixed inset-0 z-[46]">
+        {guide && !suspended && !panelOpen && <motion.div key="jia-guidance" initial={{opacity:0,scale:guideReduced?1:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:guideReduced?1:.96}} transition={{duration:guideReduced?0:0.18}} className="pointer-events-none fixed inset-0 z-[46]">
           <div aria-hidden="true" className="absolute rounded-xl border-2 border-canari-blue" style={{left:guide.rect.left-3,top:guide.rect.top-3,width:guide.rect.width+6,height:guide.rect.height+6}}/>
           <div data-jia-guidance={guide.id} className="absolute grid h-24 w-24 place-items-center" style={{left:guide.placement.left,top:guide.placement.top}}><JiaPresenceMark size="md" listening={listening} speaking={speaking}/><span aria-hidden="true" className="absolute text-2xl font-black text-canari-blue" style={guide.placement.direction==="right"?{right:0,top:34}:guide.placement.direction==="left"?{left:0,top:34}:guide.placement.direction==="up"?{top:0,left:38}:{bottom:0,left:38}}>{({right:"→",left:"←",up:"↑",down:"↓"})[guide.placement.direction]}</span></div>
           <span role="status" className="sr-only">{langRef.current==="en"?"Use: ":"Utilisez : "}{guide.label}</span>
@@ -1578,7 +1578,7 @@ export default function JiaPresence() {
         aria-label={t("jia.aria")} aria-hidden={guidePhase!=="idle"||suspended} inert={guidePhase!=="idle"||suspended}
         className={`fixed right-2 z-[45] flex flex-col items-end gap-2 sm:right-4 ${suspended || guidePhase!=="idle" ? "pointer-events-none" : "pointer-events-auto"}`}
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)" }}
-        animate={{ opacity: suspended || guidePhase!=="idle" ? 0 : 1 }} transition={{ duration: GUIDE_FADE_MS/1000 }}
+        animate={{ opacity: suspended || guidePhase!=="idle" ? 0 : 1 }} transition={{ duration: guideReduced?0:GUIDE_FADE_MS/1000 }}
       >
         {!panelOpen && (
           <>

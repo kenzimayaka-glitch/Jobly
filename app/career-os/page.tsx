@@ -50,7 +50,7 @@ export default function CareerOsPage() {
       <JourneyBar current="progress" className="mb-5" />
       <PageIntro eyebrow={t("career.eyebrow")} title={t("career.os.title")} subtitle={t("career.os.subtitle")} />
 
-      {alpha&&<section className="mt-4"><h2 className="text-xl font-extrabold">{lang==="en"?"My professional documents":"Mes documents professionnels"}</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">{[{href:"/talent/profile",title:lang==="en"?"Professional profile":"Profil professionnel"},{href:"/talent/cvs",title:lang==="en"?"My CVs":"Mes CV"},{href:"/cv",title:lang==="en"?"CV Studio":"Atelier CV"},{href:"/ai/application",title:lang==="en"?"Cover letter and application":"Lettre et préparation de candidature"},{href:"/career-brain",title:"Career Brain"},{href:"/career-journey",title:lang==="en"?"Career journey":"Parcours professionnel"}].map(i=><DashboardCard key={i.href} title={i.title} href={i.href}/>)}</div></section>}
+      {alpha&&<section className="mt-4"><h2 className="text-xl font-extrabold">{lang==="en"?"My professional documents":"Mes documents professionnels"}</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">{[{href:"/talent/profile",title:lang==="en"?"Professional profile":"Profil professionnel"},{href:"/talent/cvs",title:lang==="en"?"My CVs":"Mes CV"},{href:"/cv",title:lang==="en"?"CV Studio":"Atelier CV"},{href:"/ai/application",title:lang==="en"?"Cover letter and application":"Lettre et préparation de candidature"},{href:"/career-brain",title:"Career Brain"},{href:"/career-journey",title:lang==="en"?"Career journey":"Parcours professionnel"}].map(i=><DashboardCard key={i.href} title={i.title} href={i.href} guideId={i.href==="/talent/profile"?"career-profile":undefined}/>)}</div></section>}
       {status === "loading" && <LoadingState />}
       {status === "error" && <ErrorState title={t("career.loadError")} onRetry={reload} />}
 
@@ -118,7 +118,7 @@ export default function CareerOsPage() {
 
           <Section title={t("career.os.explore")}>
             <div className="grid gap-3 sm:grid-cols-2">
-              {LINKS.map((l) => <DashboardCard key={l.href} title={t(l.key)} href={l.href} />)}
+              {LINKS.map((l) => <DashboardCard key={l.href} title={t(l.key)} href={l.href} guideId={l.href==="/career-gps"?"career-gps":l.href==="/career-gap"?"career-gap":undefined} />)}
             </div>
           </Section>
 

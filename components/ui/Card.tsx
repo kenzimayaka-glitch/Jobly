@@ -73,8 +73,8 @@ export function StatCard({ label, value, hint, tone = "blue", href, className }:
 }
 
 /** Carte d’accès (icône + titre + description) — l’élément de navigation des tableaux de bord. */
-export function DashboardCard({ title, description, icon, href, onClick, badge, accent = "blue", className }: {
-  title: string; description?: string; icon?: ReactNode; href?: string; onClick?: () => void; badge?: ReactNode; accent?: "blue" | "yellow"; className?: string;
+export function DashboardCard({ title, description, icon, href, onClick, badge, accent = "blue", className, guideId }: {
+  title: string; description?: string; icon?: ReactNode; href?: string; onClick?: () => void; badge?: ReactNode; accent?: "blue" | "yellow"; className?: string; guideId?: string;
 }) {
   const inner = (
     <>
@@ -94,7 +94,7 @@ export function DashboardCard({ title, description, icon, href, onClick, badge, 
     "flex w-full items-center gap-3 rounded-card border border-line bg-white p-4 shadow-soft transition duration-150",
     "hover:-translate-y-0.5 hover:shadow-card-lg active:scale-[.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/25", className,
   );
-  return href ? <Link href={href} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+  return href ? <Link href={href} data-jia-guide={guideId} className={cls}>{inner}</Link> : <button type="button" data-jia-guide={guideId} onClick={onClick} className={cls}>{inner}</button>;
 }
 
 export function Progress({ value, label, tone = "blue", className }: { value: number; label?: string; tone?: "blue" | "yellow" | "green"; className?: string }) {

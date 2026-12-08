@@ -116,6 +116,7 @@ export default function RecruiterJobsListPage() {
 
           <button
             type="button"
+            data-jia-guide="recruiter-new-job"
             onClick={() => router.push("/recruiter/jobs/new")}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-jobly-blue py-3.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(37,99,235,0.3)] transition-transform active:scale-[0.98]"
           >
@@ -124,6 +125,7 @@ export default function RecruiterJobsListPage() {
 
           <button
             type="button"
+            data-jia-guide="recruiter-listings"
             onClick={() => router.push("/recruiter/listings")}
             className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-jobly-blue bg-white py-3.5 text-sm font-extrabold text-jobly-blue transition-transform active:scale-[0.98]"
           >

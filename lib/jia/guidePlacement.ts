@@ -2,7 +2,7 @@
 export type GuideRect={left:number;top:number;width:number;height:number};
 export type GuidePlacement={left:number;top:number;direction:"left"|"right"|"up"|"down"};
 export const GUIDE_FADE_MS=180;
-export const GUIDE_TARGETS={"jobs-match":"/jobs","jobs-search":"/jobs","jobs-refresh":"/jobs"} as const;
+export const GUIDE_TARGETS={"jobs-match":"/jobs","jobs-search":"/jobs","jobs-refresh":"/jobs","applications-progress":"/candidatures","applications-email":"/candidatures","career-profile":"/career-os","career-gps":"/career-os","career-gap":"/career-os","recruiter-new-job":"/recruiter/jobs","recruiter-listings":"/recruiter/jobs","partner-copy-referral":"/partner/referral"} as const;
 export function guideSelector(id:unknown,path:string):string|null{
  if(typeof id!=="string"||!Object.prototype.hasOwnProperty.call(GUIDE_TARGETS,id)||GUIDE_TARGETS[id as keyof typeof GUIDE_TARGETS]!==path)return null;
  return '[data-jia-guide="'+id+'"]';
@@ -21,6 +21,6 @@ export function guidePlacement(target:GuideRect,viewport:GuideRect,size=96):Guid
  return options.find(p=>p.left>=viewport.left&&p.top>=viewport.top&&p.left+size<=right&&p.top+size<=bottom)??null;
 }
 export function autonomyGuide(id:string,path:string):string|null{
- const target=id==="jobs_idle_match"?"jobs-match":id==="search_assist"?"jobs-search":null;
+ const target=id==="jobs_idle_match"?"jobs-match":id==="search_assist"?"jobs-search":id==="application_followup"?"applications-progress":id==="career_next_step"?"career-gps":id==="profile_gap"?"career-profile":null;
  return target&&guideSelector(target,path)?target:null;
 }

@@ -246,6 +246,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
 
             <button
               type="button"
+              data-jia-guide={referralOnly?"partner-copy-referral":undefined}
               onClick={copyLink}
               disabled={!referralLink}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-jobly-yellow py-3 text-sm font-extrabold text-navy shadow-[0_8px_20px_rgba(255,199,44,0.3)] transition-transform active:scale-[0.97]"
