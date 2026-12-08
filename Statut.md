@@ -1,3 +1,9 @@
+# PREUVE CI — BULK 2 passe 1 (08/12/2026)
+
+- Security Core du SHA 7edda814 : job 147523079173 SUCCESS (run 48079425547), quatre marqueurs confirmés dans les logs : JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK, JOBLY_MANAGED_LIVE_STATUS_SMOKE_OK, JOBLY_IDENTITY_NATIVE_STORAGE_GUARD_SMOKE_OK, JOBLY_IDENTITY_CONCURRENT_ALIAS_SMOKE_OK. Preuve de concurrence et garde Auth/Storage sur fixture CI jetable ; pas de recette native réelle ni de migration permanente. 
+
+---
+
 # CHECKPOINT IAM — preuves BULK 2 passe 1 (08/12/2026)
 
 - Baseline BULK 1 4acff6bb : 50/50 jobs, 8/8 campagnes SUCCESS. Candidat BULK 2 7edda814 : répétition exacte sur JOBLY-E2E réussie, marker JOBLY_IDENTITY_V2_REAL_SCHEMA_REHEARSAL_OK ; 5 alias, index normalisé, 184 policies public, 1 storage.objects, aucun SELECT client sur tables sensibles. Relecture rollback_verified=true, 0 policy résiduelle, 5 comptes/5 alias conservés. Pas de migration permanente ni déploiement.
