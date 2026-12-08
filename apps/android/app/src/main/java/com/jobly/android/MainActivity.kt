@@ -3,6 +3,7 @@ package com.jobly.android
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.lifecycle.ViewModelProvider
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -41,7 +42,7 @@ import org.json.JSONTokener
  * assistant page. The external website never receives a native JavaScript bridge.
  */
 class MainActivity : ComponentActivity() {
-    private val alphaNavigation = AlphaNativeNavigation()
+    private val alphaNavigation by lazy { ViewModelProvider(this)[AlphaNavigationViewModel::class.java].navigation }
     private var alphaNonce: String? = null
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
     private val baseUri: Uri by lazy { Uri.parse(baseUrl) }
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        alphaNavigation.hide() // wait for a fresh trusted, authenticated bridge handshake
         window.statusBarColor = Color.rgb(247, 250, 255)
         window.navigationBarColor = Color.WHITE
 
@@ -114,13 +116,30 @@ class MainActivity : ComponentActivity() {
         if (pendingSharedPaymentSms != null) {
             webView.loadUrl(sharedPaymentSubscriptionUrl())
         } else if (restored == null) {
-            webView.loadUrl(baseUrl)
+            webView.loadUrl(acceptedJoblyLink(intent) ?: baseUrl)
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val deepLink = acceptedJoblyLink(intent)
+        if (deepLink != null) {
+            pendingSharedPaymentSms = null
+            alphaNavigation.hide()
+            alphaNonce = null
+            applicationMode = false
+            assistantMode = false
+            currentApplicationUrl = ""
+            applicationPayload = JSONObject()
+            pendingFormAnswers = null
+            pendingFormOrigin = null
+            fallbackBanner.visibility = View.GONE
+            toolbar.findViewWithTag<Button>(CHROME_BUTTON_TAG)?.visibility = View.GONE
+            updateToolbar()
+            webView.loadUrl(deepLink)
+            return
+        }
         val sharedSms = captureSharedPaymentSms(intent) ?: return
         pendingSharedPaymentSms = sharedSms
         alphaNavigation.reset()
@@ -136,6 +155,14 @@ class MainActivity : ComponentActivity() {
         webView.clearHistory()
         updateToolbar()
         webView.loadUrl(sharedPaymentSubscriptionUrl())
+    }
+
+    private fun acceptedJoblyLink(incoming: Intent?): String? {
+        if (incoming?.action != Intent.ACTION_VIEW) return null
+        val uri = incoming.data ?: return null
+        if (uri.scheme != "https" || uri.userInfo != null || !isTrustedJoblyOrigin(uri)) return null
+        if (!AlphaRoutes.isDeepLinkPath(uri.encodedPath) || uri.toString().length > 4000) return null
+        return uri.toString()
     }
 
     private fun captureSharedPaymentSms(incoming: Intent?): JSONObject? {
@@ -811,7 +838,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        alphaNavigation.reset()
+        if (isChangingConfigurations) alphaNavigation.hide() else alphaNavigation.reset()
         alphaNonce = null
         if (this::webView.isInitialized) {
             fileChooserCallback?.onReceiveValue(null)

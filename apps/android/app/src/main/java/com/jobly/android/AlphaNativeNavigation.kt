@@ -1,6 +1,7 @@
 package com.jobly.android
 
 import android.net.Uri
+import androidx.lifecycle.ViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,12 @@ internal object AlphaRoutes {
         val p = uri.encodedPath ?: return false
         if (p.contains("%", ignoreCase = true) || p.split('/').any { it == "." || it == ".." }) return false
         return runCatching { uri.queryParameterNames.all { it in setOf("source", "focus") } }.getOrDefault(false)
+    }
+    // Only the existing share/offer destinations are eligible for external Android links.
+    fun isDeepLinkPath(path: String?): Boolean {
+        val p = path ?: return false
+        if (p == "/jobs") return true
+        return Regex("^/(jobs|offre|cv/share|pass|public/recruitment-listing|recruiter/discover|shared/analytics)/[A-Za-z0-9_-]{1,200}/?$").matches(p)
     }
     fun tab(role: String, route: String): String? {
         if (!safeRoute(route)) return null
@@ -76,4 +83,10 @@ internal class AlphaNativeNavigation {
         val s = state ?: return null
         return s.stack.getOrNull(s.stack.lastIndex - 1)
     }
+}
+
+/** Retains navigation only in memory over Activity recreation, never across process death. */
+internal class AlphaNavigationViewModel : ViewModel() {
+    val navigation = AlphaNativeNavigation()
+    override fun onCleared() { navigation.reset(); super.onCleared() }
 }

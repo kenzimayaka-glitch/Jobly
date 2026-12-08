@@ -66,6 +66,11 @@ class MainActivitySmokeTest {
         assertFalse(AlphaRoutes.safeRoute("//evil.test/jobs"))
         assertFalse(AlphaRoutes.safeRoute("/jobs?token=secret"))
         assertFalse(AlphaRoutes.safeRoute("/jobs/../admin"))
+        assertTrue(AlphaRoutes.isDeepLinkPath("/cv/share/test-token"))
+        assertTrue(AlphaRoutes.isDeepLinkPath("/jobs/abc"))
+        assertFalse(AlphaRoutes.isDeepLinkPath("/auth/callback"))
+        assertFalse(AlphaRoutes.isDeepLinkPath("/jobs/../admin"))
+        assertFalse(AlphaRoutes.isDeepLinkPath("/jobs/%2e%2e"))
     }
 
     @Test

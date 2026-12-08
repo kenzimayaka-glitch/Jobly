@@ -8,6 +8,10 @@ val joblyBaseUrl = providers.gradleProperty("joblyBaseUrl")
     .orElse("https://jobly-c0651.vercel.app")
     .get()
     .trimEnd('/')
+val joblyHost = java.net.URI(joblyBaseUrl).let { uri ->
+    require(uri.scheme == "https" && uri.host != null && uri.userInfo == null) { "Jobly URL must be HTTPS with a valid host" }
+    uri.host
+}
 
 android {
     namespace = "com.jobly.android"
@@ -20,6 +24,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["joblyHost"] = joblyHost
         buildConfigField("String", "JOBLY_BASE_URL", "\"$joblyBaseUrl\"")
     }
 

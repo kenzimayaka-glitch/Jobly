@@ -19,6 +19,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Host/path registration is not proof of Digital Asset Links verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${joblyHost}" android:path="/jobs" />
+                <data android:pathPrefix="/jobs/" />
+                <data android:pathPrefix="/offre/" />
+                <data android:pathPrefix="/cv/share/" />
+                <data android:pathPrefix="/pass/" />
+                <data android:pathPrefix="/public/recruitment-listing/" />
+                <data android:pathPrefix="/recruiter/discover/" />
+                <data android:pathPrefix="/shared/analytics/" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

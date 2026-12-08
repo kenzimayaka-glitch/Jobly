@@ -21,7 +21,7 @@ import androidx.compose.animation.togetherWith
 internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, onNavigate: (String) -> Unit) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1264EB),
         secondaryContainer = Color(0xFFFFD21A), onSecondaryContainer = Color(0xFF0A1931))) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             AndroidView(factory = {
                 (content.parent as? ViewGroup)?.removeView(content)
                 content
@@ -35,7 +35,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                     predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                     entryProvider = { key -> NavEntry(key) {
-                        NavigationBar {
+                        NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
                             AlphaRoutes.tabs.getValue(state.role).forEach { tab ->
                                 NavigationBarItem(
                                     selected = state.tab == tab.root,
