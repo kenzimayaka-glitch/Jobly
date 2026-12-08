@@ -6,6 +6,9 @@ import { getSupabaseClient } from "@/lib/supabase";
 import PageHeader from "../../components/PageHeader";
 import BottomNav from "../../components/BottomNav";
 import TalentBackground from "../../components/TalentBackground";
+import {useAndroidAlphaNavigation} from "../../components/useAndroidAlphaNavigation";
+import {useI18n} from "@/lib/i18n";
+import Link from "next/link";
 
 // Écran "Candidatures" (Statut.md spec 12.2) — consomme /api/applications (GET/POST)
 // et /api/applications/[id] (PATCH côté candidat : preuve, entretien, statut final).
@@ -37,6 +40,8 @@ const STATUS_STYLE: Record<Application["status"], string> = {
 
 export default function CandidaturesPage() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();const {lang}=useI18n();const en=lang==="en";
+  const [stage,setStage]=useState<"all"|"progress"|"interview"|"result">("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -100,6 +105,7 @@ export default function CandidaturesPage() {
     }
   }
 
+  const visibleApps=alpha?apps.filter(a=>stage==="all"||(stage==="progress"&&["DISCOVERED","SUBMITTED","ACKNOWLEDGED"].includes(a.status))||(stage==="interview"&&a.status==="INTERVIEW")||(stage==="result"&&["OFFER","REJECTED"].includes(a.status))):apps;
   if (loading) {
     return <main className="talent-shell grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
   }
@@ -109,7 +115,7 @@ export default function CandidaturesPage() {
       <TalentBackground />
 
       <div className="relative z-10">
-        <PageHeader label="Session active" initial="J" theme="talent" contextActions={token?[{id:"refresh",label:"Actualiser mes candidatures",onSelect:()=>void load(token)}]:[]}/>
+        <PageHeader label={alpha?(en?"Applications":"Candidatures"):"Session active"} initial="J" theme="talent" contextActions={token?[{id:"refresh",label:"Actualiser mes candidatures",onSelect:()=>void load(token)}]:[]}/>
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
           <h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">Mes candidatures</h1>
@@ -156,14 +162,15 @@ export default function CandidaturesPage() {
             </div>
           )}
 
+          {alpha&&<div className="mt-5 space-y-3"><div aria-label={en?"Filter applications":"Filtrer les candidatures"} className="flex flex-wrap gap-2">{([["all",en?"All":"Toutes"],["progress",en?"In progress":"En cours"],["interview",en?"Interviews":"Entretiens"],["result",en?"Results":"Résultats"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={stage===id} onClick={()=>setStage(id)} className={"alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold "+(stage===id?"alpha-selected":"")}>{label}</button>)}</div><Link href="/candidatures/gmail" className="inline-flex min-h-11 items-center text-sm font-bold text-jobly-blue">{en?"Track email applications":"Suivi des candidatures par e-mail"} →</Link>{!error&&apps.length>0&&visibleApps.length===0&&<p role="status" className="text-sm text-muted">{en?"No applications in this stage.":"Aucune candidature à cette étape."}</p>}</div>}
           <div className="mt-4 space-y-2.5">
-            {apps.map((app) => {
+            {visibleApps.map((app) => {
               const isOpen = openId === app.id;
               const isSaving = savingId === app.id;
               const canDeclareFinal = ["SUBMITTED", "ACKNOWLEDGED", "INTERVIEW"].includes(app.status) && app.statusSource !== "RECRUITER";
               return (
                 <div key={app.id} className="talent-card rounded-[20px] border border-slate-100 bg-white p-4 shadow-[0_8px_20px_rgba(22,37,74,0.06)]">
-                  <button type="button" onClick={() => setOpenId(isOpen ? null : app.id)} className="flex w-full items-start gap-3.5 text-left">
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : app.id)} className="flex w-full items-start gap-3.5 text-left">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-xl" aria-hidden="true">💼</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">

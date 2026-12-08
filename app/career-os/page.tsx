@@ -46,11 +46,11 @@ export default function CareerOsPage() {
   }
 
   return (
-    <AppShell role="talent" active="/career-brain" title="Career OS" eyebrow="JOBLY" backHref="/career-brain" width="lg" initial="J">
+    <AppShell role="talent" active={alpha?"/career-os":"/career-brain"} title={alpha?(lang==="en"?"Career":"Carrière"):"Career OS"} eyebrow="JOBLY" backHref={alpha?"/dashboard":"/career-brain"} width="lg" initial="J">
       <JourneyBar current="progress" className="mb-5" />
       <PageIntro eyebrow={t("career.eyebrow")} title={t("career.os.title")} subtitle={t("career.os.subtitle")} />
 
-      {alpha&&<div className="mt-4 grid gap-3 sm:grid-cols-2">{[{href:"/talent/profile",title:lang==="en"?"Professional profile":"Profil professionnel"},{href:"/talent/cvs",title:lang==="en"?"My CVs":"Mes CV"},{href:"/career-brain",title:"Career Brain"},{href:"/career-journey",title:lang==="en"?"Career journey":"Parcours professionnel"}].map(i=><DashboardCard key={i.href} title={i.title} href={i.href}/>)}</div>}
+      {alpha&&<section className="mt-4"><h2 className="text-xl font-extrabold">{lang==="en"?"My professional documents":"Mes documents professionnels"}</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">{[{href:"/talent/profile",title:lang==="en"?"Professional profile":"Profil professionnel"},{href:"/talent/cvs",title:lang==="en"?"My CVs":"Mes CV"},{href:"/cv",title:lang==="en"?"CV Studio":"Atelier CV"},{href:"/ai/application",title:lang==="en"?"Cover letter and application":"Lettre et préparation de candidature"},{href:"/career-brain",title:"Career Brain"},{href:"/career-journey",title:lang==="en"?"Career journey":"Parcours professionnel"}].map(i=><DashboardCard key={i.href} title={i.title} href={i.href}/>)}</div></section>}
       {status === "loading" && <LoadingState />}
       {status === "error" && <ErrorState title={t("career.loadError")} onRetry={reload} />}
 

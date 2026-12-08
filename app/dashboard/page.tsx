@@ -9,6 +9,8 @@ import ScoreRing from "../../components/ScoreRing";
 import TalentHero from "../../components/TalentHero";
 import CompanyLogo from "../../components/CompanyLogo";
 import JoblyToast from "../../components/JoblyToast";
+import AlphaCandidateOverview from "../../components/AlphaCandidateOverview";
+import {useAndroidAlphaNavigation} from "../../components/useAndroidAlphaNavigation";
 
 type ProfileData = {
   user: { id?: string; displayName?: string; email?: string; phone?: string; profilePhotoUrl?: string | null; heroPhotoUrl?: string | null };
@@ -67,6 +69,7 @@ function remoteLabel(value: string | null) {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ProfileData | null>(null);
   const [jobs, setJobs] = useState<JobsResponse | null>(null);
@@ -125,7 +128,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const el = carouselRef.current;
-    if (!el || topJobs.length < 2) return;
+    if (alpha || !el || topJobs.length < 2) return;
     const step = 292;
     const interval = window.setInterval(() => {
       const halfway = topJobs.length * step;
@@ -138,7 +141,7 @@ export default function DashboardPage() {
       }
     }, 3000);
     return () => window.clearInterval(interval);
-  }, [topJobs.length]);
+  }, [topJobs.length,alpha]);
 
 
 
@@ -155,7 +158,7 @@ export default function DashboardPage() {
         transparent
       />
 
-      <div className="w-full">
+      {alpha?<AlphaCandidateOverview name={firstName} offers={jobs?.totalAvailable??null} applications={applications?.counters?.envoyees??null} completion={data?profileCompletion:null} jobs={topJobs}/>:<div className="w-full">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
           <TalentHero photoUrl={data?.user.profilePhotoUrl} heroPhotoUrl={data?.user.heroPhotoUrl} firstName={firstName} />
         </div>
@@ -242,7 +245,7 @@ export default function DashboardPage() {
             </div>
           </section>
         </div>
-      </div>
+      </div>}
       <BottomNav active="/dashboard" items={TALENT_NAV} />
     </main>
   );

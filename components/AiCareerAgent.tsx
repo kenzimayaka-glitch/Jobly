@@ -358,7 +358,7 @@ export default function AiCareerAgent({
     <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-navy">
       <TalentBackground />
       <div className="relative z-10">
-        <PageHeader eyebrow="J'IA · INTELLIGENCE JOBLY" label={title} onBack={() => router.push("/career-brain")} theme="talent" />
+        <PageHeader eyebrow="J'IA · INTELLIGENCE JOBLY" label={title} onBack={() => router.push(alpha?(operation==="CAREER_COMPANION"?"/dashboard":"/ai/companion"):"/career-brain")} theme="talent" />
         <div className="mx-auto max-w-3xl px-5 py-6">
           <div className="talent-card rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm">
             <p className="text-xs font-black uppercase tracking-wider text-jobly-blue">J'IA · Intelligence JOBLY</p>
@@ -366,6 +366,7 @@ export default function AiCareerAgent({
             <p className="mt-2 text-slate-600">{description}</p>
             {alpha&&operation==="CAREER_COMPANION"&&<div className="mt-4"><button type="button" onClick={openConversation} className="rounded-2xl bg-jobly-blue px-4 py-3 font-bold text-white">Ouvrir la conversation J’IA</button>{conversationUnavailable&&<p role="status" className="mt-2 text-sm">Conversation indisponible. Vérifie ta session et tes préférences J’IA.</p>}</div>}
 
+            {alpha&&operation==="CAREER_COMPANION"&&<section className="mt-5 border-t border-line pt-5"><h2 className="text-lg font-extrabold">Votre accompagnement</h2><div className="mt-3 grid gap-2 sm:grid-cols-3">{[["Préparer une candidature","/ai/application"],["Simuler un entretien","/ai/interview"],["Développer mes compétences","/ai/learning"]].map(([label,href])=><Link key={href} href={href} className="jobly-card-unified rounded-2xl p-4 text-sm font-bold">{label} →</Link>)}</div></section>}
             {exchanges.length > 0 && (
               <div className="mt-6 space-y-4">
                 {exchanges.map((ex, i) => (
@@ -425,7 +426,7 @@ export default function AiCareerAgent({
           </div>
         </div>
       </div>
-      <BottomNav active="/career-brain" />
+      <BottomNav active={alpha?"/ai/companion":"/career-brain"} />
     </main>
   );
 }
