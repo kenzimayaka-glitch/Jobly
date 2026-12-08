@@ -1,6 +1,8 @@
 package com.jobly.android
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -38,7 +40,9 @@ import org.json.JSONTokener
  * A single WebView is reused for Jobly, the promoter's application form and the J'IA
  * assistant page. The external website never receives a native JavaScript bridge.
  */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
+    private val alphaNavigation = AlphaNativeNavigation()
+    private var alphaNonce: String? = null
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
     private val baseUri: Uri by lazy { Uri.parse(baseUrl) }
     private val allowedJoblyOrigins: Set<String> by lazy { setOf(baseUri.scheme + "://" + baseUri.authority) }
@@ -84,7 +88,18 @@ class MainActivity : Activity() {
                 1f
             )
         )
-        setContentView(root)
+        setContent { AlphaNativeShell(root, alphaNavigation, ::navigateAlphaRoute) }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    assistantMode -> returnToApplicationForm()
+                    applicationMode -> returnToJobly()
+                    alphaNavigation.backTarget() != null -> navigateAlphaRoute(alphaNavigation.backTarget()!!)
+                    webView.canGoBack() -> webView.goBack()
+                    else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
+                }
+            }
+        })
 
         val restored = savedInstanceState?.let { webView.restoreState(it) }
         applicationMode = savedInstanceState?.getBoolean(STATE_APPLICATION_MODE) ?: false
@@ -108,6 +123,8 @@ class MainActivity : Activity() {
         setIntent(intent)
         val sharedSms = captureSharedPaymentSms(intent) ?: return
         pendingSharedPaymentSms = sharedSms
+        alphaNavigation.reset()
+        alphaNonce = null
         applicationMode = false
         assistantMode = false
         currentApplicationUrl = ""
@@ -220,6 +237,11 @@ class MainActivity : Activity() {
                             val command = runCatching { JSONObject(raw) }.getOrNull() ?: return
                             val payload = command.optJSONObject("payload") ?: return
                             when (command.optString("type")) {
+                                "ALPHA_NAV_SYNC" -> runOnUiThread { syncAlphaNavigation(payload) }
+                                "ALPHA_NAV_HIDE" -> runOnUiThread {
+                                    if (payload.optString("nonce") == alphaNonce) { alphaNavigation.hide(); alphaNonce = null }
+                                }
+                                "ALPHA_NAV_RESET" -> runOnUiThread { alphaNavigation.reset(); alphaNonce = null }
                                 "OPEN_EXTERNAL_APPLICATION" -> {
                                     val target = safeHttpsUrl(payload.optString("targetUrl"))
                                         ?: safeHttpsUrl(payload.optString("sourceUrl"))
@@ -328,6 +350,8 @@ class MainActivity : Activity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    alphaNavigation.hide()
+                    alphaNonce = null
                     assistantMode = applicationMode && isJiaAssistantUrl(url)
                     updateToolbar()
                     fallbackBanner.visibility = View.GONE
@@ -690,6 +714,30 @@ class MainActivity : Activity() {
         returnButton?.text = if (assistantMode) "Formulaire" else "Jobly"
     }
 
+    // The bridge is already scoped to the trusted main frame. Navigation is UI only;
+    // all page/API permission checks and authentication remain in Jobly.
+    private fun syncAlphaNavigation(payload: JSONObject) {
+        if (applicationMode || assistantMode) return
+        val uri = Uri.parse(webView.url.orEmpty())
+        if (!isTrustedJoblyOrigin(uri)) return
+        val nonce = payload.optString("nonce")
+        val route = payload.optString("route")
+        if (!nonce.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return
+        val actual = (uri.encodedPath ?: "/") + (uri.encodedQuery?.let { "?$it" } ?: "")
+        if (actual != route) return
+        if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) return
+        alphaNonce = nonce
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
+    }
+
+    private fun navigateAlphaRoute(route: String) {
+        if (applicationMode || assistantMode || alphaNonce == null) return
+        val state = alphaNavigation.state ?: return
+        val uri = Uri.parse(webView.url.orEmpty())
+        if (!isTrustedJoblyOrigin(uri) || AlphaRoutes.tab(state.role, route) == null) return
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-navigate',{detail:{route:" + JSONObject.quote(route) + ",nonce:" + JSONObject.quote(alphaNonce) + "}}))", null)
+    }
+
     private fun isTrustedJoblyOrigin(uri: Uri): Boolean {
         val origin = uri.scheme + "://" + uri.authority
         return origin in allowedJoblyOrigins
@@ -762,17 +810,9 @@ class MainActivity : Activity() {
         callback.onReceiveValue(results)
     }
 
-    @Deprecated("Use the system back dispatcher on new Android integrations.")
-    override fun onBackPressed() {
-        when {
-            assistantMode -> returnToApplicationForm()
-            applicationMode -> returnToJobly()
-            webView.canGoBack() -> webView.goBack()
-            else -> super.onBackPressed()
-        }
-    }
-
     override fun onDestroy() {
+        alphaNavigation.reset()
+        alphaNonce = null
         if (this::webView.isInitialized) {
             fileChooserCallback?.onReceiveValue(null)
             webView.stopLoading()

@@ -1,0 +1,79 @@
+package com.jobly.android
+
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+internal data class AlphaTab(val root: String, val fr: String, val en: String, val glyph: String)
+internal data class AlphaNavSnapshot(val role: String, val tab: String?, val route: String, val lang: String, val stack: List<String>)
+
+internal object AlphaRoutes {
+    val tabs = mapOf(
+        "talent" to listOf(AlphaTab("/dashboard", "Accueil", "Home", "⌂"), AlphaTab("/jobs", "Emplois", "Jobs", "▣"), AlphaTab("/ai/companion", "J’IA", "J’IA", "✦"), AlphaTab("/candidatures", "Candidatures", "Applications", "✓"), AlphaTab("/career-os", "Carrière", "Career", "◉")),
+        "recruiter" to listOf(AlphaTab("/recruiter", "Accueil", "Home", "⌂"), AlphaTab("/recruiter/jobs", "Offres", "Jobs", "▣"), AlphaTab("/recruiter/talents", "Talents", "Talent", "♧"), AlphaTab("/recruiter/candidatures", "Candidatures", "Applications", "✓"), AlphaTab("/recruiter/ats", "ATS", "ATS", "▦")),
+        "partner" to listOf(AlphaTab("/partner", "Accueil", "Home", "⌂"), AlphaTab("/partner/referral", "Parrainage", "Referrals", "↗"), AlphaTab("/partner/payment", "Paiements", "Payments", "▤"))
+    )
+    private val children: Map<String, Map<String, String>> = mapOf(
+        "talent" to mapOf("/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
+        "recruiter" to mapOf("/recruiter/applications360" to "/recruiter/candidatures", "/recruiter/jobs/[id]" to "/recruiter/jobs", "/recruiter/jobs/new" to "/recruiter/jobs", "/recruiter/listings" to "/recruiter/jobs", "/recruiter/talents/profile" to "/recruiter/talents"),
+        "partner" to mapOf()
+    )
+    fun path(route: String): String = route.substringBefore('?').trimEnd('/').ifEmpty { "/" }
+    fun safeRoute(route: String): Boolean {
+        if (route.length !in 1..1000 || !route.startsWith("/") || route.startsWith("//") ||
+            route.any { it.isISOControl() || it == '\\' || it == '#' }) return false
+        val uri = Uri.parse(route)
+        if (uri.isAbsolute || uri.authority != null) return false
+        val p = uri.encodedPath ?: return false
+        if (p.contains("%", ignoreCase = true) || p.split('/').any { it == "." || it == ".." }) return false
+        return runCatching { uri.queryParameterNames.all { it in setOf("source", "focus") } }.getOrDefault(false)
+    }
+    fun tab(role: String, route: String): String? {
+        if (!safeRoute(route)) return null
+        val p = path(route)
+        tabs[role]?.firstOrNull { it.root == p }?.let { return it.root }
+        return children[role]?.entries?.firstOrNull { (pattern, _) ->
+            val a = pattern.split('/'); val b = p.split('/')
+            a.size == b.size && a.zip(b).all { (x, y) ->
+                if (x.startsWith("[") && x.endsWith("]")) y.matches(Regex("[A-Za-z0-9_-]{1,160}")) else x == y
+            }
+        }?.value
+    }
+}
+
+/** In-memory per-session/per-tab navigation. Never used as an authorization grant.
+ * No credential, token or route history is written to persistent storage. */
+internal class AlphaNativeNavigation {
+    var state by mutableStateOf<AlphaNavSnapshot?>(null)
+        private set
+    private var owner: String? = null
+    private var role: String? = null
+    private val stacks = mutableMapOf<String, MutableList<String>>()
+    fun hide() { state = null }
+    fun reset() { hide(); owner = null; role = null; stacks.clear() }
+
+    fun sync(user: String, nextRole: String, route: String, lang: String): Boolean {
+        if (!user.matches(Regex("[A-Za-z0-9_-]{1,100}")) || nextRole !in AlphaRoutes.tabs ||
+            !AlphaRoutes.safeRoute(route)) { hide(); return false }
+        val tab = AlphaRoutes.tab(nextRole, route) ?: run { hide(); return false }
+        if (owner != user || role != nextRole) { reset(); owner = user; role = nextRole }
+        val stack = stacks.getOrPut(tab) { mutableListOf(tab) }
+        if (stack.last() != route) {
+            val previous = stack.lastIndexOf(route)
+            if (previous >= 0) while (stack.lastIndex > previous) stack.removeAt(stack.lastIndex)
+            else { stack.add(route); if (stack.size > 32) stack.removeAt(1) }
+        }
+        state = AlphaNavSnapshot(nextRole, tab, route, if (lang == "en") "en" else "fr", stack.toList())
+        return true
+    }
+    fun target(root: String): String? {
+        val s = state ?: return null
+        if (AlphaRoutes.tabs[s.role]?.none { it.root == root } != false) return null
+        return stacks[root]?.lastOrNull() ?: root
+    }
+    fun backTarget(): String? {
+        val s = state ?: return null
+        return s.stack.getOrNull(s.stack.lastIndex - 1)
+    }
+}

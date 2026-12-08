@@ -27,11 +27,15 @@ class MainActivitySmokeTest {
         try {
             scenario.onActivity { activity ->
                 val content = activity.findViewById<ViewGroup>(android.R.id.content)
-                val root = content.getChildAt(0) as LinearLayout
+                fun descendants(view: View): List<View> = listOf(view) + if (view is ViewGroup) (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
+                val all = descendants(content)
+                val webViews = all.filterIsInstance<WebView>()
+                assertEquals("Exactly one protected WebView", 1, webViews.size)
+                val root = webViews.single().parent as LinearLayout
                 assertEquals("Expected toolbar, fallback banner and one WebView", 3, root.childCount)
                 assertEquals("External toolbar must be hidden on first launch", View.GONE, root.getChildAt(0).visibility)
 
-                val webView = root.getChildAt(2) as WebView
+                val webView = webViews.single()
                 val initialUri = Uri.parse(webView.url.orEmpty())
                 val configuredUri = Uri.parse(BuildConfig.JOBLY_BASE_URL)
 
@@ -47,6 +51,22 @@ class MainActivitySmokeTest {
         }
     }
 
+
+    @Test
+    fun tabHistoriesAreIndependentAndResetOnIdentityChange() {
+        val nav = AlphaNativeNavigation()
+        assertTrue(nav.sync("first-user", "talent", "/jobs", "fr"))
+        assertTrue(nav.sync("first-user", "talent", "/jobs/abc?source=test", "fr"))
+        assertEquals("/jobs", nav.backTarget())
+        assertTrue(nav.sync("first-user", "talent", "/career-os", "fr"))
+        assertEquals("/jobs/abc?source=test", nav.target("/jobs"))
+        assertFalse(nav.sync("first-user", "talent", "/admin/accounts", "fr"))
+        assertTrue(nav.sync("second-user", "talent", "/dashboard", "en"))
+        assertEquals("/jobs", nav.target("/jobs"))
+        assertFalse(AlphaRoutes.safeRoute("//evil.test/jobs"))
+        assertFalse(AlphaRoutes.safeRoute("/jobs?token=secret"))
+        assertFalse(AlphaRoutes.safeRoute("/jobs/../admin"))
+    }
 
     @Test
     fun packageDeclaresSmsReceivePermissionAndRegisteredReceiver() {

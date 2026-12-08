@@ -3,6 +3,7 @@
 import { useRouter, usePathname } from "next/navigation";
 import { ALPHA_TABS, alphaActive, alphaLabel, type AlphaRole } from "@/lib/alpha-navigation";
 import { useAndroidAlphaNavigation } from "./useAndroidAlphaNavigation";
+import { useNativeAlphaTabs } from "./useNativeAlphaTabs";
 import {useState} from "react";
 import {MoreHorizontal} from "lucide-react";
 import ExperienceMenu from "./ExperienceMenu";
@@ -151,6 +152,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   const android=useAndroidAlphaNavigation();
   const alphaRole: AlphaRole|null = !items || items===TALENT_NAV ? "talent" : items===RECRUITER_NAV ? "recruiter" : items===PARTNER_NAV ? "partner" : null;
   const alpha=android&&alphaRole!==null;
+  const nativeTabs=useNativeAlphaTabs(alpha,alphaRole,pathname,lang);
   const navItems: NavItem[] = alpha&&alphaRole ? ALPHA_TABS[alphaRole].map(i=>({...i,label:alphaLabel(i,lang)})) : items ?? TALENT_NAV;
   const [more,setMore]=useState(false);
   const primary=alpha?navItems:navItems.slice(0,4),secondary=alpha?[]:navItems.slice(4);
@@ -163,6 +165,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   });
   const best = Math.max(...scores);
 
+  if (nativeTabs) return null;
   return (
     <><nav aria-label={t("nav.aria")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className={`mx-auto flex items-center justify-between gap-0.5 px-2 py-2 ${navItems.length >= 6 ? "max-w-lg" : navItems.length === 5 ? "max-w-md" : "max-w-sm"}`}>
