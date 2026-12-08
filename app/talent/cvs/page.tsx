@@ -8,6 +8,7 @@ import BottomNav, { TALENT_NAV } from "../../../components/BottomNav";
 import TalentBackground from "../../../components/TalentBackground";
 import { PremiumDiamond } from "../../../components/ui/PremiumDiamond";
 import JoblyToast from "../../../components/JoblyToast";
+import {useAndroidAlphaNavigation} from "../../../components/useAndroidAlphaNavigation";
 
 type CV = {
   id: string; name: string; source: string; fullName: string; headline: string; email: string; phone: string;
@@ -41,6 +42,7 @@ function score(c: CV) {
 
 export default function TalentCVs() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();
   const [cvs, setCvs] = useState<CV[]>([]);
   const [cv, setCv] = useState<CV>({ ...empty, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
   const [file, setFile] = useState("");
@@ -310,7 +312,7 @@ export default function TalentCVs() {
   return <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-navy">
     <TalentBackground />
     <div className="relative z-10 print:bg-white">
-      <PageHeader label="Mes CV" eyebrow="TALENT" initial="T" onBack={() => router.push("/talent/profile")} theme="talent" contextActions={[{id:"preview",label:"Voir le CV",onSelect:()=>setPreviewOpen(true)},{id:"export-ats",label:"Télécharger version ATS",disabled:busy,onSelect:()=>void exportPdf("ATS")},{id:"export-optimized",label:"Télécharger CV optimisé",disabled:busy,onSelect:()=>void exportPdf("OPTIMIZED")}]}/>
+      <PageHeader label="Mes CV" eyebrow="TALENT" initial="T" onBack={() => router.push(alpha?"/career-os":"/talent/profile")} theme="talent" contextActions={[{id:"preview",label:"Voir le CV",onSelect:()=>setPreviewOpen(true)},{id:"export-ats",label:"Télécharger version ATS",disabled:busy,onSelect:()=>void exportPdf("ATS")},{id:"export-optimized",label:"Télécharger CV optimisé",disabled:busy,onSelect:()=>void exportPdf("OPTIMIZED")}]}/>
       <div className="mx-auto max-w-4xl space-y-4 px-5 py-5">
         <section className="rounded-[24px] bg-white p-5 shadow-sm print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -419,7 +421,7 @@ export default function TalentCVs() {
           </div>
         )}
       </div>
-      <BottomNav active="/career-os" items={TALENT_NAV} />
+      <BottomNav active={alpha?"/career-os":"/dashboard"} items={TALENT_NAV} />
     </div>
   </main>;
 }

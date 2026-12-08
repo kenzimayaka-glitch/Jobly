@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.graphics.toArgb
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.KeyEvent
@@ -298,6 +301,7 @@ class MainActivity : ComponentActivity() {
                                     if (mode in setOf("system", "light", "dark") && !applicationMode && isTrustedJoblyOrigin(Uri.parse(webView.url.orEmpty()))) {
                                         alphaThemeMode = mode
                                         applyAlphaSystemBars()
+                                        publishAlphaPalette()
                                     }
                                 }
                                 "ALPHA_NAV_SYNC" -> runOnUiThread { syncAlphaNavigation(payload) }
@@ -799,6 +803,25 @@ class MainActivity : ComponentActivity() {
 
     // The bridge is already scoped to the trusted main frame. Navigation is UI only;
     // all page/API permission checks and authentication remain in Jobly.
+    // Only visual design tokens, only in the trusted Jobly document; never expose identity or authorization data.
+    private fun publishAlphaPalette() {
+        if (!this::webView.isInitialized || applicationMode || assistantMode || !isTrustedJoblyOrigin(Uri.parse(webView.url.orEmpty()))) return
+        val dark = when (alphaThemeMode) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val colors = if (Build.VERSION.SDK_INT >= 31) {
+            val s = if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+            mapOf("primary" to s.primary.toArgb(), "on-primary" to s.onPrimary.toArgb(),
+                "secondary-container" to s.secondaryContainer.toArgb(), "on-secondary-container" to s.onSecondaryContainer.toArgb(),
+                "surface" to s.surface.toArgb(), "on-surface" to s.onSurface.toArgb(), "background" to s.background.toArgb(), "outline" to s.outline.toArgb())
+        } else return // CSS brand fallback on API 24–30
+        val tokens = JSONObject()
+        colors.forEach { (name, value) -> tokens.put("--alpha-$name", String.format(java.util.Locale.ROOT, "#%06X", value and 0xFFFFFF)) }
+        webView.evaluateJavascript("(function(){var t=" + tokens.toString() + ";Object.keys(t).forEach(function(k){document.documentElement.style.setProperty(k,t[k])})})()", null)
+    }
+
     private fun syncAlphaNavigation(payload: JSONObject) {
         if (applicationMode || assistantMode) return
         val uri = Uri.parse(webView.url.orEmpty())
@@ -810,6 +833,7 @@ class MainActivity : ComponentActivity() {
         if (actual != route) return
         if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) return
         alphaNonce = nonce
+        publishAlphaPalette()
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
     }
 
