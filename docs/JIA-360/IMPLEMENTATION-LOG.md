@@ -1,3 +1,13 @@
+# CHECKPOINT ACTIF — A04 intégration guidage multi-parcours — 08/12/2026
+
+Base 896034ce028bb57a18c704f93935731d189d8d91 : 7/7 campagnes SUCCESS, Web 48137932927, Android 48137932989, B1 48137933076, B234 48137932963 (13/13 jobs), Identity 48137932931, Security 48137933110, Africa 48137932907. Preuves CI de non-régression et tests de contrat ; pas de démonstration visuelle du doigt 3D. 
+
+Livraison 309ada0424b5b54bd09bfa6d82acc1fc1dd208bc : registre strict étendu de 3 à 11 contrôles sur 5 routes : /jobs (match/recherche/actualiser), /candidatures (filtre En cours, accès suivi email), /career-os (profil, GPS, écarts), /recruiter/jobs (nouvelle offre, listings), /partner/referral (copie lien). Trois nouveaux raccordements directs au cerveau local : application_followup, career_next_step, profile_gap ; les contrôles recruteur/partenaire sont disponibles sur invocation sémantique explicite, sans nouvelle règle de décision autonome. Certains contrôles sont conditionnels Alpha, données prêtes ou autorisations ; pas de pointage si absent, non visible, ambigu, désactivé ou hors écran. Aucun clic déclenché par J’IA ; aucune mutation métier, candidature, publication d'offre ou paiement. Fondu 180ms réutilisé, phase synchronisée immédiatement, jeton d'annulation des timers, cible revalidée après fondu et pendant guidage, respect effectif de prefers-reduced-motion, annulation à toute interaction clavier/pointeur/scroll/focus et changements de route. Deux tests de contrat ajoutés, recette spécifique interaction réelle navigateur/appareil restant nécessaire.
+
+CI commit code au relevé : JOBLY B2 B3 B4 — qualification simultanée 48158399494 queued; Jobly Security Core — isolated migration tests 48158399594 in_progress; Verify Africa source registry 48158399469 completed / success; JOBLY Identity V2 — flag-on UI isolation 48158399654 in_progress; JOBLY B1 — qualification parallèle 48158399460 queued; Android J'IA WebView 48158399501 queued; Jobly CI — Typecheck & Build 48158399463 queued; JOBLY B5 — préparation production 48158399539 queued. Aucun résultat anticipé. La marque abstraite et flèche restent temporaires, ne constituent pas le visage réel ni le geste de doigt. Rig du buste, 13 morphes faciaux, gestes directionnels, visèmes, raccordement avatar flottant et revue humaine restent ouverts. Le moteur Filament laboratoire est qualifié mais pas le rendu du visage. 9/15 passes = 60% ; aucun nouveau bulk, aucun déploiement. Prochaine action : contrôler les recettes nouvelles, tester le guidage sur plusieurs dimensions et poursuivre le raccordement du rig réel. 
+
+---
+
 # J’IA 360 — Journal d’implémentation
 
 Date : 6 novembre 2026  
