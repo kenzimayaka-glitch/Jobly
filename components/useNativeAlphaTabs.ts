@@ -16,10 +16,10 @@ export function useNativeAlphaTabs(enabled:boolean,role:AlphaNativeRole|null,pat
     const nonce=crypto.randomUUID();
     let alive=true;
     const send=(type:string,payload:Record<string,unknown>)=>{try{bridge.postMessage(JSON.stringify({type,payload}));}catch{}};
-    const ack=(event:Event)=>{if(alive&&(event as CustomEvent).detail?.nonce===nonce)setReadyFor(pathname);};
+    const ack=(event:Event)=>{if(alive&&currentOwner&&(event as CustomEvent).detail?.nonce===nonce)setReadyFor(pathname);};
     const navigate=(event:Event)=>{
       const detail=(event as CustomEvent).detail;
-      if(!alive||detail?.nonce!==nonce||typeof detail.route!=="string"||!detail.route.startsWith("/")||detail.route.startsWith("//")||!alphaNativeActive(role,detail.route))return;
+      if(!alive||!currentOwner||detail?.nonce!==nonce||typeof detail.route!=="string"||!detail.route.startsWith("/")||detail.route.startsWith("//")||!alphaNativeActive(role,detail.route))return;
       if(detail.back===true)router.replace(detail.route);else router.push(detail.route);
     };
     window.addEventListener("jobly:alpha-native-ready",ack);
@@ -41,7 +41,9 @@ export function useNativeAlphaTabs(enabled:boolean,role:AlphaNativeRole|null,pat
     void client.auth.getSession().then(({data})=>{
       if(!authObserved)syncOwner(data.session?.user.id??null);
     }).catch(()=>{});
-    return()=>{alive=false;subscription.unsubscribe();window.removeEventListener("jobly:alpha-native-ready",ack);window.removeEventListener("jobly:alpha-native-navigate",navigate);send("ALPHA_NAV_HIDE",{nonce});};
+    const revoked=()=>syncOwner(null);
+    window.addEventListener("jobly:device-session-revoked",revoked);
+    return()=>{alive=false;window.removeEventListener("jobly:device-session-revoked",revoked);subscription.unsubscribe();window.removeEventListener("jobly:alpha-native-ready",ack);window.removeEventListener("jobly:alpha-native-navigate",navigate);send("ALPHA_NAV_HIDE",{nonce});};
   },[enabled,role,pathname,lang,router]);
   return enabled&&role!==null&&readyFor===pathname;
 }

@@ -23,6 +23,7 @@ class JoblySessionManager {
   private readyPromise: Promise<void> | null = null;
   private refreshPromise: Promise<Session | null> | null = null;
   private subscribed = false;
+  private authEpoch=0;
 
   private ensureStarted() {
     if (this.readyPromise) return this.readyPromise;
@@ -32,6 +33,7 @@ class JoblySessionManager {
     if (!this.subscribed) {
       this.subscribed = true;
       supabase.auth.onAuthStateChange((event: AuthChangeEvent, session) => {
+        if(event==="SIGNED_OUT"||(session?.user.id??null)!==(this.state.session?.user.id??null))this.authEpoch++;
         if (event === "SIGNED_OUT") {
           this.setState({ status: "anonymous", session: null, error: null });
           return;
@@ -45,10 +47,12 @@ class JoblySessionManager {
       });
     }
 
+    const epoch=this.authEpoch;
     this.readyPromise = supabase.auth
       .getSession()
       .then(({ data, error }) => {
         if (error) throw error;
+        if(epoch!==this.authEpoch)return;
         this.setState({
           status: data.session ? "authenticated" : "anonymous",
           session: data.session,
@@ -57,7 +61,8 @@ class JoblySessionManager {
       })
       .catch((error: unknown) => {
         const normalized = error instanceof Error ? error : new Error("Session Jobly indisponible.");
-        this.setState({ status: "error", session: null, error: normalized });
+        if(epoch===this.authEpoch)this.setState({ status: "error", session: null, error: normalized });
+        this.readyPromise=null;
         throw normalized;
       });
 
@@ -78,7 +83,9 @@ class JoblySessionManager {
 
   async getSession() {
     await this.ensureStarted();
+    const epoch=this.authEpoch;
     const { data, error } = await getSupabaseClient().auth.getSession();
+    if(epoch!==this.authEpoch)return this.state.session;
     if (error) {
       const normalized = error instanceof Error ? error : new Error("Impossible de récupérer la session Jobly.");
       this.setState({ status: "error", session: null, error: normalized });
@@ -116,10 +123,12 @@ class JoblySessionManager {
     await this.ensureStarted();
     if (this.refreshPromise) return this.refreshPromise;
 
+    const epoch=this.authEpoch;
     this.setState({ status: "refreshing", session: this.state.session, error: null });
     this.refreshPromise = getSupabaseClient().auth
       .refreshSession()
       .then(({ data, error }) => {
+        if(epoch!==this.authEpoch)return null;
         if (error || !data.session) {
           const normalized = error instanceof Error ? error : new Error("La session Jobly a expiré.");
           this.setState({ status: "expired", session: null, error: normalized });
@@ -143,7 +152,10 @@ class JoblySessionManager {
   }
 
   async authenticatedFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-    let token = await this.getAccessToken();
+    const session=await this.getSession();
+    const owner=session?.user.id;
+    const epoch=this.authEpoch;
+    let token=session?.access_token??null;
     if (!token) {
       throw new Error("Impossible de récupérer ta session Jobly active, recharge la page et réessaie.");
     }
@@ -155,11 +167,11 @@ class JoblySessionManager {
     };
 
     let response = await call(token);
-    if (response.status !== 401) return response;
+    if (response.status !== 401 || epoch!==this.authEpoch) return response;
 
     const refreshed = await this.refreshSession();
     token = refreshed?.access_token ?? null;
-    if (!token) return response;
+    if (!token || refreshed?.user.id!==owner || epoch!==this.authEpoch) return response;
 
     return call(token);
   }
