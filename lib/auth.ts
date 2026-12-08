@@ -2,6 +2,7 @@ import { getSupabaseClient } from "./supabase";
 import { getJoblySessionManager } from "./session-manager";
 import { assertPasswordNotPwned } from "./pwnedPasswords";
 import { validateRecoveryPassword } from "./recovery-policy";
+import { JOBLY_IDENTITY_V2, validateIdentityPassword } from "./identity-v2";
 
 function translateAuthError(message: string) {
   const normalized = message.toLowerCase();
@@ -15,6 +16,7 @@ function translateAuthError(message: string) {
 }
 
 export function validatePassword(password: string) {
+  if (JOBLY_IDENTITY_V2) return validateIdentityPassword(password);
   if (password.length < 6) return "Le mot de passe doit contenir au moins 6 caractères.";
   if (!/[a-z]/.test(password)) return "Le mot de passe doit contenir une minuscule.";
   if (!/[A-Z]/.test(password)) return "Le mot de passe doit contenir une majuscule.";
@@ -125,4 +127,10 @@ export async function signInWithGoogle() {
     },
   });
   if (error) throw new Error(error.message || "Connexion Google impossible.");
+}
+export async function suggestJoblyIdentifier(lastName: string): Promise<string> {
+  const response=await getJoblySessionManager().authenticatedFetch("/api/auth/username/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lastName})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok||typeof body.identifier!=="string") throw new Error(body.message||"Attribution momentanément indisponible.");
+  return body.identifier;
 }

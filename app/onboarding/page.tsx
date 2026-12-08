@@ -4,8 +4,9 @@ import AuthExperienceShell from "../../components/AuthExperienceShell";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "../../lib/supabase";
-import { completeSignupProfile, checkUsernameAvailable, validatePassword } from "../../lib/auth";
+import { completeSignupProfile, checkUsernameAvailable, validatePassword, suggestJoblyIdentifier } from "../../lib/auth";
 import { assertPasswordNotPwned } from "../../lib/pwnedPasswords";
+import { JOBLY_IDENTITY_V2, canonicalJoblyIdentifier } from "../../lib/identity-v2";
 
 const DRAFT_KEY = "jobly-signup-draft";
 
@@ -147,6 +148,8 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [suggested, setSuggested] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -213,6 +216,12 @@ export default function OnboardingPage() {
     return () => clearTimeout(handle);
   }, [username]);
 
+  useEffect(()=>{
+    if(!JOBLY_IDENTITY_V2||suggested||!draft.lastName.trim()) return;
+    let cancelled=false;
+    void suggestJoblyIdentifier(draft.lastName).then(value=>{if(!cancelled){setUsername(value);setSuggested(true);}}).catch(()=>{if(!cancelled)setSuggested(true);});
+    return ()=>{cancelled=true;};
+  },[draft.lastName,suggested]);
   function choosePhoto(file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) return setMessage("Choisis une image valide.");
@@ -228,6 +237,8 @@ export default function OnboardingPage() {
   async function submit() {
     if (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim() || !draft.country) return setMessage("Les informations d'inscription sont introuvables. Reviens à l'inscription et réessaie.");
     if (!username.trim() || username.trim().length > 40) return setMessage("Choisis un username de 1 à 40 caractères.");
+    if (JOBLY_IDENTITY_V2 && !canonicalJoblyIdentifier(username)) return setMessage("Choisissez un identifiant commençant par JB-.");
+    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
     if (!email) return setMessage("Adresse e-mail vérifiée introuvable.");
     if (usernameStatus === "taken") return setMessage("Username indisponible");
     if (usernameStatus !== "available") {
@@ -331,7 +342,7 @@ export default function OnboardingPage() {
             <div className="relative">
               <input
                 value={username}
-                onChange={(e)=>setUsername(e.target.value.replace(/\s/g, "").slice(0,15))}
+                onChange={(e)=>setUsername(e.target.value.replace(/\s/g, "").slice(0,40))}
                 placeholder="ex. Giovanni"
                 autoComplete="username"
                 aria-invalid={usernameStatus === "taken"}
@@ -348,7 +359,7 @@ export default function OnboardingPage() {
             {usernameStatus === "taken" && <p className="mt-1 text-[11px] font-bold" style={{ color: "#FF2D2D" }} role="alert">Username indisponible</p>}
           </label>
           <label className="mt-2.5 block"><span className="mb-1 block text-[11px] font-extrabold text-[#0A1931]">Mot de passe</span><div className="flex h-[47px] items-center rounded-2xl border border-slate-200 bg-white px-4 shadow-sm focus-within:border-[#0D4BE0] focus-within:ring-2 focus-within:ring-[#0D4BE0]/10"><input type={showPassword ? "text" : "password"} value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="Crée un mot de passe sécurisé" autoComplete="new-password" className="w-full bg-transparent text-[14px] font-semibold outline-none"/><button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={()=>setShowPassword(v=>!v)} className="ml-2 text-slate-400"><EyeIcon open={showPassword}/></button></div></label>
-          <PasswordStrengthGauge password={password} />
+          {JOBLY_IDENTITY_V2 ? <><label className="mt-2 block text-xs font-bold">Confirmer le mot de passe<input type={showPassword?"text":"password"} value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} autoComplete="new-password" className="mt-1 h-[47px] w-full rounded-2xl border border-slate-300 bg-white px-4" required /></label><p className="text-xs">8 caractères minimum. Aucun type de caractère imposé.</p></> : <PasswordStrengthGauge password={password} />}
           <p className="mt-3 text-[10px] leading-[1.35] text-slate-500">En continuant, tu acceptes nos Conditions et Politique de confidentialité.</p>
           <label className="mt-1.5 flex items-start gap-2.5"><input type="checkbox" checked={privacyAccepted} onChange={e=>setPrivacyAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0D4BE0]"/><span className="text-[10px] leading-[1.35] text-slate-500">J'accepte les <a href="/legal/terms" className="font-bold text-[#0D4BE0] underline">Conditions d'utilisation</a> et la <a href="/legal/privacy" className="font-bold text-[#0D4BE0] underline">Politique de confidentialité</a>.</span></label>
         </div>

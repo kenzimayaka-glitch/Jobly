@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { adminClient, getAuthUser } from "../../../../lib/server-auth";
+import { canonicalJoblyIdentifier, JOBLY_IDENTITY_V2 } from "../../../../lib/identity-v2";
 
 // 15/09/2026 : seule l'unicité du username est exigée désormais — plus de
 // contrainte de format à la création du compte (elle rejetait encore un
@@ -18,15 +19,26 @@ export async function POST(request: NextRequest) {
     const email = String(body.email || authUser.email || "").trim().toLowerCase();
     const phone = String(body.phone || "").trim();
     const country = String(body.country || "").trim().toUpperCase();
-    const username = String(body.username || "").trim();
+    let username = String(body.username || "").trim();
     if (!firstName || !lastName || !email || !phone || !country) return NextResponse.json({ message: "Nom, prénom, téléphone, e-mail et pays sont obligatoires." }, { status: 400 });
     if (!validUsername(username)) return NextResponse.json({ message: "Choisis un username (non vide, 40 caractères maximum)." }, { status: 400 });
     if (body.privacyAccepted !== true) return NextResponse.json({ message: "Tu dois accepter la politique de confidentialité pour créer ton compte." }, { status: 400 });
     if (authUser.email?.toLowerCase() !== email) return NextResponse.json({ message: "L'adresse e-mail vérifiée ne correspond pas à l'inscription." }, { status: 400 });
 
     const supabase = adminClient();
-    const { data: existing, error: existingError } = await supabase.from("User").select("id").eq("authUserId", authUser.id).maybeSingle();
+    const { data: existing, error: existingError } = await supabase.from("User").select("id,username").eq("authUserId", authUser.id).maybeSingle();
     if (existingError) throw new Error(existingError.message);
+    if (JOBLY_IDENTITY_V2) {
+      if (!authUser.email_confirmed_at) return NextResponse.json({message:"E-mail non vérifié."},{status:403});
+      if (existing?.username) {
+        if (existing.username.toLowerCase() !== username.toLowerCase()) return NextResponse.json({message:"Cet identifiant historique est déjà configuré."},{status:409});
+        username=existing.username;
+      } else {
+        const canonical=canonicalJoblyIdentifier(username);
+        if (!canonical) return NextResponse.json({message:"Identifiant JOBLY invalide."},{status:400});
+        username=canonical;
+      }
+    }
     const { data: conflict, error: conflictError } = await supabase.from("User").select("id").ilike("username", username).maybeSingle();
     if (conflictError) throw new Error("Vérification de l'unicité du username impossible.");
     if (conflict && conflict.id !== existing?.id) {
@@ -40,7 +52,7 @@ export async function POST(request: NextRequest) {
     if (userId) {
       const { error } = await supabase.from("User").update(payload).eq("id", userId); if (error) throw new Error(error.message);
     } else {
-      const { data, error } = await supabase.from("User").insert({ id: crypto.randomUUID(), ...payload, ...welcomeFields }).select("id").single(); if (error) throw new Error(error.message); userId = data.id;
+      const { data, error } = await supabase.from("User").insert({ id: crypto.randomUUID(), ...payload, ...welcomeFields }).select("id").single(); if (error?.code === "23505") return NextResponse.json({message:"Cet identifiant ou ce compte est déjà utilisé."},{status:409}); if (error) throw new Error(error.message); userId = data.id;
     }
     const { data: profile } = await supabase.from("Profile").select("id").eq("userId", userId).maybeSingle();
     const profilePayload = { firstName, lastName, phone, country };

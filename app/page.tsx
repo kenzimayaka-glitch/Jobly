@@ -12,9 +12,11 @@ import {
   requestPasswordReset,
   validatePassword,
   checkUsernameAvailable,
+  suggestJoblyIdentifier,
 } from "../lib/auth";
 import { setRememberMe, getSupabaseClient } from "../lib/supabase";
 import { assertPasswordNotPwned } from "../lib/pwnedPasswords";
+import { JOBLY_IDENTITY_V2, canonicalJoblyIdentifier } from "../lib/identity-v2";
 import JoblyLogo from "../components/JoblyLogo";
 import AuthExperienceShell from "../components/AuthExperienceShell";
 import WaterScene from "../components/WaterScene";
@@ -496,6 +498,8 @@ export default function Home() {
   const [homeStats, setHomeStats] = useState<PublicHomeStats | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [suggested, setSuggested] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -717,6 +721,12 @@ export default function Home() {
   // L'unicité est ensuite vérifiée côté API avant la création du compte.
   const validUsername = username.trim().length > 0 && username.trim().length <= 40;
   const passwordError = validatePassword(password);
+  useEffect(() => {
+    if(!JOBLY_IDENTITY_V2 || screen!=="signup-password" || suggested || !lastName.trim()) return;
+    let cancelled=false;
+    void suggestJoblyIdentifier(lastName).then(value=>{if(!cancelled){setUsername(value);setSuggested(true);}}).catch(()=>{if(!cancelled)setSuggested(true);});
+    return ()=>{cancelled=true;};
+  },[screen,lastName,suggested]);
 
   useEffect(() => { try { const saved = window.localStorage.getItem("jobly-lang") as "fr" | "en" | null; if (saved === "fr" || saved === "en") setLang(saved); } catch {} }, []);
 
@@ -822,7 +832,9 @@ export default function Home() {
     // Verrouille immédiatement le bouton pour éviter les doubles soumissions
     // et valide localement les trois prérequis avant tout appel réseau.
     if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
+    if (JOBLY_IDENTITY_V2 && !canonicalJoblyIdentifier(username)) return setMessage("Choisissez un identifiant commençant par JB-.");
     if (passwordError) return setMessage(passwordError);
+    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
     if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");
     setBusy(true); setMessage("");
     try {
@@ -1073,7 +1085,7 @@ export default function Home() {
                 <button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setShowPassword((value) => !value)} className="ml-3 text-slate-400"><EyeIcon open={showPassword} /></button>
               </div>
             </label>
-            <PasswordStrengthGauge password={password} />
+            {JOBLY_IDENTITY_V2 ? <><label className="block"><span className="mb-2 block text-sm font-bold">{lang==="fr"?"Confirmer le mot de passe":"Confirm password"}</span><input type={showPassword?"text":"password"} value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} autoComplete="new-password" className="h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900" required /></label><p className="text-xs">{lang==="fr"?"8 caractères minimum. Aucun type de caractère imposé.":"At least 8 characters. No mandatory character types."}</p></> : <PasswordStrengthGauge password={password} />}
             <p className="text-[10px] leading-[1.45] text-[#8792A2] dark:text-slate-400">{translations[lang].conditions}</p>
             <label className="flex items-start gap-2.5 text-[11px] leading-5 text-[#647184] dark:text-slate-300">
               <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#FFD60A]" />

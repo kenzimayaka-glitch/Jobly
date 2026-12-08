@@ -1,3 +1,12 @@
+# CHECKPOINT IAM — attribution JB et inscription autonome (08/12/2026)
+
+- Référence de travail 1b8cce98. Référentiel FAMILLE-NAXA 3632bdbafc7279c5248c7ca1c999ac96030fbc64 : préfixe JB confirmé. Socle lib/identity-v2.ts, suggestion API authentifiée après e-mail vérifié avec Security Core, suffixes numériques, contrôle de format serveur et conservation de l'identifiant existant ; confirmation et politique mot de passe V2 sur accueil/onboarding Google sous flag NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED désactivé par défaut. Tests unitaires intégrés à test:auth.
+- Inventaire SQL E2E/PROD lecture seule : index username unique sensible à la casse, 0 doublon normalisé et 0 identifiant vide dans chacun. Script de répétition index normalisé prêt hors migrations, non exécuté. Suggestion non réservée : registre historique, atomicité, première activation administrée, fermeture métier/RLS, messages distincts et recettes réelles encore ouverts. Voir docs/e2e/JOBLY-IDENTITY-V2-ALIAS.md.
+- CI 1b8cce98 : Afrique et Security Core SUCCESS, B5 7/9 avec deux échecs audit strict (147471661228 et 147471661414), nouvelle alerte HIGH unzipper <=0.12.3 via exceljs (GHSA-2756-j7rr-9464). Pas de seuil diminué ni de modification dépendance dans ce lot IAM. B1/B234/build non terminés au relevé.
+- Aucun déploiement ni migration, aucun compte modifié. Verrous backup et PROD préservés ; qualification nouvelle SHA obligatoire. Ne pas activer le flag.
+
+---
+
 # CHECKPOINT IAM — contre-audit de la récupération (08/12/2026)
 
 - Premier commit 7b9e156d publié, six campagnes observées : registre Afrique SUCCESS, B1/B234/B5/build/Security en file au relevé. Aucun résultat anticipé. Audit du test navigateur historique : ancien intitulé « E-mail envoyé » devenu « Demande enregistrée », adaptateur E2E aligné avec vérification explicite de la réponse générique, sans retrait du contrôle de requête ni du rejet token invalide.
