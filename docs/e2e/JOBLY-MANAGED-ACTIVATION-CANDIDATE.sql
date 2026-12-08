@@ -1,3 +1,4 @@
+-- Historical rehearsal candidate retained. The current staged version is docs/e2e/migrations/JOBLY-IDENTITY-V2-V1.sql.
 -- Candidate schema; review and exercise in disposable PostgreSQL/E2E before migration.
 -- DO NOT execute on production. Requires existing User and AdminManagedAccount.
 begin;

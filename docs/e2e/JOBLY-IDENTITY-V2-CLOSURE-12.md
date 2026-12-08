@@ -36,3 +36,6 @@ Les flags NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED, NEXT_PUBLIC_JOBLY_MANAGED_ACTIV
 
 ## Exécution BULK 1 passe 1 — 08/12/2026
 Candidat code publié dans la passe : UI activation/récupération bilingue, préfixe fixe activation, libellés et messages, tests garde managed et contrats des rôles, banc navigateur flag-on sans clé ni réseau fournisseur. Voir JOBLY-IDENTITY-V2-BULK1.md. Préflight recette native bloqué par migration E2E non installée et canal de test non certifié ; prévu B2/B3. Traductions historiques partielles et tests nouveau SHA à contrôler ; ne pas déclarer fermeture sans preuve. Aucune extension de périmètre.
+
+## BULK 2 passe 1 — 08/12/2026
+Préflight JOBLY-E2E, migration V1 staged, premier essai rollback identifie table système storage.migrations, correction cible storage.objects, garde native live et test concurrence deux connexions CI. Voir JOBLY-IDENTITY-V2-BULK2.md. Pas d'installation permanente ni preuve native finale ; passe 2 = contre-audit et réconciliation des écarts, valider restauration/cleanup et conditions de migration E2E.

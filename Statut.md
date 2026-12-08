@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — BULK 2 passe 1/2 (08/12/2026)
+
+- Base 4acff6bb. BULK 1 UI flag-on 48077079138 SUCCESS ; Build/B5/B234/Android/Security/Afrique SUCCESS, B1 en cours au relevé. 
+- Préflight E2E : 182 public et 10 Storage RLS, zéro doublon/vide, 5 aliases, droits client UPDATE username/role et INSERT User absents, tables V2 absentes. Premier rehearsal échec 42501 storage.migrations (propriétaire fournisseur), rollback vérifié ; storage.objects rehearsal isolé OK puis rollback. Migration staged V1 dans docs/e2e/migrations, cible public + storage.objects, garde live Auth sessions/email/ban/pending, retrait alias sur suppression, test concurrence à deux connexions et Storage/RLS. Aucun changement PROD, aucun compte réel modifié.
+- Voir docs/e2e/JOBLY-IDENTITY-V2-BULK2.md, plan 12 actualisé. Qualification nouvelle SHA et répétition exacte encore à relever. Pas de CLI disponible, migration hors dossier auto-déployé. Flags OFF, pas de migration permanente. Passe 2 : contre-audit, concurrence, preuves natives, validation et clôture sans extension.
+
+---
+
 # CHECKPOINT IAM — BULK 1 passe 1 (08/12/2026)
 
 - Mandat : traiter simultanément 01 UI, 02 habilitations, 03 banc de recette. Base 78938f6a ; référence code 45c49d4a, CI 49/49. Nouveau candidat : préfixe JB fixe à l'activation, UI activation/récupération FR/EN, libellés inscription, conservation saisie historique, erreurs de connexion sans détails techniques, no-store. Tests garde managed et contrats rôles; aucun changement de privilège. 

@@ -78,8 +78,12 @@ jobs:
       - name: Apply managed activation candidate on disposable database
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/e2e/JOBLY-MANAGED-ACTIVATION-CANDIDATE.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/e2e/migrations/JOBLY-IDENTITY-V2-V1.sql
       - name: Verify retired aliases, case collisions and pending RLS
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/jobly-managed-activation-smoke.sql
+      - name: Verify concurrent case-insensitive reservation
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
+        run: bash scripts/jobly-identity-v2-concurrency.sh
