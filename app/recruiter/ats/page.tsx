@@ -155,7 +155,7 @@ export default function RecruiterATSPage() {
           <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-blue-50 px-4 py-3.5">
             <span aria-hidden="true" className="mt-0.5 text-jobly-blue">✦</span>
             <p className="text-xs leading-snug text-navy/80">
-              <strong className="font-extrabold">Conseil :</strong> Utilisez le glissé-déposé pour déplacer rapidement les candidats entre les statuts. Les changements sont sauvegardés automatiquement.
+              <strong className="font-extrabold">Conseil :</strong> {alpha?"Choisissez une décision sur une carte puis confirmez. Le serveur contrôle les statuts autorisés.":"Utilisez le glissé-déposé pour déplacer rapidement les candidats entre les statuts. Les changements sont sauvegardés automatiquement."}
             </p>
           </div>
         </div>

@@ -92,7 +92,7 @@ export default function RecruiterDashboard() {
     total: apps.length,
     toReview: apps.filter((a) => a.status === "SUBMITTED").length,
     interviews: apps.filter((a) => a.status === "INTERVIEW").length,
-    accepted: apps.filter((a) => a.status === "ACCEPTED").length,
+    accepted: apps.filter((a) => a.status === "OFFER" || a.status === "ACCEPTED").length,
   }), [jobs, apps]);
 
   const profileIncomplete = !profile || !profile.companyName || profile.companyName === "Mon entreprise" || !profile.sector;

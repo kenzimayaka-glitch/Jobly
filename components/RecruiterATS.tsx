@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 type ApplicationStatus = "DISCOVERED" | "SUBMITTED" | "ACKNOWLEDGED" | "INTERVIEW" | "OFFER" | "REJECTED";
 
@@ -37,6 +38,9 @@ interface RecruiterATSProps {
 }
 
 export default function RecruiterATS({ applications, onStatusChange, isLoading }: RecruiterATSProps) {
+  const alpha=useAndroidAlphaNavigation();
+  const [destination,setDestination]=useState<Record<string,ApplicationStatus>>({});
+  const columns:ApplicationStatus[]=alpha?["DISCOVERED","SUBMITTED","ACKNOWLEDGED","INTERVIEW","OFFER","REJECTED"]:COLUMN_ORDER;
   const [draggedApp, setDraggedApp] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +80,7 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>, targetStatus: ApplicationStatus) => {
     e.preventDefault();
     if (!draggedApp) return;
+    if(alpha&&!["INTERVIEW","OFFER","REJECTED"].includes(targetStatus)){setDraggedApp(null);return;}
 
     const app = applications.find((a) => a.id === draggedApp);
     if (!app || app.status === targetStatus) {
@@ -98,6 +103,15 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
     }
   };
 
+  // The server accepts only INTERVIEW, OFFER and REJECTED as recruiter decisions.
+  async function commitTouch(appId:string){
+    const next=destination[appId];
+    if(!next||!onStatusChange||updatingId||!["INTERVIEW","OFFER","REJECTED"].includes(next)||applications.find(a=>a.id===appId)?.status===next)return;
+    setUpdatingId(appId);setError(null);
+    try{await onStatusChange(appId,next);setDestination(prev=>{const copy={...prev};delete copy[appId];return copy;});}
+    catch(err){setError(err instanceof Error?err.message:"Mise à jour impossible.");}
+    finally{setUpdatingId(null);}
+  }
   const handleDragEnd = () => {
     setDraggedApp(null);
   };
@@ -135,7 +149,7 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
       ) : (
         <div className="overflow-x-auto">
           <div className="inline-flex w-full gap-4 pb-4">
-            {COLUMN_ORDER.map((status) => {
+            {columns.map((status) => {
               const config = STATUS_CONFIG[status];
               const columnApps = groupedApps[status] || [];
 
@@ -166,8 +180,8 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
                       </div>
                     ) : (
                       columnApps.map((app) => (
+                        <div key={app.id} className="min-w-0">
                         <button
-                          key={app.id}
                           draggable={updatingId !== app.id}
                           onDragStart={(e) => handleDragStart(e, app.id)}
                           className={`w-full cursor-move rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all hover:shadow-md text-left ${
@@ -229,6 +243,8 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
                             </div>
                           )}
                         </button>
+                        {alpha&&onStatusChange&&<div className="mt-2 space-y-2"><label className="block text-xs font-semibold">Décision<select aria-label={"Décision pour "+(app.candidateName||"ce candidat")} value={destination[app.id]??""} onChange={e=>{const next=e.target.value as ApplicationStatus;if(next)setDestination(prev=>({...prev,[app.id]:next}));else setDestination(prev=>{const copy={...prev};delete copy[app.id];return copy;});}} disabled={!!updatingId} className="alpha-filter mt-1 min-h-11 w-full rounded-xl border px-2"><option value="">Sélectionner…</option>{(["INTERVIEW","OFFER","REJECTED"] as const).filter(s=>s!==app.status).map(s=><option key={s} value={s}>{s==="OFFER"?"Offre / décision favorable":STATUS_CONFIG[s].label}</option>)}</select></label><button type="button" disabled={!destination[app.id]||!!updatingId} onClick={()=>void commitTouch(app.id)} className="alpha-filter min-h-11 w-full rounded-xl border px-2 text-xs font-bold disabled:opacity-40">Confirmer la décision</button></div>}
+                        </div>
                       ))
                     )}
                   </div>
@@ -243,7 +259,7 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
       {totalApps > 0 && (
         <div className="mt-4 rounded-xl bg-blue-50 p-3">
           <p className="text-[10px] font-semibold text-navy">
-            💡 <strong>Astuce :</strong> Glissez-déposez les candidats entre les colonnes pour mettre à jour leur statut.
+            💡 <strong>Astuce :</strong> {alpha?"Choisissez une décision puis confirmez, ou utilisez le glissé-déposé vers un statut autorisé.":"Glissez-déposez les candidats entre les colonnes pour mettre à jour leur statut."}
           </p>
         </div>
       )}
@@ -251,7 +267,7 @@ export default function RecruiterATS({ applications, onStatusChange, isLoading }
       {/* Stats Footer */}
       {totalApps > 0 && (
         <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3">
-          {COLUMN_ORDER.map((status) => {
+          {columns.map((status) => {
             const config = STATUS_CONFIG[status];
             const count = groupedApps[status]?.length || 0;
             return (

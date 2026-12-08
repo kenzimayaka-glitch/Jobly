@@ -69,6 +69,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [commissionsAvailable,setCommissionsAvailable]=useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -88,6 +89,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setCommissionsAvailable(false);
     try {
       const session = await getSupabaseClient().auth.getSession();
       if (session.error) throw session.error;
@@ -98,11 +100,13 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
       setAuthRequired(false);
       const t = session.data.session.access_token;
       setToken(t);
-      const [profileRes, commissionsRes] = await Promise.all([
+      const [profileResult, commissionsResult] = await Promise.allSettled([
         fetch("/api/partner/profile", { headers: { Authorization: `Bearer ${t}` } }),
         fetch("/api/partner/commissions", { headers: { Authorization: `Bearer ${t}` } }),
       ]);
-      if (profileRes.status === 401 || commissionsRes.status === 401) {
+      const profileRes=profileResult.status==="fulfilled"?profileResult.value:null;
+      const commissionsRes=commissionsResult.status==="fulfilled"?commissionsResult.value:null;
+      if (profileRes?.status === 401 || commissionsRes?.status === 401) {
         setToken(null);
         setPartner(null);
         setInstitution(null);
@@ -111,26 +115,28 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
         setAuthRequired(true);
         return;
       }
-      const profileBody = await profileRes.json();
-      const commissionsBody = await commissionsRes.json();
-      if (!profileRes.ok) throw new Error(profileBody.message || "Profil partenaire indisponible.");
-      if (!commissionsRes.ok) throw new Error(commissionsBody.message || "Commissions indisponibles.");
-      setPartner(profileBody.partner);
-      setInstitution(profileBody.institution || null);
-      setAvatarUrl(profileBody.partner?.avatarUrl || "");
+      const profileBody = await profileRes?.json().catch(()=>({})) ?? {};
+      const commissionsBody = await commissionsRes?.json().catch(()=>({})) ?? {};
+      const profileOK=!!profileRes?.ok,commissionsOK=!!commissionsRes?.ok;
+      if(!profileOK||(!commissionsOK&&!referralOnly))setError(!profileOK?(profileBody.message||"Profil partenaire indisponible."):(commissionsBody.message||"Commissions indisponibles."));
+      setPartner(profileOK?profileBody.partner:null);
+      setInstitution(profileOK?profileBody.institution||null:null);
+      setAvatarUrl(profileOK?profileBody.partner?.avatarUrl||"":"");
+      setSelectedMethod("");
       // Restore previously saved method
-      if (profileBody.partner?.payoutProvider) {
+      if (profileOK&&profileBody.partner?.payoutProvider) {
         setSelectedMethod(profileBody.partner.payoutProvider === "ORANGE_MONEY" ? "orange" : "momo");
       }
-      setPayoutPhone(profileBody.partner?.payoutPhone || "");
-      setCommissions(commissionsBody.commissions || []);
-      setTotals(commissionsBody.totals || { payable: 0, paid: 0, pending: 0 });
+      setPayoutPhone(profileOK?profileBody.partner?.payoutPhone||"":"");
+      setCommissions(commissionsOK?commissionsBody.commissions||[]:[]);
+      setTotals(commissionsOK?commissionsBody.totals||{payable:0,paid:0,pending:0}:{payable:0,paid:0,pending:0});
+      setCommissionsAvailable(commissionsOK&&!!commissionsBody.totals);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur de chargement.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [referralOnly]);
 
   useEffect(() => {
     void load();
@@ -196,7 +202,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
           {toastMessage && <button onClick={()=>setToastMessage("")} className="mb-4 w-full rounded-2xl bg-emerald-50 p-3 text-left text-xs font-extrabold text-emerald-700">{toastMessage}</button>}
-          {alpha&&!focused&&<AlphaWorkspaceOverview eyebrow="Partenaire" title={institution?.organizationName||"Mes commissions"} description="Suivez vos gains et accédez aux outils de parrainage et de paiement." metrics={[{label:"À payer",value:error?null:formatXAF(totals.payable,"F"),href:"/partner/payment"},{label:"Déjà payé",value:error?null:formatXAF(totals.paid,"F"),href:"/partner/payment"},{label:"En attente",value:error?null:formatXAF(totals.pending,"F"),href:"/partner/payment"}]} actions={[{label:"Parrainage",href:"/partner/referral"},{label:"Paiements et coordonnées",href:"/partner/payment"},{label:kyc.label,href:"/partner/kyc"}]}/>}
+          {alpha&&!focused&&<AlphaWorkspaceOverview eyebrow="Partenaire" title={institution?.organizationName||"Mes commissions"} description="Suivez vos gains et accédez aux outils de parrainage et de paiement." metrics={[{label:"À payer",value:!commissionsAvailable?null:formatXAF(totals.payable,"F"),href:"/partner/payment"},{label:"Déjà payé",value:!commissionsAvailable?null:formatXAF(totals.paid,"F"),href:"/partner/payment"},{label:"En attente",value:!commissionsAvailable?null:formatXAF(totals.pending,"F"),href:"/partner/payment"}]} actions={[{label:"Parrainage",href:"/partner/referral"},{label:"Paiements et coordonnées",href:"/partner/payment"},{label:kyc.label,href:"/partner/kyc"}]}/>}
           {!alpha&&<><h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">
             {institution ? "Espace partenaire institutionnel" : "Gagnez des commissions"}
           </h1>
@@ -264,7 +270,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
               { label: "En attente", value: totals.pending, color: "text-amber-600" },
             ].map(({ label, value, color }) => (
               <div key={label} className="flex flex-col items-center gap-1 rounded-2xl border border-slate-100 bg-white py-4 text-center shadow-card">
-                <strong className={`font-heading text-sm font-extrabold ${color}`}>{alpha&&error?"—":formatXAF(value, "F")}</strong>
+                <strong className={`font-heading text-sm font-extrabold ${color}`}>{alpha&&!commissionsAvailable?"—":formatXAF(value, "F")}</strong>
                 <span className="text-[9px] font-semibold text-jobly-gray">{label}</span>
               </div>
             ))}
@@ -286,7 +292,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
           {/* ── Historique ───────────────────────────────────────────── */}
           {(!alpha||paymentOnly)&&<><section className="mt-5">
             <h2 className="mb-2.5 font-heading text-base font-extrabold text-navy">Historique</h2>
-            {alpha&&error?<p role="status" className="text-sm text-muted">Historique indisponible.</p>:commissions.length === 0 ? (
+            {alpha&&!commissionsAvailable?<p role="status" className="text-sm text-muted">Historique indisponible.</p>:commissions.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-card">
                 <p className="text-sm font-semibold text-navy">Aucune commission pour l'instant.</p>
                 <p className="mt-1 text-xs text-jobly-gray">
