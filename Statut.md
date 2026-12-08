@@ -1,3 +1,13 @@
+# CHECKPOINT — JOBLY Android Alpha / B02 passe 1/2 (08/12/2026)
+
+Mandat : suivre strictement le canevas séquentiel. B02-P1 uniquement ; aucun lancement B03/B04/B08. Ultra exclusif maintenu.
+
+- Matrice 117/117 routes sans doublon, omission ou route ajoutée, contrôlée contre l'arbre Git baseline 10ae1436 puis relue après commit. Registre [docs/e2e/JOBLY-ALPHA-B02-NAVIGATION.json](docs/e2e/JOBLY-ALPHA-B02-NAVIGATION.json), commit 523857f7 ; rapport détaillé [docs/e2e/JOBLY-LIVING-EXPERIENCE.md](docs/e2e/JOBLY-LIVING-EXPERIENCE.md), commit b9c9bfdc. 24 racines onglets, 17 tiroir, 8 profil, 43 enfants, 25 flux directs. Rôles UX ≠ autorisations, garder contrôles existants.
+- Candidat 5 onglets Accueil/Emplois/J’IA/Candidatures/Carrière ; recruteur Accueil/Offres/Talents/Candidatures/ATS ; partenaire Accueil/Parrainage/Paiements ; Mobility partenaire Accueil/Demandes/Dossiers/Financements ; institution Accueil/Mobilité ; admin Accueil/Comptes/Opérations/Finances/Pilotage. Profil professionnel dans Carrière ; compte/sécurité/préférences via profil. Tiroir secondaire ; ⋮ uniquement actions réelles contextuelles. J’IA /ai/companion n'est pas la conversation intégrale : raccorder surface existante sans inventer un second moteur. Notifications placeholder ; pas de page autonome Mon Afrique/Messagerie/Entreprises, ne pas créer de liens morts.
+- B02-P1 exécutée : contrat et inventaire de routes, pas d'intégration runtime. B02-P2 seule prochaine passe : raccordement/validation de la navigation existante et actions réelles, contrôles des permissions, tests statiques puis runtime si disponible ; ne pas anticiper B03. Deux passes exécutées sur 25 estimées (8 % plan, pas conformité). Aucun code applicatif, production, migration ou déploiement modifié ; historique conservé. NO-GO commercial Identity V2 inchangé.
+
+---
+
 # CHECKPOINT — JOBLY Android Alpha / B01 passe 1/1 (08/12/2026)
 
 **Mandat prioritaire : J’IA Ultra exclusivement, Android Alpha, application entière.** Aucun niveau High/Adaptive ni avatar 2D/clip substitutif comme rendu cible. Préserver identité officielle, modèles et contrats Brain/Policy, atteindre vrai rendu 3D photoréaliste, rig anatomique et visèmes, éclairage cinématique. Si appareil incapable, assistance accessible sans avatar inférieur présenté comme Ultra. Aucun rendu Ultra nouvellement implémenté durant B01.
