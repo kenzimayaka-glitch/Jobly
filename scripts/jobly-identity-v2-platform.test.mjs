@@ -11,3 +11,11 @@ test("worker excludes auth, private requests and callback URLs",()=>{
 });
 
  test("institution cockpit clears data on session and visibility changes",()=>{const s=readFileSync(new URL("../components/InstitutionNativeOverview.tsx",import.meta.url),"utf8");assert.match(s,/SIGNED_OUT/);assert.match(s,/jobly:device-session-revoked/);assert.match(s,/visibilitychange/);assert.match(s,/setData\(null\);setSelected/);});
+
+test("institution discards late responses after logout, revocation and offline transition",()=>{
+ const source=readFileSync(new URL("../components/InstitutionNativeOverview.tsx",import.meta.url),"utf8");
+ assert.match(source,/requestGeneration===generation.current/);
+ assert.match(source,/if\(current\(\)&&navigator.onLine\)setData\(payload\)/);
+ assert.match(source,/const offline=\(\)=>\{generation.current\+\+;setData\(null\)/);
+ assert.match(source,/async function logout\(\)\{\s*generation.current\+\+/);
+});
