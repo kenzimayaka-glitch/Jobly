@@ -1,5 +1,5 @@
 """Convert private landmark surface to an unqualified GLB using Blender.
-No texture, no rig, no claim of likeness. Never put the result in public/ or an APK.
+Single-view color projection only; no complete PBR, no rig, no claim of likeness. Never put the result in public/ or an APK.
 """
 import bpy, json, pathlib, sys
 args=sys.argv[sys.argv.index("--")+1:]
@@ -16,7 +16,24 @@ mesh.update()
 if mesh.validate(verbose=False): raise ValueError("Invalid topology")
 obj=bpy.data.objects.new("JIA_DRAFT_UNQUALIFIED",mesh)
 bpy.context.collection.objects.link(obj)
-for poly in mesh.polygons: poly.use_smooth=True
+uvs=data["uv"]
+if len(uvs)!=len(mesh.vertices): raise ValueError("UV count mismatch")
+uv_layer=mesh.uv_layers.new(name="DraftSourceProjection")
+for poly in mesh.polygons:
+    poly.use_smooth=True
+    for li in poly.loop_indices:
+        uv_layer.data[li].uv=uvs[mesh.loops[li].vertex_index]
+material=bpy.data.materials.new("JIA_DRAFT_SINGLE_VIEW_COLOR")
+material.use_nodes=True
+nodes=material.node_tree.nodes
+bsdf=nodes.get("Principled BSDF")
+tex=nodes.new("ShaderNodeTexImage")
+tex.image=bpy.data.images.load(str(out/"draft-face-color.png"))
+tex.image.pack()
+material.node_tree.links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
+bsdf.inputs["Roughness"].default_value=0.7
+bsdf.inputs["Metallic"].default_value=0.0
+mesh.materials.append(material)
 bpy.context.view_layer.objects.active=obj
 obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out/"jia-draft-unqualified.glb"),export_format="GLB",use_selection=True)

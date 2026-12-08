@@ -66,7 +66,7 @@ def main():
             score=math.log1p(sharp)+math.log1p(min(x1-x0,y1-y0))-4*symmetry-3*tilt-3*expression
             counts["usable"]+=1
             if best is None or score>best[0]:
-                best=(score,xyz.copy(),sha,timestamp,w,h)
+                best=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy())
         for f in refs:
             source=(root/f["path"]).resolve()
             if root/"assets/jia/reference-photos" not in source.parents: raise ValueError("Invalid path")
@@ -97,7 +97,14 @@ def main():
                 finally: cap.release()
     if counts["photos"]!=manifest["counts"]["uniquePhoto"] or counts["videos"]!=manifest["counts"]["uniqueVideo"]: raise ValueError("Incomplete corpus")
     if best is None: raise RuntimeError("No usable single-face frame")
-    _,xyz,sha,timestamp,w,h=best
+    _,xyz,sha,timestamp,w,h,rgb=best
+    # Project only the visible face from the selected frame, not a complete skin atlas.
+    lo=np.floor(xyz[:,:2].min(axis=0)).astype(int); hi=np.ceil(xyz[:,:2].max(axis=0)).astype(int)
+    x0,y0=lo; x1,y1=hi
+    crop=rgb[y0:y1+1,x0:x1+1]
+    if crop.size==0: raise ValueError("Empty texture crop")
+    uv=np.column_stack(((xyz[:,0]-x0)/max(1,x1-x0),1-(xyz[:,1]-y0)/max(1,y1-y0)))
+    Image.fromarray(crop).save(out/"draft-face-color.png")
     # MediaPipe canonical connectivity only: not a calibrated multi-view reconstruction.
     faces=[]; canonical_vertices=0
     for line in a.topology.read_text().splitlines():
@@ -111,7 +118,7 @@ def main():
     scale=float(np.linalg.norm(xyz[33]-xyz[263]))
     xyz/=scale
     xyz[:,1:]*=-1
-    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces,
+    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces,uv=uv.tolist(),
                referenceSha=sha,timestamp=timestamp,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft))

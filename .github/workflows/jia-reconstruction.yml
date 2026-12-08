@@ -21,7 +21,8 @@ jobs:
         run: |
           python -m pip install 'mediapipe==0.10.21' 'numpy==1.26.4' 'opencv-contrib-python==4.11.0.86' 'Pillow==11.3.0'
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python-expr 'import numpy; print("Blender NumPy available")'
       - name: Download official versioned model and canonical connectivity
         run: |
           mkdir -p "$RUNNER_TEMP/jia-tools"
@@ -34,6 +35,6 @@ jobs:
           OUT="$RUNNER_TEMP/jia-private-draft"
           trap 'rm -rf "$OUT"' EXIT
           python scripts/jia-reconstruction/prepare.py --model "$RUNNER_TEMP/jia-tools/face_landmarker.task" --topology "$RUNNER_TEMP/jia-tools/canonical.obj" --out "$OUT"
-          blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/blender_draft.py -- "$OUT"
-          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const g=parseGlb(readFileSync(process.argv[1]));const s=glbStructure(g);if(s.vertices<468||!ultraStructuralErrors(g).length)throw Error("Unexpected draft");console.log(JSON.stringify({draftExported:true,vertices:s.vertices,releaseReady:false}));' "$OUT/jia-draft-unqualified.glb"
+          env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/blender_draft.py -- "$OUT"
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const g=parseGlb(readFileSync(process.argv[1]));const s=glbStructure(g);if(s.vertices<468||s.textures<1||!ultraStructuralErrors(g).length)throw Error("Unexpected draft");console.log(JSON.stringify({draftExported:true,vertices:s.vertices,textures:s.textures,releaseReady:false}));' "$OUT/jia-draft-unqualified.glb"
       # Intentionally no artifacts, screenshots, or facial geometry uploaded.

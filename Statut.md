@@ -1,3 +1,13 @@
+# CHECKPOINT ACTIF — A04-P1/P2 correction simultanée et prototype texturé — 08/12/2026
+
+Base 3bbc64ff01e192e54937335a650a72bf417844c0. CI Web 48127344327 SUCCESS (4/4 jobs), B234 48127344240 SUCCESS, Security 48127344328 SUCCESS, Identity 48127344853 SUCCESS, Africa 48127344370 SUCCESS ; B1 48127344320 en cours au relevé. Reconstruction 48127344830 job 147693829852 FAILURE : MediaPipe CPU exécuté sur 96 photos uniques + 20 vidéos ; 316 images échantillonnées, 311 admissibles au filtre heuristique, 5 rejetées, surface 468 sommets/898 triangles. Échec ultérieur Blender 4.0.2 à l'import numpy dans son Python système ; aucun GLB conservé. Android 48127344147 : privacy SUCCESS, build et émulateur FAILURE à checkDebugAarMetadata, Filament 1.81.1 exige compileSdk 37, incompatible SDK36/AGP8.13.2. Pas de régression Web attestée sur ce SHA.
+
+Correction : python3-numpy système et préflight import dans Blender sans PYTHONHOME/PYTHONPATH de setup-python, export via /usr/bin/blender. Ajout projection UV et texture couleur depuis la seule vue candidate sélectionnée ; GLB éphémère non qualifié, sans rig/morphes, sans atlas multivue ni normal/roughness PBR complets. Gate exige texture et refuse qualification Ultra ; aucun média ou géométrie publié. Filament debug épinglé 1.68.5 (source officielle tag v1.68.5 android/build.gradle compileSdk 34 et API ModelViewer vérifiées), SDK36/AGP inchangés ; garde initialisation avant boucle et triangle synthétique unlit pour laboratoire. Compatibilité effective à confirmer par build/émulateur, ne pas annoncer succès anticipé.
+
+Canevas strict 9/15 = 60 %, A04-P1 ouverte, P2 socle anticipé, P3 non engagée. Prochaine priorité : vérifier nouveaux jobs, revue visuelle réelle, reconstruction multivue avec vues validées et rig facial puis qualifier P2 Filament ; P3 expressions/gestes/visèmes et B05 suivent. Aucun avatar de substitution, aucun asset publié, aucune nouvelle dépendance payante, aucun déploiement. Droits d'usage déjà confirmés. Dépôt public : sorties privées hors dépôt, supprimées en CI. 
+
+---
+
 # CHECKPOINT ACTIF — A04-P1 chaîne indépendante / A04-P2 laboratoire Filament — 08/12/2026
 
 Mandat JOBLY uniquement : conserver 5 bulks / 15 passes et visage permanent. Droits d'usage confirmés précédemment. Abandon de Magnific comme dépendance. Base b0a935a4, CI Web 48126036893 SUCCESS au relevé ; Android 48126036927 et B234 48126036918 en cours. Aucun changement de production.

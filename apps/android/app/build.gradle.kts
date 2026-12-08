@@ -70,7 +70,7 @@ dependencies {
     implementation("androidx.work:work-runtime:2.10.1")
 
     // A04-P2 isolated Alpha GPU laboratory; no production dependency yet.
-    debugImplementation("com.google.android.filament:filament-utils-android:1.81.1")
+    debugImplementation("com.google.android.filament:filament-utils-android:1.68.5")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
