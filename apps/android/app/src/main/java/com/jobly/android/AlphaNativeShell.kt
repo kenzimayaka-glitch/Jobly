@@ -24,7 +24,7 @@ import androidx.compose.animation.togetherWith
 /** Persistent protected WebView content, with native Navigation3 chrome.
  * WebView is deliberately not recreated for each entry or transition. */
 @Composable
-internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, themeMode: String, opening: Boolean, onNavigate: (String) -> Unit) {
+internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, themeMode: String, opening: Boolean, motion: Boolean, onOpeningComplete: () -> Unit, onNavigate: (String) -> Unit) {
     AlphaDesignTheme(themeMode) {
       Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -58,7 +58,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     } })
             }
         }
-        AnimatedVisibility(visible = opening, exit = fadeOut(tween(180))) { AlphaOpening() }
+        AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) { AlphaOpening(alphaDark(themeMode), onOpeningComplete) }
       }
     }
 }

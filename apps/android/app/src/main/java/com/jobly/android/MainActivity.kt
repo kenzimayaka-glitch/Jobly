@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
+import android.provider.Settings
+import android.view.MotionEvent
+import android.view.KeyEvent
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -75,7 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         alphaNavigation.hide() // wait for a fresh trusted, authenticated bridge handshake
-        alphaOpening = savedInstanceState == null && intent?.action !in setOf(Intent.ACTION_SEND, Intent.ACTION_VIEW)
+        alphaOpening = savedInstanceState == null && intent?.action !in setOf(Intent.ACTION_SEND, Intent.ACTION_VIEW) && motionEnabled()
         alphaThemeMode = savedInstanceState?.getString("jobly.alpha.theme") ?: "system"
         applyAlphaSystemBars()
 
@@ -97,9 +100,9 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, ::navigateAlphaRoute) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, ::navigateAlphaRoute) }
         // Avoid blocking any interaction if the first document stalls or is offline.
-        if (alphaOpening) root.postDelayed({ alphaOpening = false }, 4500L)
+        if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
@@ -127,6 +130,22 @@ class MainActivity : ComponentActivity() {
         } else if (restored == null) {
             webView.loadUrl(acceptedJoblyLink(intent) ?: baseUrl)
         }
+    }
+
+    private fun motionEnabled(): Boolean = runCatching {
+        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    }.getOrDefault(true)
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) alphaOpening = false
+        return super.dispatchTouchEvent(event)
+    }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) alphaOpening = false
+        return super.dispatchKeyEvent(event)
+    }
+    override fun onStop() {
+        alphaOpening = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -403,12 +422,10 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageCommitVisible(view: WebView, url: String) {
                     super.onPageCommitVisible(view, url)
-                    alphaOpening = false
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    alphaOpening = false
                     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
                     val sharedSms = pendingSharedPaymentSms
                     if (sharedSms != null && isTrustedJoblyOrigin(uri) && uri.path == "/abonnement") {
@@ -497,7 +514,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_PAYMENT_SMS_PERMISSION) return
         val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
