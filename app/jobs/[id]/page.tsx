@@ -20,6 +20,8 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { jobPublicUrl } from "@/lib/site";
 import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {useAlphaFavorites} from "@/components/useAlphaFavorites";
 import TalentBackground from "@/components/TalentBackground";
 import CompanyLogo from "@/components/CompanyLogo";
 import JoblyOfferWatermark from "@/components/JoblyOfferWatermark";
@@ -164,7 +166,10 @@ function JobDetailInner() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [matchOpen, setMatchOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [legacySaved, setSaved] = useState(false);
+  const alpha=useAndroidAlphaNavigation();const favorites=useAlphaFavorites(alpha);
+  const key=source+":"+params.id;const saved=alpha?favorites.saved.has(key):legacySaved;
+  const toggleFavorite=()=>{if(alpha){if(!favorites.toggle(key))return;}else setSaved(v=>!v);};
   const [shared, setShared] = useState(false);
 
   useEffect(() => {
@@ -365,7 +370,7 @@ function JobDetailInner() {
     <main className="talent-shell relative min-h-[100dvh] bg-[#F7FAFF] pb-28 text-[#17212B]">
       <TalentBackground/>
       <div className="relative z-10">
-        <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent" contextActions={[{id:"save",label:saved?"Retirer des favoris":"Ajouter aux favoris",onSelect:()=>setSaved(v=>!v)},{id:"share",label:"Partager",onSelect:()=>void shareOffer()}]}/>
+        <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent" contextActions={[{id:"save",label:saved?"Retirer des favoris":"Ajouter aux favoris",disabled:alpha&&!favorites.ready,onSelect:toggleFavorite},{id:"share",label:"Partager",onSelect:()=>void shareOffer()}]}/>
         <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
           <section className="relative isolate overflow-hidden rounded-[30px] border border-slate-100 bg-white shadow-[0_18px_55px_rgba(23,33,43,0.07)]">
             <JoblyOfferWatermark/>
@@ -379,7 +384,7 @@ function JobDetailInner() {
                   {company && <p className="mt-2 text-base font-extrabold text-[#22448B]">{company}</p>}
                   {deadlineExpired && <span className="mt-3 inline-flex rounded-full bg-red-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[1px] text-red-600">Offre expirée</span>}
                 </div>
-                <button onClick={() => setSaved(v => !v)} aria-label={saved ? "Retirer des favoris" : "Ajouter aux favoris"} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border ${saved ? "border-[#FFD60A] bg-[#FFFBE0] text-[#8C7600]" : "border-slate-200 bg-white text-slate-500"}`}><Heart size={18} fill={saved ? "currentColor" : "none"}/></button>
+                <button onClick={toggleFavorite} disabled={alpha&&!favorites.ready} aria-label={saved ? "Retirer des favoris" : "Ajouter aux favoris"} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border ${saved ? "border-[#FFD60A] bg-[#FFFBE0] text-[#8C7600]" : "border-slate-200 bg-white text-slate-500"}`}><Heart size={18} fill={saved ? "currentColor" : "none"}/></button>
               </div>
 
               {headerFacts.length > 0 && <div className="mt-6 grid gap-2 sm:grid-cols-2">{headerFacts.map(({ icon: Icon, value }) => <div key={value} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-[#F7FAFF] px-3.5 py-3 text-sm font-semibold text-slate-600">{Icon ? <Icon size={16} className="shrink-0 text-[#22448B]"/> : <span className="h-2 w-2 shrink-0 rounded-full bg-[#FFD60A]"/>}<span className="truncate">{value}</span></div>)}</div>}

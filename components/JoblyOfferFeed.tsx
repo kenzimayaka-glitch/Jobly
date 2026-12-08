@@ -9,6 +9,10 @@ import { companyAvatar } from "@/lib/avatar";
 import CompanyLogo from "@/components/CompanyLogo";
 import JoblyOfferWatermark from "@/components/JoblyOfferWatermark";
 import BottomNav, { TALENT_NAV } from "@/components/BottomNav";
+import PageHeader from "@/components/PageHeader";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {useAlphaFavorites} from "@/components/useAlphaFavorites";
+import {useI18n} from "@/lib/i18n";
 import { cleanCompanyName, cleanJobTitle, cleanJobDescription, cleanDisplayText } from "@/lib/jobContent";
 import ScoreRing from "@/components/ScoreRing";
 import ScoreDonut from "@/components/ScoreDonut";
@@ -82,7 +86,10 @@ export function JoblyOfferFeed() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [applicationReadyKeys, setApplicationReadyKeys] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [legacySaved, setSaved] = useState<Set<string>>(new Set());
+  const alpha=useAndroidAlphaNavigation();const {lang}=useI18n();const en=lang==="en";
+  const favorites=useAlphaFavorites(alpha);const saved=alpha?favorites.saved:legacySaved;
+  const [savedOnly,setSavedOnly]=useState(false);
   const [submitting, setSubmitting] = useState<Set<string>>(new Set());
   const [selectedCompany, setSelectedCompany] = useState<Job["company"]>(null);
   const [selectedCompanyLocation, setSelectedCompanyLocation] = useState<string | null>(null);
@@ -346,13 +353,14 @@ export function JoblyOfferFeed() {
 
   const toggleSaved = useCallback((job: Job) => {
     const key = `${job.source}:${job.id}`;
+    if(alpha){if(!favorites.toggle(key))setError(en?"Favorites unavailable.":"Favoris indisponibles.");return;}
     setSaved(prev => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key); else next.add(key);
       try { localStorage.setItem("jobly:jia:saved-offers", JSON.stringify([...next])); } catch {}
       return next;
     });
-  }, []);
+  }, [alpha,favorites.toggle,en]);
 
   function openEmail(job: Job) {
     const email = applicationEmail(job);
@@ -526,10 +534,10 @@ export function JoblyOfferFeed() {
       const matchesQuery = !q || haystack.includes(q);
       const matchesFilter = filter === "Toutes"
         || (filter === "En cours" ? !job.deadlineExpired : String(job.contractType || "").toLowerCase().includes(filter.toLowerCase()));
-      return matchesQuery && matchesFilter && (!matchOnly || job.matchPercent >= 50);
+      return matchesQuery && matchesFilter && (!matchOnly || job.matchPercent >= 50) && (!alpha||!savedOnly||saved.has(job.source+":"+job.id));
     });
     return focusMatch ? [...result].sort((a, b) => b.matchPercent - a.matchPercent) : result;
-  }, [jobs, query, filter, focusMatch, matchOnly]);
+  }, [jobs, query, filter, focusMatch, matchOnly,alpha,savedOnly,saved]);
 
 function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 
@@ -725,10 +733,11 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
     </main>
   );
 
-  return <main className="min-h-[100dvh] w-full bg-[#F5F7F8] pb-28 text-[#17212B]">
+  return <main className={"min-h-[100dvh] w-full bg-[#F5F7F8] pb-28 text-[#17212B] "+(alpha?"alpha-candidate-surface":"")}>
+    {alpha&&<PageHeader role="talent" label={en?"Jobs":"Emplois"} contextActions={[{id:"refresh",label:en?"Refresh":"Actualiser les offres",disabled:refreshing,onSelect:()=>void load(true)}]}/>}
     <section className="relative mx-auto max-w-6xl px-5 pb-8 pt-7 sm:px-8">
       <motion.div className="absolute -right-20 top-0 h-72 w-72 rounded-full bg-[#7A9BB5]/30 blur-3xl" animate={{ x: [0, -30, 0], y: [0, 25, 0], scale: [1, 1.1, 1] }} transition={{ duration: 12, repeat: Infinity }} />
-      <div className="relative z-10 flex items-end justify-between gap-4"><div><h1 className="mt-2 text-4xl font-black leading-[.95] tracking-[-.045em] text-[#0057B8] sm:text-6xl">Offres</h1><p className="mt-3 max-w-xl text-base font-black text-[#FFE135] font-black">J’IA se charge de tout</p></div><button type="button" onClick={() => load(true)} aria-label="Actualiser les offres d’emploi" title="Actualiser les offres d’emploi" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFE135] px-4 text-sm font-black text-[#2E3F4F] shadow-[0_8px_24px_rgba(255,225,53,.28)] transition hover:scale-[1.02] active:scale-[.98] disabled:opacity-60" disabled={refreshing}><RefreshCw size={18} className={refreshing ? "animate-spin" : ""}/><span>{refreshing ? "Actualisation…" : "Actualiser les offres"}</span></button></div>
+      <div className="relative z-10 flex items-end justify-between gap-4"><div><h1 className="mt-2 text-4xl font-black leading-[.95] tracking-[-.045em] text-[#0057B8] sm:text-6xl">{alpha?(en?"Jobs":"Emplois"):"Offres"}</h1><p className="mt-3 max-w-xl text-base font-black text-[#FFE135] font-black">J’IA se charge de tout</p></div><button type="button" onClick={() => load(true)} aria-label="Actualiser les offres d’emploi" title="Actualiser les offres d’emploi" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFE135] px-4 text-sm font-black text-[#2E3F4F] shadow-[0_8px_24px_rgba(255,225,53,.28)] transition hover:scale-[1.02] active:scale-[.98] disabled:opacity-60" disabled={refreshing}><RefreshCw size={18} className={refreshing ? "animate-spin" : ""}/><span>{refreshing ? "Actualisation…" : "Actualiser les offres"}</span></button></div>
       {error && <AnchoredNotice message={error} anchor={noticeAnchor} onDone={() => setError("")} />}
       <div className="relative z-10 mt-5 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-[1px] text-slate-500"><button type="button" onClick={() => setMatchOnly(v => !v)} className={matchOnly ? "rounded-full border border-[#F97316] bg-[#F97316] px-3 py-2 text-white shadow-[0_8px_22px_rgba(249,115,22,.24)]" : "rounded-full border border-[#F97316]/30 bg-[#FFF7ED] px-3 py-2 text-[#C2410C]"}>Les offres qui vous correspondent : <span className="text-xs font-black text-[#FFE135]">{feedMeta.matchingCount}</span></button></div>
     </section>
@@ -743,6 +752,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
         </div>
         <form onSubmit={e => { e.preventDefault(); setQuery(query.trim()); }} className="flex h-11 min-w-[280px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm"><Search size={16} className="text-[#22448B]"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Métier, entreprise, ville…" aria-label="Rechercher une offre" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/><button type="submit" aria-label="Rechercher" title="Rechercher" className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#22448B] text-white transition hover:bg-[#17346E]"><Search size={14}/></button></form>
       </div>
+      {alpha&&<div className="mb-4 flex flex-wrap gap-2"><button type="button" aria-pressed={!savedOnly} onClick={()=>setSavedOnly(false)} className={"alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold "+(!savedOnly?"alpha-selected":"")}>{en?"All jobs":"Toutes les offres"}</button><button type="button" disabled={!favorites.ready} aria-pressed={savedOnly} onClick={()=>setSavedOnly(true)} className={"alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold "+(savedOnly?"alpha-selected":"")}>{en?"Favorites":"Favoris"} ({saved.size})</button>{savedOnly&&<p className="w-full text-sm text-muted">{en?"Favorites among loaded offers. Load more to find other saved offers.":"Favoris parmi les offres chargées. Chargez davantage d’offres pour retrouver les autres."}</p>}<button type="button" onClick={()=>router.push("/opportunity-radar")} className="alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold">Radar</button><button type="button" onClick={()=>router.push("/opportunities")} className="alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold">{en?"Opportunities":"Opportunités"}</button></div>}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">{marketActionMessage && <p className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-600">{marketActionMessage}</p>}
         <div className="flex min-w-0 flex-1 justify-start gap-2 overflow-x-auto px-1">
           {["Toutes","En cours","CDI","CDD","Stage"].map(item => <button key={item} onClick={() => setFilter(item)} className={filter === item ? "whitespace-nowrap rounded-2xl bg-[#FFE135] px-4 py-3 text-xs font-black text-[#17212B]" : "whitespace-nowrap rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-black text-slate-500"}>{item}</button>)}
@@ -834,7 +844,8 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
                       <button type="button" onClick={() => { setSelectedCompany(job.company || { id: null, name: "Aucune donnée", logoUrl: null, description: null, website: null, domain: null, verified: false }); setSelectedCompanyLocation(job.location); }} aria-label="En savoir plus sur l’entreprise" title="En savoir +" className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-[#00A6E8] px-4 text-xs font-black text-white shadow-[0_8px_20px_rgba(0,166,232,.22)] transition hover:bg-[#008FC8] active:scale-[.98]">En savoir +</button>
                       <button type="button" onClick={() => router.push(`/jobs/${job.id}?source=${job.source}`)} aria-label="Voir l'offre" title="Voir l’offre" className="inline-flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#7C3AED]/25 bg-[#F3E8FF] px-3 text-xs font-black text-[#6D28D9] transition hover:bg-[#EDE9FE]"><span>Voir l’offre</span><ArrowUpRight size={17}/></button>
                     </div>
-                    <div className="mt-2 flex justify-end">
+                    <div className="mt-2 flex flex-wrap justify-end gap-2">
+                      {alpha&&<button type="button" disabled={!favorites.ready} aria-pressed={saved.has(key)} onClick={()=>toggleSaved(job)} className="alpha-filter min-h-11 rounded-full border px-3 text-xs font-bold">{saved.has(key)?(en?"Remove favorite":"Retirer des favoris"):(en?"Save favorite":"Ajouter aux favoris")}</button>}
                       <button onClick={() => toggleBasket(job)} aria-label={basket.has(key) ? "Retirer du panier" : "Ajouter au panier"} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#FFE135] px-3 text-[10px] font-black text-[#2E3F4F] transition hover:brightness-95">
                         {basket.has(key) ? <CheckSquare size={15}/> : <ShoppingBasket size={15}/>}
                         {basket.has(key) ? "Retirer du panier" : "Ajouter au panier"}

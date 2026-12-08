@@ -3,6 +3,9 @@
 import { PremiumDiamond } from "@/components/ui/PremiumDiamond";
 import { ChangeEvent, Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import PageHeader from "@/components/PageHeader";
+import BottomNav from "@/components/BottomNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import { getSupabaseClient } from "../../lib/supabase";
 
 type CvData = {
@@ -64,6 +67,7 @@ function safeFilename(name: string) {
 }
 
 function CvStudioContent() {
+  const alpha=useAndroidAlphaNavigation();
   const [mode, setMode] = useState<ViewMode>("simple");
   const [cv, setCv] = useState<CvData>(EMPTY_CV);
   const [fileName, setFileName] = useState("");
@@ -166,7 +170,8 @@ function CvStudioContent() {
   const update = (key: keyof CvData, value: string) => setCv((current) => ({ ...current, [key]: value }));
 
   return (
-    <main className="min-h-screen bg-[#f5f7fb] px-4 py-8 text-[#0b2447] md:px-8">
+    <main className={"min-h-screen bg-[#f5f7fb] px-4 py-8 text-[#0b2447] md:px-8 "+(alpha?"alpha-candidate-surface pb-28":"")}>
+      {alpha&&<PageHeader role="talent" label="Atelier CV"/>}
       <div className="mx-auto max-w-7xl">
         <header className="mb-7 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
@@ -302,6 +307,7 @@ function CvStudioContent() {
           </section>
         </div>
       </div>
+      {alpha&&<BottomNav active="/career-os"/>}
     </main>
   );
 }

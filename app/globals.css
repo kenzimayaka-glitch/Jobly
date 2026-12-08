@@ -1124,3 +1124,14 @@ html[data-jobly-native-tabs="true"] .jobly-page { min-height: 100dvh; }
 /* Alpha motion respects the user's reduced-motion setting. Drawer swipe does not take over OS back. */
 html[data-jobly-native-tabs="true"] .jobly-experience-menu { touch-action: pan-y; }
 @media(prefers-reduced-motion:reduce){.jobly-experience-menu[open],.jobly-m3-nav-item{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+
+/* Android candidate Alpha: scoped, semantic surfaces. Native palette tokens can be supplied by the trusted bridge. */
+.alpha-candidate-hero{background:var(--alpha-primary,#1264EB);color:var(--alpha-on-primary,#fff)}
+.alpha-candidate-action{background:var(--alpha-secondary-container,#FFD21A);color:var(--alpha-on-secondary-container,#0A1931)}
+.alpha-candidate-card,.alpha-filter{background:var(--alpha-surface,var(--jobly-theme-surface,#fff));color:var(--alpha-on-surface,var(--jobly-theme-text,#0A1931));border-color:var(--alpha-outline,var(--jobly-theme-border,#DCE7F4))}
+.alpha-candidate-link{color:var(--alpha-primary,#0057B8)}
+.alpha-selected{background:var(--alpha-secondary-container,#FFD21A);color:var(--alpha-on-secondary-container,#0A1931)}
+.alpha-candidate-surface{background:var(--alpha-background,var(--jobly-theme-bg,#F7FAFF))}
+html[data-theme="dark"] .alpha-candidate-hero{background:var(--alpha-primary,#ADC6FF);color:var(--alpha-on-primary,#002E69)}
+html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)}
+@media(max-width:420px){.alpha-candidate-surface #jobly-offers-start form{min-width:0!important;width:100%}.alpha-candidate-surface article .flex.gap-2{flex-wrap:wrap}}

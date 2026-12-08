@@ -1,5 +1,8 @@
 "use client";
-import { Suspense } from "react";
+import {Suspense} from "react";
 import TalentShowcaseStudio from "@/components/TalentShowcaseStudio";
-export default function TalentProfilePage(){return <Suspense fallback={null}><TalentShowcaseStudio/></Suspense>}
-
+import PageHeader from "@/components/PageHeader";
+import BottomNav from "@/components/BottomNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {useRouter} from "next/navigation";
+export default function TalentProfilePage(){const alpha=useAndroidAlphaNavigation();const router=useRouter();return <Suspense fallback={null}>{alpha&&<PageHeader role="talent" label="Profil professionnel" onBack={()=>router.push("/career-os")}/>}<TalentShowcaseStudio/>{alpha&&<BottomNav active="/career-os"/>}</Suspense>}

@@ -419,7 +419,7 @@ export default function TalentCVs() {
           </div>
         )}
       </div>
-      <BottomNav active="/dashboard" items={TALENT_NAV} />
+      <BottomNav active="/career-os" items={TALENT_NAV} />
     </div>
   </main>;
 }
