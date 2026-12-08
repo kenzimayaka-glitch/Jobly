@@ -1,11 +1,14 @@
 "use client";
 import {useState} from "react";
+import {useIdentityLanguage,IdentityLanguageToggle} from "@/components/IdentityLanguage";
+import FixedJoblyIdentifier from "@/components/FixedJoblyIdentifier";
 import AuthExperienceShell from "@/components/AuthExperienceShell";
 import {MANAGED_ACTIVATION_ENABLED,isActivationCode} from "@/lib/managed-activation-policy";
 import {validateIdentitySetup} from "@/lib/identity-v2";
 const field="h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900 focus:ring-2 focus:ring-blue-500";
 const action="h-[52px] w-full rounded-2xl bg-[#FFDE00] font-extrabold text-[#0A1931] disabled:opacity-50";
 export default function ActivationPage(){
+ const {language,change,t}=useIdentityLanguage();
  const [stage,setStage]=useState<"code"|"setup"|"contact"|"done">("code");
  const [identifier,setIdentifier]=useState("");
  const [code,setCode]=useState("");
@@ -22,9 +25,9 @@ export default function ActivationPage(){
    if(!requesting&&!isActivationCode(code))throw Error("Saisissez les six chiffres reçus.");
    const response=await fetch("/api/auth/activation/contact",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(requesting?{action:"request",identifier}:{action:"verify",identifier,code})});
    const data=await response.json();if(!response.ok)throw Error(data.message||"Vérification impossible.");
-   if(requesting){setContactRequested(true);setCode("");setMessage(data.message);}
-   else if(data.activated){setCode("");setStage("done");setMessage("Compte activé. Reconnectez-vous.");}
-  }catch(e){setMessage(e instanceof Error?e.message:"Vérification impossible.");}finally{setBusy(false);}
+   if(requesting){setContactRequested(true);setCode("");setMessage(language==="en"?"If your access is configured, an email code will be sent.":data.message);}
+   else if(data.activated){setCode("");setStage("done");setMessage(t("Compte activé. Reconnectez-vous.","Account activated. Sign in again."));}
+  }catch(e){setMessage(language==="en"?"Verification failed. Check your code or try again.":e instanceof Error?e.message:"Vérification impossible.");}finally{setBusy(false);}
  }
  async function submit(){
   if(busy)return;
@@ -37,19 +40,19 @@ export default function ActivationPage(){
    const data=await response.json();
    if(!response.ok)throw new Error(data.message||"Activation impossible.");
    if(stage==="code"&&data.verified){setCode("");setIdentifier(data.identifier);setStage("setup");}
-   else if(stage==="setup"&&data.configured){setPassword("");setConfirmation("");setCode("");setIdentifier(data.identifier);setContactRequested(false);setStage("contact");setMessage("Confirmez votre adresse e-mail pour ouvrir votre accès.");}
+   else if(stage==="setup"&&data.configured){setPassword("");setConfirmation("");setCode("");setIdentifier(data.identifier);setContactRequested(false);setStage("contact");setMessage(t("Confirmez votre adresse e-mail pour ouvrir votre accès.","Confirm your email to open your account."));}
    else throw new Error("Activation non confirmée.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Activation impossible.");}
+  }catch(e){setMessage(language==="en"?"Activation failed. Check your details or contact support.":e instanceof Error?e.message:"Activation impossible.");}
   finally{setBusy(false);}
  }
- return <main><AuthExperienceShell eyebrow="IDENTITÉ JOBLY" title={stage==="code"?"Première connexion":stage==="setup"?"Activez votre accès":stage==="contact"?"Confirmez votre e-mail":"Compte activé"} description={stage==="code"?"Utilisez l’identifiant et le code remis en privé par votre référent.":stage==="setup"?"Personnalisez votre identifiant et choisissez votre mot de passe.":"Retrouvez votre espace JOBLY."}>
- {!MANAGED_ACTIVATION_ENABLED?<p>Ce parcours n’est pas encore disponible.</p>:<form className="flex flex-col gap-4" onSubmit={e=>{e.preventDefault();if(stage==="contact")void contact(!contactRequested);else if(stage!=="done")void submit();}}>
- {stage==="code"&&<><label>Identifiant<input className={field} autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} maxLength={40} required placeholder="JB-MENDOMO"/></label><label>Code temporaire<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} required maxLength={6}/></label><button className={action} disabled={busy}>Continuer</button></>}
- {stage==="code"&&<button type="button" onClick={()=>{setCode("");setStage("contact");setContactRequested(false);}}>J’ai déjà configuré mon compte : confirmer mon e-mail</button>}
- {stage==="contact"&&<><label>Identifiant<input className={field} autoComplete="username" value={identifier} onChange={e=>{setIdentifier(e.target.value);setContactRequested(false);setCode("");}} required maxLength={40}/></label>{contactRequested&&<label>Code reçu par e-mail<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} required maxLength={6}/></label>}<button className={action} disabled={busy}>{contactRequested?"Confirmer":"Recevoir le code"}</button>{contactRequested&&<button type="button" disabled={busy} onClick={()=>void contact(true)}>Renvoyer le code</button>}</>}
- {stage==="setup"&&<><label>Nouvel identifiant<input className={field} autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} required maxLength={40}/></label><label>Nouveau mot de passe<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>Confirmer le mot de passe<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/></label><button type="button" onClick={()=>setVisible(!visible)}>{visible?"Masquer":"Afficher"} les mots de passe</button><p className="text-xs">8 caractères minimum. Le préfixe JB- est conservé.</p><button className={action} disabled={busy}>Activer mon compte</button></>}
+ return <main><AuthExperienceShell language={language} headerAction={<IdentityLanguageToggle language={language} change={change}/>} eyebrow={t("IDENTITÉ JOBLY","JOBLY IDENTITY")} title={stage==="code"?t("Première connexion","First sign-in"):stage==="setup"?t("Activez votre accès","Set up your access"):stage==="contact"?t("Confirmez votre e-mail","Confirm your email"):t("Compte activé","Account activated")} description={stage==="code"?t("Utilisez l’identifiant et le code remis en privé par votre référent.","Use the identifier and code privately provided by your administrator."):stage==="setup"?t("Personnalisez votre identifiant et choisissez votre mot de passe.","Customize your identifier and choose your password."):t("Retrouvez votre espace JOBLY.","Return to your JOBLY workspace.")}>
+ {!MANAGED_ACTIVATION_ENABLED?<p>{t("Ce parcours n’est pas encore disponible.","This flow is not available yet.")}</p>:<form className="flex flex-col gap-4" onSubmit={e=>{e.preventDefault();if(stage==="contact")void contact(!contactRequested);else if(stage!=="done")void submit();}}>
+ {stage==="code"&&<><label>{t("Identifiant","Identifier")}<input className={field} autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} maxLength={40} required placeholder="JB-MENDOMO"/></label><label>{t("Code temporaire","Temporary code")}<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} required maxLength={6}/></label><button className={action} disabled={busy}>{t("Continuer","Continue")}</button></>}
+ {stage==="code"&&<button type="button" disabled={busy} onClick={()=>{setCode("");setStage("contact");setContactRequested(false);setMessage("");}}>{t("J’ai déjà configuré mon compte : confirmer mon e-mail","I already set up my account: confirm email")}</button>}
+ {stage==="contact"&&<><label>{t("Identifiant","Identifier")}<input className={field} autoComplete="username" value={identifier} onChange={e=>{setIdentifier(e.target.value);setContactRequested(false);setCode("");}} required maxLength={40}/></label>{contactRequested&&<label>{t("Code reçu par e-mail","Code received by email")}<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} required maxLength={6}/></label>}<button className={action} disabled={busy}>{contactRequested?t("Confirmer","Confirm"):t("Recevoir le code","Receive code")}</button>{contactRequested&&<button type="button" disabled={busy} onClick={()=>void contact(true)}>{t("Renvoyer le code","Resend code")}</button>}</>}
+ {stage==="setup"&&<><FixedJoblyIdentifier label={t("Nouvel identifiant","New identifier")} value={identifier} onChange={setIdentifier} disabled={busy}/><label>{t("Nouveau mot de passe","New password")}<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>{t("Confirmer le mot de passe","Confirm password")}<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/></label><button type="button" onClick={()=>setVisible(!visible)}>{visible?t("Masquer","Hide"):t("Afficher","Show")} {t("les mots de passe","passwords")}</button><p className="text-xs">{t("8 caractères minimum. Le préfixe JB- est conservé.","At least 8 characters. The JB- prefix stays fixed.")}</p><button className={action} disabled={busy}>{t("Activer mon compte","Set up my account")}</button></>}
  {message&&<p role="status" aria-live="polite" className="text-sm">{message}</p>}
  </form>}
- <a href="/?screen=login" className="mt-4 block text-center text-blue-700 underline">Retour à la connexion</a>
+ <a href="/?screen=login" className="mt-4 block text-center text-blue-700 underline">{t("Retour à la connexion","Back to sign in")}</a>
  </AuthExperienceShell></main>;
 }

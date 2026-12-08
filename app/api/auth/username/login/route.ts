@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     if (!user?.email) {
       console.info("[auth/username/login] lookup_not_found");
-      return NextResponse.json({ message: v2 ? "Identifiant incorrect." : "Username ou mot de passe incorrect." }, { status: 401 });
+      return NextResponse.json({ message: v2 ? "Identifiant incorrect." : "Username ou mot de passe incorrect.", ...(v2?{code:"IDENTIFIER_INCORRECT"}:{}) }, { status: 401 });
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const { data, error: authError } = await auth.auth.signInWithPassword({ email: user.email, password });
     if (authError || !data.session || !data.user) {
       console.info("[auth/username/login] password_rejected");
-      return NextResponse.json({ message: v2 && authError?.code==="invalid_credentials" ? "Mot de passe incorrect." : "Username ou mot de passe incorrect." }, { status: 401 });
+      return NextResponse.json({ message: v2 && authError?.code==="invalid_credentials" ? "Mot de passe incorrect." : "Username ou mot de passe incorrect.", ...(v2&&authError?.code==="invalid_credentials"?{code:"PASSWORD_INCORRECT"}:{}) }, { status: 401 });
     }
 
     if (!(await managedAccessAllowed(supabaseAdmin,data.user))) {
@@ -114,10 +114,10 @@ export async function POST(request: NextRequest) {
     }
 
     console.info("[auth/username/login] success");
-    return NextResponse.json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+    return NextResponse.json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json(
-      { message: error instanceof Error ? error.message : "Connexion impossible." },
+      { message: "Connexion indisponible. Réessayez." },
       { status: 500 }
     );
   }

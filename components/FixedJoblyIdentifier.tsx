@@ -1,0 +1,5 @@
+"use client";
+export default function FixedJoblyIdentifier({value,onChange,disabled=false,label,className}:{value:string;onChange:(value:string)=>void;disabled?:boolean;label:string;className?:string}){
+ const suffix=value.toUpperCase().startsWith("JB-")?value.slice(3):value;
+ return <label className="block"><span className="block mb-1">{label}</span><div className="flex items-center rounded-2xl border border-slate-300 bg-white text-slate-900 focus-within:ring-2 focus-within:ring-blue-500"><span aria-hidden="true" className="pl-4 pr-1 font-bold">JB-</span><input aria-label={label} aria-describedby="jobly-prefix-note" className={className||"h-[52px] w-full min-w-0 rounded-2xl bg-transparent pr-4 outline-none"} value={suffix} disabled={disabled} onChange={e=>onChange("JB-"+e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,37))} autoComplete="off" autoCapitalize="characters" spellCheck={false} required maxLength={37}/></div><span id="jobly-prefix-note" className="sr-only">JB-</span></label>;
+}

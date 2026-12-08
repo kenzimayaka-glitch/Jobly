@@ -1,0 +1,52 @@
+name: JOBLY Identity V2 — flag-on UI isolation
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54399
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED: "true"
+      NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED: "true"
+      NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED: "true"
+      E2E_BASE_URL: http://127.0.0.1:3238
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm test:auth
+      - run: pnpm build
+      - run: |
+          npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
+          node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Simulate browser-only contract with all external origins blocked
+        run: |
+          pnpm start --hostname 127.0.0.1 --port 3238 >/tmp/jobly-identity-ui.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$E2E_BASE_URL/auth/activation" -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$E2E_BASE_URL/auth/activation" -o /dev/null
+          node e2e/identity-v2-ui-simulation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-v2-ui-simulation
+          path: artifacts/e2e/identity-v2-ui.json
+          if-no-files-found: warn

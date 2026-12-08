@@ -171,7 +171,7 @@ const translations = {
     login: "Se connecter",
     loginTitle: "Connexion",
     loginSubtitle: "Entrez votre Username et votre Mot de passe",
-    username: "Username",
+    username: "Identifiant",
     password: "Mot de passe",
     forgot: "Mot de passe oublié ?",
     noAccount: "Pas encore de compte ?",
@@ -219,7 +219,7 @@ const translations = {
     login: "Sign in",
     loginTitle: "Sign in",
     loginSubtitle: "Username + password",
-    username: "Username",
+    username: "Identifier",
     password: "Password",
     forgot: "Forgot password?",
     noAccount: "Don't have an account?",
@@ -724,7 +724,7 @@ export default function Home() {
   useEffect(() => {
     if(!JOBLY_IDENTITY_V2 || screen!=="signup-password" || suggested || !lastName.trim()) return;
     let cancelled=false;
-    void suggestJoblyIdentifier(lastName).then(value=>{if(!cancelled){setUsername(value);setSuggested(true);}}).catch(()=>{if(!cancelled)setSuggested(true);});
+    void suggestJoblyIdentifier(lastName).then(value=>{if(!cancelled){setUsername(current=>current||value);setSuggested(true);}}).catch(()=>{if(!cancelled)setSuggested(true);});
     return ()=>{cancelled=true;};
   },[screen,lastName,suggested]);
 
@@ -833,7 +833,7 @@ export default function Home() {
     // et valide localement les trois prérequis avant tout appel réseau.
     if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
     if (passwordError) return setMessage(passwordError);
-    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
+    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage(lang==="fr"?"Les mots de passe ne correspondent pas.":"Passwords do not match.");
     if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");
     setBusy(true); setMessage("");
     try {
@@ -931,7 +931,7 @@ export default function Home() {
           <form className="jobly-login-form" onSubmit={(e) => { e.preventDefault(); login(); }}>
             <label className="block">
               <span className="jobly-login-label">{translations[lang].username}</span>
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ex. Kenzi" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="jobly-login-input" />
+              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={JOBLY_IDENTITY_V2?"JB-MENDOMO":"ex. Kenzi"} autoComplete="username" autoCapitalize="none" spellCheck={false} required className="jobly-login-input" />
             </label>
             <label className="block">
               <span className="jobly-login-label">{translations[lang].password}</span>
@@ -1070,11 +1070,11 @@ export default function Home() {
             <label className="block">
               <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].username}</span>
               <div className="relative">
-                <input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, "").slice(0, 40))} autoComplete="username" placeholder="Kenzi" aria-invalid={usernameStatus === "taken"} required className={`h-[52px] w-full rounded-2xl border bg-[#F8FAFC] px-4 pr-11 text-[14px] font-semibold text-[#0A1931] outline-none transition focus:ring-4 focus:ring-[#2457A7]/10 dark:bg-white/5 dark:text-white ${usernameStatus === "taken" ? "border-red-400" : usernameStatus === "available" ? "border-[#FFD60A]" : "border-[#E2E8F0] focus:border-[#2457A7] dark:border-white/10"}`} />
+                <input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, "").slice(0, 40))} autoComplete="username" placeholder={JOBLY_IDENTITY_V2?"JB-MENDOMO":"Kenzi"} aria-invalid={usernameStatus === "taken"} required className={`h-[52px] w-full rounded-2xl border bg-[#F8FAFC] px-4 pr-11 text-[14px] font-semibold text-[#0A1931] outline-none transition focus:ring-4 focus:ring-[#2457A7]/10 dark:bg-white/5 dark:text-white ${usernameStatus === "taken" ? "border-red-400" : usernameStatus === "available" ? "border-[#FFD60A]" : "border-[#E2E8F0] focus:border-[#2457A7] dark:border-white/10"}`} />
                 {usernameStatus === "available" && <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#16834B]" aria-hidden="true">✓</span>}
                 {usernameStatus === "checking" && <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-slate-400" aria-hidden="true">…</span>}
               </div>
-              <p className="mt-1.5 text-[10px] text-[#929EAE]">{translations[lang].usernameFormatHint}</p>
+              <p className="mt-1.5 text-[10px] text-[#929EAE]">{JOBLY_IDENTITY_V2?(lang==="fr"?"Préfixe JB- fixe pour les nouveaux comptes ; identifiant historique conservé.":"Fixed JB- prefix for new accounts; existing identifiers are preserved."):translations[lang].usernameFormatHint}</p>
               {usernameStatus === "taken" && <p className="mt-1 text-[11px] font-bold text-red-600" role="alert">{translations[lang].usernameTaken}</p>}
             </label>
 

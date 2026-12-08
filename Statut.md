@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — BULK 1 passe 1 (08/12/2026)
+
+- Mandat : traiter simultanément 01 UI, 02 habilitations, 03 banc de recette. Base 78938f6a ; référence code 45c49d4a, CI 49/49. Nouveau candidat : préfixe JB fixe à l'activation, UI activation/récupération FR/EN, libellés inscription, conservation saisie historique, erreurs de connexion sans détails techniques, no-store. Tests garde managed et contrats rôles; aucun changement de privilège. 
+- Banc flag-on loopback, aucun secret réel, simulation navigateur FR mobile et EN desktop, contrat trois champs / deux champs et contact. Workflow jobly-identity-v2-ui.yml. Préflight natif BLOQUÉ jusqu'à migration isolée BULK 2 et canal OTP de test BULK 3. Aucun compte ni donnée réelle modifié, flags PROD OFF. 
+- Référentiel docs/e2e/JOBLY-IDENTITY-V2-BULK1.md et plan 12 actualisé. Résultats CI nouveau SHA à lire ; traduction historique partielle et recette réelle restantes. Pas de clôture anticipée ni de bascule. Aucun élargissement des 12 chantiers.
+
+---
+
 # CHECKPOINT IAM — plan de clôture 12 chantiers / 4 BULKS (08/12/2026)
 
 - Baseline code 45c49d4a : 49/49 jobs et 7/7 campagnes SUCCESS vérifiés directement ; B1 19/19, B234 13/13, B5 9/9, Build 3/3, Android 3/3, Security Core 1/1, Afrique 1/1. Job 147492175788 confirme les deux marqueurs SQL JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK et JOBLY_MANAGED_LIVE_STATUS_SMOKE_OK ; jobs 147492176617/147492176391 : No known vulnerabilities found. Verrou unzipper levé sur ce SHA. Auth fixture job 147492220670 : 12 checks PASS, cleanupVerified true, existingAccountsModified false. Ne pas extrapoler au parcours natif flag-on.
