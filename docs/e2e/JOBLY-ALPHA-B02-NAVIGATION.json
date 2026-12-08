@@ -1,0 +1,1119 @@
+{
+  "version": "B02-P1",
+  "baseline": "10ae143624b7e497b200c7d339d9bd6449b28d91",
+  "target": "ANDROID_ALPHA_ULTRA_ONLY",
+  "scope": "Android navigation design; no change of business permissions, Web production or existing routes",
+  "notes": [
+    "Roles are intended UX audiences, not permission grants; SHARED_CONDITIONAL is existing entitlement dependent; PUBLIC_OR_TOKEN_FLOW does not mean anonymous access is authorized.",
+    "/ai/companion is existing Career Companion entry, not proof of complete J’IA chat; canonical J’IA surface must reuse conversation runtime in B02-P2/B03.",
+    "/career-os is target hub; /career-brain and all existing subroutes remain. Profile professional /talent/profile belongs to Carrière; account settings via profile icon.",
+    "No standalone messaging, companies or Mon Afrique page found in baseline; do not create dead links; audit existing component/API capability in P2.",
+    "Notifications is existing placeholder, not a working notification engine. Context actions must be bound to existing handlers; no fake features or route invention."
+  ],
+  "menuContract": {
+    "bottom": "daily destinations only, one selected parent",
+    "drawer": "secondary grouped destinations only; no duplicate tabs",
+    "profile": "identity, security, preferences and authorized workspace switch",
+    "overflow": "only existing current-screen actions; no global links or empty menus",
+    "deepLinks": "preserve token paths, auth, external application and redirect behavior",
+    "shortcuts": "dashboard links to canonical destinations, not separate implementations"
+  },
+  "actionCandidates": [
+    {
+      "screen": "/jobs/[id]",
+      "actions": [
+        "Enregistrer",
+        "Partager",
+        "Signaler",
+        "Masquer"
+      ],
+      "condition": "show only actions verified in current handler and allowed; otherwise omit"
+    },
+    {
+      "screen": "/talent/cvs",
+      "actions": [
+        "Modifier",
+        "Dupliquer",
+        "Exporter PDF",
+        "Partager",
+        "Supprimer"
+      ],
+      "condition": "verify real handler, confirmation for destructive actions"
+    },
+    {
+      "screen": "/candidatures",
+      "actions": [
+        "Détails",
+        "Note",
+        "Relance",
+        "Archiver"
+      ],
+      "condition": "verify existing support; never add capability silently"
+    },
+    {
+      "screen": "J’IA",
+      "actions": [
+        "Nouvelle conversation",
+        "Historique",
+        "Préférences vocales",
+        "Gérer les données"
+      ],
+      "condition": "existing conversation/voice/consent; Ultra only"
+    }
+  ],
+  "routes": [
+    {
+      "source": "app/abonnement/page.tsx",
+      "route": "/abonnement",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Services",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin-setup/page.tsx",
+      "route": "/admin-setup",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/accounts/[id]/page.tsx",
+      "route": "/admin/accounts/[id]",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Comptes",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/accounts/page.tsx",
+      "route": "/admin/accounts",
+      "role": "ADMIN",
+      "placement": "tab",
+      "section": "Comptes",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/analytics/page.tsx",
+      "route": "/admin/analytics",
+      "role": "ADMIN",
+      "placement": "tab",
+      "section": "Pilotage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/community/page.tsx",
+      "route": "/admin/community",
+      "role": "ADMIN",
+      "placement": "drawer",
+      "section": "Assistance et supervision",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/events/payments/page.tsx",
+      "route": "/admin/events/payments",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Finances",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/finance/page.tsx",
+      "route": "/admin/finance",
+      "role": "ADMIN",
+      "placement": "tab",
+      "section": "Finances",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/jia/chat/page.tsx",
+      "route": "/admin/jia/chat",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "J’IA admin",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/jia/page.tsx",
+      "route": "/admin/jia",
+      "role": "ADMIN",
+      "placement": "drawer",
+      "section": "Assistance et supervision",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/jobs/reprocess/page.tsx",
+      "route": "/admin/jobs/reprocess",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/mobility/page.tsx",
+      "route": "/admin/mobility",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/page.tsx",
+      "route": "/admin",
+      "role": "ADMIN",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/partners/create/page.tsx",
+      "route": "/admin/partners/create",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Comptes",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/payments/sms/page.tsx",
+      "route": "/admin/payments/sms",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Finances",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/promo-codes/page.tsx",
+      "route": "/admin/promo-codes",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Finances",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/support/page.tsx",
+      "route": "/admin/support",
+      "role": "ADMIN",
+      "placement": "drawer",
+      "section": "Assistance et supervision",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/workspaces/[code]/page.tsx",
+      "route": "/admin/workspaces/[code]",
+      "role": "ADMIN",
+      "placement": "child",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/admin/workspaces/page.tsx",
+      "route": "/admin/workspaces",
+      "role": "ADMIN",
+      "placement": "tab",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/ai/application/page.tsx",
+      "route": "/ai/application",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "J’IA",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/ai/companion/page.tsx",
+      "route": "/ai/companion",
+      "role": "TALENT",
+      "placement": "tab",
+      "section": "J’IA",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/ai/interview/page.tsx",
+      "route": "/ai/interview",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "J’IA",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/ai/learning/page.tsx",
+      "route": "/ai/learning",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "J’IA",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/applications/review/[id]/page.tsx",
+      "route": "/applications/review/[id]",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/auth/activation/page.tsx",
+      "route": "/auth/activation",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/auth/callback/page.tsx",
+      "route": "/auth/callback",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/auth/recovery/page.tsx",
+      "route": "/auth/recovery",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/auth/reset-password/page.tsx",
+      "route": "/auth/reset-password",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/page.tsx",
+      "route": "/bons-plans/mobility",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "child",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/dashboard/page.tsx",
+      "route": "/bons-plans/mobility/partner/dashboard",
+      "role": "MOBILITY_PARTNER",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/demandes/page.tsx",
+      "route": "/bons-plans/mobility/partner/demandes",
+      "role": "MOBILITY_PARTNER",
+      "placement": "tab",
+      "section": "Demandes",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/dossiers/page.tsx",
+      "route": "/bons-plans/mobility/partner/dossiers",
+      "role": "MOBILITY_PARTNER",
+      "placement": "tab",
+      "section": "Dossiers",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/financements/page.tsx",
+      "route": "/bons-plans/mobility/partner/financements",
+      "role": "MOBILITY_PARTNER",
+      "placement": "tab",
+      "section": "Financements",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/logements/page.tsx",
+      "route": "/bons-plans/mobility/partner/logements",
+      "role": "MOBILITY_PARTNER",
+      "placement": "drawer",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/rapports/page.tsx",
+      "route": "/bons-plans/mobility/partner/rapports",
+      "role": "MOBILITY_PARTNER",
+      "placement": "drawer",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/trajets/page.tsx",
+      "route": "/bons-plans/mobility/partner/trajets",
+      "role": "MOBILITY_PARTNER",
+      "placement": "drawer",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/partner/validations/page.tsx",
+      "route": "/bons-plans/mobility/partner/validations",
+      "role": "MOBILITY_PARTNER",
+      "placement": "drawer",
+      "section": "Opérations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/talent/pass/page.tsx",
+      "route": "/bons-plans/mobility/talent/pass",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/talent/programs/page.tsx",
+      "route": "/bons-plans/mobility/talent/programs",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/talent/request/page.tsx",
+      "route": "/bons-plans/mobility/talent/request",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/mobility/talent/status/page.tsx",
+      "route": "/bons-plans/mobility/talent/status",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/bons-plans/page.tsx",
+      "route": "/bons-plans",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/campus/page.tsx",
+      "route": "/campus",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/candidatures/gmail/page.tsx",
+      "route": "/candidatures/gmail",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/candidatures/page.tsx",
+      "route": "/candidatures",
+      "role": "TALENT",
+      "placement": "tab",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career-brain/page.tsx",
+      "route": "/career-brain",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career-gap/page.tsx",
+      "route": "/career-gap",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career-gps/page.tsx",
+      "route": "/career-gps",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career-journey/page.tsx",
+      "route": "/career-journey",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career-os/page.tsx",
+      "route": "/career-os",
+      "role": "TALENT",
+      "placement": "tab",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career/recruitment360/[applicationId]/page.tsx",
+      "route": "/career/recruitment360/[applicationId]",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/career/recruitment360/[applicationId]/review/page.tsx",
+      "route": "/career/recruitment360/[applicationId]/review",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/communities/[id]/page.tsx",
+      "route": "/communities/[id]",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "child",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/communities/page.tsx",
+      "route": "/communities",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/cv/page.tsx",
+      "route": "/cv",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/cv/share/[token]/page.tsx",
+      "route": "/cv/share/[token]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/dashboard/page.tsx",
+      "route": "/dashboard",
+      "role": "TALENT",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/decouvrir-jobly/page.tsx",
+      "route": "/decouvrir-jobly",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/download/page.tsx",
+      "route": "/download",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/ecosystem/page.tsx",
+      "route": "/ecosystem",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "flow",
+      "section": "Changement d’espace",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/events/[id]/page.tsx",
+      "route": "/events/[id]",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "child",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/events/create/page.tsx",
+      "route": "/events/create",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "child",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/events/page.tsx",
+      "route": "/events",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/events/payment/[paymentId]/page.tsx",
+      "route": "/events/payment/[paymentId]",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "child",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/institution/login/page.tsx",
+      "route": "/institution/login",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/institution/mobility/page.tsx",
+      "route": "/institution/mobility",
+      "role": "INSTITUTION",
+      "placement": "tab",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/institution/page.tsx",
+      "route": "/institution",
+      "role": "INSTITUTION",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jia/android-assist/page.tsx",
+      "route": "/jia/android-assist",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "J’IA",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jia/extension/page.tsx",
+      "route": "/jia/extension",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "flow",
+      "section": "J’IA — intégrations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jia/share/page.tsx",
+      "route": "/jia/share",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "flow",
+      "section": "J’IA — intégrations",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jobly-id/page.tsx",
+      "route": "/jobly-id",
+      "role": "TALENT",
+      "placement": "profile",
+      "section": "Compte",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jobs/[id]/page.tsx",
+      "route": "/jobs/[id]",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Emplois",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/jobs/page.tsx",
+      "route": "/jobs",
+      "role": "TALENT",
+      "placement": "tab",
+      "section": "Emplois",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/join/page.tsx",
+      "route": "/join",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/legal/privacy/page.tsx",
+      "route": "/legal/privacy",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/legal/terms/page.tsx",
+      "route": "/legal/terms",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/market-intelligence/page.tsx",
+      "route": "/market-intelligence",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Explorer",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/notifications/page.tsx",
+      "route": "/notifications",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Services",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/offline/page.tsx",
+      "route": "/offline",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Services",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/offre/[id]/page.tsx",
+      "route": "/offre/[id]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/onboarding/page.tsx",
+      "route": "/onboarding",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/opportunities/page.tsx",
+      "route": "/opportunities",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Emplois",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/opportunity-radar/page.tsx",
+      "route": "/opportunity-radar",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Emplois",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/page.tsx",
+      "route": "/",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Entrée et information",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/kyc/page.tsx",
+      "route": "/partner/kyc",
+      "role": "PARTNER",
+      "placement": "profile",
+      "section": "Compte",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/login/page.tsx",
+      "route": "/partner/login",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/onboarding/page.tsx",
+      "route": "/partner/onboarding",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/page.tsx",
+      "route": "/partner",
+      "role": "PARTNER",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/payment/page.tsx",
+      "route": "/partner/payment",
+      "role": "PARTNER",
+      "placement": "tab",
+      "section": "Paiements",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/profile/page.tsx",
+      "route": "/partner/profile",
+      "role": "PARTNER",
+      "placement": "profile",
+      "section": "Compte",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/referral/page.tsx",
+      "route": "/partner/referral",
+      "role": "PARTNER",
+      "placement": "tab",
+      "section": "Parrainage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/partner/settings/page.tsx",
+      "route": "/partner/settings",
+      "role": "PARTNER",
+      "placement": "profile",
+      "section": "Compte",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/pass/[code]/page.tsx",
+      "route": "/pass/[code]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/public/recruitment-listing/[token]/page.tsx",
+      "route": "/public/recruitment-listing/[token]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/readiness/page.tsx",
+      "route": "/readiness",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/applications360/page.tsx",
+      "route": "/recruiter/applications360",
+      "role": "RECRUITER",
+      "placement": "child",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/ats/page.tsx",
+      "route": "/recruiter/ats",
+      "role": "RECRUITER",
+      "placement": "tab",
+      "section": "ATS",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/candidatures/page.tsx",
+      "route": "/recruiter/candidatures",
+      "role": "RECRUITER",
+      "placement": "tab",
+      "section": "Candidatures",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/discover/[token]/page.tsx",
+      "route": "/recruiter/discover/[token]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/jobs/[id]/page.tsx",
+      "route": "/recruiter/jobs/[id]",
+      "role": "RECRUITER",
+      "placement": "child",
+      "section": "Offres",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/jobs/new/page.tsx",
+      "route": "/recruiter/jobs/new",
+      "role": "RECRUITER",
+      "placement": "child",
+      "section": "Offres",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/jobs/page.tsx",
+      "route": "/recruiter/jobs",
+      "role": "RECRUITER",
+      "placement": "tab",
+      "section": "Offres",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/listings/page.tsx",
+      "route": "/recruiter/listings",
+      "role": "RECRUITER",
+      "placement": "child",
+      "section": "Offres",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/mobility/page.tsx",
+      "route": "/recruiter/mobility",
+      "role": "RECRUITER",
+      "placement": "drawer",
+      "section": "Mobilité",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/onboarding/page.tsx",
+      "route": "/recruiter/onboarding",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Authentification et onboarding",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/page.tsx",
+      "route": "/recruiter",
+      "role": "RECRUITER",
+      "placement": "tab",
+      "section": "Accueil",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/profile/page.tsx",
+      "route": "/recruiter/profile",
+      "role": "RECRUITER",
+      "placement": "profile",
+      "section": "Compte professionnel",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/settings/page.tsx",
+      "route": "/recruiter/settings",
+      "role": "RECRUITER",
+      "placement": "profile",
+      "section": "Compte professionnel",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/talents/page.tsx",
+      "route": "/recruiter/talents",
+      "role": "RECRUITER",
+      "placement": "tab",
+      "section": "Talents",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/recruiter/talents/profile/page.tsx",
+      "route": "/recruiter/talents/profile",
+      "role": "RECRUITER",
+      "placement": "child",
+      "section": "Talents",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/settings/page.tsx",
+      "route": "/settings",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "profile",
+      "section": "Sécurité et appareils",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/shared/analytics/[token]/page.tsx",
+      "route": "/shared/analytics/[token]",
+      "role": "PUBLIC_OR_TOKEN_FLOW",
+      "placement": "flow",
+      "section": "Liens profonds et partage",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/support/page.tsx",
+      "route": "/support",
+      "role": "SHARED_CONDITIONAL",
+      "placement": "drawer",
+      "section": "Services",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/talent/cvs/original/page.tsx",
+      "route": "/talent/cvs/original",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/talent/cvs/page.tsx",
+      "route": "/talent/cvs",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/talent/profile/page.tsx",
+      "route": "/talent/profile",
+      "role": "TALENT",
+      "placement": "child",
+      "section": "Carrière",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    },
+    {
+      "source": "app/talent/settings/page.tsx",
+      "route": "/talent/settings",
+      "role": "TALENT",
+      "placement": "profile",
+      "section": "Compte",
+      "authorization": "existing_server_guards_unchanged",
+      "verification": "route_present; UX target only; runtime and effective access pending"
+    }
+  ]
+}
