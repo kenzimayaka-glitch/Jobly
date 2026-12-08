@@ -10,4 +10,5 @@ export const JIA_ULTRA_POLICY = {
   allowFaceReplacementOnAppearanceChange:false,
   conversationIndependent:true,
   floatingPresence:{defaultAnchor:"BOTTOM_RIGHT",manualDragOnly:true,screenConstrained:true,aboveNavigation:true,allowOrbit:false,maxHeadYawDegrees:15,followPointerGaze:false},
+  animationScope:{framing:"UPPER_BODY",facePriority:true,rootRotation:false,rootTranslation:false,walk:false,jump:false,turnAround:false,headPitchDegrees:8,headRollDegrees:6,arms:true,hands:true,continuousGestureTransitions:true},
 } as const;

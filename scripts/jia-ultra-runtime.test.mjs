@@ -25,3 +25,20 @@ test("floating presence stays manually draggable above navigation, with no orbit
  assert.match(s,/fixed right-2/);assert.match(s,/dragListener=\{false\}/);assert.match(s,/dragMomentum=\{false\}/);assert.match(s,/dragElastic=\{0\}/);assert.match(s,/touch-none cursor-grab/);assert.match(s,/e.isPrimary && e.button === 0/);assert.match(s,/safe-area-inset-bottom, 0px\) \+ 88px/);
  assert.match(p,/maxHeadYawDegrees:15/);assert.match(p,/allowOrbit:false/);assert.match(p,/followPointerGaze:false/);assert.doesNotMatch(stage,/OrbitControls/);
 });
+
+import {ultraTarget,ultraGestureAt,interpolateUltraPose,constrainUltraPose,ULTRA_MOTION_LIMITS} from "../lib/jia/ultraMotion.ts";
+test("all allowed upper body gestures remain front-facing and return to neutral",()=>{
+ const idle=ultraTarget("idle");for(const intent of ["greet","listen","speak","explain","confirm","think","farewell"]){
+ assert.deepEqual(ultraGestureAt(intent,0,1800),idle);assert.deepEqual(ultraGestureAt(intent,1800,1800),idle);
+ for(let t=0;t<=1800;t+=16){const p=ultraGestureAt(intent,t,1800);assert.ok(Math.abs(p.yaw)<=15&&Math.abs(p.pitch)<=8&&Math.abs(p.roll)<=6);assert.ok(p.leftArm<=35&&p.rightArm<=35&&p.leftElbow<=75&&p.rightElbow<=75);}
+ }assert.equal(ULTRA_MOTION_LIMITS.rootYaw,0);assert.equal(ULTRA_MOTION_LIMITS.rootTravel,0);
+});
+test("unsupported body motion and reduced motion are neutral",()=>{
+ for(const x of ["walk","jump","turn","look_around","__proto__"])assert.deepEqual(ultraTarget(x),ultraTarget("idle"));
+ assert.deepEqual(ultraGestureAt("greet",900,1800,true),ultraTarget("idle"));
+});
+test("smooth interpolation and invalid inputs stay bounded",()=>{
+ const a=ultraTarget("idle"),b=ultraTarget("greet");assert.deepEqual(interpolateUltraPose(a,b,0),a);assert.deepEqual(interpolateUltraPose(a,b,1),b);
+ assert.ok(interpolateUltraPose(a,b,.01).rightArm<.01);assert.ok(interpolateUltraPose(a,b,.99).rightArm>b.rightArm-.01);
+ assert.equal(constrainUltraPose({...a,yaw:180,pitch:Infinity}).yaw,15);assert.equal(constrainUltraPose({...a,yaw:180,pitch:Infinity}).pitch,0);
+});
