@@ -1,3 +1,15 @@
+# CHECKPOINT ACTIF — A04-P1, reprise vidéo Android Alpha — 08/12/2026
+
+9/15 passes exécutées (60 % du plan) ; A04-P1 ouverte. Branche fix/jobly-b1-freshness-20261201, base c4e7811c92d244d78ddd38b33baa550b78beeed1. CI de aab5d12c : Web 48121104968, Android 48121104857, B234 48121104898, Security 48121104933, Identity 48121104767, Africa 48121104784 SUCCESS ; B1 48121104810 encore en cours au relevé. La branche main c1ea3d92 ne contient pas le corpus sous assets/jia/reference-photos ; ne pas y publier ni fusionner sans qualification.
+
+Reprise : scripts/jia-ultra-video-audit.mjs et job CI jia-ultra-video-audit ajoutés. Contrôle des 20 références par taille/SHA, ffprobe, décodage complet FFmpeg fatal sur erreur, extraction éphémère 2 fps, nombre de frames, dimensions/durée/codec/fps/rotation, bilan technique JSON lié au hash du manifeste. Les JPEG temporaires sont supprimés et jamais archivés ; pas d'identification, pas de transfert à un prestataire, pas d'approbation automatique. La campagne du nouveau SHA doit être lue avant d'affirmer un décodage effectif. Le runtime de cette intervention ne peut pas télécharger ni décoder directement les vidéos GitHub (réseau indisponible) ; aucun visionnage complet ni reconstruction faciale réalisé.
+
+Android Alpha : conserver Compose/Material 3, Navigation3, transitions/predictive back existants et le verrou de JiaAvatarExperience. Aucun ancien avatar, aucun changement métier, aucun déploiement. Ne pas confondre Alpha (canal expérimental de JOBLY) avec qualification faciale, ni remplacer des dépendances stables sans besoin prouvé.
+
+Suite dans la même passe : lire le résultat du job vidéo ; préparer et visionner localement les 20 vidéos et sélectionner les images nettes front/3-4/profils, neutre/sourire/parole/clignement, rejeter occlusions/flou ; revue humaine des droits et de la fidélité ; produire un GLB riggé/texturé et comparer les rendus. Le dépôt est toujours public : ne pas envoyer de média à un service externe sans cadre de droits adapté. release-candidate reste blocked. A04-P2/P3 et A05 non démarrées. NO-GO commercial inchangé.
+
+---
+
 # CHECKPOINT ACTIF — A04 (BULK 04 consolidé), passe 1/3 — 08/12/2026
 
 Plan directeur 5 BULKS / 15 passes (bc1d6882), séquence stricte. A01 3/3, A02 3/3, A03 3/3 exécutées en code ; A04-P1 audit et pipeline implémentés, reconstruction et qualification visuelle non réalisées. A04-P2/P3 et A05 non démarrés. **9/15 passes exécutées (60 % du plan), dixième engagée mais incomplète.** Ne pas annoncer 10/15 terminées ni 100 % de fidélité.
