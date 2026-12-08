@@ -1,0 +1,39 @@
+name: JIA Ultra — independent reconstruction draft
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: ["scripts/jia-reconstruction/**", ".github/workflows/jia-reconstruction.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-reconstruction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned Python dependencies and Blender
+        run: |
+          python -m pip install 'mediapipe==0.10.21' 'numpy==1.26.4' 'opencv-contrib-python==4.11.0.86' 'Pillow==11.3.0'
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Download official versioned model and canonical connectivity
+        run: |
+          mkdir -p "$RUNNER_TEMP/jia-tools"
+          curl --fail --silent --show-error --location --retry 2 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o "$RUNNER_TEMP/jia-tools/face_landmarker.task"
+          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/modules/face_geometry/data/canonical_face_model.obj -o "$RUNNER_TEMP/jia-tools/canonical.obj"
+      - name: Analyze authorized corpus and export ephemeral draft
+        run: |
+          set -eu
+          umask 077
+          OUT="$RUNNER_TEMP/jia-private-draft"
+          trap 'rm -rf "$OUT"' EXIT
+          python scripts/jia-reconstruction/prepare.py --model "$RUNNER_TEMP/jia-tools/face_landmarker.task" --topology "$RUNNER_TEMP/jia-tools/canonical.obj" --out "$OUT"
+          blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/blender_draft.py -- "$OUT"
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const g=parseGlb(readFileSync(process.argv[1]));const s=glbStructure(g);if(s.vertices<468||!ultraStructuralErrors(g).length)throw Error("Unexpected draft");console.log(JSON.stringify({draftExported:true,vertices:s.vertices,releaseReady:false}));' "$OUT/jia-draft-unqualified.glb"
+      # Intentionally no artifacts, screenshots, or facial geometry uploaded.

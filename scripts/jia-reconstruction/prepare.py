@@ -1,0 +1,120 @@
+"""Local-only draft geometry from authorized J'IA references; no identity matching.
+Run from repository root. Output must be a fresh directory outside the repository.
+The result is a partial facial surface, NOT a qualified digital human.
+"""
+import argparse, hashlib, json, math, os, pathlib
+import cv2
+import mediapipe as mp
+import numpy as np
+from PIL import Image, ImageOps
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--model",required=True,type=pathlib.Path)
+    p.add_argument("--topology",required=True,type=pathlib.Path)
+    p.add_argument("--out",required=True,type=pathlib.Path)
+    a=p.parse_args()
+    root=pathlib.Path.cwd().resolve()
+    out=a.out.resolve()
+    if out==root or root in out.parents or out.exists():
+        raise ValueError("Use fresh private output outside repository")
+    out.mkdir(mode=0o700,parents=True)
+    os.umask(0o077)
+    manifest_bytes=(root/"assets/jia/ultra/reference-manifest.json").read_bytes()
+    manifest=json.loads(manifest_bytes)
+    refs=manifest["files"]
+    unique=set()
+    counts=dict(photos=0,videos=0,frames=0,usable=0,rejected=0)
+    best=None
+    options=mp.tasks.vision.FaceLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(a.model.resolve())),
+        running_mode=mp.tasks.vision.RunningMode.IMAGE,
+        num_faces=2, min_face_detection_confidence=0.65,
+        min_face_presence_confidence=0.65, output_face_blendshapes=True)
+    with mp.tasks.vision.FaceLandmarker.create_from_options(options) as detector:
+        def assess(rgb, sha, timestamp):
+            nonlocal best
+            counts["frames"]+=1
+            h,w=rgb.shape[:2]
+            result=detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB,data=np.ascontiguousarray(rgb)))
+            if len(result.face_landmarks)!=1 or len(result.face_landmarks[0])!=478:
+                counts["rejected"]+=1
+                return
+            xyz=np.array([(q.x*w,q.y*h,q.z*w) for q in result.face_landmarks[0][:468]],dtype=float)
+            if not np.isfinite(xyz).all():
+                counts["rejected"]+=1
+                return
+            lo=xyz[:,:2].min(axis=0); hi=xyz[:,:2].max(axis=0)
+            x0,y0=np.floor(lo).astype(int); x1,y1=np.ceil(hi).astype(int)
+            if x0<0 or y0<0 or x1>=w or y1>=h or min(x1-x0,y1-y0)<90:
+                counts["rejected"]+=1
+                return
+            crop=cv2.cvtColor(rgb[y0:y1,x0:x1],cv2.COLOR_RGB2GRAY)
+            sharp=float(cv2.Laplacian(cv2.resize(crop,(256,256)),cv2.CV_64F).var())
+            if sharp<20:
+                counts["rejected"]+=1
+                return
+            scores={s.category_name:s.score for s in result.face_blendshapes[0]} if result.face_blendshapes else {}
+            left,right,nose=xyz[33],xyz[263],xyz[1]
+            baseline=float(np.linalg.norm(left-right))
+            if baseline<1:
+                counts["rejected"]+=1
+                return
+            symmetry=abs(float(np.linalg.norm(nose-left)-np.linalg.norm(nose-right)))/baseline
+            tilt=abs(float(left[1]-right[1]))/baseline
+            expression=sum(float(scores.get(k,0)) for k in ("jawOpen","mouthSmileLeft","mouthSmileRight","eyeBlinkLeft","eyeBlinkRight","mouthPucker"))
+            score=math.log1p(sharp)+math.log1p(min(x1-x0,y1-y0))-4*symmetry-3*tilt-3*expression
+            counts["usable"]+=1
+            if best is None or score>best[0]:
+                best=(score,xyz.copy(),sha,timestamp,w,h)
+        for f in refs:
+            source=(root/f["path"]).resolve()
+            if root/"assets/jia/reference-photos" not in source.parents: raise ValueError("Invalid path")
+            raw=source.read_bytes()
+            sha=hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
+            if len(raw)!=f["bytes"] or sha!=f["gitBlobSha1"]: raise ValueError("Reference integrity mismatch")
+            if sha in unique: continue
+            unique.add(sha)
+            if f["kind"]=="photo":
+                counts["photos"]+=1
+                with Image.open(source) as im: assess(np.asarray(ImageOps.exif_transpose(im).convert("RGB")),sha,None)
+            elif f["kind"]=="video":
+                counts["videos"]+=1
+                cap=cv2.VideoCapture(str(source))
+                try:
+                    fps=cap.get(cv2.CAP_PROP_FPS)
+                    if not cap.isOpened() or not math.isfinite(fps) or fps<=0: raise ValueError("Invalid video")
+                    index=0; next_sample=0.; decoded=0
+                    while True:
+                        ok,bgr=cap.read()
+                        if not ok: break
+                        decoded+=1
+                        if index/fps+1e-6>=next_sample:
+                            assess(cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB),sha,index/fps)
+                            next_sample+=.5
+                        index+=1
+                    if decoded==0: raise ValueError("Empty video")
+                finally: cap.release()
+    if counts["photos"]!=manifest["counts"]["uniquePhoto"] or counts["videos"]!=manifest["counts"]["uniqueVideo"]: raise ValueError("Incomplete corpus")
+    if best is None: raise RuntimeError("No usable single-face frame")
+    _,xyz,sha,timestamp,w,h=best
+    # MediaPipe canonical connectivity only: not a calibrated multi-view reconstruction.
+    faces=[]; canonical_vertices=0
+    for line in a.topology.read_text().splitlines():
+        if line.startswith("v "): canonical_vertices+=1
+        elif line.startswith("f "):
+            face=[int(v.split("/")[0])-1 for v in line.split()[1:]]
+            if len(face)!=3 or min(face)<0 or max(face)>=468: raise ValueError("Invalid topology")
+            faces.append(face)
+    if canonical_vertices!=468 or not faces: raise ValueError("Unexpected canonical topology")
+    center=xyz.mean(axis=0); xyz-=center
+    scale=float(np.linalg.norm(xyz[33]-xyz[263]))
+    xyz/=scale
+    xyz[:,1:]*=-1
+    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces,
+               referenceSha=sha,timestamp=timestamp,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
+               modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
+    (out/"draft.json").write_text(json.dumps(draft))
+    # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending")))
+if __name__=="__main__": main()

@@ -26,12 +26,12 @@ class ExperiencePreviewActivity : ComponentActivity() {
  override fun onCreate(savedInstanceState: Bundle?) {
   super.onCreate(savedInstanceState)
   enableEdgeToEdge()
-  setContent { JoblyExperience { startActivity(Intent(this, MainActivity::class.java)) } }
+  setContent { JoblyExperience({ startActivity(Intent(this, MainActivity::class.java)) }, { startActivity(Intent(this, JiaFilamentProbeActivity::class.java)) }) }
  }
 }
 private val screens=listOf("Accueil","Offres","Candidatures","J’IA")
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun JoblyExperience(openReal:()->Unit){
+@Composable private fun JoblyExperience(openReal:()->Unit, openFilament:()->Unit){
  val palette=lightColorScheme(primary=Color(0xFF1264EB),secondary=Color(0xFF806000),secondaryContainer=Color(0xFFFFD21A),background=Color(0xFFF7F9FD),surface=Color(0xFFF7F9FD),onSurface=Color(0xFF0A1931))
  MaterialTheme(colorScheme=palette){
   val stack=remember { mutableStateListOf("Accueil") }
@@ -54,7 +54,7 @@ private val screens=listOf("Accueil","Offres","Candidatures","J’IA")
        Text(key,style=MaterialTheme.typography.headlineLarge)
        if(key=="Accueil"){Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF0A1931))){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Votre prochain chapitre",color=Color.White,style=MaterialTheme.typography.headlineMedium);Text("Un espace conçu autour de votre carrière.",color=Color.White);Button(onClick=openReal){Text("Ouvrir JOBLY")}}}
         screens.drop(1).forEach{item->ElevatedCard(onClick={go(item)},modifier=Modifier.fillMaxWidth()){Text(item,style=MaterialTheme.typography.titleMedium,modifier=Modifier.padding(20.dp))}}}
-       else{Text("Aperçu de navigation. Les données métier restent dans l’application JOBLY existante.");Button(onClick=openReal){Text("Ouvrir l’espace JOBLY")}}
+       else{if(key=="J’IA") Button(onClick=openFilament){Text("Laboratoire Filament Alpha")};Text("Aperçu de navigation. Les données métier restent dans l’application JOBLY existante.");Button(onClick=openReal){Text("Ouvrir l’espace JOBLY")}}
       }}})
      }
     }
