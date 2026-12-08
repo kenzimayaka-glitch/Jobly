@@ -1,3 +1,10 @@
+# PREUVES — BULK 2 passe 2/2 (08/12/2026)
+
+- Code a7cbc132 ; Security Core SUCCESS 48080472255/job 147526824934, cinq marqueurs SQL vérifiés. Répétition V2 réelle E2E : JOBLY_V2_REAL_SCHEMA_REHEARSAL_OK, 185 politiques, RPC serveur seul, session manquante refusée, rollback confirmé et zéro politique résiduelle. Aucun changement DB durable.
+- Les deux passes prévues du BULK 2 sont exécutées. Clôture opérationnelle NON certifiée : B1 intégrée 48079425021/job 147523081525 encore active et prochaine B1 pending. Migration permanente E2E non installée, recette native et CI complète restantes. Ne pas modifier PROD. Procédure d'installation et preuves dans docs/e2e/JOBLY-IDENTITY-V2-BULK2.md. Prochain mandat : vérifier fin recettes et cleanup, installer V2 E2E sous préconditions, puis BULK 3. Aucun nouveau chantier.
+
+---
+
 # CHECKPOINT IAM — BULK 2 passe 2/2 (08/12/2026)
 
 - Base d54d8d4e, code 7edda814 : Security/build/B234/UI/Afrique SUCCESS, B1 encore en cours au relevé. Contre-audit : garde SQL V2 couvre état natif avant registre, RPC service-only vérifie session active, API getAuthUser/login et Mobility raccordées, callback OAuth contrôle identité gérée. Tests SQL/TS étendus ; CI du nouveau SHA à lire.
