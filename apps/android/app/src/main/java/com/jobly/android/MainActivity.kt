@@ -4,6 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.lifecycle.ViewModelProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.view.WindowCompat
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -44,6 +48,8 @@ import org.json.JSONTokener
 class MainActivity : ComponentActivity() {
     private val alphaNavigation by lazy { ViewModelProvider(this)[AlphaNavigationViewModel::class.java].navigation }
     private var alphaNonce: String? = null
+    private var alphaThemeMode by mutableStateOf("system")
+    private var alphaOpening by mutableStateOf(false)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
     private val baseUri: Uri by lazy { Uri.parse(baseUrl) }
     private val allowedJoblyOrigins: Set<String> by lazy { setOf(baseUri.scheme + "://" + baseUri.authority) }
@@ -69,8 +75,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         alphaNavigation.hide() // wait for a fresh trusted, authenticated bridge handshake
-        window.statusBarColor = Color.rgb(247, 250, 255)
-        window.navigationBarColor = Color.WHITE
+        alphaOpening = savedInstanceState == null && intent?.action !in setOf(Intent.ACTION_SEND, Intent.ACTION_VIEW)
+        alphaThemeMode = savedInstanceState?.getString("jobly.alpha.theme") ?: "system"
+        applyAlphaSystemBars()
 
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -90,7 +97,9 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, ::navigateAlphaRoute) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, ::navigateAlphaRoute) }
+        // Avoid blocking any interaction if the first document stalls or is offline.
+        if (alphaOpening) root.postDelayed({ alphaOpening = false }, 4500L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
@@ -123,6 +132,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        alphaOpening = false
         val deepLink = acceptedJoblyLink(intent)
         if (deepLink != null) {
             pendingSharedPaymentSms = null
@@ -264,6 +274,13 @@ class MainActivity : ComponentActivity() {
                             val command = runCatching { JSONObject(raw) }.getOrNull() ?: return
                             val payload = command.optJSONObject("payload") ?: return
                             when (command.optString("type")) {
+                                "ALPHA_THEME" -> runOnUiThread {
+                                    val mode = payload.optString("mode")
+                                    if (mode in setOf("system", "light", "dark") && !applicationMode && isTrustedJoblyOrigin(Uri.parse(webView.url.orEmpty()))) {
+                                        alphaThemeMode = mode
+                                        applyAlphaSystemBars()
+                                    }
+                                }
                                 "ALPHA_NAV_SYNC" -> runOnUiThread { syncAlphaNavigation(payload) }
                                 "ALPHA_NAV_HIDE" -> runOnUiThread {
                                     if (payload.optString("nonce") == alphaNonce) { alphaNavigation.hide(); alphaNonce = null }
@@ -384,8 +401,14 @@ class MainActivity : ComponentActivity() {
                     fallbackBanner.visibility = View.GONE
                 }
 
+                override fun onPageCommitVisible(view: WebView, url: String) {
+                    super.onPageCommitVisible(view, url)
+                    alphaOpening = false
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
+                    alphaOpening = false
                     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
                     val sharedSms = pendingSharedPaymentSms
                     if (sharedSms != null && isTrustedJoblyOrigin(uri) && uri.path == "/abonnement") {
@@ -422,6 +445,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     super.onReceivedError(view, request, error)
+                    if (request.isForMainFrame) alphaOpening = false
                     if (applicationMode && request.isForMainFrame) {
                         showFallback("La page externe ne peut pas être chargée dans Jobly.")
                     }
@@ -732,6 +756,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun applyAlphaSystemBars() {
+        val dark = when (alphaThemeMode) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        window.statusBarColor = if (dark) Color.rgb(8, 19, 33) else Color.rgb(247, 250, 255)
+        window.navigationBarColor = window.statusBarColor
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
     private fun updateToolbar() {
         toolbar.visibility = if (applicationMode) View.VISIBLE else View.GONE
         pageTitle.text = if (assistantMode) "Assistance J’IA" else "Candidature externe"
@@ -815,6 +854,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
+        outState.putString("jobly.alpha.theme", alphaThemeMode)
         outState.putBoolean(STATE_APPLICATION_MODE, applicationMode)
         outState.putBoolean(STATE_ASSISTANT_MODE, assistantMode)
         outState.putString(STATE_APPLICATION_URL, currentApplicationUrl)

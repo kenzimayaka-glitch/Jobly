@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ALPHA_TABS, alphaActive, alphaLabel, type AlphaRole } from "@/lib/alpha-navigation";
 import { useAndroidAlphaNavigation } from "./useAndroidAlphaNavigation";
 import { useNativeAlphaTabs } from "./useNativeAlphaTabs";
-import {useState} from "react";
+import {useState,useEffect} from "react";
 import {MoreHorizontal} from "lucide-react";
 import ExperienceMenu from "./ExperienceMenu";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -143,6 +143,8 @@ function NavIcon({ id, className }: { id: string; className?: string }) {
   }
 }
 
+function useEffectNativeTabSpacing(nativeTabs:boolean){useEffect(()=>{if(!nativeTabs)return;const root=document.documentElement;root.dataset.joblyNativeTabs="true";return()=>{delete root.dataset.joblyNativeTabs;};},[nativeTabs]);}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BottomNav({ active, items }: { active: string; items?: NavItem[] }) {
@@ -165,6 +167,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   });
   const best = Math.max(...scores);
 
+  useEffectNativeTabSpacing(nativeTabs);
   if (nativeTabs) return null;
   return (
     <><nav aria-label={t("nav.aria")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>

@@ -4,7 +4,8 @@
 
     <application
         android:allowBackup="false"
-        android:label="Jobly"
+        android:label="JOBLY"
+        android:icon="@drawable/jobly_launcher_icon"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@style/JoblyTheme">

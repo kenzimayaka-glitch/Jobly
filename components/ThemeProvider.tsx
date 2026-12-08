@@ -48,6 +48,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const next: ResolvedTheme = mode === "system" ? (media.matches ? "dark" : "light") : mode;
       applyTheme(next);
       setResolvedTheme(next);
+      // Native shell follows the existing preference; browser/PWA remains unchanged.
+      try { window.joblyAndroid?.postMessage(JSON.stringify({type:"ALPHA_THEME",payload:{mode}})); } catch {}
     };
 
     syncTheme();

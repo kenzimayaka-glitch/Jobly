@@ -1116,3 +1116,7 @@ html[data-theme="light"]:not(.dark) .jobly-entry.jobly-login-editorial {
 @media (prefers-reduced-motion:no-preference){.jobly-app main,.talent-shell>div{animation:jobly-page-in 260ms var(--jobly-motion-standard) both;}}@keyframes jobly-page-in{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:380px){.jobly-menu-button{width:44px;height:44px}.jobly-m3-nav-item{font-size:10px}}
 [data-theme="dark"] .jobly-experience-menu{background:#13243b;color:#f1f5ff}[data-theme="dark"] .jobly-menu-link{background:#1d3451;color:#f1f5ff}[data-theme="dark"] .jobly-menu-button{color:inherit;}
+
+/* The negotiated native bar occupies its own viewport; remove the duplicated Web chrome spacing. */
+html[data-jobly-native-tabs="true"] .jobly-page main { padding-bottom: max(24px, env(safe-area-inset-bottom)) !important; }
+html[data-jobly-native-tabs="true"] .jobly-page { min-height: 100dvh; }

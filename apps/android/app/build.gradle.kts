@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,7 +10,7 @@ val joblyBaseUrl = providers.gradleProperty("joblyBaseUrl")
     .orElse("https://jobly-c0651.vercel.app")
     .get()
     .trimEnd('/')
-val joblyHost = java.net.URI(joblyBaseUrl).let { uri ->
+val joblyHost = URI(joblyBaseUrl).let { uri ->
     require(uri.scheme == "https" && uri.host != null && uri.userInfo == null) { "Jobly URL must be HTTPS with a valid host" }
     uri.host
 }
