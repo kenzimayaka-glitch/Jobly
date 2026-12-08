@@ -1,3 +1,15 @@
+# CHECKPOINT — JOBLY Android Alpha / B01 passe 1/1 (08/12/2026)
+
+**Mandat prioritaire : J’IA Ultra exclusivement, Android Alpha, application entière.** Aucun niveau High/Adaptive ni avatar 2D/clip substitutif comme rendu cible. Préserver identité officielle, modèles et contrats Brain/Policy, atteindre vrai rendu 3D photoréaliste, rig anatomique et visèmes, éclairage cinématique. Si appareil incapable, assistance accessible sans avatar inférieur présenté comme Ultra. Aucun rendu Ultra nouvellement implémenté durant B01.
+
+- Référentiel détaillé et annexe exhaustive de chemins : [docs/e2e/JOBLY-LIVING-EXPERIENCE.md](docs/e2e/JOBLY-LIVING-EXPERIENCE.md), commit b805fce79731b8b45da1e6e953157f378c589d11. Branche active fix/jobly-b1-freshness-20261201, baseline 04c4a028a697ecdddb80b89a2ba4a6339d9ee063 ; 1171 fichiers, 117 pages, 216 entrées API, 15 fichiers Android, 145 assets J’IA, 3 modèles GLB. Arbre récursif non tronqué. Main c1ea3d92 diverge (73 avance / 1 retard), réconciliation non destructive nécessaire. Ne pas repartir de main ni écraser les travaux Identity V2.
+- CI baseline : 7 campagnes SUCCESS, Identity V2 48093122908 CANCELLED. Android 48093123230 SUCCESS ; ne pas assimiler laboratoire debug Compose/Navigation3 à app native complète. MainActivity reste WebView sécurisée. Aucun nouveau build/runtime durant cette passe documentaire.
+- Navigation candidat : 5 onglets Accueil, Emplois, J’IA, Candidatures, Carrière ; tiroir secondaire, profil compte, ⋮ exclusivement contextuel. Autres profils adaptés ; B02 fixe matrice de routes/rôles/actions. Aucun enrichissement métier non demandé.
+- Plan : 12 BULKS, 25 passes estimées (1/2/3/2/2/2/2/3/2/2/2/2), cycles groupés 8–10. B01 passe d'inventaire technique exécutée ; couverture fonctionnelle sémantique et runtime non certifiées. B02-1 + B03-1 + B04-1 + B08-1 selon dépendances ; analyser les 3 GLB et vérifier identité/rig avant intégration. Ne pas considérer les tâches B02/B08 comme déjà terminées.
+- NO-GO commercial Identity V2 maintenu, flags PROD inchangés, backup/restore, preview E2E isolée, OTP/Institution natifs, APK physique et réconciliation durable à prouver. Aucun changement métier, production, déploiement, paiement, migration ou dépense. Tous les checkpoints antérieurs préservés.
+
+---
+
 # CHECKPOINT UI/UX — JOBLY Living Experience Alpha (08/12/2026)
 
 Refonte engagée, voir docs/e2e/JOBLY-LIVING-EXPERIENCE.md. Web : navigation principale 4+Plus, tiroir, menu ⋮, transitions, J’IA 3D officielle à la demande. Android : laboratoire debug séparé Compose Material3/Navigation3, MainActivity sécurisée conservée. CI à qualifier ; pas de migration métier, pas de déploiement. Identity V2 verdict NO-GO conservé.
