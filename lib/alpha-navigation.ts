@@ -433,3 +433,77 @@ export function alphaPath(href:string){return href.split(/[?#]/)[0].replace(/\/$
 function match(pattern:string,path:string){const a=pattern.split("/"),b=path.split("/");return a.length===b.length&&a.every((part,i)=>part.startsWith("[")&&part.endsWith("]")?!!b[i]:part===b[i]);}
 export function alphaActive(role:AlphaRole,href:string):string|null{const path=alphaPath(href);const exact=ALPHA_TABS[role].find(t=>alphaPath(t.href)===path);if(exact)return exact.href;const child=Object.entries(CHILDREN[role]??{}).find(([pattern])=>match(pattern,path));return child?.[1]??null;}
 export const JIA_OPEN_EVENT="jobly:jia-open-conversation";
+
+export type AlphaNativeRole=AlphaRole|`mobility-${"FINANCE"|"HOUSING"|"TRANSPORT"}`;
+export const ALPHA_MOBILITY_NATIVE={
+  "mobility-FINANCE": [
+    {
+      "href": "/bons-plans/mobility/partner/dashboard",
+      "label": "Accueil",
+      "en": "Home"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/dossiers",
+      "label": "Dossiers",
+      "en": "Cases"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/financements",
+      "label": "Financements",
+      "en": "Funding"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/rapports",
+      "label": "Rapports",
+      "en": "Reports"
+    }
+  ],
+  "mobility-HOUSING": [
+    {
+      "href": "/bons-plans/mobility/partner/dashboard",
+      "label": "Accueil",
+      "en": "Home"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/demandes",
+      "label": "Demandes",
+      "en": "Requests"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/logements",
+      "label": "Logements",
+      "en": "Housing"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/rapports",
+      "label": "Rapports",
+      "en": "Reports"
+    }
+  ],
+  "mobility-TRANSPORT": [
+    {
+      "href": "/bons-plans/mobility/partner/dashboard",
+      "label": "Accueil",
+      "en": "Home"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/trajets",
+      "label": "Trajets",
+      "en": "Trips"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/validations",
+      "label": "Validations",
+      "en": "Approvals"
+    },
+    {
+      "href": "/bons-plans/mobility/partner/rapports",
+      "label": "Rapports",
+      "en": "Reports"
+    }
+  ]
+};
+export function alphaNativeActive(role:AlphaNativeRole,route:string):string|null{
+  if(role==="mobility-FINANCE"||role==="mobility-HOUSING"||role==="mobility-TRANSPORT")return ALPHA_MOBILITY_NATIVE[role].find(t=>t.href===alphaPath(route))?.href??null;
+  return alphaActive(role,route);
+}

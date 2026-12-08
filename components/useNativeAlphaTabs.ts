@@ -2,15 +2,15 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
-import { alphaActive, type AlphaRole } from "@/lib/alpha-navigation";
+import { alphaNativeActive, type AlphaNativeRole } from "@/lib/alpha-navigation";
 
 // Compatibility handshake: old APK and browser keep their existing navigation.
-export function useNativeAlphaTabs(enabled:boolean,role:AlphaRole|null,pathname:string,lang:string) {
+export function useNativeAlphaTabs(enabled:boolean,role:AlphaNativeRole|null,pathname:string,lang:string) {
   const router=useRouter();
   const [readyFor,setReadyFor]=useState<string|null>(null);
   useEffect(()=>{
     setReadyFor(null);
-    if(!enabled||!role||!alphaActive(role,pathname)||!window.joblyAndroid) return;
+    if(!enabled||!role||!alphaNativeActive(role,pathname)||!window.joblyAndroid) return;
     const bridge=window.joblyAndroid;
     if(typeof crypto.randomUUID!=="function") return; // older WebViews keep the web navigation
     const nonce=crypto.randomUUID();
@@ -19,8 +19,8 @@ export function useNativeAlphaTabs(enabled:boolean,role:AlphaRole|null,pathname:
     const ack=(event:Event)=>{if(alive&&(event as CustomEvent).detail?.nonce===nonce)setReadyFor(pathname);};
     const navigate=(event:Event)=>{
       const detail=(event as CustomEvent).detail;
-      if(!alive||detail?.nonce!==nonce||typeof detail.route!=="string"||!detail.route.startsWith("/")||detail.route.startsWith("//")||!alphaActive(role,detail.route))return;
-      router.push(detail.route);
+      if(!alive||detail?.nonce!==nonce||typeof detail.route!=="string"||!detail.route.startsWith("/")||detail.route.startsWith("//")||!alphaNativeActive(role,detail.route))return;
+      if(detail.back===true)router.replace(detail.route);else router.push(detail.route);
     };
     window.addEventListener("jobly:alpha-native-ready",ack);
     window.addEventListener("jobly:alpha-native-navigate",navigate);

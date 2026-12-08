@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, ::navigateAlphaRoute) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     assistantMode -> returnToApplicationForm()
                     applicationMode -> returnToJobly()
-                    alphaNavigation.backTarget() != null -> navigateAlphaRoute(alphaNavigation.backTarget()!!)
+                    alphaNavigation.backTarget() != null -> navigateAlphaRoute(alphaNavigation.backTarget()!!, true)
                     webView.canGoBack() -> webView.goBack()
                     else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
                 }
@@ -813,12 +813,12 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
     }
 
-    private fun navigateAlphaRoute(route: String) {
+    private fun navigateAlphaRoute(route: String, back: Boolean = false) {
         if (applicationMode || assistantMode || alphaNonce == null) return
         val state = alphaNavigation.state ?: return
         val uri = Uri.parse(webView.url.orEmpty())
         if (!isTrustedJoblyOrigin(uri) || AlphaRoutes.tab(state.role, route) == null) return
-        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-navigate',{detail:{route:" + JSONObject.quote(route) + ",nonce:" + JSONObject.quote(alphaNonce) + "}}))", null)
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-navigate',{detail:{route:" + JSONObject.quote(route) + ",nonce:" + JSONObject.quote(alphaNonce) + ",back:" + back + "}}))", null)
     }
 
     private fun isTrustedJoblyOrigin(uri: Uri): Boolean {
