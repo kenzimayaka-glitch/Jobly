@@ -83,3 +83,28 @@ test("Google identity completion uses the same responsive, stepped authenticatio
   assert.match(onboarding, /step=\{3\}/);
   assert.match(onboarding, /Finalise ton identité/);
 });
+
+test("Identity V2 recovery never trusts a pre-existing ordinary session", () => {
+  const recovery = read("app/auth/reset-password/page.tsx");
+  assert.match(recovery, /event === "PASSWORD_RECOVERY"/);
+  assert.match(recovery, /tokenHash && type === "recovery"/);
+  assert.doesNotMatch(recovery, /\.auth\.getSession\(/);
+  assert.match(recovery, /scope: "global"/);
+});
+test("Identity V2 code recovery is fail-closed and uses recovery-only provider proof", () => {
+  const route = read("app/api/auth/recovery/route.ts");
+  const ledger = read("lib/server-recovery.ts");
+  const policy = read("lib/recovery-policy.ts");
+  assert.match(route, /NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED !== "true"/);
+  assert.match(route, /httpOnly: true/);
+  assert.match(route, /type: "recovery"/);
+  assert.match(route, /data\.user\?\.id !== proof\.userId/);
+  assert.match(route, /consumeRecoveryProof\(db, grant\)/);
+  assert.match(route, /assertPasswordNotPwned\(body\.password\)/);
+  assert.match(ledger, /error\.code === "23505"/);
+  assert.match(ledger, /aes-256-gcm/);
+  assert.match(policy, /RECOVERY_MAX_ATTEMPTS = 5/);
+  assert.match(policy, /RECOVERY_CODE_TTL_SECONDS = 600/);
+  assert.match(policy, /RECOVERY_GRANT_TTL_SECONDS = 300/);
+  assert.match(policy, /password\.length < 8/);
+});

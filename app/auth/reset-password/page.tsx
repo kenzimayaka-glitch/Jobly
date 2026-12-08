@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseClient } from "../../../lib/supabase";
 import { updatePassword } from "../../../lib/auth";
@@ -13,68 +13,55 @@ function ResetPasswordInner() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const proofRef = useRef<Promise<boolean> | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabaseClient();
     let mounted = true;
-    let timeout: number | undefined;
-
-    const prepare = async () => {
-      try {
-        // The recovery link now opens this page directly from Gmail.
-        // Accept both Supabase PKCE links (?code=...) and token-hash links
-        // (?token_hash=...&type=recovery), then wait for the resulting session.
-        const code = searchParams.get("code");
-        const tokenHash = searchParams.get("token_hash");
-        const type = searchParams.get("type");
-
-        if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) throw error;
-        } else if (tokenHash) {
-          const { error } = await supabase.auth.verifyOtp({
-            token_hash: tokenHash,
-            type: type === "recovery" ? "recovery" : "email",
-          });
-          if (error) throw error;
-        }
-
-        const { data } = await supabase.auth.getSession();
-        if (data.session) {
-          if (mounted) setReady(true);
-          return;
-        }
-
-        timeout = window.setTimeout(async () => {
-          const { data: retry } = await supabase.auth.getSession();
-          if (mounted) {
-            setReady(Boolean(retry.session));
-            if (!retry.session) setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly.");
-          }
-        }, 1200);
-      } catch {
-        if (mounted) { setReady(false); setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly."); }
+    if (!proofRef.current) proofRef.current = (async () => {
+      const supabase = getSupabaseClient();
+      const code = searchParams.get("code");
+      const tokenHash = searchParams.get("token_hash");
+      const type = searchParams.get("type");
+      if (tokenHash && type === "recovery") {
+        const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+        return !result.error && Boolean(result.data.session);
       }
-    };
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted && session) {
-        setReady(true);
-        setMessage("");
+      // An existing ordinary session is never sufficient recovery proof.
+      // For SDK-managed implicit/PKCE recovery, accept only PASSWORD_RECOVERY.
+      return new Promise<boolean>(resolve => {
+        let finished = false;
+        let timer: number | undefined;
+        const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+          if (event === "PASSWORD_RECOVERY" && session) finish(true);
+        });
+        function finish(ok: boolean) {
+          if (finished) return;
+          finished = true;
+          if (timer) window.clearTimeout(timer);
+          listener.subscription.unsubscribe();
+          resolve(ok);
+        }
+        timer = window.setTimeout(() => finish(false), 2500);
+        if (code) void supabase.auth.exchangeCodeForSession(code).then(result => {
+          if (result.error) finish(false);
+        }).catch(() => finish(false));
+      });
+    })();
+    void proofRef.current.then(ok => {
+      if (mounted) {
+        setReady(ok);
+        if (!ok) setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly.");
       }
+    }).catch(() => {
+      if (mounted) { setReady(false); setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly."); }
     });
-
-    void prepare();
-    return () => {
-      mounted = false;
-      if (timeout) window.clearTimeout(timeout);
-      listener.subscription.unsubscribe();
-    };
+    return () => { mounted = false; };
   }, [searchParams]);
 
   async function submit() {
+    if (!ready || busy) return;
     if (password !== confirm) {
       setMessage("Les deux mots de passe ne correspondent pas.");
       return;
@@ -83,8 +70,10 @@ function ResetPasswordInner() {
     setMessage("");
     try {
       await updatePassword(password);
-      setMessage("Mot de passe modifié avec succès.");
-      setTimeout(() => window.location.assign("/ecosystem"), 700);
+      const result = await getSupabaseClient().auth.signOut({ scope: "global" });
+      setReady(false);
+      setPassword(""); setConfirm("");
+      setMessage(result.error ? "Mot de passe modifié. La déconnexion globale n’a pas été confirmée." : "Mot de passe modifié avec succès. Reconnectez-vous.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Impossible de modifier le mot de passe.");
     } finally {
@@ -141,7 +130,7 @@ function ResetPasswordInner() {
               </label>
 
               <p className="mb-4 text-[11px] leading-[1.35] text-slate-500">
-                Minimum 6 caractères avec minuscule, majuscule, chiffre et caractère spécial.
+                8 caractères minimum. Aucun type de caractère imposé.
               </p>
 
               <button type="button" onClick={submit} disabled={busy} className="h-[52px] w-full rounded-2xl bg-[#FFDE00] text-base font-extrabold text-black disabled:opacity-50">

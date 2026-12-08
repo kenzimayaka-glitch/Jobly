@@ -1,3 +1,12 @@
+# CHECKPOINT IAM — récupération autonome JOBLY Identity V2 (08/12/2026)
+
+- Mandat utilisateur : implémenter le parcours de récupération de compte et actualiser la continuité. Reprise du candidat de travail b55b67fb ; préservation de la référence qualifiée 1e22e718 et des verrous backup/PROD. Aucun changement main, PROD ni compte réel.
+- Parcours par lien : garde recovery explicite au lieu d'une session ordinaire, deux champs, politique 8 caractères sans composition avec limites techniques et HIBP, retour connexion et tentative de logout global. Requalification lien/PKCE/Android requise.
+- Parcours code e-mail candidat : /auth/recovery et /api/auth/recovery, flag NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED désactivé par défaut. Challenge 10 min, code natif 6 chiffres, cinq essais par preuve et limites cumulatives, grant chiffré HttpOnly 5 min, consommation unique sur registre existant, récupération identifiant après preuve, réinitialisation native et révocation contrôlée. Aucune création de compte ni transfert de token métier au navigateur par la voie code. Modèle de compte historique préservé. Pas de nouvelle dépendance ni migration.
+- Voir docs/e2e/JOBLY-IDENTITY-V2-RECOVERY.md pour gates : configuration Recovery template/code et expiration du fournisseur, envoi réel isolé, anti-rejeu/concurrence, invalidation native/JWT, notification, Web/Android, institution/Staff distincts et WhatsApp non configuré. Aucun GO production ni couverture Identity V2 globale anticipée. Tests statiques ajoutés ; résultats CI de ce nouveau SHA à vérifier. Rôle Principal Enterprise IAM & Security Architect.
+
+---
+
 # CHECKPOINT Principal Disaster Recovery Engineer / CRO — verrou backup prioritaire (07/12/2026)
 
 - Candidat 1e22e718 et qualification 49/49, 511/511 préservés. Mandat utilisateur : boucler prioritairement backup/restauration. HEAD 1f6acb68 confirmé identique. Organisation Jobly kdpzxekcxvgodzgcwwve plan Free reconfirmé, PROD mpoyaegtwtmhookdzqdy ACTIVE_HEALTHY eu-west-1. Documentation officielle Database Backups et Backup and Restore using CLI relue : Free export logique externe ; backup DB exclut les octets Storage. Restauration sur source ou E2E partagée interdite.

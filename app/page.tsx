@@ -196,8 +196,8 @@ const translations = {
     forgotTitle: "Mot de passe oublié ?",
     forgotText: "Entre l'adresse e-mail associée à ton compte. JOBLY t'enverra un lien sécurisé pour créer un nouveau mot de passe.",
     reset: "Réinitialiser par e-mail →",
-    sentTitle: "E-mail envoyé",
-    sentText: "Vérifie ta boîte e-mail et suis le lien sécurisé pour définir ton nouveau mot de passe.",
+    sentTitle: "Demande enregistrée",
+    sentText: "Si un compte correspond à cette adresse, un lien de récupération sera envoyé. Vérifie ta boîte e-mail.",
     backLogin: "Retour à la connexion",
     back: "← Retour",
     or: "ou",
@@ -244,8 +244,8 @@ const translations = {
     forgotTitle: "Forgot password?",
     forgotText: "Enter the email address associated with your account. JOBLY will send you a secure link to create a new password.",
     reset: "Reset by email →",
-    sentTitle: "Email sent",
-    sentText: "Check your inbox and follow the secure link to set a new password.",
+    sentTitle: "Request received",
+    sentText: "If an account matches this address, a recovery link will be sent. Check your inbox.",
     backLogin: "Back to sign in",
     back: "← Back",
     or: "or",
@@ -1199,6 +1199,7 @@ export default function Home() {
             </label>
             <button type="submit" disabled={busy} aria-busy={busy} className="mt-1 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? "Envoi…" : translations[lang].reset + " →"}</button>
             <button type="button" disabled={busy} onClick={() => { setMessage(""); goTo("login"); }} className="h-11 text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF] disabled:cursor-not-allowed disabled:opacity-60">← {translations[lang].backLogin}</button>
+            {process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED === "true" && <a href="/auth/recovery" className="text-center text-sm font-bold text-blue-700 underline">{lang === "fr" ? "Récupérer par code ou retrouver mon identifiant" : "Recover by code or find my username"}</a>}
             {message && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-blue-800">{message}</div>}
           </form>
         </AuthExperienceShell>
