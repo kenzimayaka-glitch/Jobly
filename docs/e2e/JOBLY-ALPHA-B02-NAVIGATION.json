@@ -1,5 +1,5 @@
 {
-  "version": "B02-P1",
+  "version": "B02-P2",
   "baseline": "10ae143624b7e497b200c7d339d9bd6449b28d91",
   "target": "ANDROID_ALPHA_ULTRA_ONLY",
   "scope": "Android navigation design; no change of business permissions, Web production or existing routes",
@@ -1115,5 +1115,22 @@
       "authorization": "existing_server_guards_unchanged",
       "verification": "route_present; UX target only; runtime and effective access pending"
     }
-  ]
+  ],
+  "implementation": {
+    "sha": "4642eb9fbfba21e320599aa87ca605b04918a319",
+    "scope": "Android WebView via existing trusted bridge; shared components for Talent/Recruiter/Partner; no native migration or production deployment",
+    "staticVerification": {
+      "baselineRoutes": 117,
+      "configuredRoles": 6,
+      "missingRoutes": 0,
+      "duplicateMenuRoots": 0
+    },
+    "runtimePending": true,
+    "notes": [
+      "Mobility, Institution and Admin navigation configuration exists but their dedicated UI shells remain to integrate in B03/B07.",
+      "Existing user-facing actions reused: offer favorite local state and share, CV preview and paid export handlers, candidature refresh. No invented archive, report, duplicate, or delete actions.",
+      "J’IA companion opens the existing conversation after explicit click; existing visible and suspended checks preserved. Ultra graphics remain B08.",
+      "No standalone notification backend, messaging or Mon Afrique route added. No new authorizations. Shared role inference is existing behavior and requires real-session tests."
+    ]
+  }
 }
