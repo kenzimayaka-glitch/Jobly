@@ -46,6 +46,7 @@ export default function JiaUltraStage({candidate}:{candidate:UltraCandidate}){
    let skinned=false;
    face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)skinned=true;});
    if(!skinned)throw Error("Ultra face rig missing");
+   // Front-only camera: no orbit controls or pointer-driven gaze. Future head animation must honor JIA_ULTRA_POLICY.floatingPresence.maxHeadYawDegrees.
    // The permanent face is never removed, recolored, or reparented by this renderer.
    const bounds=new THREE.Box3().setFromObject(model);
    if(bounds.isEmpty())throw Error("Empty model");

@@ -9,4 +9,5 @@ export const JIA_ULTRA_POLICY = {
   allowVideoSubstitute:false,
   allowFaceReplacementOnAppearanceChange:false,
   conversationIndependent:true,
+  floatingPresence:{defaultAnchor:"BOTTOM_RIGHT",manualDragOnly:true,screenConstrained:true,aboveNavigation:true,allowOrbit:false,maxHeadYawDegrees:15,followPointerGaze:false},
 } as const;

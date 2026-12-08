@@ -1556,7 +1556,7 @@ export default function JiaPresence() {
 
   return (
     <>
-      <div ref={constraintsRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[44]" />
+      <div ref={constraintsRef} aria-hidden="true" className="pointer-events-none fixed inset-x-2 top-2 z-[44]" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)" }} />
 
       {targetRect && (
         <div aria-hidden="true" className="pointer-events-none fixed z-[44] rounded-xl border-[3px] border-canari-blue"
@@ -1564,12 +1564,12 @@ export default function JiaPresence() {
       )}
 
       <motion.div
-        drag dragControls={dragControls} dragListener={false} dragMomentum={false} dragElastic={0.05} dragConstraints={constraintsRef}
+        drag dragControls={dragControls} dragListener={false} dragMomentum={false} dragElastic={0} dragConstraints={constraintsRef}
         onDragStart={() => { wasDragged.current = true; }}
         onDragEnd={() => { window.setTimeout(() => { wasDragged.current = false; }, 60); }}
         aria-label={t("jia.aria")}
         className={`fixed right-2 z-[45] flex flex-col items-end gap-2 sm:right-4 ${suspended ? "pointer-events-none invisible" : "pointer-events-auto"}`}
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)", touchAction: "none" }}
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 88px)" }}
         animate={{ opacity: suspended ? 0 : 1 }} transition={{ duration: 0.15 }}
       >
         {!panelOpen && (
@@ -1604,9 +1604,9 @@ export default function JiaPresence() {
         </AnimatePresence>
 
         {showFigure ? (
-          <div data-jia-presence-anchor="true" className="relative h-[96px] w-[96px] sm:h-[120px] sm:w-[120px]" onPointerDown={(e) => dragControls.start(e)}>
-            <button type="button" onClick={() => { if (!wasDragged.current) setPanelOpen((v) => !v); }} aria-expanded={panelOpen} aria-label={t("jia.open")} title={t("jia.move")}
-              className="absolute inset-0 grid cursor-grab place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30 active:cursor-grabbing">
+          <div data-jia-presence-anchor="true" className="relative h-[96px] w-[96px] sm:h-[120px] sm:w-[120px]">
+            <button type="button" onClick={() => { if (!wasDragged.current) setPanelOpen((v) => !v); }} aria-expanded={panelOpen} aria-label={t("jia.open")} title={t("jia.move")} onPointerDown={(e) => { if (e.isPrimary && e.button === 0) dragControls.start(e); }}
+              className="absolute inset-0 grid touch-none cursor-grab place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30 active:cursor-grabbing">
               <JiaPresenceMark size="lg" listening={listening} speaking={speaking} />
             </button>
             <button type="button" onClick={minimize} aria-label={t("jia.minimize")} title={t("jia.minimize")}
@@ -1620,9 +1620,9 @@ export default function JiaPresence() {
             )}
           </div>
         ) : (
-          <div onPointerDown={(e) => dragControls.start(e)}>
-            <button type="button" onClick={() => { if (!wasDragged.current) expand(); }} aria-label={t("jia.open")} title={t("jia.open")}
-              className="grid h-[52px] w-[52px] place-items-center rounded-full border border-[#FFD21A] bg-white shadow-[0_10px_26px_rgba(0,87,184,.22)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30">
+          <div>
+            <button type="button" onClick={() => { if (!wasDragged.current) expand(); }} aria-label={t("jia.open")} title={t("jia.open")} onPointerDown={(e) => { if (e.isPrimary && e.button === 0) dragControls.start(e); }}
+              className="grid touch-none cursor-grab active:cursor-grabbing h-[52px] w-[52px] place-items-center rounded-full border border-[#FFD21A] bg-white shadow-[0_10px_26px_rgba(0,87,184,.22)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30">
               <JiaPresenceMark size="md" listening={listening} speaking={speaking} />
             </button>
           </div>

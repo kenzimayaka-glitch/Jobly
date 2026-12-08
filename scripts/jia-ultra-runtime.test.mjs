@@ -19,3 +19,9 @@ test("Android gate mounts dedicated renderer only, not legacy",()=>{
  assert.match(source,/if\(platform==="android"&&ultraCandidate&&visible&&!reduced\)return <UltraStage/);
  assert.match(source,/if\(platform==="android"\)return/);
 });
+
+test("floating presence stays manually draggable above navigation, with no orbit and limited future yaw",()=>{
+ const s=readFileSync("components/JiaPresence.tsx","utf8"),p=readFileSync("lib/jia/ultraPolicy.ts","utf8"),stage=readFileSync("components/jia/JiaUltraStage.tsx","utf8");
+ assert.match(s,/fixed right-2/);assert.match(s,/dragListener=\{false\}/);assert.match(s,/dragMomentum=\{false\}/);assert.match(s,/dragElastic=\{0\}/);assert.match(s,/touch-none cursor-grab/);assert.match(s,/e.isPrimary && e.button === 0/);assert.match(s,/safe-area-inset-bottom, 0px\) \+ 88px/);
+ assert.match(p,/maxHeadYawDegrees:15/);assert.match(p,/allowOrbit:false/);assert.match(p,/followPointerGaze:false/);assert.doesNotMatch(stage,/OrbitControls/);
+});
