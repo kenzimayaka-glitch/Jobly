@@ -74,8 +74,10 @@ export async function GET(request: NextRequest) {
       const managedUser = userById.get(String(row.userId)) || null;
       let status = String(row.status || "INVITED");
       const authUserId = managedUser && typeof managedUser.authUserId === "string" ? managedUser.authUserId : "";
+      let activationPending = false;
       if (authUserId) {
         const { data: authData } = await db.auth.admin.getUserById(authUserId);
+        activationPending = authData?.user?.app_metadata?.jobly_activation_pending === true;
         if (status !== "SUSPENDED" && authData?.user?.email_confirmed_at && authData.user.app_metadata?.jobly_activation_pending !== true) status = "ACTIVE";
       }
       if (status !== String(row.status)) {
@@ -84,6 +86,7 @@ export async function GET(request: NextRequest) {
       return {
         ...row,
         status,
+        activationPending,
         user: managedUser ? {
           email: managedUser.email,
           displayName: managedUser.displayName,
@@ -150,7 +153,7 @@ export async function POST(request: NextRequest) {
     }
 
     const fullName = [firstName, lastName].filter(Boolean).join(" ");
-    const invite = MANAGED_ACTIVATION_ENABLED ? await db.auth.admin.createUser({email,password:crypto.randomBytes(48).toString("base64url"),email_confirm:false,app_metadata:{jobly_activation_pending:true},user_metadata:{first_name:firstName,last_name:lastName,full_name:fullName}}) : await db.auth.admin.inviteUserByEmail(email, {
+    const invite = MANAGED_ACTIVATION_ENABLED ? await db.auth.admin.createUser({email,password:crypto.randomBytes(48).toString("base64url"),email_confirm:false,app_metadata:{jobly_activation_pending:true,jobly_managed_v2:true},user_metadata:{first_name:firstName,last_name:lastName,full_name:fullName}}) : await db.auth.admin.inviteUserByEmail(email, {
       data: {
         full_name: fullName,
         first_name: firstName,
@@ -268,10 +271,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         ok: true,
         inviteSent: !activation,
-        ...(activation ? {activation} : {}),
         auditWarning: true,
         account: { id: userId, email, displayName, role: accountType, organizationType, organizationName, status: "INVITED" },
-        message: "L'invitation a été envoyée et le compte créé, mais l'écriture du journal d'audit a échoué. Une vérification ADMIN est requise.",
+        message: "Le compte a été créé, mais le journal d’audit n’est pas confirmé. Une vérification ADMIN est requise.",
       }, { status: 503, headers: {"Cache-Control":"no-store"} });
     }
 

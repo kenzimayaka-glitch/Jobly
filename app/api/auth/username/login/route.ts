@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Username ou mot de passe incorrect." }, { status: 401 });
     }
 
-    if (data.user.app_metadata?.jobly_activation_pending === true) {
+    if (data.user.app_metadata?.jobly_activation_pending === true || (data.user.app_metadata?.jobly_managed_v2 === true && !data.user.email_confirmed_at)) {
       await auth.auth.signOut({scope:"local"});
       return NextResponse.json({message:"Activation requise."},{status:403});
     }

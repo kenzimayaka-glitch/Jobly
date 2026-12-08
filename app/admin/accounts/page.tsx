@@ -15,6 +15,7 @@ type AccountRow = {
   city?: string | null;
   country?: string | null;
   status: "INVITED" | "ACTIVE" | "SUSPENDED";
+  activationPending?: boolean;
   createdAt: string;
   user?: { email?: string | null; displayName?: string | null; firstName?: string | null; lastName?: string | null; role?: string | null } | null;
 };
@@ -126,6 +127,18 @@ export default function AdminAccountsPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function renewActivation(id:string){
+    if(saving)return;
+    setSaving(true);setError("");setNotice("");setActivation(null);
+    try{
+      const response=await fetch("/api/admin/accounts/"+encodeURIComponent(id)+"/activation",{method:"POST",headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.message||"Renouvellement impossible.");
+      setActivation(data.activation);setNotice(data.message);
+    }catch(e){setError(e instanceof Error?e.message:"Renouvellement impossible.");}
+    finally{setSaving(false);}
   }
 
   if (loading) {
@@ -260,6 +273,7 @@ export default function AdminAccountsPage() {
                     {item.country && <span>{item.country}</span>}
                     <span>Créé le {new Date(item.createdAt).toLocaleDateString("fr-FR")}</span>
                   </div>
+                  {item.activationPending && item.status==="INVITED" && process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true" && <button type="button" disabled={saving} onClick={()=>void renewActivation(item.id)} className="mt-4 mr-2 rounded-full border px-4 py-2.5 text-xs font-bold">Renouveler le code</button>}
                   <button type="button" onClick={() => router.push("/admin/accounts/" + encodeURIComponent(item.id))} className="mt-4 rounded-full bg-[#10264A] px-4 py-2.5 text-[10px] font-black text-white">Sélectionner ce compte ↗</button>
                 </article>
               ))}

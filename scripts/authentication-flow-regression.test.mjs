@@ -108,3 +108,22 @@ test("Identity V2 code recovery is fail-closed and uses recovery-only provider p
   assert.match(policy, /RECOVERY_GRANT_TTL_SECONDS = 300/);
   assert.match(policy, /\[\.\.\.password\]\.length < 8/);
 });
+
+test("managed activation keeps temporary code distinct and setup limited",()=>{
+ const route=read("app/api/auth/activation/route.ts");
+ const admin=read("app/api/admin/accounts/route.ts");
+ const policy=read("lib/managed-activation-policy.ts");
+ const renewal=read("app/api/admin/accounts/[id]/activation/route.ts");
+ assert.match(policy,/ACTIVATION_CODE_TTL=600/);
+ assert.match(policy,/ACTIVATION_GRANT_TTL=300/);
+ assert.match(policy,/ACTIVATION_MAX_ATTEMPTS=5/);
+ assert.match(admin,/jobly_activation_pending:true/);
+ assert.match(admin,/ban_duration:"876000h"/);
+ assert.match(route,/validateIdentitySetup\(body\)/);
+ assert.match(route,/httpOnly:true/);
+ assert.match(route,/state:"COMMITTING"/);
+ assert.match(route,/assertPasswordNotPwned\(body.password\)/);
+ assert.match(renewal,/eq\("ownerAdminUserId",admin.id\)/);
+ assert.match(renewal,/attempts:invitationExpired\?0:row.attempts/);
+ assert.doesNotMatch(route,/access_token|refresh_token/);
+});

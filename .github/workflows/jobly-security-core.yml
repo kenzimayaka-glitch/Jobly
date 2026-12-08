@@ -71,3 +71,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/jobly-security-core-migration-smoke.sql
+      - name: Prepare isolated managed identity fixture
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/jobly-managed-activation-fixture.sql
+      - name: Apply managed activation candidate on disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/e2e/JOBLY-MANAGED-ACTIVATION-CANDIDATE.sql
+      - name: Verify retired aliases, case collisions and pending RLS
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/jobly-managed-activation-smoke.sql

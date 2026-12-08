@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — renouvellement et qualification isolée (08/12/2026)
+
+- Premier commit activation 3ad97b7a publié. Renouvellement code par ADMIN maître propriétaire intégré, limites cumulatives 5 essais par invitation, CAS, code précédent invalidé, audit sans code. Ouverture métier refusée si jobly_managed_v2 sans email confirmé ; pas d'auto-confirmation, voie de vérification native à qualifier. Cas incertain COMMITTING et intervention support restent ouverts.
+- Tests statiques ajoutés ; workflow Security Core enrichi avec fixture PostgreSQL jetable et contrôles alias retiré, collision casse, RLS pending, accès historique et permissions. Aucune migration sur E2E/PROD ; aucun résultat anticipé. Référence docs/e2e/JOBLY-MANAGED-ACTIVATION.md.
+- Flag managed OFF, aucun compte réel, aucun déploiement. CI du commit initial en cours au relevé, nouvelle SHA à qualifier. Priorité suivante : résultats CI, recette native en environnement isolé, réconciliation état/Auth, preuve e-mail, alignement Institution/Staff, B5 vulnérabilité et verrous backup.
+
+---
+
 # CHECKPOINT IAM — première activation administrée (08/12/2026)
 
 - Base 892a0573, référentiel JB confirmé. Nouveau candidat première activation administrée intégré à l'existant ADMIN maître, UI remise privée du code, écran /auth/activation, API POST code / PUT trois champs, HMAC dédié, 10 min/72h/5 essais, cookie autorisation 5 min, CAS anti-rejeu, mot de passe permanent séparé, HIBP, garde app_metadata pending dans getAuthUser et login. Flag NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED désactivé par défaut. Aucun compte créé ni modification PROD.
