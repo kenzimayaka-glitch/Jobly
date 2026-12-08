@@ -106,5 +106,5 @@ test("Identity V2 code recovery is fail-closed and uses recovery-only provider p
   assert.match(policy, /RECOVERY_MAX_ATTEMPTS = 5/);
   assert.match(policy, /RECOVERY_CODE_TTL_SECONDS = 600/);
   assert.match(policy, /RECOVERY_GRANT_TTL_SECONDS = 300/);
-  assert.match(policy, /password\.length < 8/);
+  assert.match(policy, /\[\.\.\.password\]\.length < 8/);
 });

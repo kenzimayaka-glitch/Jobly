@@ -1,3 +1,10 @@
+# CHECKPOINT IAM — contre-audit de la récupération (08/12/2026)
+
+- Premier commit 7b9e156d publié, six campagnes observées : registre Afrique SUCCESS, B1/B234/B5/build/Security en file au relevé. Aucun résultat anticipé. Audit du test navigateur historique : ancien intitulé « E-mail envoyé » devenu « Demande enregistrée », adaptateur E2E aligné avec vérification explicite de la réponse générique, sans retrait du contrôle de requête ni du rejet token invalide.
+- Correctif de défense en profondeur sur le lien historique : mémorisation en RAM de l'identité vérifiée et contrôle getUser avant changement, refus si identité courante différente ; erreur de déconnexion distinguée du changement réussi. Minimum 8 points de code Unicode. Nouvelle qualification requise. Aucun changement PROD ou flag.
+
+---
+
 # CHECKPOINT IAM — récupération autonome JOBLY Identity V2 (08/12/2026)
 
 - Mandat utilisateur : implémenter le parcours de récupération de compte et actualiser la continuité. Reprise du candidat de travail b55b67fb ; préservation de la référence qualifiée 1e22e718 et des verrous backup/PROD. Aucun changement main, PROD ni compte réel.

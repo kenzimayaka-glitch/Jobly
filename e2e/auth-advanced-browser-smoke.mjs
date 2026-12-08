@@ -272,7 +272,8 @@ async function scenarioRecovery(browser) {
     const email = "lot1-recovery-" + randomUUID().slice(0, 8) + "@example.invalid";
     await opened.page.locator('input[type="email"]').fill(email);
     await opened.page.locator('form:has(input[type="email"]) button[type="submit"]').click();
-    await opened.page.getByRole("heading", { name: "E-mail envoyé", exact: true }).waitFor({ state: "visible", timeout: 15000 });
+    await opened.page.getByRole("heading", { name: "Demande enregistrée", exact: true }).waitFor({ state: "visible", timeout: 15000 });
+    await opened.page.getByText(/Si un compte correspond à cette adresse/i).waitFor({ state: "visible", timeout: 15000 });
     check(result, "RECOVERY_REQUEST_INTERCEPTED", calls.recover === 1, "La récupération est simulée et l'écran de confirmation s'affiche.");
     await opened.page.goto(BASE_URL + "/auth/reset-password?token_hash=invalid-e2e-token&type=recovery", { waitUntil: "domcontentloaded" });
     await opened.page.getByText(/Le lien de récupération est invalide ou a expiré/i).waitFor({ state: "visible", timeout: 15000 });

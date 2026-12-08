@@ -11,7 +11,7 @@ export function isRecoveryCode(value: unknown): value is string {
   return typeof value === "string" && /^[0-9]{6}$/.test(value);
 }
 export function validateRecoveryPassword(password: string): string | null {
-  if (password.length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
+  if ([...password].length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
   if ([...password].length > 64 || new TextEncoder().encode(password).length > 72) return "Le mot de passe est trop long.";
   return null;
 }

@@ -13,7 +13,8 @@ function ResetPasswordInner() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
-  const proofRef = useRef<Promise<boolean> | null>(null);
+  const proofRef = useRef<Promise<string | null> | null>(null);
+  const recoveryUserRef = useRef<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -26,33 +27,34 @@ function ResetPasswordInner() {
       const type = searchParams.get("type");
       if (tokenHash && type === "recovery") {
         const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
-        return !result.error && Boolean(result.data.session);
+        return !result.error ? result.data.session?.user.id ?? null : null;
       }
       // An existing ordinary session is never sufficient recovery proof.
       // For SDK-managed implicit/PKCE recovery, accept only PASSWORD_RECOVERY.
-      return new Promise<boolean>(resolve => {
+      return new Promise<string | null>(resolve => {
         let finished = false;
         let timer: number | undefined;
         const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-          if (event === "PASSWORD_RECOVERY" && session) finish(true);
+          if (event === "PASSWORD_RECOVERY" && session) finish(session.user.id);
         });
-        function finish(ok: boolean) {
+        function finish(userId: string | null) {
           if (finished) return;
           finished = true;
           if (timer) window.clearTimeout(timer);
           listener.subscription.unsubscribe();
-          resolve(ok);
+          resolve(userId);
         }
-        timer = window.setTimeout(() => finish(false), 2500);
+        timer = window.setTimeout(() => finish(null), 2500);
         if (code) void supabase.auth.exchangeCodeForSession(code).then(result => {
-          if (result.error) finish(false);
-        }).catch(() => finish(false));
+          if (result.error) finish(null);
+        }).catch(() => finish(null));
       });
     })();
-    void proofRef.current.then(ok => {
+    void proofRef.current.then(userId => {
       if (mounted) {
-        setReady(ok);
-        if (!ok) setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly.");
+        recoveryUserRef.current = userId;
+        setReady(Boolean(userId));
+        if (!userId) setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly.");
       }
     }).catch(() => {
       if (mounted) { setReady(false); setMessage("Le lien de récupération est invalide ou a expiré. Demande un nouveau lien depuis Jobly."); }
@@ -69,11 +71,19 @@ function ResetPasswordInner() {
     setBusy(true);
     setMessage("");
     try {
+      const supabase = getSupabaseClient();
+      const current = await supabase.auth.getUser();
+      if (current.error || !recoveryUserRef.current || current.data.user?.id !== recoveryUserRef.current) {
+        setReady(false);
+        throw new Error("Autorisation de récupération expirée. Recommencez la récupération.");
+      }
       await updatePassword(password);
-      const result = await getSupabaseClient().auth.signOut({ scope: "global" });
+      recoveryUserRef.current = null;
+      let disconnected = false;
+      try { disconnected = !(await supabase.auth.signOut({ scope: "global" })).error; } catch {}
       setReady(false);
       setPassword(""); setConfirm("");
-      setMessage(result.error ? "Mot de passe modifié. La déconnexion globale n’a pas été confirmée." : "Mot de passe modifié avec succès. Reconnectez-vous.");
+      setMessage(!disconnected ? "Mot de passe modifié. La déconnexion globale n’a pas été confirmée." : "Mot de passe modifié avec succès. Reconnectez-vous.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Impossible de modifier le mot de passe.");
     } finally {
