@@ -1,3 +1,9 @@
+# CHECKPOINT FINAL — BULK 4 passe 3/3 (08/12/2026)
+
+Passe 3/3 exécutée. SHA technique 38551208 : 29/29 tests auth et simulation UI, cinq marqueurs Security Core, Build/Afrique verts ; B1/B234 pending, Android/B5 non déclenchés sur SHA final. Répétition PROD P0+V2 combinée PASS, marker JOBLY_PROD_COMBINED_REHEARSAL_OK, 3 alias, 184 policies, RPC service-only, rollback vérifié indépendamment (0 policies, 0 colonnes, ancien hash RPC, 9 User/10 Auth/5 Application/7 objets). E2E migration 20261208143925 confirmée. Vercel aucun déploiement SHA final, PROD ancien c5fd570a. 8/8 passes exécutées ; NO-GO commercial, backup/restauration intégrale, CI exacte, OTP et Institution natifs, preview isolée, APK final et réconciliation durable non prouvés. Dossier unique docs/e2e/JOBLY-IDENTITY-V2-FINAL-VERDICT.md. Ne pas créer de nouveaux chantiers ni modifier PROD sans gates.
+
+---
+
 # CHECKPOINT — complément passe 2/3
 
 Complément passe 2 : HEAD ee1589ae constaté après erreur transitoire GitHub ; conserver son travail existant (tests route réelle avec fixtures, cycle vie). Correctif complémentaire génération de requête pour invalider réponses tardives après déconnexion, révocation, changement de périmètre et passage hors ligne ; test statique correspondant. APK debug baseline e714a86a pointe production historique, pas preview Identity V2 ; émulateur jobly.test. Aucun déploiement. Les preuves CI du nouveau code restent à lire.
