@@ -1,5 +1,6 @@
 "use client";
 import InstitutionAlphaNav from "@/components/InstitutionAlphaNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -9,6 +10,7 @@ type Provider = { id: string; providerType: string; displayName: string; city: s
 type Service = { id: string; providerId: string; serviceType: string; title: string; city: string; priceAmount: number | null; currency: string };
 
 export default function InstitutionalMobilityDashboard() {
+  const alpha=useAndroidAlphaNavigation();
   const [data, setData] = useState<Dashboard | null>(null);
   const [applications, setApplications] = useState<any[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -149,7 +151,7 @@ export default function InstitutionalMobilityDashboard() {
         {message && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{message}</p>}
 
         {data && (
-          <><InstitutionAlphaNav authorized={true}/>
+          <><InstitutionAlphaNav authorized={true}/>{alpha&&<nav className="mt-4 flex flex-wrap gap-2" aria-label="Opérations Mobility">{[["Programmes","programs"],["Dossiers","applications"],["Affectations","assignments"],["Échéanciers","schedules"],["Justificatifs","evidence"]].map(([label,id])=><a key={id} href={"#mob-"+id} className="alpha-filter inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold">{label}</a>)}</nav>}
             <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Kpi label="Institutions autorisées" value={data.institutions.length} />
               <Kpi label="Programmes" value={data.programs.length} />
@@ -157,7 +159,7 @@ export default function InstitutionalMobilityDashboard() {
               <Kpi label="Allocations engagées" value={committed.toLocaleString("fr-FR") + " XAF"} />
             </section>
 
-            <section className="mt-8 rounded-[24px] border bg-white p-5">
+            <section id="mob-programs" className="mt-8 scroll-mt-6 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Créer un programme</h2>
               <p className="mt-2 text-sm text-slate-500">La création produit un brouillon. Jobly doit vérifier la preuve d'engagement budgétaire avant activation et allocation.</p>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -192,7 +194,7 @@ export default function InstitutionalMobilityDashboard() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-[24px] border bg-white p-5">
+            <section id="mob-applications" className="mt-8 scroll-mt-6 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Candidatures à instruire</h2>
               <div className="mt-4 grid gap-3">
                 {applications.map((application) => {
@@ -228,7 +230,7 @@ export default function InstitutionalMobilityDashboard() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-[24px] border bg-white p-5">
+            <section id="mob-assignments" className="mt-8 scroll-mt-6 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Affecter un prestataire vérifié</h2>
               <p className="mt-2 text-sm text-slate-500">Une affectation est proposée uniquement sur un dossier qui possède déjà une allocation approuvée dans un programme actif et contrôlé.</p>
               <div className="mt-4 space-y-3">
@@ -247,12 +249,12 @@ export default function InstitutionalMobilityDashboard() {
               </div>
             </section>
 
-            <section className="mt-8 rounded-[24px] border bg-white p-5">
+            <section id="mob-schedules" className="mt-8 scroll-mt-6 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Échéanciers des avances vérifiées</h2>
               {(data.repaymentPlans||[]).map(plan=><article key={plan.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><b>Allocation : {plan.allocationId}</b><p>Principal : {Number(plan.totalAmount).toLocaleString("fr-FR")} {plan.currency} · {plan.installmentCount} mois · {plan.status}</p><p>Remboursé vérifié : {Number(plan.paidAmount||0).toLocaleString("fr-FR")} {plan.currency} · En contrôle : {Number(plan.pendingAmount||0).toLocaleString("fr-FR")} · Solde : {Math.max(0,Number(plan.totalAmount)-Number(plan.paidAmount||0)).toLocaleString("fr-FR")}</p><p>{Array.from({length:plan.installmentCount},(_,i)=>"M"+(i+1)+": "+(i===plan.installmentCount-1?Number(plan.totalAmount)-Number(plan.installmentAmount)*i:Number(plan.installmentAmount)).toLocaleString("fr-FR",{maximumFractionDigits:2})).join(" · ")}</p><p className="text-xs text-slate-500">{plan.startAt?"Début : "+plan.startAt:"Dates à confirmer selon le contrat de travail. Aucune retenue automatique."}</p></article>)}
               {!(data.repaymentPlans||[]).length&&<p className="text-sm text-slate-500">Aucun échéancier d'avance vérifiée.</p>}
             </section>
-            <section className="mt-8 rounded-[24px] border bg-white p-5">
+            <section id="mob-evidence" className="mt-8 scroll-mt-6 rounded-[24px] border bg-white p-5">
               <h2 className="text-xl font-black">Soumettre une preuve de décaissement ou de remboursement externe</h2>
               <p className="mt-2 text-sm text-slate-500">Cette étape enregistre une preuve à vérifier par Jobly. Elle ne marque pas le paiement comme exécuté.</p>
               {data.allocations.filter((allocation) => ["APPROVED", "PARTIALLY_DISBURSED"].includes(allocation.status) || (allocation.status==="DISBURSED" && (data.repaymentPlans||[]).some(p=>p.allocationId===allocation.id&&Number(p.totalAmount)>Number(p.paidAmount||0)+Number(p.pendingAmount||0)))).map((allocation) => {

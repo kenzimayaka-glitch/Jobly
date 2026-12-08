@@ -14,6 +14,8 @@ export default function PartnerMobilityLayout({ children }: { children: React.Re
 
   useEffect(() => {
     let active = true;
+    setEnabled(false);
+    const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){active=false;setEnabled(false);}});
     (async () => {
       const session = await getSupabaseClient().auth.getSession();
       const token = session.data.session?.access_token;
@@ -22,13 +24,13 @@ export default function PartnerMobilityLayout({ children }: { children: React.Re
       if (!active || !response.ok) return;
       const payload = await response.json();
       const partnerType = payload.provider?.providerType;
-      if (partnerType === "HOUSING" || partnerType === "TRANSPORT" || partnerType === "FINANCE") {
+      if (payload.provider?.status === "ACTIVE" && (partnerType === "HOUSING" || partnerType === "TRANSPORT" || partnerType === "FINANCE")) {
         setType(partnerType);
         setEnabled(true);
       }
     })().catch(() => undefined);
-    return () => { active = false; };
-  }, []);
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [pathname]);
 
   const activeTab = pathname.includes("/dossiers") ? "dossiers"
     : pathname.includes("/financements") ? "financements"

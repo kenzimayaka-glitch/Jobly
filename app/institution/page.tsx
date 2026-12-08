@@ -1,5 +1,7 @@
 "use client";
 import InstitutionAlphaNav from "@/components/InstitutionAlphaNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {AlphaWorkspaceOverview} from "@/components/AlphaWorkspaceOverview";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,6 +24,7 @@ export default function InstitutionHubPage(){
 
 function LegacyInstitutionHubPage() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();
   const [mode, setMode] = useState<"checking" | "private" | "dashboard">("checking");
   const [data, setData] = useState<Dashboard | null>(null);
   const [intelligence, setIntelligence] = useState<Intelligence | null>(null);
@@ -68,11 +71,11 @@ function LegacyInstitutionHubPage() {
           <button onClick={async () => { await fetch("/api/institution/auth/logout", { method: "POST" }); router.refresh(); }} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm">Se déconnecter</button>
         </header>
 
-        <nav className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-5">
+        {alpha?<AlphaWorkspaceOverview eyebrow="Institution" title={data!.institution.name} description="Indicateurs de votre institution autorisée et suivi des projets." metrics={[{label:"Partenariats actifs",value:k.partnerships},{label:"Projets actifs",value:k.projects},{label:"Bénéficiaires suivis",value:k.beneficiaries},{label:"Candidatures",value:k.applications},{label:"Rapports",value:k.reports}]} actions={[{label:"Programmes Mobility",href:"/institution/mobility"}]}/>:<nav className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-5">
           {["Vue d’ensemble", "Chiffres clés", "Mes projets", "Performance", "Rapports"].map((item) => <div key={item} className="rounded-xl bg-white px-4 py-3 text-center text-sm font-medium text-slate-700 shadow-sm border border-slate-200">{item}</div>)}
-        </nav>
+        </nav>}
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {!alpha&&<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             ["Partenariats actifs", k.partnerships],
             ["Projets actifs", k.projects],
@@ -84,16 +87,16 @@ function LegacyInstitutionHubPage() {
               <p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-semibold text-slate-900">{value}</p>
             </article>
           ))}
-        </section>
-
+        </section>}
+        {alpha&&<nav className="mt-4 flex flex-wrap gap-2" aria-label="Sections institutionnelles">{[["Projets","projects"],["Rapports","reports"],...(intelligence?[["Performance","performance"]]:[])].map(([label,id])=><a key={id} href={"#"+id} className="alpha-filter inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold">{label}</a>)}</nav>}
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+          <section id="projects" className="scroll-mt-6 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
             <h2 className="text-xl font-semibold text-slate-900">Mes projets</h2>
             <div className="mt-4 space-y-3">
               {data!.projects.length ? data!.projects.map((p) => <div key={p.id} className="rounded-xl bg-slate-50 p-4"><div className="font-medium text-slate-900">{p.name}</div><div className="mt-1 text-sm text-slate-600">{p.description || "Projet Jobly en cours de pilotage."}</div></div>) : <p className="text-slate-500">Aucun projet configuré pour le moment.</p>}
             </div>
           </section>
-          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+          <section id="reports" className="scroll-mt-6 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
             <h2 className="text-xl font-semibold text-slate-900">Rapports</h2>
             <div className="mt-4 space-y-3">
               {data!.reports.length ? data!.reports.map((r) => <div key={r.id} className="rounded-xl bg-slate-50 p-4"><div className="font-medium text-slate-900">{r.title}</div><div className="mt-1 text-sm text-slate-600">{r.status}</div></div>) : <p className="text-slate-500">Aucun rapport disponible pour le moment.</p>}
@@ -102,7 +105,7 @@ function LegacyInstitutionHubPage() {
         </div>
 
         {intelligence && (
-          <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+          <section id="performance" className="mt-6 scroll-mt-6 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-sm font-medium text-[#22448B]">J’IA · Institutional Intelligence</p><h2 className="mt-1 text-2xl font-semibold text-slate-900">Performance & évolution</h2></div>
               <span className="text-xs text-slate-500">Fenêtre glissante de 30 jours</span>

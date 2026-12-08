@@ -8,7 +8,7 @@ import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
 export default function AlphaScrollMotion(){
  const android=useAndroidAlphaNavigation();const path=usePathname();
  useEffect(()=>{
-  if(!android||!path||!(/^(\/dashboard|\/jobs|\/career-os|\/candidatures|\/recruiter|\/partner)(\/|$)/.test(path))||!window.IntersectionObserver)return;
+  if(!android||!path||!(/^(\/dashboard|\/jobs|\/career-os|\/candidatures|\/recruiter|\/partner|\/admin|\/institution|\/bons-plans\/mobility\/partner)(\/|$)/.test(path))||!window.IntersectionObserver)return;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   if(reduced.matches)return;
   const seen=new Set<Element>(),active=new Map<Element,Animation>();

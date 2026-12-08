@@ -191,7 +191,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
           eyebrow="JOBLY"
           initial="P"
           avatarUrl={avatarUrl}
-          onBack={() => router.push("/ecosystem")}
+          onBack={() => router.push(focused?"/partner":"/ecosystem")}
         />
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
@@ -235,12 +235,13 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
-              <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-navy">{referralLink || "Chargement…"}</span>
+              <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-navy">{referralLink || (alpha?"Lien indisponible":"Chargement…")}</span>
             </div>
 
             <button
               type="button"
               onClick={copyLink}
+              disabled={!referralLink}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-jobly-yellow py-3 text-sm font-extrabold text-navy shadow-[0_8px_20px_rgba(255,199,44,0.3)] transition-transform active:scale-[0.97]"
             >
               {copied ? (
@@ -263,7 +264,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
               { label: "En attente", value: totals.pending, color: "text-amber-600" },
             ].map(({ label, value, color }) => (
               <div key={label} className="flex flex-col items-center gap-1 rounded-2xl border border-slate-100 bg-white py-4 text-center shadow-card">
-                <strong className={`font-heading text-sm font-extrabold ${color}`}>{formatXAF(value, "F")}</strong>
+                <strong className={`font-heading text-sm font-extrabold ${color}`}>{alpha&&error?"—":formatXAF(value, "F")}</strong>
                 <span className="text-[9px] font-semibold text-jobly-gray">{label}</span>
               </div>
             ))}
@@ -285,7 +286,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
           {/* ── Historique ───────────────────────────────────────────── */}
           {(!alpha||paymentOnly)&&<><section className="mt-5">
             <h2 className="mb-2.5 font-heading text-base font-extrabold text-navy">Historique</h2>
-            {commissions.length === 0 ? (
+            {alpha&&error?<p role="status" className="text-sm text-muted">Historique indisponible.</p>:commissions.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-card">
                 <p className="text-sm font-semibold text-navy">Aucune commission pour l'instant.</p>
                 <p className="mt-1 text-xs text-jobly-gray">
@@ -299,7 +300,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-lg" aria-hidden="true">💰</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-extrabold text-navy">{c.event}</span>
-                      <span className="block text-xs text-jobly-gray">{new Date(c.createdAt).toLocaleDateString("fr-FR")}</span>
+                      <span className="block text-xs text-jobly-gray">{new Date(c.createdAt).toLocaleDateString("fr-FR")}{paymentOnly?" · "+c.status:""}</span>
                     </span>
                     <span className="shrink-0 text-sm font-extrabold text-navy">{formatXAF(c.amount, c.currency)}</span>
                   </div>
@@ -367,7 +368,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
                   <button
                     type="button"
                     onClick={savePayout}
-                    disabled={saving || !payoutPhone.trim()}
+                    disabled={saving || !payoutPhone.trim() || (alpha&&!partner)}
                     className="w-full rounded-2xl bg-jobly-yellow py-3 text-sm font-extrabold text-navy shadow-[0_8px_20px_rgba(255,199,44,0.3)] transition-transform active:scale-[0.97] disabled:opacity-50"
                   >
                     {saving ? "Enregistrement…" : saved ? "Enregistré ✓" : "Enregistrer"}

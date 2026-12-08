@@ -46,6 +46,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    setChecking(true);setAuthorized(false);setVerifiedPath("");setToken("");setSpaces([]);setManagedAccounts([]);
+    const auth=getSupabaseClient().auth;
+    const {data:{subscription}}=auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){alive=false;setAuthorized(false);setToken("");setSpaces([]);setManagedAccounts([]);router.replace("/");}});
     (async () => {
       const session = await getSupabaseClient().auth.getSession();
       const accessToken = session.data.session?.access_token;
@@ -63,16 +66,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       try {
         const spacesResponse = await fetch("/api/admin/workspaces", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
         const spacesBody = await spacesResponse.json().catch(() => ({}));
-        if (spacesResponse.ok) setSpaces((spacesBody.workspaces || []).filter((space: WorkspaceRow) => space.enabled));
+        if (alive && spacesResponse.ok) setSpaces((spacesBody.workspaces || []).filter((space: WorkspaceRow) => space.enabled));
       } catch {}
       try {
         const accountsResponse = await fetch("/api/admin/accounts", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
         const accountsBody = await accountsResponse.json().catch(() => ({}));
-        if (accountsResponse.ok) setManagedAccounts(accountsBody.accounts || []);
+        if (alive && accountsResponse.ok) setManagedAccounts(accountsBody.accounts || []);
       } catch {}
-      setChecking(false);
+      if(alive)setChecking(false);
     })().catch(() => { if (alive) router.replace("/ecosystem"); });
-    return () => { alive = false; };
+    return () => { alive = false; subscription.unsubscribe(); };
   }, [router, pathname]);
 
   async function switchToUser() {
@@ -91,7 +94,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     }
   }
 
-  if (checking) return <main className="grid min-h-[100dvh] place-items-center bg-[#F4F7FC] font-semibold text-[#17315D]">Vérification de l'identité administrateur…</main>;
+  if (checking || verifiedPath!==pathname) return <main className="grid min-h-[100dvh] place-items-center bg-[#F4F7FC] font-semibold text-[#17315D]">Vérification de l'identité administrateur…</main>;
   if (!authorized) return null;
 
   const isActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
@@ -169,7 +172,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             {visibleNav.map((item) => (
               <button key={item.href} onClick={() => router.push(item.href)} className={"shrink-0 rounded-full px-3 py-2 text-[10px] font-bold " + (isActive(item.href) ? "bg-[#FFE135] text-[#10264A]" : "bg-[#F1F4F9] text-[#53627B]")}>{item.label}</button>
             ))}
-            <button onClick={() => router.push("/admin/workspaces")} className="shrink-0 rounded-full bg-[#F1F4F9] px-3 py-2 text-[10px] font-bold text-[#53627B]">Espaces</button>
+            {!nativeTabs&&<button onClick={() => router.push("/admin/workspaces")} className="shrink-0 rounded-full bg-[#F1F4F9] px-3 py-2 text-[10px] font-bold text-[#53627B]">Espaces</button>}
           </nav>
         </header>
         {message && <div className="px-4 pt-3 text-sm font-bold text-red-700 sm:px-6">{message}</div>}

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {AlphaWorkspaceOverview} from "@/components/AlphaWorkspaceOverview";
+import {ALPHA_MOBILITY_NATIVE} from "@/lib/alpha-navigation";
 
 const TERMS_VERSION = "JOBLY-MOBILITY-PROVIDER-2026-11-05-v1";
 const TERMS = "Je certifie l'exactitude des informations et documents transmis, j'accepte les contrôles KYC de Jobly, les règles de confidentialité et les conditions de service Mobility. Je reconnais qu'aucun accès aux dossiers bénéficiaires ou aux financements ne sera accordé avant vérification et activation.";
@@ -12,6 +15,8 @@ type Provider = {
 };
 
 export default function PartnerDashboardMobility() {
+  const alpha=useAndroidAlphaNavigation();
+  const [serviceCount,setServiceCount]=useState<number|null>(null);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [termsVersion, setTermsVersion] = useState(TERMS_VERSION);
   const [message, setMessage] = useState("Vérification du profil prestataire…");
@@ -36,6 +41,7 @@ export default function PartnerDashboardMobility() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.message || "Profil prestataire indisponible.");
     setProvider(payload.provider || null);
+    setServiceCount(Array.isArray(payload.services)?payload.services.length:null);
     if (payload.termsVersion) setTermsVersion(payload.termsVersion);
     if (payload.provider) {
       setDraft((current) => ({
@@ -100,6 +106,7 @@ export default function PartnerDashboardMobility() {
       <div className="mx-auto max-w-4xl">
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">JOBLY MOBILITY · PRESTATAIRES</span>
         <h1 className="mt-4 text-3xl font-black">Espace prestataire Mobility</h1>
+        {alpha&&provider&&provider.status==="ACTIVE"&&["FINANCE","HOUSING","TRANSPORT"].includes(provider.providerType)&&<div className="mt-5"><AlphaWorkspaceOverview eyebrow="Mobility" title={provider.displayName} description="Opérations de votre catégorie de prestataire. Les accès aux dossiers restent contrôlés par Jobly." metrics={[{label:"Services enregistrés",value:serviceCount}]} actions={ALPHA_MOBILITY_NATIVE[("mobility-"+provider.providerType) as keyof typeof ALPHA_MOBILITY_NATIVE].filter(i=>!i.href.endsWith("/dashboard")).map(i=>({label:i.label,href:i.href}))}/></div>}
         {loading ? <p className="mt-5 text-sm text-slate-500">Chargement…</p> : provider ? (
           <section className="mt-6 rounded-[24px] border p-6">
             <p className="text-xs font-black uppercase text-slate-400">{provider.providerType}</p>

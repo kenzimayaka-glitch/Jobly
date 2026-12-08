@@ -1135,3 +1135,8 @@ html[data-jobly-native-tabs="true"] .jobly-experience-menu { touch-action: pan-y
 html[data-theme="dark"] .alpha-candidate-hero{background:var(--alpha-primary,#ADC6FF);color:var(--alpha-on-primary,#002E69)}
 html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)}
 @media(max-width:420px){.alpha-candidate-surface #jobly-offers-start form{min-width:0!important;width:100%}.alpha-candidate-surface article .flex.gap-2{flex-wrap:wrap}}
+
+/* Alpha workspace summaries reuse the candidate/native palette; no global Web restyling. */
+.alpha-workspace-overview .jobly-card-unified:focus-visible,.alpha-filter:focus-visible{outline:3px solid var(--alpha-primary,#1264EB);outline-offset:3px}
+.alpha-workspace-overview .jobly-card-unified{min-width:0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.alpha-workspace-overview *{transition:none!important}}

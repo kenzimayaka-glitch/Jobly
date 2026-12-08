@@ -1,5 +1,7 @@
 "use client";
 import InstitutionAlphaNav from "@/components/InstitutionAlphaNav";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
+import {AlphaWorkspaceOverview} from "@/components/AlphaWorkspaceOverview";
 import {useEffect,useRef,useState} from "react";
 import {getSupabaseClient} from "@/lib/supabase";
 import {useRouter} from "next/navigation";
@@ -8,6 +10,7 @@ import type {InstitutionSummary} from "@/lib/institution-scope";
 type Overview={institutions:InstitutionSummary[];institution:InstitutionSummary;kpis:{beneficiaries:number;applications:number;journeys:number;programs:number;communications:number};performance:{currentApplications:number;previousApplications:number;evolutionPercent:number|null};unavailable:string[]};
 export default function InstitutionNativeOverview(){
  const router=useRouter();
+ const alpha=useAndroidAlphaNavigation();
  const [data,setData]=useState<Overview|null>(null);
  const [selected,setSelected]=useState("");
  const [message,setMessage]=useState("");
@@ -51,9 +54,9 @@ export default function InstitutionNativeOverview(){
   {loading&&<p role="status" className="mt-6">Chargement de l’espace institutionnel…</p>}
   {message&&<section role="alert" className="mt-6 rounded-2xl border bg-white p-5"><p>{message}</p><button type="button" onClick={()=>setRetry(v=>v+1)} className="mt-3 underline">Réessayer</button><a href="/institution/login" className="ml-4 underline">Connexion</a></section>}
   {data&&<><InstitutionAlphaNav authorized={true}/><section className="mt-6 rounded-2xl border bg-white p-5"><label className="block text-sm font-medium">Institution autorisée<select value={data.institution.id} onChange={e=>{generation.current++;setData(null);setSelected(e.target.value);}} className="mt-2 block w-full max-w-md rounded-xl border p-3">{data.institutions.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><h2 className="mt-4 text-2xl font-bold">{data.institution.name}</h2></section>
-  <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{stats.map(([label,value])=><article key={label} className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-600">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></article>)}</section>
+  {alpha?<div className="mt-5"><AlphaWorkspaceOverview eyebrow="Institution" title={data.institution.name} description="Synthèse du périmètre institutionnel autorisé. Les données non disponibles restent explicitement signalées." metrics={[{label:"Bénéficiaires rattachés",value:data.kpis.beneficiaries},{label:"Candidatures",value:data.kpis.applications},{label:"Parcours suivis",value:data.kpis.journeys},{label:"Programmes Mobility",value:data.kpis.programs},{label:"Communications",value:data.kpis.communications}]} actions={[{label:"Ouvrir Mobility",href:"/institution/mobility"}]}/></div>:<section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{stats.map(([label,value])=><article key={label} className="rounded-2xl border bg-white p-5"><p className="text-sm text-slate-600">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></article>)}</section>}
   <section className="mt-5 rounded-2xl border bg-white p-5"><h2 className="font-bold text-xl">Performance des candidatures</h2><p className="mt-2 text-sm text-slate-600">Profils actuellement rattachés à cette institution, sur deux périodes de 30 jours.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><p>Période actuelle : <strong>{data.performance.currentApplications}</strong></p><p>Précédente : <strong>{data.performance.previousApplications}</strong></p><p>Évolution : <strong>{data.performance.evolutionPercent===null?"Non calculable":data.performance.evolutionPercent+" %"}</strong></p></div></section>
   <section className="mt-5 rounded-2xl border bg-white p-5"><h2 className="font-bold text-xl">Partenariats, projets, rapports et objectifs</h2><p className="mt-2 text-slate-600">Données non disponibles dans le référentiel actuel. Aucun chiffre estimé ne sera affiché.</p></section>
-  <a href="/institution/mobility" className="mt-5 inline-block rounded-xl bg-[#22448B] px-5 py-3 font-bold text-white">Ouvrir Mobility</a></>}
+  {!alpha&&<a href="/institution/mobility" className="mt-5 inline-block rounded-xl bg-[#22448B] px-5 py-3 font-bold text-white">Ouvrir Mobility</a>}</>}
  </div></main>;
 }
