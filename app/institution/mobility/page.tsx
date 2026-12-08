@@ -141,6 +141,7 @@ export default function InstitutionalMobilityDashboard() {
   return (
     <main className="min-h-[100dvh] bg-[#F7FAFF] px-5 py-8 text-[#0A1931]">
       <div className="mx-auto max-w-7xl">
+        <a href="/institution" className="mb-4 block text-sm font-bold text-blue-700 underline">Retour à l’espace institutionnel</a>
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">HUB INSTITUTIONNEL</span>
         <h1 className="mt-4 text-3xl font-black">Mobility — instruction et financement</h1>
         <p className="mt-2 text-sm text-slate-500">Les programmes, bénéficiaires, allocations et prestataires sont limités aux institutions administrées. Les programmes DEMO ne sont jamais éligibles.</p>

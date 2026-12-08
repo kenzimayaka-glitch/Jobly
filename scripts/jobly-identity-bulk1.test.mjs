@@ -50,3 +50,25 @@ test("Mobility and OAuth use shared identity gate",()=>{
  assert.match(read("app/auth/callback/page.tsx"),/jobly_managed_v2/);
  assert.match(read("lib/server-auth.ts"),/managedSessionAllowed\(adminClient\(\),data.user,token\)/);
 });
+
+import {selectInstitutionScope} from "../lib/institution-scope.ts";
+test("institution selection refuses unknown or inactive membership",()=>{
+ const rows=[{id:"a",name:"A",active:true,city:null,type:null},{id:"b",name:"B",active:false,city:null,type:null}];
+ assert.equal(selectInstitutionScope(rows,null).institution.id,"a");
+ assert.equal(selectInstitutionScope(rows,"a").institution.id,"a");
+ assert.equal(selectInstitutionScope(rows,"b"),null);
+ assert.equal(selectInstitutionScope(rows,"other"),null);
+ assert.equal(selectInstitutionScope([],null),null);
+});
+test("native institution overview verifies common identity and uses actual scoped data",()=>{
+ const route=read("app/api/institution/overview/route.ts");
+ assert.match(route,/getAuthUser\(request\)/);
+ assert.match(route,/getUserMobilityInstitutionIds\(db,actor.data.id\)/);
+ assert.match(route,/selectInstitutionScope\(allowed.data/);
+ assert.match(route,/\.eq\("institutionId",institutionId\)/);
+ assert.match(route,/unavailable:/);
+ assert.doesNotMatch(route,/from\("Institution(?:Access|Session|Project|Report|KpiTarget|Partnership)"\)/);
+ assert.match(read("lib/institution-auth.ts"),/if\(JOBLY_IDENTITY_V2\|\|MANAGED_ACTIVATION_ENABLED\)return null/);
+ assert.match(read("public/sw.js"),/request.headers.has\("Authorization"\)/);
+ assert.match(read("public/sw.js"),/url.searchParams.has\("token_hash"\)/);
+});

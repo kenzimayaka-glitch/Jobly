@@ -1,4 +1,4 @@
-const CACHE = "jobly-pwa-v3";
+const CACHE = "jobly-pwa-v4";
 const APP_SHELL = [
   "/",
   "/offline",
@@ -54,6 +54,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Session-specific requests and callback query strings must never enter CacheStorage.
+  if(request.headers.has("Authorization")||request.headers.has("RSC")||url.searchParams.has("_rsc")||url.searchParams.has("code")||url.searchParams.has("token_hash")||url.searchParams.has("access_token")||url.searchParams.has("refresh_token")) return;
 
   // API, auth and Next data can contain user-specific content: never cache them.
   if (
@@ -83,7 +85,7 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch(request);
         // Only the public homepage is stored as a navigable HTML document.
         // Never cache a private dashboard/profile route under the root key.
-        if (url.pathname === "/" && response.ok && response.type === "basic") {
+        if (url.pathname === "/" && response.ok && response.type === "basic" && !url.search && !/private|no-store/i.test(response.headers.get("Cache-Control")||"")) {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put("/", copy));
         }
@@ -110,7 +112,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await caches.match(request);
       const network = fetch(request)
         .then((response) => {
-          if (response.ok && response.type === "basic") {
+          if (response.ok && response.type === "basic" && !url.search && !/private|no-store/i.test(response.headers.get("Cache-Control")||"")) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy));
           }

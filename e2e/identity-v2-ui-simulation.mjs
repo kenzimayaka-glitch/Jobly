@@ -36,6 +36,12 @@ async function exercise(locale,width){
   return json({},401);
  });
  try{
+  await page.goto(base+"/institution/login");
+  await page.locator('input[autocomplete="username"]').waitFor();
+  assert.equal(await page.locator('input[autocomplete="current-password"]').count(),1);
+  assert.equal(await page.locator('a[href="/auth/activation"]').count(),1);
+  await page.goto(base+"/institution");
+  await page.waitForURL("**/institution/login");
   await page.goto(base+"/auth/activation");
   await page.locator('input[autocomplete="username"]').fill("JB-TEST");
   await page.locator('input[autocomplete="one-time-code"]').fill("012345");
@@ -63,7 +69,8 @@ async function exercise(locale,width){
   await page.locator('form button:not([type])').first().click();
   await page.getByRole("heading",{name:locale==="en-US"?"Recovery completed":"Récupération terminée",exact:true}).waitFor();
   assert.ok(resetSeen);assert.deepEqual(errors,[]);
-  results.push({locale,width,status:"PASS",setupFields:3,resetFields:2,network:"INTERCEPTED",nativeAuth:"NOT_RUN"});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow");
+  results.push({locale,width,status:"PASS",setupFields:3,resetFields:2,institutionAnonymousRedirect:true,network:"INTERCEPTED",nativeAuth:"NOT_RUN"});
  }finally{await context.close();}
 }
 try{await exercise("fr-FR",390);await exercise("en-US",1365);}finally{await browser.close();await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/identity-v2-ui.json",JSON.stringify({results,mode:"UI_SIMULATION_ONLY",realAccountsModified:false},null,2));}

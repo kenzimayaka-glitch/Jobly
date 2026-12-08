@@ -135,5 +135,5 @@ test("managed activation separates verified contact and live rights",()=>{
  assert.doesNotMatch(contact,/access_token|refresh_token/);
  assert.match(read("lib/managed-access-guard.ts"),/account.data\?\.status==="ACTIVE"/);
  assert.match(loginRoute,/alias.data\?\.retiredAt/);
- assert.match(read("app/institution/login/page.tsx"),/\/api\/institution\/mobility\/dashboard/);
+ assert.match(read("app/institution/login/page.tsx"),/\/api\/institution\/overview/);
 });

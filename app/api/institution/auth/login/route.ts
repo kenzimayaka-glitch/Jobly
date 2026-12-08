@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
 import { adminClient } from "../../../../../lib/server-auth";
 import { createInstitutionSession, hashPassword, setInstitutionCookie } from "../../../../../lib/institution-auth";
 
 export async function POST(request: NextRequest) {
+  if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED)return NextResponse.json({message:"Utilisez votre identifiant JOBLY."},{status:410,headers:{"Cache-Control":"no-store"}});
   try {
     const body = await request.json();
     const login = String(body.login || "").trim().toLowerCase();

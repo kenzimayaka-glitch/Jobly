@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import InstitutionNativeOverview from "@/components/InstitutionNativeOverview";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
 
 type Intelligence = { indicators: Array<{ key: string; label: string; value: number; previous: number; evolutionPercent: number }>; targets: Array<{ id: string; key: string; label: string; target: number; unit: string }>; interpretation: Array<{ key: string; text: string }>; disclaimer: string };
 type Dashboard = {
@@ -12,7 +15,11 @@ type Dashboard = {
   reports: Array<{ id: string; title: string; status: string; createdAt: string }>;
 };
 
-export default function InstitutionHubPage() {
+export default function InstitutionHubPage(){
+  return JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED?<InstitutionNativeOverview/>:<LegacyInstitutionHubPage/>;
+}
+
+function LegacyInstitutionHubPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"checking" | "private" | "dashboard">("checking");
   const [data, setData] = useState<Dashboard | null>(null);

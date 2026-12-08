@@ -20,9 +20,9 @@ export default function InstitutionLoginPage() {
     try {
       if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED){
         const {session}=await loginWithUsernamePassword(login,password);
-        const membership=await fetch("/api/institution/mobility/dashboard",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+        const membership=await fetch("/api/institution/overview",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
         if(!membership.ok){await getSupabaseClient().auth.signOut({scope:"local"});throw Error("Une habilitation institutionnelle active est requise.");}
-        router.replace("/institution/mobility");return;
+        router.replace("/institution");return;
       }
       const response = await fetch("/api/institution/auth/login", {
         method: "POST",

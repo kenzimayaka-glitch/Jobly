@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient } from "./server-auth";
+import {JOBLY_IDENTITY_V2} from "./identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "./managed-activation-policy";
 
 const COOKIE = "jobly_institution_session";
 const SESSION_DAYS = 7;
@@ -40,6 +42,7 @@ export async function createInstitutionSession(accessId: string) {
 }
 
 export async function getInstitutionSession(request: NextRequest) {
+  if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED)return null;
   const token = request.cookies.get(COOKIE)?.value;
   if (!token) return null;
   const db = adminClient();
