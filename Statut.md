@@ -1,3 +1,9 @@
+# PREUVE CI A04-P1 — qualification technique vidéo réussie — 08/12/2026
+
+SHA f24cd095f4c0ec12842e7d0ab528de6f75e53e4f ; run 48123187877, job 147679051672 SUCCESS. Logs JSON relus : technicalPass=true, errors=[], 20/20 vidéos H264 624x624, 24 fps, 5,208333 s chacune, 2500 images décodées et 220 JPEG temporaires extraits (11/vidéo), durée cumulée 104,16666 s. Rapport technique exact conservé dans assets/jia/ultra/video-audit-evidence.json, sans images. La résolution et les durées identiques ne prouvent ni l'origine ni la fidélité des contenus : revue visuelle obligatoire. Aucun JPEG conservé, 0/20 vidéos visionnées dans cette intervention ; aucun modèle facial nouveau. Le blocage humain/3D et droits demeure, A04-P1 ouverte ; 9/15 passes, aucun déploiement ni modification du renderer Alpha. Ne pas attribuer le succès de ce job au commit de documentation suivant. Preuve : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48123187877/job/147679051672
+
+---
+
 # CHECKPOINT ACTIF — A04-P1, reprise vidéo Android Alpha — 08/12/2026
 
 9/15 passes exécutées (60 % du plan) ; A04-P1 ouverte. Branche fix/jobly-b1-freshness-20261201, base c4e7811c92d244d78ddd38b33baa550b78beeed1. CI de aab5d12c : Web 48121104968, Android 48121104857, B234 48121104898, Security 48121104933, Identity 48121104767, Africa 48121104784 SUCCESS ; B1 48121104810 encore en cours au relevé. La branche main c1ea3d92 ne contient pas le corpus sous assets/jia/reference-photos ; ne pas y publier ni fusionner sans qualification.
