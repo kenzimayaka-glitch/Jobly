@@ -217,6 +217,8 @@ export const ALPHA_DRAWER: Record<AlphaRole,AlphaItem[]> = {
     }
   ],
   "recruiter": [
+    {"icon":"card","label":"Mon abonnement","en":"Subscription","href":"/abonnement?productType=RECRUITER"},
+    {"icon":"ats","label":"Hors connexion","en":"Offline","href":"/offline"},
     {
       "icon": "orbit",
       "label": "Mobilité",

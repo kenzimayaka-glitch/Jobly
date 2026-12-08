@@ -27,7 +27,7 @@ export default function NotificationsPage(){
  },[]);
  useEffect(()=>{
   const clear=()=>{generation.current++;owner.current=null;setItems([]);setBusy(null);setState("anonymous");};
-  const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT")clear();else if(event==="SIGNED_IN"&&s?.user.id!==owner.current){clear();void Promise.resolve().then(load);}});
+  const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT")clear();else if(event==="SIGNED_IN"&&s?.user.id!==owner.current){clear();window.setTimeout(()=>void load(),0);}});
   const offline=()=>{generation.current++;setItems([]);setBusy(null);setState("offline");};
   const visible=()=>{if(document.visibilityState==="visible")void load();};
   window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("online",load);window.addEventListener("offline",offline);document.addEventListener("visibilitychange",visible);void load();

@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/android-jia-bridge.test.mjs scripts/payment-sms-android.test.mjs scripts/jobly-native-alpha.test.mjs scripts/jobly-alpha-design.test.mjs scripts/jobly-alpha-motion.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs
+      - run: node --experimental-strip-types --test scripts/android-jia-bridge.test.mjs scripts/payment-sms-android.test.mjs scripts/jobly-native-alpha.test.mjs scripts/jobly-alpha-design.test.mjs scripts/jobly-alpha-motion.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/jobly-alpha-integration.test.mjs
 
   android-debug-build:
     runs-on: ubuntu-latest

@@ -182,7 +182,7 @@ jobs:
         run: pnpm test:jia-experience
 
       - name: JOBLY Android Alpha navigation contract
-        run: node --experimental-strip-types --test scripts/jobly-alpha-navigation.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs
+        run: node --experimental-strip-types --test scripts/jobly-alpha-navigation.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/jobly-alpha-integration.test.mjs
 
       - name: Career OS architecture gate
         run: pnpm test:career-os
