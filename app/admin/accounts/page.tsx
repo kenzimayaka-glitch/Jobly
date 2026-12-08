@@ -70,6 +70,7 @@ export default function AdminAccountsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activation,setActivation] = useState<{identifier:string;code:string;codeExpiresAt:string}|null>(null);
 
   const load = useCallback(async (accessToken: string) => {
     const response = await fetch("/api/admin/accounts", {
@@ -107,6 +108,7 @@ export default function AdminAccountsPage() {
     setSaving(true);
     setError("");
     setNotice("");
+    setActivation(null);
     try {
       const response = await fetch("/api/admin/accounts", {
         method: "POST",
@@ -116,6 +118,7 @@ export default function AdminAccountsPage() {
       const body = await response.json().catch(() => ({}));
       if (!response.ok && !body.auditWarning) throw new Error(body.message || "Création impossible.");
       setNotice(body.message || "Compte créé.");
+      if(body.activation?.identifier && body.activation?.code) setActivation(body.activation);
       setForm({ ...emptyForm, accountType: form.accountType });
       await load(token);
     } catch (e) {
@@ -156,6 +159,7 @@ export default function AdminAccountsPage() {
           </div>
         )}
 
+        {activation && <section className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4" aria-label="Code temporaire"><p className="font-bold">Remise privée au titulaire uniquement</p><p>Identifiant : {activation.identifier}</p><p>Code temporaire : {activation.code}</p><p className="text-xs">Valable 10 minutes. Ne le conservez pas dans un document ou un canal public.</p><button type="button" className="mt-3 underline" onClick={()=>setActivation(null)}>Masquer définitivement</button></section>}
         <section className="mt-7 rounded-[24px] border border-[#DCE4F0] bg-white p-4 shadow-[0_8px_28px_rgba(22,42,75,.05)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

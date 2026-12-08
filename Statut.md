@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — première activation administrée (08/12/2026)
+
+- Base 892a0573, référentiel JB confirmé. Nouveau candidat première activation administrée intégré à l'existant ADMIN maître, UI remise privée du code, écran /auth/activation, API POST code / PUT trois champs, HMAC dédié, 10 min/72h/5 essais, cookie autorisation 5 min, CAS anti-rejeu, mot de passe permanent séparé, HIBP, garde app_metadata pending dans getAuthUser et login. Flag NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED désactivé par défaut. Aucun compte créé ni modification PROD.
+- Candidat SQL hors migrations docs/e2e/JOBLY-MANAGED-ACTIVATION-CANDIDATE.sql : index normalisé, registre alias et trigger, état activation service-only, politiques restrictives pending. Non exécuté, pas de certification atomicité Auth/DB ni couverture RLS complète. Voir docs/e2e/JOBLY-MANAGED-ACTIVATION.md : gates renouvellement, preuve e-mail, reprise états incertains, notification, API/RLS/Storage, institution/staff, CI et E2E. Ne pas activer les flags avant qualification.
+- CI 892a0573 : Build, B234, Android, Security Core, registre Afrique SUCCESS ; B1 pending, B5 FAIL. Maintien des seuils stricts. Aucun déploiement ni migration, verrous backup et réconciliation préservés.
+
+---
+
 # CHECKPOINT IAM — attribution JB et inscription autonome (08/12/2026)
 
 - Référence de travail 1b8cce98. Référentiel FAMILLE-NAXA 3632bdbafc7279c5248c7ca1c999ac96030fbc64 : préfixe JB confirmé. Socle lib/identity-v2.ts, suggestion API authentifiée après e-mail vérifié avec Security Core, suffixes numériques, contrôle de format serveur et conservation de l'identifiant existant ; confirmation et politique mot de passe V2 sur accueil/onboarding Google sous flag NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED désactivé par défaut. Tests unitaires intégrés à test:auth.

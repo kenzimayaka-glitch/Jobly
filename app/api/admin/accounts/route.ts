@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { adminClient, ensureUser, getAuthUser } from "@/lib/server-auth";
+import { MANAGED_ACTIVATION_ENABLED } from "@/lib/managed-activation-policy";
+import { issueInitialActivation, reserveManagedIdentifier } from "@/lib/server-managed-activation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +76,7 @@ export async function GET(request: NextRequest) {
       const authUserId = managedUser && typeof managedUser.authUserId === "string" ? managedUser.authUserId : "";
       if (authUserId) {
         const { data: authData } = await db.auth.admin.getUserById(authUserId);
-        if (authData?.user?.email_confirmed_at) status = "ACTIVE";
+        if (status !== "SUSPENDED" && authData?.user?.email_confirmed_at && authData.user.app_metadata?.jobly_activation_pending !== true) status = "ACTIVE";
       }
       if (status !== String(row.status)) {
         await db.from("AdminManagedAccount").update({ status, updatedAt: new Date().toISOString() }).eq("id", row.id);
@@ -148,7 +150,7 @@ export async function POST(request: NextRequest) {
     }
 
     const fullName = [firstName, lastName].filter(Boolean).join(" ");
-    const invite = await db.auth.admin.inviteUserByEmail(email, {
+    const invite = MANAGED_ACTIVATION_ENABLED ? await db.auth.admin.createUser({email,password:crypto.randomBytes(48).toString("base64url"),email_confirm:false,app_metadata:{jobly_activation_pending:true},user_metadata:{first_name:firstName,last_name:lastName,full_name:fullName}}) : await db.auth.admin.inviteUserByEmail(email, {
       data: {
         full_name: fullName,
         first_name: firstName,
@@ -169,6 +171,10 @@ export async function POST(request: NextRequest) {
     }
     if (!invite.data.user?.id) throw new Error("Supabase n'a pas retourné l'identité invitée.");
     invitedAuthUserId = invite.data.user.id;
+    if (MANAGED_ACTIVATION_ENABLED) {
+      const blocked = await db.auth.admin.updateUserById(invitedAuthUserId,{ban_duration:"876000h"});
+      if (blocked.error || blocked.data.user?.id !== invitedAuthUserId) throw new Error("Blocage initial non confirmé.");
+    }
 
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -248,11 +254,12 @@ export async function POST(request: NextRequest) {
     });
     if (managedError) throw new Error(managedError.message);
     createdManagedAccount = true;
+    const activation = MANAGED_ACTIVATION_ENABLED ? await issueInitialActivation(db,userId,invitedAuthUserId,await reserveManagedIdentifier(db,userId,lastName)) : null;
 
     const { error: auditError } = await db.from("AuditLog").insert({
       id: crypto.randomUUID(),
       userId: admin.id,
-      action: "ADMIN_ACCOUNT_INVITED",
+      action: MANAGED_ACTIVATION_ENABLED ? "ADMIN_ACCOUNT_ACTIVATION_ISSUED" : "ADMIN_ACCOUNT_INVITED",
       entityType: "User",
       entityId: userId,
       metadata: { accountType, organizationType, organizationName, invitedEmail: email },
@@ -260,19 +267,21 @@ export async function POST(request: NextRequest) {
     if (auditError) {
       return NextResponse.json({
         ok: true,
-        inviteSent: true,
+        inviteSent: !activation,
+        ...(activation ? {activation} : {}),
         auditWarning: true,
         account: { id: userId, email, displayName, role: accountType, organizationType, organizationName, status: "INVITED" },
         message: "L'invitation a été envoyée et le compte créé, mais l'écriture du journal d'audit a échoué. Une vérification ADMIN est requise.",
-      }, { status: 503 });
+      }, { status: 503, headers: {"Cache-Control":"no-store"} });
     }
 
     return NextResponse.json({
       ok: true,
-      inviteSent: true,
+      inviteSent: !activation,
+      ...(activation ? {activation} : {}),
       account: { id: userId, email, displayName, role: accountType, organizationType, organizationName, status: "INVITED" },
-      message: "Invitation envoyée. Le titulaire définira son mot de passe depuis son propre lien sécurisé.",
-    }, { status: 201 });
+      message: activation ? "Compte créé. Remettez le code temporaire en privé au titulaire vérifié." : "Invitation envoyée. Le titulaire définira son mot de passe depuis son propre lien sécurisé.",
+    }, { status: 201, headers: {"Cache-Control":"no-store"} });
   } catch (error) {
     if (db && invitedAuthUserId) {
       if (createdManagedAccount && createdUserId) {

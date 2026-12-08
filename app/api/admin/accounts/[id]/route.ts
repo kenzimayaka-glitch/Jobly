@@ -54,7 +54,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     if (status !== "SUSPENDED" && typeof user.authUserId === "string" && user.authUserId) {
       const { data: authData, error: authError } = await db.auth.admin.getUserById(user.authUserId);
       if (authError) throw new Error("Vérification de l'activation du compte impossible.");
-      const nextStatus = authData.user?.email_confirmed_at ? "ACTIVE" : "INVITED";
+      const nextStatus = authData.user?.email_confirmed_at && authData.user.app_metadata?.jobly_activation_pending !== true ? "ACTIVE" : "INVITED";
       if (nextStatus !== status) {
         const { error: statusError } = await db.from("AdminManagedAccount")
           .update({ status: nextStatus, updatedAt: new Date().toISOString() }).eq("id", managed.id);

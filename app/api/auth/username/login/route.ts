@@ -49,6 +49,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Username ou mot de passe incorrect." }, { status: 401 });
     }
 
+    if (data.user.app_metadata?.jobly_activation_pending === true) {
+      await auth.auth.signOut({scope:"local"});
+      return NextResponse.json({message:"Activation requise."},{status:403});
+    }
+
     // Never attach a row that is already owned by another Supabase identity.
     if (user.authUserId && user.authUserId !== data.user.id) {
       console.warn("[auth/username/login] account_link_conflict");

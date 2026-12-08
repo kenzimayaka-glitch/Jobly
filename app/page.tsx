@@ -954,6 +954,7 @@ export default function Home() {
               {busy ? "Connexion…" : `${translations[lang].login} →`}
             </button>
 
+            {process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true" && <a href="/auth/activation" className="jobly-login-recover text-center">{lang==="fr"?"Première connexion avec un code temporaire":"First access with a temporary code"}</a>}
             <div className="jobly-login-divider" aria-hidden="true">
               <span className="jobly-login-divider-line" />
               <span className="jobly-login-divider-text">{translations[lang].or}</span>
