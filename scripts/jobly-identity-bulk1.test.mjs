@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {managedAccessAllowed} from "../lib/managed-access-guard.ts";
+import {managedAccessAllowed,managedSessionAllowed} from "../lib/managed-access-guard.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 function db(state,status,fail=false){
  return {from(table){return {select(){return this},eq(){return this},async maybeSingle(){return {error:fail?{message:"fixture failure"}:null,data:table==="JoblyManagedActivation"?{state,userId:"synthetic"}:{status}}}}}};
@@ -29,4 +29,24 @@ test("no production target or native credentials in flag-on UI test workflow",()
  assert.doesNotMatch(wf,/secrets\.|mpoyaegtwtmhookdzqdy|ofqqrryamslxoqkklraw/);
  assert.match(wf,/NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED: "true"/);
  assert.match(wf,/NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED: "true"/);
+});
+
+test("managed API session requires native live RPC and verified session ID",async()=>{
+ const user={id:"synthetic",email_confirmed_at:"2026-01-01",app_metadata:{jobly_managed_v2:true}};
+ const session="00000000-0000-4000-8000-000000000002";
+ const token="test."+Buffer.from(JSON.stringify({session_id:session})).toString("base64url")+".test";
+ const client=db("ACTIVE","ACTIVE");
+ let calls=0;
+ client.rpc=async(name,args)=>{calls++;assert.equal(name,"jobly_managed_session_allowed");assert.equal(args.p_session_id,session);return {data:true,error:null};};
+ assert.equal(await managedSessionAllowed(client,user,token),true);
+ assert.equal(await managedSessionAllowed(client,user,"invalid"),false);
+ assert.equal(calls,1);
+ client.rpc=async()=>({data:false,error:null});
+ assert.equal(await managedSessionAllowed(client,user,token),false);
+ assert.equal(await managedSessionAllowed(client,{...user,app_metadata:{}},token),true);
+});
+test("Mobility and OAuth use shared identity gate",()=>{
+ assert.match(read("lib/mobilityServer.ts"),/return getAuthUser\(request\)/);
+ assert.match(read("app/auth/callback/page.tsx"),/jobly_managed_v2/);
+ assert.match(read("lib/server-auth.ts"),/managedSessionAllowed\(adminClient\(\),data.user,token\)/);
 });

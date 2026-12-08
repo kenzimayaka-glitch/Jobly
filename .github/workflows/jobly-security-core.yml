@@ -78,7 +78,7 @@ jobs:
       - name: Apply managed activation candidate on disposable database
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/e2e/migrations/JOBLY-IDENTITY-V2-V1.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/e2e/migrations/JOBLY-IDENTITY-V2-V2.sql
       - name: Verify retired aliases, case collisions and pending RLS
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jobly

@@ -74,3 +74,28 @@ do $$ begin
  end;
 end $$;
 select 'JOBLY_IDENTITY_NATIVE_STORAGE_GUARD_SMOKE_OK' as result;
+
+-- Service RPC cannot be invoked by clients. A revoked session remains denied.
+do $$ begin
+ if has_function_privilege('authenticated','public.jobly_managed_session_allowed(uuid,uuid)','EXECUTE') or has_function_privilege('anon','public.jobly_managed_session_allowed(uuid,uuid)','EXECUTE') then raise exception 'SESSION_RPC_EXPOSED'; end if;
+ if not has_function_privilege('service_role','public.jobly_managed_session_allowed(uuid,uuid)','EXECUTE') then raise exception 'SERVICE_RPC_MISSING'; end if;
+end $$;
+set role service_role;
+do $$ begin
+ if public.jobly_managed_session_allowed('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002') then raise exception 'REVOKED_API_SESSION_BYPASS'; end if;
+end $$;
+reset role;
+insert into auth.sessions values('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001',null);
+set role service_role;
+do $$ begin
+ if not public.jobly_managed_session_allowed('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002') then raise exception 'VALID_API_SESSION_DENIED'; end if;
+end $$;
+reset role;
+insert into auth.users values('00000000-0000-4000-8000-000000000003',now(),'{"jobly_managed_v2":true,"jobly_activation_pending":true}',null);
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000003","app_metadata":{}}',false);
+do $$ begin
+ if (select count(*) from public."User")<>0 or (select count(*) from storage.objects)<>0 then raise exception 'PRE_REGISTRY_PENDING_BYPASS'; end if;
+end $$;
+reset role;
+select 'JOBLY_IDENTITY_API_SESSION_AND_PRE_REGISTRY_SMOKE_OK' as result;

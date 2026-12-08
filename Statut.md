@@ -1,3 +1,10 @@
+# CHECKPOINT IAM — BULK 2 passe 2/2 (08/12/2026)
+
+- Base d54d8d4e, code 7edda814 : Security/build/B234/UI/Afrique SUCCESS, B1 encore en cours au relevé. Contre-audit : garde SQL V2 couvre état natif avant registre, RPC service-only vérifie session active, API getAuthUser/login et Mobility raccordées, callback OAuth contrôle identité gérée. Tests SQL/TS étendus ; CI du nouveau SHA à lire.
+- Migration versionnée staged V2, E2E permanent soumis à rehearsal et absence d'activité concurrente de fixtures. Aucun compte réel ni PROD modifié. Advisor préexistant pg_net public et protection native mot de passe compromis désactivée, pas de changement de plan. Rapport BULK2 et plan 12 actualisés ; ne pas extrapoler à recette OTP native.
+
+---
+
 # PREUVE CI — BULK 2 passe 1 (08/12/2026)
 
 - Security Core du SHA 7edda814 : job 147523079173 SUCCESS (run 48079425547), quatre marqueurs confirmés dans les logs : JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK, JOBLY_MANAGED_LIVE_STATUS_SMOKE_OK, JOBLY_IDENTITY_NATIVE_STORAGE_GUARD_SMOKE_OK, JOBLY_IDENTITY_CONCURRENT_ALIAS_SMOKE_OK. Preuve de concurrence et garde Auth/Storage sur fixture CI jetable ; pas de recette native réelle ni de migration permanente. 

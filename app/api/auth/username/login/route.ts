@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { adminClient } from "../../../../../lib/server-auth";
-import {managedAccessAllowed} from "@/lib/managed-access-guard";
+import {managedAccessAllowed,managedSessionAllowed} from "@/lib/managed-access-guard";
 import {literalIdentityPattern} from "@/lib/identity-query";
 import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
 import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: v2 && authError?.code==="invalid_credentials" ? "Mot de passe incorrect." : "Username ou mot de passe incorrect.", ...(v2&&authError?.code==="invalid_credentials"?{code:"PASSWORD_INCORRECT"}:{}) }, { status: 401 });
     }
 
-    if (!(await managedAccessAllowed(supabaseAdmin,data.user))) {
+    if (!(await managedAccessAllowed(supabaseAdmin,data.user)) || (data.user.app_metadata?.jobly_managed_v2===true && !(await managedSessionAllowed(supabaseAdmin,data.user,data.session.access_token)))) {
       await auth.auth.signOut({scope:"local"});
       return NextResponse.json({message:"Activation requise."},{status:403});
     }

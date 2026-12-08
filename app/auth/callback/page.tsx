@@ -42,6 +42,13 @@ function AuthCallbackInner() {
             provider_token?: string | null;
             provider_refresh_token?: string | null;
           };
+          if(session.user.app_metadata?.jobly_managed_v2===true||session.user.app_metadata?.jobly_activation_pending===true){
+            const gate=await fetch("/api/auth/identity-status",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+            if(!gate.ok){
+              await supabase.auth.signOut({scope:"local"});
+              throw new Error("Votre compte doit être activé avant de poursuivre.");
+            }
+          }
           if (gmailRequested && session.provider_token) {
             const gmailRes = await fetch("/api/recruiter/gmail/connect", {
               method: "POST",
@@ -95,6 +102,11 @@ function AuthCallbackInner() {
           });
           unsubscribe = () => listener.data.subscription.unsubscribe();
         });
+        const late=await supabase.auth.getSession();
+        if(late.data.session&&(late.data.session.user.app_metadata?.jobly_managed_v2===true||late.data.session.user.app_metadata?.jobly_activation_pending===true)){
+          const gate=await fetch("/api/auth/identity-status",{headers:{Authorization:"Bearer "+late.data.session.access_token},cache:"no-store"});
+          if(!gate.ok){await supabase.auth.signOut({scope:"local"});throw new Error("Votre compte doit être activé avant de poursuivre.");}
+        }
         if (mounted) router.replace(next);
       } catch (err) {
         if (mounted) setError(err instanceof Error ? err.message : "La vérification n'a pas pu être finalisée.");
