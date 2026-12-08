@@ -1120,3 +1120,7 @@ html[data-theme="light"]:not(.dark) .jobly-entry.jobly-login-editorial {
 /* The negotiated native bar occupies its own viewport; remove the duplicated Web chrome spacing. */
 html[data-jobly-native-tabs="true"] .jobly-page main { padding-bottom: max(24px, env(safe-area-inset-bottom)) !important; }
 html[data-jobly-native-tabs="true"] .jobly-page { min-height: 100dvh; }
+
+/* Alpha motion respects the user's reduced-motion setting. Drawer swipe does not take over OS back. */
+html[data-jobly-native-tabs="true"] .jobly-experience-menu { touch-action: pan-y; }
+@media(prefers-reduced-motion:reduce){.jobly-experience-menu[open],.jobly-m3-nav-item{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}

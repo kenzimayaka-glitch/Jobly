@@ -3,6 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { useAndroidAlphaNavigation } from "@/components/useAndroidAlphaNavigation";
+import { useNativeAlphaTabs } from "@/components/useNativeAlphaTabs";
+import { ALPHA_TABS } from "@/lib/alpha-navigation";
+import { useI18n } from "@/lib/i18n";
 import { ADMIN_WORKSPACE_TEMPLATES, type AdminWorkspaceCode } from "@/lib/adminWorkspaceCatalog";
 
 type WorkspaceRow = { id: string; code: AdminWorkspaceCode; label: string; enabled: boolean };
@@ -29,7 +33,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || "/admin";
   const [checking, setChecking] = useState(true);
+  const [verifiedPath,setVerifiedPath]=useState("");
+  const android=useAndroidAlphaNavigation();
+  const {lang}=useI18n();
   const [authorized, setAuthorized] = useState(false);
+  const nativeTabs=useNativeAlphaTabs(android&&authorized&&!checking&&verifiedPath===pathname,"admin",pathname,lang);
+  const visibleNav=nativeTabs?NAV.filter(i=>!ALPHA_TABS.admin.some(t=>t.href===i.href)):NAV;
   const [token, setToken] = useState("");
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
   const [managedAccounts, setManagedAccounts] = useState<ManagedAccountRow[]>([]);
@@ -50,6 +59,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       if (!alive) return;
       setToken(accessToken);
       setAuthorized(true);
+      setVerifiedPath(pathname);
       try {
         const spacesResponse = await fetch("/api/admin/workspaces", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
         const spacesBody = await spacesResponse.json().catch(() => ({}));
@@ -99,7 +109,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           {groups.map((group) => (
             <section key={group} className="mb-5">
               <div className="px-3 pb-2 text-[9px] font-black uppercase tracking-[0.2em] text-white/40">{group}</div>
-              {NAV.filter((item) => item.group === group).map((item) => (
+              {visibleNav.filter((item) => item.group === group).map((item) => (
                 <button key={item.href} onClick={() => router.push(item.href)} className={"mb-1 flex w-full items-center rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition " + (isActive(item.href) ? "bg-[#FFE135] text-[#10264A]" : "text-white/75 hover:bg-white/10 hover:text-white")}>
                   <span className="mr-2.5 inline-block h-1.5 w-1.5 rounded-full bg-current opacity-70" />{item.label}
                 </button>
@@ -156,7 +166,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <div className="hidden rounded-full border border-[#DCE4F0] px-3 py-2 text-[10px] font-bold text-[#52627B] xl:block">Compte ADMIN maître</div>
           </div>
           <nav className="mt-3 flex gap-2 overflow-x-auto pb-1 xl:hidden">
-            {NAV.map((item) => (
+            {visibleNav.map((item) => (
               <button key={item.href} onClick={() => router.push(item.href)} className={"shrink-0 rounded-full px-3 py-2 text-[10px] font-bold " + (isActive(item.href) ? "bg-[#FFE135] text-[#10264A]" : "bg-[#F1F4F9] text-[#53627B]")}>{item.label}</button>
             ))}
             <button onClick={() => router.push("/admin/workspaces")} className="shrink-0 rounded-full bg-[#F1F4F9] px-3 py-2 text-[10px] font-bold text-[#53627B]">Espaces</button>

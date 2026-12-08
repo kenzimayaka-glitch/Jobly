@@ -1,4 +1,5 @@
 "use client";
+import InstitutionAlphaNav from "@/components/InstitutionAlphaNav";
 
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -148,7 +149,7 @@ export default function InstitutionalMobilityDashboard() {
         {message && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{message}</p>}
 
         {data && (
-          <>
+          <><InstitutionAlphaNav authorized={true}/>
             <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Kpi label="Institutions autorisées" value={data.institutions.length} />
               <Kpi label="Programmes" value={data.programs.length} />
