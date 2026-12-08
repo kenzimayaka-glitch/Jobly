@@ -9,3 +9,5 @@ test("worker excludes auth, private requests and callback URLs",()=>{
   assert.equal(intercepted,false,path);
  }
 });
+
+ test("institution cockpit clears data on session and visibility changes",()=>{const s=readFileSync(new URL("../components/InstitutionNativeOverview.tsx",import.meta.url),"utf8");assert.match(s,/SIGNED_OUT/);assert.match(s,/jobly:device-session-revoked/);assert.match(s,/visibilitychange/);assert.match(s,/setData\(null\);setSelected/);});
