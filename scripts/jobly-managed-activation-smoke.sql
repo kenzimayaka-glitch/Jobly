@@ -27,3 +27,15 @@ do $$ begin
 end $$;
 reset role;
 select 'JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK' as result;
+
+insert into public."JoblyManagedActivation"("userId","authUserId","initialIdentifier",nonce,"codeDigest","codeExpiresAt","inviteExpiresAt",state) values('candidate','00000000-0000-4000-8000-000000000001','JB-MENDOMO2','fixture','fixture',now()+interval '10 minutes',now()+interval '72 hours','ACTIVE');
+insert into public."AdminManagedAccount" values('candidate','SUSPENDED');
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000001","app_metadata":{"jobly_managed_v2":true,"jobly_activation_pending":false}}',false);
+do $$ begin if (select count(*) from public."User")<>0 then raise exception 'STALE_JWT_SUSPENSION_BYPASS'; end if; end $$;
+reset role;
+update public."AdminManagedAccount" set status='ACTIVE' where "userId"='candidate';
+set role authenticated;
+do $$ begin if (select count(*) from public."User")<>2 then raise exception 'ACTIVE_MANAGED_ACCESS_REGRESSION'; end if; end $$;
+reset role;
+select 'JOBLY_MANAGED_LIVE_STATUS_SMOKE_OK' as result;

@@ -81,12 +81,9 @@ export async function PUT(req:NextRequest){
   // Unban only after the database recorded completion. Do not falsely confirm email.
   const statusCheck=await db.from("AdminManagedAccount").select("status").eq("userId",userId).maybeSingle();
   if(statusCheck.error||statusCheck.data?.status!=="INVITED")return clear(reply({message:"Compte non autorisé."},403));
-  const opened=await db.auth.admin.updateUserById(row.authUserId,{ban_duration:"none",app_metadata:{...native.data.user.app_metadata,jobly_activation_pending:false}});
+  const opened=await db.auth.admin.updateUserById(row.authUserId,{ban_duration:"none",app_metadata:{...native.data.user.app_metadata,jobly_activation_pending:true}});
   if(opened.error||opened.data.user?.id!==row.authUserId)return clear(reply({message:"Configuration enregistrée. L’ouverture du compte doit être vérifiée par l’assistance."},409));
-  if(opened.data.user.email_confirmed_at){
-    const activated=await db.from("AdminManagedAccount").update({status:"ACTIVE",updatedAt:new Date().toISOString()}).eq("userId",userId).eq("status","INVITED").select("id").maybeSingle();
-    if(activated.error||!activated.data)return clear(reply({message:"Configuration enregistrée. L’ouverture du compte doit être vérifiée par l’assistance."},409));
-  }
-  return clear(reply({activated:true,emailVerificationRequired:!opened.data.user.email_confirmed_at}));
+  // Configured is not activated: keep the native pending marker until email proof.
+  return clear(reply({configured:true,emailVerificationRequired:true,identifier:validated.identifier}));
  } catch{return clear(reply({message:"Activation non confirmée. Contactez l’assistance."},503));}
 }

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
+import {managedAccessAllowed} from "./managed-access-guard";
 
 /**
  * Shared server-side auth helpers for JOBLY API routes.
@@ -54,7 +55,9 @@ export async function getAuthUser(request: NextRequest) {
   if (!url || !key) throw new Error("Supabase client non configuré.");
   const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user || data.user.app_metadata?.jobly_activation_pending === true || (data.user.app_metadata?.jobly_managed_v2 === true && !data.user.email_confirmed_at)) return null;
+  if (error || !data.user) return null;
+  if(data.user.app_metadata?.jobly_activation_pending===true)return null;
+  if(data.user.app_metadata?.jobly_managed_v2===true && !(await managedAccessAllowed(adminClient(),data.user)))return null;
 
   // Existing and newly provisioned accounts share one server-side limit.
   // The verified JWT session_id, not client-provided metadata, identifies the session.

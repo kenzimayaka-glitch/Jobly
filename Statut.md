@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — traitement groupé 5 BULKS (08/12/2026)
+
+- Base c5ffac50 : build et Security Core SUCCESS, job 147483650990 JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK ; B5 7/9 (147483656011/147483656083 audit dépendances). Nouveau lot : preuve e-mail native après configuration, pending jusqu'à OTP, garde état/statut live, RLS suspendu/actif, registre alias retirés et ILIKE littéral, raccord Institution Mobility via membership réel, liens Partenaire, tests et reprise UI.
+- Inventaire SQL réel E2E/PROD : InstitutionAccess/InstitutionSession absentes, InstitutionMember présente, tables candidat absentes, 0 vue publique non-invoker et 0 SECURITY DEFINER publiques accessibles clients. Staff inchangés. Pas de migration, compte réel ou envoi OTP. Flags OFF. Nouveau SHA à qualifier.
+- Voir docs/e2e/JOBLY-IDENTITY-V2-FIVE-BULKS.md pour preuves et limites : recette native, états incertains, cockpit historique, notifications et appareil physique ; CVE unzipper reste ouverte. Backup et PROD verrouillés. Aucun lot déclaré clôturé sans preuve.
+
+---
+
 # CHECKPOINT IAM — renouvellement et qualification isolée (08/12/2026)
 
 - Premier commit activation 3ad97b7a publié. Renouvellement code par ADMIN maître propriétaire intégré, limites cumulatives 5 essais par invitation, CAS, code précédent invalidé, audit sans code. Ouverture métier refusée si jobly_managed_v2 sans email confirmé ; pas d'auto-confirmation, voie de vérification native à qualifier. Cas incertain COMMITTING et intervention support restent ouverts.

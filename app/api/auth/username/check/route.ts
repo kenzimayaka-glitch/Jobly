@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient } from "@/lib/server-auth";
+import {literalIdentityPattern} from "@/lib/identity-query";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
+import {enforceApiRateLimit} from "@/lib/server-security";
 
 // Un username est unique quelle que soit sa casse ou ses espaces superflus :
 // "Kenzi", "KENZI" et " kenzi " désignent le même identifiant. On normalise
@@ -20,10 +24,17 @@ export async function GET(request: NextRequest) {
     }
 
     const supabase = adminClient();
+    if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED){
+      const limited=await enforceApiRateLimit(request,supabase,{scope:"identity-availability",ipWindows:[{limit:60,windowSeconds:600}],requireIp:true});
+      if(limited)return limited;
+      const reserved=await supabase.from("JoblyIdentityAlias").select("normalized").eq("normalized",username).maybeSingle();
+      if(reserved.error)throw Error("Vérification indisponible.");
+      if(reserved.data)return NextResponse.json({available:false,reason:"taken"},{headers:{"Cache-Control":"no-store"}});
+    }
     const { data, error } = await supabase
       .from("User")
       .select("id")
-      .ilike("username", username)
+      .ilike("username", literalIdentityPattern(username))
       .maybeSingle();
     if (error) throw new Error(error.message);
 

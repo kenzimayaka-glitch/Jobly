@@ -47,6 +47,15 @@ create table public."JoblyManagedActivation" (
 alter table public."JoblyManagedActivation" enable row level security;
 revoke all on public."JoblyManagedActivation" from public,anon,authenticated;
 grant all on public."JoblyManagedActivation" to service_role;
+-- Live check for suspended or incomplete managed accounts, including stale JWTs.
+create function jobly_identity_private.managed_access_allowed() returns boolean language sql stable security definer set search_path=pg_catalog,public as $
+ select case when coalesce(auth.jwt()->'app_metadata'->>'jobly_activation_pending','false')='true' then false
+ when exists(select 1 from public."JoblyManagedActivation" a where a."authUserId"=auth.jwt()->>'sub') or coalesce(auth.jwt()->'app_metadata'->>'jobly_managed_v2','false')='true' then exists(select 1 from public."JoblyManagedActivation" a join public."AdminManagedAccount" m on m."userId"=a."userId" where a."authUserId"=auth.jwt()->>'sub' and a.state='ACTIVE' and m.status='ACTIVE')
+ else true end
+$;
+revoke all on function jobly_identity_private.managed_access_allowed() from public,anon,authenticated;
+grant usage on schema jobly_identity_private to authenticated;
+grant execute on function jobly_identity_private.managed_access_allowed() to authenticated;
 -- Defense in depth for pending native tokens, even if a provider issues one
 -- before the ban. Restrictive policies never broaden existing RLS access.
 -- Review every table/Storage/RPC/view in isolated qualification before enabling.
@@ -54,7 +63,7 @@ do $$ declare t record; begin
  for t in select n.nspname as ns,c.relname as name from pg_class c join pg_namespace n on n.oid=c.relnamespace
  where n.nspname in ('public','storage') and c.relkind in ('r','p') and c.relrowsecurity
  loop
-  execute format('create policy jobly_pending_activation_deny on %I.%I as restrictive for all to authenticated using (coalesce(auth.jwt()->''app_metadata''->>''jobly_activation_pending'',''false'') <> ''true'') with check (coalesce(auth.jwt()->''app_metadata''->>''jobly_activation_pending'',''false'') <> ''true'')',t.ns,t.name);
+  execute format('create policy jobly_pending_activation_deny on %I.%I as restrictive for all to authenticated using ((select jobly_identity_private.managed_access_allowed())) with check ((select jobly_identity_private.managed_access_allowed()))',t.ns,t.name);
  end loop;
 end $$;
 commit;

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { adminClient } from "../../../../../lib/server-auth";
+import {managedAccessAllowed} from "@/lib/managed-access-guard";
+import {literalIdentityPattern} from "@/lib/identity-query";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
+import {enforceApiRateLimit} from "@/lib/server-security";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,10 +17,19 @@ export async function POST(request: NextRequest) {
     }
 
     const supabaseAdmin = adminClient();
+    const v2=JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED;
+    if(v2){
+      const limited=await enforceApiRateLimit(request,supabaseAdmin,{scope:"identity-login",identity:username.toLowerCase(),accountWindows:[{limit:8,windowSeconds:600},{limit:30,windowSeconds:86400}],ipWindows:[{limit:50,windowSeconds:600}],requireIp:true});
+      if(limited)return limited;
+      const alias=await supabaseAdmin.from("JoblyIdentityAlias").select("retiredAt").eq("normalized",username.toLowerCase()).maybeSingle();
+      if(alias.error)throw Error("Vérification de l’identité indisponible.");
+      if(alias.data?.retiredAt)return NextResponse.json({message:"Identifiant incorrect."},{status:401});
+    }
+    const pattern=literalIdentityPattern(username);
     const { data: currentMatch, error: lookupError } = await supabaseAdmin
       .from("User")
       .select("id,email,authUserId,username")
-      .ilike("username", username)
+      .ilike("username", pattern)
       .maybeSingle();
     if (lookupError) throw new Error("Recherche du compte impossible.");
 
@@ -27,7 +41,8 @@ export async function POST(request: NextRequest) {
       const { data: legacyMatch, error: legacyLookupError } = await supabaseAdmin
         .from("User")
         .select("id,email,authUserId,username")
-        .ilike("displayName", username)
+        .ilike("displayName", pattern)
+        .is("username", null)
         .maybeSingle();
       if (legacyLookupError) throw new Error("Recherche du compte historique impossible.");
       user = legacyMatch;
@@ -35,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     if (!user?.email) {
       console.info("[auth/username/login] lookup_not_found");
-      return NextResponse.json({ message: "Username ou mot de passe incorrect." }, { status: 401 });
+      return NextResponse.json({ message: v2 ? "Identifiant incorrect." : "Username ou mot de passe incorrect." }, { status: 401 });
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -46,10 +61,10 @@ export async function POST(request: NextRequest) {
     const { data, error: authError } = await auth.auth.signInWithPassword({ email: user.email, password });
     if (authError || !data.session || !data.user) {
       console.info("[auth/username/login] password_rejected");
-      return NextResponse.json({ message: "Username ou mot de passe incorrect." }, { status: 401 });
+      return NextResponse.json({ message: v2 && authError?.code==="invalid_credentials" ? "Mot de passe incorrect." : "Username ou mot de passe incorrect." }, { status: 401 });
     }
 
-    if (data.user.app_metadata?.jobly_activation_pending === true || (data.user.app_metadata?.jobly_managed_v2 === true && !data.user.email_confirmed_at)) {
+    if (!(await managedAccessAllowed(supabaseAdmin,data.user))) {
       await auth.auth.signOut({scope:"local"});
       return NextResponse.json({message:"Activation requise."},{status:403});
     }
@@ -66,7 +81,7 @@ export async function POST(request: NextRequest) {
       const { data: usernameConflict, error: usernameConflictError } = await supabaseAdmin
         .from("User")
         .select("id")
-        .ilike("username", username)
+        .ilike("username", pattern)
         .maybeSingle();
       if (usernameConflictError) throw new Error("Vérification de l'unicité du username impossible.");
       if (usernameConflict && usernameConflict.id !== user.id) {

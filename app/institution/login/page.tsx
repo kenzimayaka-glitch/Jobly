@@ -2,6 +2,10 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import {loginWithUsernamePassword} from "@/lib/auth";
+import {getSupabaseClient} from "@/lib/supabase";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
 
 export default function InstitutionLoginPage() {
   const router = useRouter();
@@ -14,6 +18,12 @@ export default function InstitutionLoginPage() {
     event.preventDefault();
     setLoading(true); setError("");
     try {
+      if(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED){
+        const {session}=await loginWithUsernamePassword(login,password);
+        const membership=await fetch("/api/institution/mobility/dashboard",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+        if(!membership.ok){await getSupabaseClient().auth.signOut({scope:"local"});throw Error("Une habilitation institutionnelle active est requise.");}
+        router.replace("/institution/mobility");return;
+      }
       const response = await fetch("/api/institution/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -37,7 +47,9 @@ export default function InstitutionLoginPage() {
         <label className="mt-4 block text-sm font-medium text-slate-700">Mot de passe<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#22448B]" /></label>
         {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <button disabled={loading} className="mt-6 w-full rounded-xl bg-[#22448B] px-5 py-3 font-medium text-white disabled:opacity-60">{loading ? "Connexion…" : "Ouvrir mon dashboard"}</button>
-        <p className="mt-4 text-center text-xs text-slate-500">Pour un nouvel accès ou une réinitialisation, contactez votre référent Jobly.</p>
+        {MANAGED_ACTIVATION_ENABLED&&<a href="/auth/activation" className="mt-4 block text-center text-sm text-blue-700 underline">Première connexion</a>}
+        {(JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED)&&<a href="/?screen=forgot" className="mt-3 block text-center text-sm text-blue-700 underline">Mot de passe oublié</a>}
+        <p className="mt-4 text-center text-xs text-slate-500">Pour un nouvel accès, contactez votre référent Jobly.</p>
       </form>
     </main>
   );

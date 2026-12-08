@@ -48,7 +48,7 @@ test("legacy account linking and display-name recovery happen only after passwor
   const linkIndex = loginRoute.indexOf("const updates:");
   assert.ok(signInIndex >= 0 && linkIndex > signInIndex);
   assert.match(loginRoute, /\.is\("authUserId", null\)/);
-  assert.match(loginRoute, /\.ilike\("displayName", username\)/);
+  assert.match(loginRoute, /\.ilike\("displayName", pattern\)\s*\.is\("username", null\)/);
   assert.match(loginRoute, /account_link_conflict/);
 });
 
@@ -126,4 +126,14 @@ test("managed activation keeps temporary code distinct and setup limited",()=>{
  assert.match(renewal,/eq\("ownerAdminUserId",admin.id\)/);
  assert.match(renewal,/attempts:invitationExpired\?0:row.attempts/);
  assert.doesNotMatch(route,/access_token|refresh_token/);
+});
+
+test("managed activation separates verified contact and live rights",()=>{
+ const contact=read("app/api/auth/activation/contact/route.ts");
+ assert.match(contact,/shouldCreateUser:false/);
+ assert.match(contact,/verified.data.user\?\.id!==owner.id/);
+ assert.doesNotMatch(contact,/access_token|refresh_token/);
+ assert.match(read("lib/managed-access-guard.ts"),/account.data\?\.status==="ACTIVE"/);
+ assert.match(loginRoute,/alias.data\?\.retiredAt/);
+ assert.match(read("app/institution/login/page.tsx"),/\/api\/institution\/mobility\/dashboard/);
 });

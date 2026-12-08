@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     for(let sequence=1;sequence<=100;sequence++){
       const identifier=initialJoblyIdentifier(name,sequence);
       if(!identifier) break;
-      const {data,error}=await db.from("User").select("id").ilike("username",identifier).limit(1);
+      const {data,error}=await db.from("JoblyIdentityAlias").select("normalized").eq("normalized",identifier.toLowerCase()).limit(1);
       if(error) throw new Error("IDENTITY_LOOKUP_FAILED");
       if(!data?.length) return reply({identifier,existing:false});
     }
