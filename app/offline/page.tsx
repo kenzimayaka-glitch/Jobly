@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   enqueueOfflineOperation,
   getOfflineDocument,
@@ -23,39 +23,47 @@ export default function OfflineWorkspacePage() {
   const [draftLocation, setDraftLocation] = useState("");
   const [cvAvailable, setCvAvailable] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const generation=useRef(0),owner=useRef<string|null>(null);
 
   const loadLocal = useCallback(async () => {
+    const g=++generation.current;setLoading(true);setSnapshot(null);setCvAvailable(false);
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
     try {
       const { data } = await getSupabaseClient().auth.getSession();
       const authUserId = data.session?.user?.id;
+      if(g!==generation.current)return;
+      owner.current=authUserId??null;
       const cached = authUserId ? await getOfflineSnapshot(undefined, authUserId) : null;
-      setSnapshot(cached);
-      if (cached && authUserId) setCvAvailable(Boolean(await getOfflineDocument(cached.userId)));
+      const hasCv=cached&&authUserId?Boolean(await getOfflineDocument(cached.userId)):false;
+      if(g!==generation.current)return;
+      setSnapshot(cached);setCvAvailable(hasCv);
       setHeadline(String(cached?.profile?.headline || ""));
       setSummary(String(cached?.profile?.summary || ""));
     } catch {
-      setSnapshot(null);
-      setCvAvailable(false);
+      if(g===generation.current){setSnapshot(null);setCvAvailable(false);}
     } finally {
-      setLoading(false);
+      if(g===generation.current)setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const clear=()=>{generation.current++;owner.current=null;setSnapshot(null);setCvAvailable(false);setHeadline("");setSummary("");setDraftTitle("");setDraftDescription("");setDraftLocation("");setNotice(null);setLoading(false);};
+    const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT")clear();else if(event==="SIGNED_IN"&&s?.user.id!==owner.current){clear();window.setTimeout(()=>void loadLocal(),0);}});
+    window.addEventListener("jobly:device-session-revoked",clear);
     void loadLocal();
     const onlineHandler = () => { setOnline(true); void loadLocal(); };
     const offlineHandler = () => setOnline(false);
     window.addEventListener("online", onlineHandler);
     window.addEventListener("offline", offlineHandler);
     return () => {
+      generation.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);
       window.removeEventListener("online", onlineHandler);
       window.removeEventListener("offline", offlineHandler);
     };
   }, [loadLocal]);
 
   async function saveProfile() {
-    if (!snapshot) return;
+    if (!snapshot || owner.current!==snapshot.authUserId) return;
     const operation = {
       id: crypto.randomUUID(),
       type: "profile.update" as const,
@@ -79,7 +87,7 @@ export default function OfflineWorkspacePage() {
   }
 
   async function saveRecruiterDraft() {
-    if (!snapshot) return;
+    if (!snapshot || owner.current!==snapshot.authUserId) return;
     if (!draftTitle.trim() || !draftDescription.trim()) {
       setNotice({ tone: "error", message: "Le titre et la description de l'offre sont obligatoires." });
       return;
@@ -101,7 +109,7 @@ export default function OfflineWorkspacePage() {
   }
 
   async function prepareApplication(jobId: string) {
-    if (!snapshot) return;
+    if (!snapshot || owner.current!==snapshot.authUserId) return;
     try {
       const operation = {
         id: crypto.randomUUID(),

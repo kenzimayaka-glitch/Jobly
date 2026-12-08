@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {offlineBatch} from "@/lib/offline-batch";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
@@ -17,19 +18,24 @@ export default function OfflineCoordinator() {
   const [connectivity, setConnectivity] = useState<Connectivity>("online");
   const [pendingCount, setPendingCount] = useState(0);
   const [message, setMessage] = useState("");
+  const generation=useRef(0),owner=useRef<string|null>(null),inFlight=useRef(false);
 
   const refreshCount = useCallback(async () => {
+    const g=generation.current;
     try {
       const { data } = await getSupabaseClient().auth.getSession();
       const authUserId = data.session?.user?.id;
       const userId = authUserId ? getOfflineUserId(authUserId) : null;
-      setPendingCount(userId ? await countPendingOfflineOperations(userId) : 0);
+      const count=userId?await countPendingOfflineOperations(userId):0;
+      if(g===generation.current)setPendingCount(count);
     } catch {
-      setPendingCount(0);
+      if(g===generation.current)setPendingCount(0);
     }
   }, []);
 
-  const signOutRevokedSession = useCallback(async () => {
+  const signOutRevokedSession = useCallback(async (accessToken:string) => {
+    const session=(await getSupabaseClient().auth.getSession()).data.session;
+    if(session?.access_token!==accessToken)return;
     try {
       await getSupabaseClient().auth.signOut({ scope: "local" });
     } catch {}
@@ -45,8 +51,12 @@ export default function OfflineCoordinator() {
       await refreshCount();
       return;
     }
+    if(inFlight.current)return;
+    inFlight.current=true;
+    const g=generation.current;
     try {
       const { data } = await getSupabaseClient().auth.getSession();
+      if(g!==generation.current)return;
       const authUserId = data.session?.user?.id;
       if (!data.session?.access_token || !authUserId) {
         // A public visitor is not offline just because they have not signed in.
@@ -62,7 +72,10 @@ export default function OfflineCoordinator() {
         setPendingCount(0);
         return;
       }
-      const operations = await getPendingOfflineOperations(userId);
+      const snapshotOperations=await getPendingOfflineOperations(userId);
+      if(g!==generation.current)return;
+      const operations=offlineBatch(snapshotOperations);
+      if(snapshotOperations.length&&!operations.length){setConnectivity("attention");setMessage("Une modification dépasse la taille de synchronisation autorisée. Elle reste sur cet appareil.");setPendingCount(snapshotOperations.length);return;}
       if (!operations.length) {
         setConnectivity("online");
         setPendingCount(0);
@@ -81,26 +94,27 @@ export default function OfflineCoordinator() {
         cache: "no-store",
       });
       if (response.status === 401) {
-        await signOutRevokedSession();
+        if(g===generation.current)await signOutRevokedSession(data.session.access_token);
         return;
       }
       const payload = await response.json().catch(() => ({})) as { applied?: string[]; failed?: { id: string; message: string }[] };
       if (!response.ok) throw new Error((payload as { message?: string }).message || "Synchronisation impossible.");
-      const applied = Array.isArray(payload.applied) ? payload.applied : [];
+      const sentIds=new Set(operations.map(op=>op.id));
+      const applied = Array.isArray(payload.applied) ? payload.applied.filter(id=>sentIds.has(id)) : [];
       await removePendingOfflineOperations(userId, applied);
       const remaining = await countPendingOfflineOperations(userId);
+      if(g!==generation.current)return;
       setPendingCount(remaining);
       if (remaining > 0) {
         setConnectivity("attention");
-        setMessage("Certaines modifications nécessitent une vérification. Elles restent enregistrées sur cet appareil.");
+        setMessage(payload.failed?.length?"Certaines modifications nécessitent une vérification. Elles restent enregistrées sur cet appareil.":"D’autres modifications restent à synchroniser.");
       } else {
         setConnectivity("online");
         setMessage("");
       }
     } catch {
-      setConnectivity(navigator.onLine ? "attention" : "offline");
-      await refreshCount();
-    }
+      if(g===generation.current){setConnectivity(navigator.onLine ? "attention" : "offline");await refreshCount();}
+    } finally {inFlight.current=false;}
   }, [refreshCount, signOutRevokedSession]);
 
   const validateDeviceSession = useCallback(async () => {
@@ -112,7 +126,7 @@ export default function OfflineCoordinator() {
         headers: { Authorization: `Bearer ${data.session.access_token}` },
         cache: "no-store",
       });
-      if (response.status === 401) await signOutRevokedSession();
+      if (response.status === 401) await signOutRevokedSession(data.session.access_token);
     } catch {
       // Network interruptions do not invalidate a locally cached offline workspace.
     }
@@ -130,15 +144,19 @@ export default function OfflineCoordinator() {
       }
     };
 
-    const auth = getSupabaseClient().auth.onAuthStateChange((event) => {
+    const auth = getSupabaseClient().auth.onAuthStateChange((event,session) => {
+      const next=session?.user.id??null;
+      if(next!==owner.current||event==="SIGNED_OUT"){owner.current=next;generation.current++;setPendingCount(0);setMessage("");}
       if (event === "SIGNED_OUT") {
         setConnectivity(navigator.onLine ? "online" : "offline");
-        void refreshCount();
       } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        if (navigator.onLine) void validateDeviceSession().finally(() => void synchronize());
+        // Defer auth calls until the Supabase callback has released its lock.
+        if (navigator.onLine) window.setTimeout(()=>void validateDeviceSession().finally(() => void synchronize()),0);
       }
     });
 
+    const queued=()=>{void refreshCount();if(navigator.onLine)void synchronize();};
+    window.addEventListener("jobly:offline-queued",queued);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("focus", onFocus);
@@ -151,6 +169,8 @@ export default function OfflineCoordinator() {
 
     return () => {
       window.clearInterval(interval);
+      generation.current++;
+      window.removeEventListener("jobly:offline-queued",queued);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("focus", onFocus);

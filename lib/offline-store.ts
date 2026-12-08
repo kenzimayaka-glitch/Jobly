@@ -220,6 +220,7 @@ export async function updateOfflineSnapshot(userId: string, updater: (snapshot: 
 export async function enqueueOfflineOperation(userId: string, operation: OfflineOperation) {
   if (!operation.id || !operation.createdAt) throw new Error("Opération hors connexion invalide.");
   await encryptRecord(userId, `queue:${userId}:${operation.id}`, "queue", operation);
+  if(typeof window!=="undefined")window.dispatchEvent(new Event("jobly:offline-queued"));
 }
 
 export async function getPendingOfflineOperations(userId: string): Promise<OfflineOperation[]> {
