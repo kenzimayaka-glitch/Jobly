@@ -1099,3 +1099,20 @@ html.dark .jobly-entry.jobly-login-editorial,html[data-theme="dark"] .jobly-entr
 html[data-theme="light"]:not(.dark) .jobly-entry.jobly-login-editorial {
   --login-field:rgba(255,255,255,.96);
 }
+
+/* JOBLY Living Experience — shared M3-inspired surfaces; preserve the official entry image and auth contract. */
+:root{--jobly-motion-standard:cubic-bezier(.2,0,0,1);--jobly-motion-duration:240ms;--jobly-radius-large:24px;--jobly-type-body:clamp(14px,1.1vw,16px);}
+.jobly-menu-button{display:inline-grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:50%;color:var(--navy);background:transparent;transition:background var(--jobly-motion-duration) var(--jobly-motion-standard);}
+.jobly-menu-button:hover,.jobly-menu-button:focus-visible{background:#e9effb;outline:2px solid #1264eb;outline-offset:2px;}
+.jobly-experience-menu{position:fixed;inset:0 auto 0 0;margin:0;border:0;padding:0;width:min(88vw,360px);max-height:100dvh;height:100dvh;background:#f7f9fd;color:#0a1931;border-radius:0 28px 28px 0;box-shadow:0 16px 48px #0a193133;overflow:auto;}
+.jobly-experience-menu[open]{animation:jobly-drawer-in 240ms var(--jobly-motion-standard) both;}
+.jobly-experience-menu::backdrop{background:rgba(10,25,49,.38);}
+.jobly-experience-menu-right{inset:max(8px,env(safe-area-inset-top)) 8px auto auto;width:min(90vw,300px);height:auto;border-radius:24px;}
+.jobly-menu-content{padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));}
+.jobly-menu-link{min-height:48px;text-align:left;border-radius:18px;padding:12px 16px;font-size:var(--jobly-type-body);font-weight:600;background:#fff;transition:background 180ms;}
+.jobly-menu-link:hover,.jobly-menu-link:focus-visible{background:#e1ebff;outline:2px solid #1264eb;}
+.jobly-m3-nav-item{letter-spacing:.005em;}
+@keyframes jobly-drawer-in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@media (prefers-reduced-motion:no-preference){.jobly-app main,.talent-shell>div{animation:jobly-page-in 260ms var(--jobly-motion-standard) both;}}@keyframes jobly-page-in{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:380px){.jobly-menu-button{width:44px;height:44px}.jobly-m3-nav-item{font-size:10px}}
+[data-theme="dark"] .jobly-experience-menu{background:#13243b;color:#f1f5ff}[data-theme="dark"] .jobly-menu-link{background:#1d3451;color:#f1f5ff}[data-theme="dark"] .jobly-menu-button{color:inherit;}

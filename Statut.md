@@ -1,3 +1,9 @@
+# CHECKPOINT UI/UX — JOBLY Living Experience Alpha (08/12/2026)
+
+Refonte engagée, voir docs/e2e/JOBLY-LIVING-EXPERIENCE.md. Web : navigation principale 4+Plus, tiroir, menu ⋮, transitions, J’IA 3D officielle à la demande. Android : laboratoire debug séparé Compose Material3/Navigation3, MainActivity sécurisée conservée. CI à qualifier ; pas de migration métier, pas de déploiement. Identity V2 verdict NO-GO conservé.
+
+---
+
 # CHECKPOINT FINAL — BULK 4 passe 3/3 (08/12/2026)
 
 Passe 3/3 exécutée. SHA technique 38551208 : 29/29 tests auth et simulation UI, cinq marqueurs Security Core, Build/Afrique verts ; B1/B234 pending, Android/B5 non déclenchés sur SHA final. Répétition PROD P0+V2 combinée PASS, marker JOBLY_PROD_COMBINED_REHEARSAL_OK, 3 alias, 184 policies, RPC service-only, rollback vérifié indépendamment (0 policies, 0 colonnes, ancien hash RPC, 9 User/10 Auth/5 Application/7 objets). E2E migration 20261208143925 confirmée. Vercel aucun déploiement SHA final, PROD ancien c5fd570a. 8/8 passes exécutées ; NO-GO commercial, backup/restauration intégrale, CI exacte, OTP et Institution natifs, preview isolée, APK final et réconciliation durable non prouvés. Dossier unique docs/e2e/JOBLY-IDENTITY-V2-FINAL-VERDICT.md. Ne pas créer de nouveaux chantiers ni modifier PROD sans gates.

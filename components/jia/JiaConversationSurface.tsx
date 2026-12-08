@@ -29,6 +29,7 @@ import {
 import JiaWorkspaceBlocks from "@/components/jia/JiaWorkspaceBlocks";
 import type { JiaWorkspaceBlock, JiaWorkspaceOffer } from "@/lib/jia/workspace";
 import JiaPresenceMark from "@/components/JiaPresenceMark";
+import JiaAvatarExperience from "@/components/jia/JiaAvatarExperience";
 import {
   JIA_CONVERSATION_LAYOUT_VARIATIONS,
   JIA_MESSAGE_ENTRANCES,
@@ -419,7 +420,7 @@ export default function JiaConversationSurface(props: Props) {
                   <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#FFD21A]">J’IA prend la parole</p>
                   <p className="mt-0.5 text-[12px] leading-5 text-white/85">Je présente les informations sans interrompre le fil de notre échange.</p>
                 </div>
-                <Sparkles className="ml-auto shrink-0 text-[#FFD21A]" size={18} />
+                <div className="ml-auto shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening}/></div>
               </div>
             )}
           </header>

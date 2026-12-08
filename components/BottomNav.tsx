@@ -1,6 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import {useState} from "react";
+import {MoreHorizontal} from "lucide-react";
+import ExperienceMenu from "./ExperienceMenu";
 import { useI18n, type DictKey } from "@/lib/i18n";
 
 export type NavItem = {
@@ -143,6 +146,8 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   const router = useRouter();
   const { t } = useI18n();
   const navItems = items ?? TALENT_NAV;
+  const [more,setMore]=useState(false);
+  const primary=navItems.slice(0,4),secondary=navItems.slice(4);
   // `active` peut contenir une query (?mode=…) : on compare au chemin seul.
   const activePath = active.split("?")[0];
   // Un seul onglet actif : le plus spécifique (ex. /recruiter/jobs l’emporte sur /recruiter).
@@ -153,9 +158,9 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   const best = Math.max(...scores);
 
   return (
-    <nav aria-label={t("nav.aria")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <><nav aria-label={t("nav.aria")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className={`mx-auto flex items-center justify-between gap-0.5 px-2 py-2 ${navItems.length >= 6 ? "max-w-lg" : navItems.length === 5 ? "max-w-md" : "max-w-sm"}`}>
-        {navItems.map(({ icon, label, labelKey, href }, index) => {
+        {primary.map(({ icon, label, labelKey, href }, index) => {
           const hrefPath = href.split("?")[0];
           const isActive = best >= 0 && scores[index] === best;
           const text = labelKey ? t(labelKey) : label;
@@ -165,7 +170,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
               type="button"
               onClick={() => { if (hrefPath !== activePath) router.replace(href); }}
               aria-current={isActive ? "page" : undefined}
-              className={`jobly-focus flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-bold transition-all active:scale-95 ${
+              className={`jobly-focus jobly-m3-nav-item flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-bold transition-all active:scale-95 ${
                 isActive
                   ? "bg-canari text-ink shadow-[0_8px_18px_rgba(246,207,0,.25)] ring-1 ring-black/5"
                   : "text-muted hover:text-canari-blue"
@@ -176,7 +181,8 @@ export default function BottomNav({ active, items }: { active: string; items?: N
             </button>
           );
         })}
+        {secondary.length>0&&<button type="button" aria-label="Plus de destinations" aria-haspopup="dialog" aria-expanded={more} onClick={()=>setMore(true)} className="jobly-focus jobly-m3-nav-item flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-bold"><MoreHorizontal size={22}/><span>Plus</span></button>}
       </div>
-    </nav>
+    </nav><ExperienceMenu open={more} onClose={()=>setMore(false)} title="Plus de destinations" items={secondary.map(i=>({href:i.href,label:i.labelKey?t(i.labelKey):i.label}))}/></>
   );
 }

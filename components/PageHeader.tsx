@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import JoblyLogo from "./JoblyLogo";
+import {Menu,MoreVertical} from "lucide-react";
+import ExperienceMenu from "./ExperienceMenu";
+import {TALENT_NAV,RECRUITER_NAV,PARTNER_NAV} from "./BottomNav";
 import { useI18n } from "@/lib/i18n";
 import { getSupabaseClient } from "@/lib/supabase";
 
@@ -45,7 +48,9 @@ export default function PageHeader({
   const pathname = usePathname() ?? "";
   const { t } = useI18n();
   const [canSwitchAdmin, setCanSwitchAdmin] = useState(false);
+  const [drawer,setDrawer]=useState(false);const [overflow,setOverflow]=useState(false);
   const eco = resolveRole(role, theme, eyebrow, pathname);
+  const destinations=(eco==="talent"?TALENT_NAV:eco==="recruiter"?RECRUITER_NAV:PARTNER_NAV).map(i=>({href:i.href,label:i.labelKey?t(i.labelKey):i.label}));
 
   useEffect(() => {
     let alive = true;
@@ -75,16 +80,16 @@ export default function PageHeader({
   }
 
   return (
-    <header className={`sticky top-0 z-30 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 ${transparent ? "border-b-0 bg-transparent shadow-none backdrop-blur-0" : "border-b border-line bg-white/95 shadow-[0_6px_24px_rgba(10,25,49,.04)] backdrop-blur-xl"}`}>
+    <><header className={`sticky top-0 z-30 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 ${transparent ? "border-b-0 bg-transparent shadow-none backdrop-blur-0" : "border-b border-line bg-white/95 shadow-[0_6px_24px_rgba(10,25,49,.04)] backdrop-blur-xl"}`}>
       <div className="mx-auto flex max-w-5xl items-center justify-between">
-        <button
+        <div className="flex min-w-0 items-center gap-1"><button type="button" aria-label="Ouvrir la navigation" aria-haspopup="dialog" aria-expanded={drawer} className="jobly-menu-button" onClick={()=>setDrawer(true)}><Menu size={22}/></button><button
           type="button"
           onClick={() => (onBack ? onBack() : router.push(HOME[eco]))}
           aria-label={t("header.backHome")}
           className="jobly-focus flex min-h-[44px] items-center gap-2 rounded-xl"
         >
           <JoblyLogo size="header" showTagline />
-        </button>
+        </button></div>
 
         <div className="flex items-center gap-2.5">
           {canSwitchAdmin && (
@@ -92,29 +97,6 @@ export default function PageHeader({
               ADMIN ↗
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => router.push("/settings")}
-            aria-label="Paramètres et sauvegarde"
-            title="Paramètres"
-            className="jobly-focus flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-[#0A1931] transition active:scale-95"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 0 0-1.8.25l-.07.05h-3.4l-.02-.08a1.7 1.7 0 0 0-1.28-1.32l-.09-.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 10 14l-.03-.09v-3.4l.08-.02a1.7 1.7 0 0 0 1.32-1.28l.02-.09 2.94-1.7.06.06a1.7 1.7 0 0 0 1.88.34l.06-.03 2.94 1.7-.03.08a1.7 1.7 0 0 0 .25 1.8l.05.07v3.4l-.08.02a1.7 1.7 0 0 0-1.32 1.28l-.02.09Z"/>
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push("/support")}
-            aria-label="Ouvrir le Support Jobly"
-            title="Aide & Support"
-            className="jobly-focus flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-[#0A1931] transition active:scale-95"
-          >
-            <span aria-hidden="true" className="text-lg font-black">?</span>
-          </button>
-
           <button
             type="button"
             onClick={() => router.push("/notifications")}
@@ -137,6 +119,7 @@ export default function PageHeader({
               </span>
             )}
           </button>
+          <button type="button" aria-label="Autres options" aria-haspopup="dialog" aria-expanded={overflow} className="jobly-menu-button" onClick={()=>setOverflow(true)}><MoreVertical size={22}/></button>
         </div>
       </div>
 
@@ -146,6 +129,6 @@ export default function PageHeader({
           {label && <div className="text-[13px] font-semibold text-muted">{label}</div>}
         </div>
       )}
-    </header>
+    </header><ExperienceMenu open={drawer} onClose={()=>setDrawer(false)} title="Navigation JOBLY" items={destinations}/><ExperienceMenu open={overflow} onClose={()=>setOverflow(false)} title="Autres options" side="right" items={[{label:t("header.openProfile"),href:PROFILE[eco]},{label:"Paramètres et sauvegarde",href:"/settings"},{label:"Aide et support",href:"/support"},{label:t("header.notifications"),href:"/notifications"}]}/></>
   );
 }

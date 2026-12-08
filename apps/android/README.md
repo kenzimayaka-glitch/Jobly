@@ -65,3 +65,6 @@ Le téléphone Android marchand utilise ce même package `com.jobly.android` et 
 ### Permission SMS restreinte
 
 Le manifeste déclare `RECEIVE_SMS` et l'APK demande l'autorisation après l'appairage. Certaines versions Android et certains modes d'installation appliquent une restriction supplémentaire. L'appairage et le build APK ne prouvent donc pas que la permission est réellement accordée. Il faut vérifier l'état de permission et la réception d'un SMS opérateur sur le modèle physique qui portera la SIM marchande.
+
+## JOBLY Living Experience — Alpha (debug uniquement)
+Deuxième icône JOBLY UI Alpha : laboratoire Compose Material 3 / Navigation 3 (1.0.1 stable), barre quatre destinations, rail >=600dp, tiroir, menu ⋮, transitions et predictive back pour ses destinations. Aucun accès métier ni authentification ; bouton ouvre MainActivity protégée existante. Pas de remplacement du launcher commercial ni modification du bridge SMS/formulaires. Validation compilation/émulateur requise. Navigation persistée et migration des vrais écrans, splash natif et gestes WebView encore à qualifier.
