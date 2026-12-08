@@ -1,3 +1,10 @@
+# CHECKPOINT IAM — preuves BULK 2 passe 1 (08/12/2026)
+
+- Baseline BULK 1 4acff6bb : 50/50 jobs, 8/8 campagnes SUCCESS. Candidat BULK 2 7edda814 : répétition exacte sur JOBLY-E2E réussie, marker JOBLY_IDENTITY_V2_REAL_SCHEMA_REHEARSAL_OK ; 5 alias, index normalisé, 184 policies public, 1 storage.objects, aucun SELECT client sur tables sensibles. Relecture rollback_verified=true, 0 policy résiduelle, 5 comptes/5 alias conservés. Pas de migration permanente ni déploiement.
+- CI 7edda814 : JOBLY Identity V2 — flag-on UI isolation in_progress (48079425270) ; JOBLY B2 B3 B4 — qualification simultanée in_progress (48079425468) ; Jobly CI — Typecheck & Build in_progress (48079425201) ; JOBLY B1 — qualification parallèle in_progress (48079425021) ; Jobly Security Core — isolated migration tests success (48079425547) ; Verify Africa source registry success (48079425118). Ne pas déclarer tests concurrence/native/Storage verts sans preuves. Voir docs/e2e/JOBLY-IDENTITY-V2-BULK2.md. Passe 2 = contre-audit et clôture du registre/isolation, sans extension. Flags PROD OFF.
+
+---
+
 # CHECKPOINT IAM — BULK 2 passe 1/2 (08/12/2026)
 
 - Base 4acff6bb. BULK 1 UI flag-on 48077079138 SUCCESS ; Build/B5/B234/Android/Security/Afrique SUCCESS, B1 en cours au relevé. 

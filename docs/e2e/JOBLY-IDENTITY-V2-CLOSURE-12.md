@@ -39,3 +39,5 @@ Candidat code publié dans la passe : UI activation/récupération bilingue, pr�
 
 ## BULK 2 passe 1 — 08/12/2026
 Préflight JOBLY-E2E, migration V1 staged, premier essai rollback identifie table système storage.migrations, correction cible storage.objects, garde native live et test concurrence deux connexions CI. Voir JOBLY-IDENTITY-V2-BULK2.md. Pas d'installation permanente ni preuve native finale ; passe 2 = contre-audit et réconciliation des écarts, valider restauration/cleanup et conditions de migration E2E.
+
+Relevé passe 1 : baseline BULK 1 50/50 jobs 8/8 ; répétition réelle du SQL V1 sur E2E réussie et rollback confirmé. 184 politiques publiques + 1 storage.objects, 5 alias, accès client aux deux tables sensibles refusé. CI 7edda814 à qualifier. Aucun déploiement. Voir rapport BULK2.
