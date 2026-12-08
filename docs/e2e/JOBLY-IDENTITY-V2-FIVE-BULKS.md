@@ -10,3 +10,6 @@ Flags OFF, aucune migration, aucun compte réel modifié, aucun déploiement. Le
 
 ## Contre-audit et correction de clôture technique
 Révision 527afe54 : Security Core échec 147490580903, syntaxe dollar-quoting SQL, correction effectuée sans retrait de test. Disponibilité V2 authentifiée, alias historique propre accepté, mise à jour compte CAS pour éviter race d'alias, échappement ILIKE. Tests ajoutés. Correction B5: métadonnées registre npm obtenues via Firecrawl https://registry.npmjs.org/unzipper/0.12.4 et https://registry.npmjs.org/fs-extra/11.3.1. Version unzipper 0.12.4 avec intégrité officielle et dépendance exacte fs-extra 11.3.1; lockfile adapté, aucune exclusion. Install frozen et audit strict doivent confirmer. Pas de migration ni déploiement.
+
+## Relevé de clôture CI et plan prioritaire (08/12/2026)
+SHA 45c49d4a : 49/49 jobs, 7/7 campagnes SUCCESS, B5 9/9, audits stricts sans vulnérabilité connue, deux marqueurs SQL réussis. Les réserves CI antérieures sont levées sur ce SHA, non les gates natifs. La décomposition bornée du reste à faire est désormais [JOBLY-IDENTITY-V2-CLOSURE-12.md](JOBLY-IDENTITY-V2-CLOSURE-12.md) : 12 chantiers, 4 BULKS, 8 passes estimées. Flags OFF, pas de migration ni de déploiement.

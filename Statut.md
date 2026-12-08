@@ -1,3 +1,11 @@
+# CHECKPOINT IAM — plan de clôture 12 chantiers / 4 BULKS (08/12/2026)
+
+- Baseline code 45c49d4a : 49/49 jobs et 7/7 campagnes SUCCESS vérifiés directement ; B1 19/19, B234 13/13, B5 9/9, Build 3/3, Android 3/3, Security Core 1/1, Afrique 1/1. Job 147492175788 confirme les deux marqueurs SQL JOBLY_MANAGED_ACTIVATION_SCHEMA_SMOKE_OK et JOBLY_MANAGED_LIVE_STATUS_SMOKE_OK ; jobs 147492176617/147492176391 : No known vulnerabilities found. Verrou unzipper levé sur ce SHA. Auth fixture job 147492220670 : 12 checks PASS, cleanupVerified true, existingAccountsModified false. Ne pas extrapoler au parcours natif flag-on.
+- Plan borné demandé : 12 chantiers répartis par facilité en quatre BULKS (3 chacun) ; BULK 1 consolidation rapide = 1 passe ; BULK 2 registre/isolation = 2 passes ; BULK 3 activation/récupération/contacts = 2 passes ; BULK 4 intégration Institution/Web/PWA/Android/GO-NO-GO = 3 passes. Total estimé 8 passes de bulk, travaux indépendants parallélisables. Chaque chantier a critères de clôture et preuves. Voir docs/e2e/JOBLY-IDENTITY-V2-CLOSURE-12.md, référentiel prioritaire pour reprise.
+- Prochain mandat : BULK 1 passe unique, sans extension ; dépendances banc -> migration isolée -> recette native -> qualification finale. Flags PROD OFF, aucun compte réel touché, verrous sauvegarde/restauration/réconciliation et preview isolée maintenus. Les 100 % CI ne constituent pas le GO commercial. Ce commit est documentaire uniquement et ne modifie pas la baseline code.
+
+---
+
 # CHECKPOINT IAM — correction contre-audit et dépendances (08/12/2026)
 
 - Révision 527afe54 publiée (16 fichiers, cinq lots), campagne SQL échec identifié 147490580903 : dollar-quoting tronqué, corrigé sans désactiver le contrôle. Contrôle disponibilité V2 authentifié et compte propre historique préservé, CAS sur update alias, ILIKE littéral. 
