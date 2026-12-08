@@ -12,6 +12,7 @@ import { getSupabaseClient } from "@/lib/supabase";
 import PageHeader from "../../../components/PageHeader";
 import BottomNav, { RECRUITER_NAV } from "../../../components/BottomNav";
 import DecorativeBackground from "../../../components/DecorativeBackground";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 type RecruiterJob = {
   id: string;
@@ -47,6 +48,7 @@ const FILTER_LABEL: Record<(typeof FILTERS)[number], string> = {
 
 export default function RecruiterJobsListPage() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();const [query,setQuery]=useState("");
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export default function RecruiterJobsListPage() {
     load();
   }, [load]);
 
-  const filteredJobs = filter === "all" ? jobs : jobs.filter((j) => j.status === filter);
+  const filteredJobs = jobs.filter(j=>(filter==="all"||j.status===filter)&&(!alpha||!query.trim()||[j.title,j.companyName,j.location].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase())));
 
   if (authRequired) return <main className="grid min-h-[100dvh] place-items-center p-6"><section data-testid="b2-session-required" role="status"><h1>Connexion requise — Offres recruteur</h1><a href="/">Se connecter à Jobly</a></section></main>;
   if (loading) {
@@ -94,7 +96,7 @@ export default function RecruiterJobsListPage() {
     <main className="relative min-h-[100dvh] overflow-hidden bg-[#F7FAFF] pb-28 text-navy">
       <DecorativeBackground />
       <div className="relative z-10">
-        <PageHeader label="Vos offres" eyebrow="RECRUTEUR" initial="R" onBack={() => router.push("/recruiter")} />
+        <PageHeader role="recruiter" label="Vos offres" eyebrow="RECRUTEUR" initial="R" onBack={() => router.push("/recruiter")} contextActions={alpha?[{label:"Actualiser",onSelect:()=>void load()},{label:"Créer une offre",href:"/recruiter/jobs/new"}]:[]}/>
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
           <div className="flex items-baseline justify-between gap-2">
@@ -102,6 +104,7 @@ export default function RecruiterJobsListPage() {
             <span className="text-xs font-semibold text-jobly-gray">{jobs.length} offre{jobs.length > 1 ? "s" : ""}</span>
           </div>
 
+          {alpha&&<label className="mt-4 block text-sm font-bold">Rechercher mes offres<input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="alpha-filter mt-2 min-h-12 w-full rounded-2xl border px-4" placeholder="Poste, entreprise, ville…"/></label>}
           {error && (
             <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
               <span>{error}</span>

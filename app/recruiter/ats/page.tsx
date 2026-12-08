@@ -7,10 +7,12 @@ import PageHeader from "../../../components/PageHeader";
 import BottomNav, { RECRUITER_NAV } from "../../../components/BottomNav";
 import DecorativeBackground from "../../../components/DecorativeBackground";
 import RecruiterATS, { type RecruiterATSApplication } from "../../../components/RecruiterATS";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 
 export default function RecruiterATSPage() {
   const router = useRouter();
+  const alpha=useAndroidAlphaNavigation();
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export default function RecruiterATSPage() {
     <main className="relative min-h-[100dvh] overflow-hidden bg-[#F7FAFF] pb-28 text-navy">
       <DecorativeBackground />
       <div className="relative z-10">
-        <PageHeader label="Vue Pipeline" eyebrow="ATS" initial="📋" onBack={() => router.push("/recruiter")} />
+        <PageHeader role="recruiter" label="Vue Pipeline" eyebrow="ATS" initial="📋" onBack={() => router.push("/recruiter")} contextActions={alpha?[{label:"Actualiser",onSelect:()=>void load()},{label:"Candidatures 360°",href:"/recruiter/applications360"}]:[]}/>
 
         <div className="mx-auto w-full max-w-7xl px-5 py-5 sm:px-6">
           <div className="mb-6">

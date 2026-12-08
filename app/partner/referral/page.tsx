@@ -1,4 +1,6 @@
 "use client";
+import {PartnerDashboard} from "@/components/PartnerWorkspace";
+import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -6,7 +8,7 @@ import BottomNav, { PARTNER_NAV } from "../../../components/BottomNav";
 import PageHeader from "../../../components/PageHeader";
 import { referralUrl } from "../../../lib/site";
 
-export default function PartnerReferral() {
+function LegacyPartnerReferral() {
   const router = useRouter();
   const [referralCode, setReferralCode] = useState("");
   const [copied, setCopied] = useState(false);
@@ -59,3 +61,5 @@ export default function PartnerReferral() {
     </main>
   );
 }
+
+export default function PartnerReferral(){const alpha=useAndroidAlphaNavigation();return alpha?<PartnerDashboard referralOnly/>:<LegacyPartnerReferral/>;}

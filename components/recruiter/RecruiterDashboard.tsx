@@ -8,6 +8,8 @@ import { ApplicationCard, Badge, Button, Card, DashboardCard, EmptyState, ErrorS
 import PitchReel, { type ReelCandidate } from "./PitchReel";
 import { useI18n } from "@/lib/i18n";
 import JoblyToast from "../JoblyToast";
+import {useAndroidAlphaNavigation} from "../useAndroidAlphaNavigation";
+import {AlphaWorkspaceOverview} from "../AlphaWorkspaceOverview";
 
 type Job = { id: string; title: string; status: "draft" | "published" | "closed"; location: string | null; contract: string | null; createdAt: string };
 type Application = ReelCandidate & { status: string; createdAt: string; atsScore: number | null; candidateEmail?: string };
@@ -33,7 +35,8 @@ const IconBuilding = <svg {...svgp} className={ic}><path d="M4 21V5a1 1 0 0 1 1-
 const IconGear = <svg {...svgp} className={ic}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a2 2 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>;
 
 export default function RecruiterDashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const alpha=useAndroidAlphaNavigation();const en=lang==="en";
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -107,8 +110,8 @@ export default function RecruiterDashboard() {
         />
       )}
       <AppShell role="recruiter" active="/recruiter" title={profile?.companyName && profile.companyName !== "Mon entreprise" ? profile.companyName : t("common.recruiter")} eyebrow={t("common.recruiter").toUpperCase()} initial={initial} width="lg">
-        <PageIntro eyebrow={t("rdash.eyebrow")} title={t("rdash.title")} subtitle={t("rdash.subtitle")}
-          actions={<Button href="/recruiter/jobs/new">{t("rdash.jobs.create")}</Button>} />
+        {!alpha&&<PageIntro eyebrow={t("rdash.eyebrow")} title={t("rdash.title")} subtitle={t("rdash.subtitle")}
+          actions={<Button href="/recruiter/jobs/new">{t("rdash.jobs.create")}</Button>} />}
 
         {status === "loading" && <LoadingState />}
         {status === "error" && <ErrorState title={t("rdash.loadError")} onRetry={load} />}
@@ -123,14 +126,14 @@ export default function RecruiterDashboard() {
               </Card>
             )}
 
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {alpha?<AlphaWorkspaceOverview eyebrow={en?"Recruitment":"Recrutement"} title={profile?.companyName|| (en?"Recruiter overview":"Synthèse recruteur")} description={en?"Review your hiring priorities and track your pipeline.":"Retrouvez vos priorités de recrutement et l’avancement de vos dossiers."} metrics={[{label:t("rdash.kpi.toReview"),value:k.toReview,href:"/recruiter/candidatures"},{label:t("rdash.kpi.published"),value:k.published,href:"/recruiter/jobs"},{label:t("rdash.kpi.interviews"),value:k.interviews,href:"/recruiter/ats"},{label:t("rdash.kpi.applications"),value:k.total,href:"/recruiter/candidatures"},{label:t("rdash.kpi.drafts"),value:k.drafts,href:"/recruiter/jobs"},{label:t("rdash.kpi.accepted"),value:k.accepted,href:"/recruiter/ats"}]} actions={[{label:t("rdash.jobs.create"),href:"/recruiter/jobs/new"},{label:en?"Recruitment 360°":"Recrutement 360°",href:"/recruiter/applications360"}]}/>:<div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               <StatCard label={t("rdash.kpi.toReview")} value={k.toReview} tone={k.toReview ? "yellow" : "slate"} href="/recruiter/candidatures" />
               <StatCard label={t("rdash.kpi.applications")} value={k.total} tone="blue" href="/recruiter/candidatures" />
               <StatCard label={t("rdash.kpi.interviews")} value={k.interviews} tone="blue" href="/recruiter/ats" />
               <StatCard label={t("rdash.kpi.published")} value={k.published} tone="green" href="/recruiter/jobs" />
               <StatCard label={t("rdash.kpi.drafts")} value={k.drafts} tone="slate" href="/recruiter/jobs" />
               <StatCard label={t("rdash.kpi.accepted")} value={k.accepted} tone="green" href="/recruiter/ats" />
-            </div>
+            </div>}
 
             {jia && (
               <Section title="J’IA · Intelligence Recruiter">
@@ -180,12 +183,12 @@ export default function RecruiterDashboard() {
               </Section>
             </div>
 
-            <Section title={t("rdash.pitch.title")}>
+            {alpha?<details className="mt-5 rounded-2xl border border-line p-4"><summary className="cursor-pointer font-bold">{t("rdash.pitch.title")}</summary><div className="mt-3 mx-auto max-w-md"><PitchReel candidates={apps}/></div></details>:<Section title={t("rdash.pitch.title")}>
               <p className="-mt-1 mb-3 text-sm text-muted">{t("rdash.pitch.desc")}</p>
               <div className="mx-auto max-w-md"><PitchReel candidates={apps} /></div>
-            </Section>
+            </Section>}
 
-            <Section title={t("rdash.quick.title")}>
+            {!alpha&&<Section title={t("rdash.quick.title")}>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <DashboardCard title={t("rdash.quick.ats")} href="/recruiter/ats" icon={IconAts} />
                 <DashboardCard title="⭐ Top Talent" href="/recruiter/talents" icon={IconStar} />
@@ -194,7 +197,7 @@ export default function RecruiterDashboard() {
                 <DashboardCard title={t("rdash.quick.profile")} href="/recruiter/profile" icon={IconBuilding} />
                 <DashboardCard title={t("rdash.quick.settings")} href="/recruiter/settings" icon={IconGear} />
               </div>
-            </Section>
+            </Section>}
           </>
         )}
       </AppShell>
