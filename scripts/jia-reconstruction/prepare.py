@@ -8,6 +8,7 @@ import mediapipe as mp
 import numpy as np
 from PIL import Image, ImageOps
 from multiview import BINS,pose_bin,fuse,similarity_align
+from atlas import read_topology,bake_atlas
 
 def main():
     p=argparse.ArgumentParser()
@@ -81,7 +82,7 @@ def main():
                     bucket=candidates[label]
                     old=bucket.get(sha)
                     if old is None or score>old[0]:
-                        bucket[sha]=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy() if label=="front" else None)
+                        bucket[sha]=(score,xyz.copy(),sha,timestamp,w,h,rgb.copy())
                     if len(bucket)>6:
                         del bucket[min(bucket,key=lambda k:bucket[k][0])]
             # Fallback selection remains training-only.
@@ -121,39 +122,28 @@ def main():
     if front: best=front[0]
     _,xyz,sha,timestamp,w,h,rgb=best
     # Distinct source per selected pose; never mix adjacent frames of one video.
-    chosen={}; used_sources={sha}
+    chosen={}; chosen_images={}; used_sources={sha}
     if front:
         for label in BINS[1:]:
             for candidate in sorted(candidates[label].values(),key=lambda x:x[0],reverse=True):
                 if candidate[2] not in used_sources:
-                    chosen[label]=candidate[1]; used_sources.add(candidate[2]); break
-    # Project only the visible face from the selected frame, not a complete skin atlas.
-    lo=np.floor(xyz[:,:2].min(axis=0)).astype(int); hi=np.ceil(xyz[:,:2].max(axis=0)).astype(int)
-    x0,y0=lo; x1,y1=hi
-    crop=rgb[y0:y1+1,x0:x1+1]
-    if crop.size==0: raise ValueError("Empty texture crop")
-    uv=np.column_stack(((xyz[:,0]-x0)/max(1,x1-x0),1-(xyz[:,1]-y0)/max(1,y1-y0)))
-    Image.fromarray(crop).save(out/"draft-face-color.png")
-    # MediaPipe canonical connectivity only: not a calibrated multi-view reconstruction.
-    faces=[]; canonical_vertices=0
-    for line in a.topology.read_text().splitlines():
-        if line.startswith("v "): canonical_vertices+=1
-        elif line.startswith("f "):
-            face=[int(v.split("/")[0])-1 for v in line.split()[1:]]
-            if len(face)!=3 or min(face)<0 or max(face)>=468: raise ValueError("Invalid topology")
-            faces.append(face)
-    if canonical_vertices!=468 or not faces: raise ValueError("Unexpected canonical topology")
-    # UVs still reference the single frontal texture. The geometry fusion is
-    # experimental, not a complete skin atlas or reconstruction of occluded areas.
+                    chosen[label]=candidate[1]; chosen_images[label]=candidate[6]; used_sources.add(candidate[2]); break
+    faces,loop_uv=read_topology(a.topology)
+    source_xyz=xyz.copy()
     xyz,accepted,fused=fuse(xyz,chosen)
+    views=[("front",source_xyz,rgb)]
+    if fused:
+        views.extend((label,chosen[label],chosen_images[label]) for label in accepted)
+    texture,usage,covered=bake_atlas(faces,loop_uv,views)
+    Image.fromarray(texture).save(out/"draft-face-color.png")
     center=xyz.mean(axis=0); xyz-=center
     scale=float(np.linalg.norm(xyz[33]-xyz[263]))
     xyz/=scale
     xyz[:,1:]*=-1
-    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces,uv=uv.tolist(),
+    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces.tolist(),loopUV=loop_uv.tolist(),atlasUsage=usage,atlasCoveredPixels=covered,
                referenceSha=sha,timestamp=timestamp,experimentalFusion=fused,acceptedPoseBins=accepted,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused)))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024)))
 if __name__=="__main__": main()

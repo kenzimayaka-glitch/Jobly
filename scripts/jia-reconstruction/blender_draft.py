@@ -1,5 +1,5 @@
 """Convert private landmark surface to an unqualified GLB using Blender.
-Single-view color projection only; no complete PBR, no rig, no claim of likeness. Never put the result in public/ or an APK.
+Experimental partial multi-view color atlas; no complete PBR, no rig, no claim of likeness. Never put the result in public/ or an APK.
 """
 import bpy, json, pathlib, sys
 args=sys.argv[sys.argv.index("--")+1:]
@@ -16,14 +16,14 @@ mesh.update()
 if mesh.validate(verbose=False): raise ValueError("Invalid topology")
 obj=bpy.data.objects.new("JIA_DRAFT_UNQUALIFIED",mesh)
 bpy.context.collection.objects.link(obj)
-uvs=data["uv"]
-if len(uvs)!=len(mesh.vertices): raise ValueError("UV count mismatch")
+uvs=data["loopUV"]
+if len(uvs)!=len(mesh.polygons): raise ValueError("UV count mismatch")
 uv_layer=mesh.uv_layers.new(name="DraftSourceProjection")
 for poly in mesh.polygons:
     poly.use_smooth=True
-    for li in poly.loop_indices:
-        uv_layer.data[li].uv=uvs[mesh.loops[li].vertex_index]
-material=bpy.data.materials.new("JIA_DRAFT_SINGLE_VIEW_COLOR")
+    for corner,li in enumerate(poly.loop_indices):
+        uv_layer.data[li].uv=uvs[poly.index][corner]
+material=bpy.data.materials.new("JIA_DRAFT_PARTIAL_ATLAS_COLOR")
 material.use_nodes=True
 nodes=material.node_tree.nodes
 bsdf=nodes.get("Principled BSDF")
