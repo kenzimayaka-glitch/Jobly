@@ -456,15 +456,15 @@ export default function JiaConversationSurface(props: Props) {
 
             {layout === "stage" && (
               <div className="relative mx-4 mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[.07] px-3 py-2.5 sm:mx-6 sm:flex sm:gap-3">
-                <div className="pointer-events-none absolute -right-3 -top-8 h-24 w-24 rounded-full bg-[#FFD21A]/20 blur-2xl" />
-                <div className="relative grid h-[76px] w-[76px] shrink-0 place-items-center sm:h-[88px] sm:w-[88px]" data-jia-presence-stage>
+                <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 max-w-full rounded-full bg-[#FFD21A]/20 blur-2xl" />
+                <div className="relative grid h-[82px] w-[82px] shrink-0 place-items-center sm:h-[104px] sm:w-[104px]" data-jia-presence-stage>
                   <JiaPresenceMark size="lg" speaking={speaking} listening={listening} />
                 </div>
-                <div className="relative min-w-0">
+                <div className="relative min-w-0 break-words sm:flex-1">
                   <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#FFD21A]">{speaking ? copy.speak : statusText}</p>
                   <p className="mt-0.5 text-[12px] leading-5 text-white/85">{copy.stageDesc}</p>
                 </div>
-                <div className="col-span-2 min-w-0 sm:ml-auto sm:shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening} speech={props.speech}/></div>
+                <div className="col-span-2 min-w-0 max-w-full sm:ml-auto sm:max-w-[45%] sm:shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening} speech={props.speech}/></div>
               </div>
             )}
           </header>
