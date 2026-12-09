@@ -24,7 +24,7 @@ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public' AND p.prokind='f'
 AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e')
 UNION ALL
-SELECT 'constraint',c.relname||'.'||con.conname,md5(pg_get_constraintdef(con.oid))
+SELECT 'constraint',c.relname||':'||con.contype::text||':'||md5(pg_get_constraintdef(con.oid)),con.convalidated::text
 FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
 JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
 UNION ALL
