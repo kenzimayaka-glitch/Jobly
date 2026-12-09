@@ -1,7 +1,7 @@
 name: JOBLY B5 — préparation production
 on:
   push:
-    branches: ["fix/jobly-b1-freshness-20261201"]
+    branches: ["fix/jobly-b1-freshness-20261201", "release/jobly-20261207-reconciled"]
     paths:
       - ".github/workflows/jobly-b5-readiness.yml"
       - "docs/e2e/B5-PRODUCTION-READINESS.md"
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   contracts:
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201' || github.ref == 'refs/heads/release/jobly-20261207-reconciled'
     name: "B5 — ${{ matrix.scope }}"
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -55,7 +55,7 @@ jobs:
       - run: ${{ matrix.command }}
   sql:
     name: B5 — correctif propriété Gmail PostgreSQL isolé
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201' || github.ref == 'refs/heads/release/jobly-20261207-reconciled'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -79,7 +79,7 @@ jobs:
       - run: psql postgresql://postgres:postgres@127.0.0.1:5432/jobly -v ON_ERROR_STOP=1 -f scripts/b5-gmail-owner-smoke.sql
   mobility-sql:
     name: B5 — Pass Mobility et preuve financière PostgreSQL isolé
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201' || github.ref == 'refs/heads/release/jobly-20261207-reconciled'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -104,7 +104,7 @@ jobs:
       - run: psql postgresql://postgres:postgres@127.0.0.1:5432/jobly -v ON_ERROR_STOP=1 -f scripts/b5-mobility-assignment-smoke.sql
   schema:
     name: B5 — préflight schéma E2E réel en lecture seule
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201' || github.ref == 'refs/heads/release/jobly-20261207-reconciled'
     runs-on: ubuntu-latest
     env:
       E2E_PROJECT_REF: ofqqrryamslxoqkklraw
@@ -127,7 +127,7 @@ jobs:
 
   dependency-candidate:
     name: B5 — régression XLSX et serveur compilé
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201' || github.ref == 'refs/heads/release/jobly-20261207-reconciled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
