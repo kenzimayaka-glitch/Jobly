@@ -54,3 +54,5 @@ test("Ultra floating renderer is gated and rig is limited to authored upper-body
 
 import {visemeAt,neutralViseme} from "../lib/jia/ultraVisemes.ts";
 test("visemes are driven only by a valid audio clock and timed cue track",()=>{const cues=[{atMs:0,weights:{}},{atMs:100,weights:{jawOpen:1,mouthPucker:.5}},{atMs:200,weights:{}}];assert.equal(visemeAt(cues,50).jawOpen,.5);assert.equal(visemeAt(cues,150).mouthPucker,.25);assert.deepEqual(visemeAt(cues,200),neutralViseme());assert.deepEqual(visemeAt([],50),neutralViseme());assert.deepEqual(visemeAt([...cues].reverse(),50),neutralViseme());});
+
+test("mouth closure corrective cannot exceed jaw opening and stays neutral without audio",()=>{const cues=[{atMs:0,weights:{}},{atMs:100,weights:{jawOpen:.2,mouthClose:1}},{atMs:200,weights:{}}];assert.equal(visemeAt(cues,100).mouthClose,.2);assert.equal(visemeAt(cues,50).mouthClose,.1);assert.equal(visemeAt([{atMs:0,weights:{mouthClose:1}},{atMs:100,weights:{}}],0).mouthClose,0);});

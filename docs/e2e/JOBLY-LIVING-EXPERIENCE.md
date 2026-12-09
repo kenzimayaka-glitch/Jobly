@@ -1,3 +1,13 @@
+# A04 — export 13/13 confirmé et recette de revue privée — 09/12/2026
+
+Base 04ea3f10, run 48221988940 job 148024212950 SUCCESS, 24/24 tests, GLB privé 1833 sommets / 3592 triangles / 1 texture / 1 skin / 13 morphes nommés. 8 morphes issus du corpus, 5 anatomiques authored_anatomical_draft (jawOpen, mouthClose, browDownLeft/Right, eyeWideRight) sans observation indépendante ni revue artistique. releaseReady=false. Web 48221988923, B234 48221989176, Identity/Security/Africa SUCCESS ; B1 48221989049 en cours au relevé. 
+
+Nouvelle recette Blender privée : réimport du GLB réellement exporté, vérification 13 shape keys non nulles et finies, indicateurs de triangles quasi effondrés et retournements de normales (pas une certification de collision), 17 rendus CPU 256² (face neutre et +/-15°, 13 morphes isolés, fermeture lèvres avec mâchoire ouverte), contrôle de dimensions/non-uniformité, rapport agrégé uniquement, suppression de tous rendus en CI. Localement la commande review_draft.py accepte uniquement répertoire privé hors repo ; revue visuelle par personne autorisée nécessaire. Aucune image visionnée ou approuvée dans cette intervention. Raccordement runtime : mouthClose correctif borné à jawOpen, neutralisation sous reduced motion, test de non-régression. Aucun fournisseur de visèmes réellement raccordé.
+
+Clôture du sous-chantier structure des morphes : 13/13 exportés. Clôture A04 complète impossible sans personnage complet (maillage buste, cheveux/tenues/accessoires/yeux, PBR complet, skin bras/mains), calibration et revue humaine de la fidélité et gestuelle, vraie synchronisation audio, test physique. Le renderer reste conditionnel et candidat null, aucune promotion. 9/15 passes = 60% du plan ; A05 non engagé. Le dernier gate n'est pas abaissé, aucun autre projet ni déploiement. Les nouvelles recettes doivent être relues.
+
+---
+
 # A04-P1 — cinq contrôles anatomiques complémentaires — 09/12/2026
 
 Base 1e1c98fb, run 48219910733 job 148017136900 SUCCESS, 20/20 tests ; 1833 sommets / 3592 triangles / 1 texture / 1 skin / 8 morphes exportés. EyeWideLeft ajouté par photos (53 train, 9 holdout ; résidu conjoint 0,01872746), 69 photos train alignées et 13 holdout. Sept morphes vidéo conservés ; cinq absents (jawOpen, mouthClose, browDownLeft/Right, eyeWideRight). Web/B234/Identity/Security/Africa SUCCESS, B1 en cours au relevé.

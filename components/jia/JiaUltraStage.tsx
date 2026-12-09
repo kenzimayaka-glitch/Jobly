@@ -83,18 +83,19 @@ export default function JiaUltraStage({candidate,compact=false,direction,intent=
     renderer.setSize(w,h,false);renderer.render(scene,camera);
    };
    observer=new ResizeObserver(draw);observer.observe(el!);draw();setState("ready");
+   const motionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
    const tick=(now:number)=>{
     if(closed)return;raf=requestAnimationFrame(tick);
     if(document.hidden||!request.current.active)return;
     const {direction,intent}=request.current;const key=direction?"point:"+direction:intent;
     if(key!==lastKey){from=prior;started=now;lastKey=key;}
     const elapsed=now-started;
-    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced=motionPreference.matches;
     const target=reduced?neutral:direction?pointPose(direction):gestureRig(intent,elapsed,1800);
     const next=blendRig(from,target,elapsed/300);
     let changed=false;
     if(ULTRA_BONES.some(n=>next[n].some((v,i)=>Math.abs(v-prior[n][i])>0.0001))){apply(next);prior=next;changed=true;}
-    const speech=request.current.speech;const weights=visemeAt(speech?.cues??[],speech?.audioMs()??-1);
+    const speech=request.current.speech;const weights=visemeAt(reduced?[]:speech?.cues??[],reduced?-1:speech?.audioMs()??-1);
     for(const mesh of faceMeshes)for(const k of VISEME_KEYS){const i=mesh.morphTargetDictionary![k];if(Math.abs(mesh.morphTargetInfluences![i]-weights[k])>0.0001){mesh.morphTargetInfluences![i]=weights[k];changed=true;}}
     if(changed)draw();
    };

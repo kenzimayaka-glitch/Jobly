@@ -13,5 +13,8 @@ export function visemeAt(cues:readonly VisemeCue[],audioMs:number):VisemeWeights
  for(const c of cues){if(!Number.isFinite(c.atMs)||c.atMs<0||c.atMs<=last)return neutralViseme();last=c.atMs;if(c.atMs<=audioMs)prev=c;else if(!next)next=c;}
  if(!prev||!next)return neutralViseme(); // explicit final neutral key required
  const t=Math.max(0,Math.min(1,(audioMs-prev.atMs)/(next.atMs-prev.atMs)));
- return Object.fromEntries(VISEME_KEYS.map(k=>[k,bounded(prev!.weights[k])*(1-t)+bounded(next!.weights[k])*t])) as VisemeWeights;
+ const weights=Object.fromEntries(VISEME_KEYS.map(k=>[k,bounded(prev!.weights[k])*(1-t)+bounded(next!.weights[k])*t])) as VisemeWeights;
+ // mouthClose is a corrective for the open-jaw shape, never an independent full deformation.
+ weights.mouthClose=Math.min(weights.mouthClose,weights.jawOpen);
+ return weights;
 }
