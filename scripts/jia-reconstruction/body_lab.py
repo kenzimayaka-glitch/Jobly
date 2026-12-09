@@ -82,6 +82,38 @@ def unwrap_missing(obj):
     finally:
         bpy.ops.object.mode_set(mode="OBJECT")
     return True
+def hand_cross_sections(mesh):
+    # Distal graph components at several relative distances from the wrist.
+    # PCA is a heuristic; no component is labeled an anatomical finger.
+    import heapq
+    v=np.array([tuple(x.co) for x in mesh.vertices])
+    center=v.mean(axis=0);_,_,vt=np.linalg.svd(v-center,full_matrices=False)
+    axis=vt[0];p=(v-center)@axis
+    # Report both axial ends, avoiding an unsupported wrist orientation.
+    adjacency=[[] for _ in v]
+    for edge in mesh.edges:
+        a,b=edge.vertices;d=float(np.linalg.norm(v[a]-v[b]))
+        adjacency[a].append((b,d));adjacency[b].append((a,d))
+    def from_end(seed):
+        distance=np.full(len(v),np.inf);distance[seed]=0.;q=[(0.,seed)]
+        while q:
+            d,i=heapq.heappop(q)
+            if d>distance[i]:continue
+            for j,w in adjacency[i]:
+                if d+w<distance[j]:distance[j]=d+w;heapq.heappush(q,(d+w,j))
+        if not np.isfinite(distance).all() or distance.max()<=0:raise ValueError("Disconnected hand")
+        results=[]
+        for level in (.55,.65,.75,.85):
+            active=set(np.flatnonzero(distance>=level*distance.max()).tolist());sizes=[]
+            while active:
+                i=active.pop();stack=[i];size=1
+                while stack:
+                    for j,_ in adjacency[stack.pop()]:
+                        if j in active:active.remove(j);stack.append(j);size+=1
+                sizes.append(size)
+            results.append({"relativeDistance":level,"componentSizes":sorted(sizes,reverse=True)})
+        return results
+    return {"axisEndA":from_end(int(np.argmin(p))),"axisEndB":from_end(int(np.argmax(p))),"anatomicalLabelsConfirmed":False}
 def topology_inventory(mesh):
     # Connected components and boundary edges alone cannot establish digits.
     parent=list(range(len(mesh.vertices)))
@@ -107,7 +139,7 @@ for n,(v,f) in pieces.items():
     mod=o.modifiers.new("LabSkin","ARMATURE");mod.object=rig;parts[n]=o
     generated=unwrap_missing(o)
     uv_pre[n]={"generated":generated,**uv_diagnostics(mesh)}
-    if n.startswith("Hand"):hand_topology[n]=topology_inventory(mesh)
+    if n.startswith("Hand"):hand_topology[n]={**topology_inventory(mesh),"distalBranches":hand_cross_sections(mesh)}
 def evaluated(o):
     dg=bpy.context.evaluated_depsgraph_get();e=o.evaluated_get(dg)
     return np.array([tuple(e.matrix_world@v.co) for v in e.data.vertices])

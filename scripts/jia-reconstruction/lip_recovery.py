@@ -36,6 +36,32 @@ def constraint_diagnostics(guard,morphs,pairs=PAIRS,threshold=.11):
     return {"diagnosticThreshold":threshold,"closurePath":summary(guard.path_min(morphs["mouthClose"])),
             "speechHull":summary(guard.speech_min(morphs))}
 
+def support_relief(guard,trial,closure,handles,pins,feasible,threshold=.12):
+    """Free local area margin without moving lip handles or the neutral face.
+    Accept only feasible candidates with lower summed near-margin deficit.
+    """
+    def metrics(c):
+        return np.concatenate((guard.path_min(c),guard.speech_min({**trial,"mouthClose":c})))
+    def score(values):
+        return float(np.square(np.maximum(threshold-values,0.)).sum())
+    best=closure.copy();values=metrics(best);initial=score(values);cost=initial;accepted=0
+    for _ in range(2):
+        affected=guard.vertices_for(np.flatnonzero(np.minimum(values[:len(guard.f)],values[len(guard.f):])<threshold))
+        support=sorted(set(affected.tolist())-set(handles)-set(pins))
+        if not support:break
+        for i in support:
+            neighbors=np.unique(guard.f[np.any(guard.f==i,axis=1)])
+            neighbors=neighbors[neighbors!=i]
+            if not len(neighbors):continue
+            direction=best[neighbors].mean(axis=0)-best[i]
+            for factor in (.5,-.5,.25,-.25):
+                candidate=best.copy();candidate[i]+=direction*factor
+                if not feasible(candidate):continue
+                val=metrics(candidate);new=score(val)
+                if new<cost-1e-10:
+                    best=candidate;values=val;cost=new;accepted+=1;break
+    return best,{"initialDeficit":initial,"finalDeficit":cost,"acceptedSteps":accepted}
+
 def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     v=np.asarray(vertices,dtype=float)
     guard=AreaGuard(v,faces);g=graph(v,faces)
@@ -82,9 +108,16 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
                     if improve(direction):changed=True;moved=True;break
                 if moved:break
         if not changed:break
+    # Rebalance neighboring support vertices near active constraints, then
+    # retry contact. Lip handles remain identical during the relief pass.
+    best,relief=support_relief(guard,result,best,handles,pins,feasible)
+    for a,b in sorted(pairs,key=lambda pair:-np.linalg.norm((opened+best)[pair[0]]-(opened+best)[pair[1]])):
+        current=opened+best
+        for seeds in pair_directions(current,a,b):
+            if improve(spread(g,seeds,.05,pins|(handles-{a,b}))):break
     result["mouthClose"]=best
     after=gap_stats(opened+best,pairs)
     if not feasible(best) or (after["rms"]>start["rms"]+1e-7 or after["max"]>start["max"]+1e-7):raise ValueError("Closure recovery regressed")
     open_gap=gap_stats(opened,pairs)
     # Functional metric, not the magnitude of the displacement field.
-    return result,{"constraints":constraint_diagnostics(guard,result,pairs),"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}
+    return result,{"supportRelief":relief,"constraints":constraint_diagnostics(guard,result,pairs),"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}

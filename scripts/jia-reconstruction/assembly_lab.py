@@ -1,0 +1,93 @@
+"""Private common-skeleton assembly using the actual two validated draft GLBs.
+Provisional shoulder-based placement only, not a calibrated neck or complete head.
+No legacy face, artificial PBR, release approval, or published artifact.
+"""
+import bpy,sys,pathlib,json,math
+import numpy as np
+from mathutils import Vector,Matrix
+args=sys.argv[sys.argv.index("--")+1:]
+if len(args)!=1:raise ValueError("Private workspace required")
+out=pathlib.Path(args[0]).resolve();root=pathlib.Path.cwd().resolve()
+if out==root or root in out.parents:raise ValueError("Private only")
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(out/"jia-body-lab.glb"))
+rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+if len(rigs)!=1:raise ValueError("Expected one body rig")
+rig=rigs[0];body=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+if len(body)!=8:raise ValueError("Expected eight body meshes")
+def positions(o,key=None):
+    points=key.data if key is not None else o.data.vertices
+    return np.array([tuple(o.matrix_world@v.co) for v in points])
+left=rig.matrix_world@rig.data.bones["JIA_SHOULDER_L"].head_local
+right=rig.matrix_world@rig.data.bones["JIA_SHOULDER_R"].head_local
+width=(left-right).length
+if width<=1e-6:raise ValueError("Degenerate shoulders")
+old=set(bpy.context.scene.objects)
+bpy.ops.import_scene.gltf(filepath=str(out/"jia-draft-unqualified.glb"))
+new=[o for o in bpy.context.scene.objects if o not in old]
+heads=[o for o in new if o.type=="MESH" and o.data.shape_keys]
+if len(heads)!=1:raise ValueError("Expected actual reconstructed face")
+face=heads[0];keys=face.data.shape_keys.key_blocks;names=[k.name for k in list(keys)[1:]]
+if len(names)!=13:raise ValueError("Morph count")
+base=positions(face,keys[0]);original={n:positions(face,keys[n])-base for n in names}
+span=float(np.ptp(base[:,0]))
+if span<=1e-6:raise ValueError("Degenerate face width")
+# Uniform scale and rigid rotation only; proportion is an explicit lab guess.
+scale=width*.40/span
+chin=Vector((float((base[:,0].min()+base[:,0].max())/2),float(base[:,1].min()),float(np.median(base[:,2]))))
+target=(left+right)*.5+Vector((0,0,width*.12))
+rotation=Matrix.Rotation(math.pi/2,4,"X")
+transform=Matrix.Translation(target)@rotation@Matrix.Scale(scale,4)@Matrix.Translation(-chin)
+world=face.matrix_world.copy()
+face.parent=None
+for mod in list(face.modifiers):face.modifiers.remove(mod)
+face.vertex_groups.clear()
+face.data.transform(transform@world,shape_keys=True)
+face.matrix_world=Matrix.Identity(4)
+for o in new:
+    if o!=face:bpy.data.objects.remove(o,do_unlink=True)
+bpy.ops.object.select_all(action="DESELECT");rig.select_set(True);bpy.context.view_layer.objects.active=rig
+bpy.ops.object.mode_set(mode="EDIT")
+bone=rig.data.edit_bones.new("JIA_HEAD");inv=rig.matrix_world.inverted()
+bone.head=inv@target;bone.tail=inv@(target+Vector((0,0,width*.25)));bone.parent=rig.data.edit_bones["JIA_LAB_ROOT"]
+bpy.ops.object.mode_set(mode="OBJECT")
+face.name="JIA_ASSEMBLY_FACE_DRAFT";face.parent=rig;face.matrix_parent_inverse=rig.matrix_world.inverted();face.matrix_world=Matrix.Identity(4)
+group=face.vertex_groups.new(name="JIA_HEAD");group.add(list(range(len(face.data.vertices))),1.,"REPLACE")
+mod=face.modifiers.new("AssemblyHeadSkin","ARMATURE");mod.object=rig
+bpy.context.view_layer.update()
+expected=np.array([tuple(transform@Vector(p)) for p in base])
+actual=positions(face,keys[0])
+if not np.allclose(expected,actual,atol=1e-5):raise ValueError("Face placement changed")
+linear=np.array(transform.to_3x3())
+for n in names:
+    if not np.allclose(positions(face,keys[n])-actual,original[n]@linear.T,atol=1e-5):raise ValueError("Face morph altered "+n)
+deltas={n:positions(face,keys[n])-actual for n in names}
+bpy.ops.object.select_all(action="DESELECT")
+for o in [rig,face,*body]:o.select_set(True)
+bpy.context.view_layer.objects.active=rig
+bpy.ops.export_scene.gltf(filepath=str(out/"jia-assembly-lab.glb"),export_format="GLB",use_selection=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(out/"jia-assembly-lab.glb"))
+rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"];meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+if len(rigs)!=1 or len(meshes)!=9:raise ValueError("Assembly export incomplete")
+rig=rigs[0];face=next(o for o in meshes if o.data.shape_keys);keys=face.data.shape_keys.key_blocks
+if len(rig.data.bones)!=8 or not all(any(m.type=="ARMATURE" and m.object==rig for m in o.modifiers) for o in meshes):raise ValueError("Shared skin lost")
+imported=positions(face,keys[0]);indices=[]
+for point in imported:
+    dist=np.linalg.norm(actual-point,axis=1);i=int(dist.argmin())
+    if dist[i]>1e-5:raise ValueError("Exported face moved")
+    indices.append(i)
+if not set(names).issubset(keys.keys()):raise ValueError("Missing face morph")
+for n in names:
+    if not np.allclose(positions(face,keys[n])-imported,deltas[n][indices],atol=1e-5):raise ValueError("Morph roundtrip "+n)
+def evaluated(o):
+    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return np.array([tuple(e.matrix_world@v.co) for v in e.data.vertices])
+before=evaluated(face)
+for side in ("L","R"):
+    b=rig.pose.bones["JIA_SHOULDER_"+side];b.rotation_mode="XYZ";b.rotation_euler.x=.3;bpy.context.view_layer.update()
+    if not np.allclose(evaluated(face),before,atol=1e-6):raise ValueError("Arm motion altered face")
+    b.rotation_euler.x=0.;bpy.context.view_layer.update()
+b=rig.pose.bones["JIA_HEAD"];b.rotation_mode="XYZ";b.rotation_euler.x=.1;bpy.context.view_layer.update()
+if np.max(np.linalg.norm(evaluated(face)-before,axis=1))<=1e-6:raise ValueError("Head skin inactive")
+print("JIA_ASSEMBLY_LAB "+json.dumps({"meshes":9,"joints":8,"faceMorphs":len(names),"sameSkeleton":True,"faceSimilarityTransformVerified":True,"morphRoundtrip":True,"armFaceIsolation":True,"headMoves":True,"neckSeamQualified":False,"subjectProportionsQualified":False,"visualReview":False,"releaseReady":False}))

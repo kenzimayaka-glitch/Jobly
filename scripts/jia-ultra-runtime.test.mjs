@@ -59,3 +59,5 @@ test("mouth closure corrective cannot exceed jaw opening and stays neutral witho
 
 
 test("malformed or non-neutral-ending audio tracks fail closed",()=>{assert.deepEqual(visemeAt([{atMs:0,weights:{}},{atMs:100,weights:{jawOpen:1}}],50),neutralViseme());assert.deepEqual(visemeAt([{atMs:0,weights:null},{atMs:100,weights:{}}],50),neutralViseme());assert.deepEqual(visemeAt([null,{atMs:100,weights:{}}],50),neutralViseme());});
+
+test("both approved Ultra mounts forward timed speech only while speaking",()=>{const f=readFileSync("components/jia/JiaFloatingUltra.tsx","utf8"),a=readFileSync("components/jia/JiaAvatarExperience.tsx","utf8");assert.ok(f.includes("speech={speaking&&active?speech:undefined}"));assert.ok(a.includes("speech={speaking?speech:undefined}"));});

@@ -1,6 +1,6 @@
 import unittest,json
 import numpy as np
-from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions,constraint_diagnostics
+from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions,constraint_diagnostics,support_relief
 from morph_geometry import AreaGuard,MARGIN
 class LipRecoveryTests(unittest.TestCase):
     def test_worst_gap_cannot_be_hidden_by_average(self):
@@ -28,6 +28,16 @@ class LipRecoveryTests(unittest.TestCase):
         j=np.zeros_like(v);j[6:,1]=-.05
         c=np.zeros_like(v);c[1,1]=-.01;c[7,1]=.01
         return v,f,{"jawOpen":j,"mouthClose":c,"mouthPucker":np.zeros_like(v)}
+    def test_support_relief_preserves_handles_pins_and_feasibility(self):
+        v,f,m=self.fixture()
+        guard=AreaGuard(v,f);c=m["mouthClose"].copy()
+        handles={1,7};pins={0,2,6,8}
+        def feasible(x):
+            return not len(guard.bad(guard.path_min(x))) and not len(guard.bad(guard.speech_min({**m,"mouthClose":x})))
+        out,report=support_relief(guard,m,c,handles,pins,feasible)
+        np.testing.assert_array_equal(out[sorted(handles|pins)],c[sorted(handles|pins)])
+        self.assertTrue(feasible(out))
+        self.assertLessEqual(report["finalDeficit"],report["initialDeficit"])
     def test_constraint_diagnostics_distinguishes_path_and_speech(self):
         v,f,m=self.fixture()
         report=constraint_diagnostics(AreaGuard(v,f),m,((1,7),))
