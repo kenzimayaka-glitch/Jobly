@@ -111,3 +111,31 @@ test("unified public entry remains vertically scrollable on mobile, tablet and d
   assert.match(homePage, /<Icon className=\{`jobly-entry-benefit-icon/);
   assert.ok(layoutRule.includes("justify-items:center;"));
 });
+
+test("J’IA dialog contains keyboard focus, restores the opener and blocks empty or busy submits", () => {
+  assert.match(surface, /ref=\{dialogRef\}/);
+  assert.match(surface, /tabIndex=\{-1\}/);
+  assert.match(surface, /previousFocus\?\.isConnected/);
+  assert.match(surface, /previousFocus\.focus/);
+  assert.match(surface, /event\.key !== "Tab"/);
+  assert.match(surface, /current === first/);
+  assert.match(surface, /current === last/);
+  assert.match(surface, /aria-label=\{copy\.message\}/);
+  assert.equal((surface.match(/if \(!busy && inputValue\.trim\(\)\) onSubmit\(\);/g) || []).length, 2);
+  assert.match(surface, /!event\.nativeEvent\.isComposing/);
+});
+test("J’IA offer and application cards expose all static labels in six display languages", () => {
+  const start = blocks.indexOf("const WORKSPACE_LIST_COPY=") + "const WORKSPACE_LIST_COPY=".length;
+  const packs = JSON.parse(blocks.slice(start, blocks.indexOf(" as const;", start)));
+  const keys = Object.keys(packs.fr).sort();
+  assert.equal(keys.length, 22);
+  for (const language of ["fr","en","ar","pt","es","sw"]) {
+    assert.deepEqual(Object.keys(packs[language]).sort(), keys);
+    for (const key of keys) assert.ok(packs[language][key].trim(), language + ":" + key);
+  }
+  const rendered = blocks.slice(blocks.indexOf("function OffersBlock"), blocks.indexOf("function cvDateRange"));
+  for (const key of keys) assert.ok(rendered.includes("copy." + key), key);
+  assert.doesNotMatch(rendered, /toLocale(?:Date)?String\("fr-FR"\)/);
+  assert.match(rendered, /offer\.applicationReady/);
+  assert.match(rendered, /onPrepareApplication\(offer\)/);
+});
