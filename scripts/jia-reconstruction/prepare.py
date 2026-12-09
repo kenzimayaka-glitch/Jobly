@@ -10,6 +10,7 @@ from PIL import Image, ImageOps
 from multiview import BINS,pose_bin,pose_yaw,fuse,similarity_align
 from profile_coverage import lateral_class,choose_distinct,evidence_gate
 from atlas import read_topology,bake_atlas
+from morphs import NAMES,fit_morphs,refine
 
 def main():
     p=argparse.ArgumentParser()
@@ -29,6 +30,7 @@ def main():
     unique=set()
     counts=dict(photos=0,videos=0,frames=0,usable=0,rejected=0)
     best=None
+    expression_clips={}
     lateral_keys=("lateral_negative","lateral_positive","near_profile_negative","near_profile_positive")
     lateral_frames={k:0 for k in lateral_keys}
     lateral_sources={k:set() for k in lateral_keys}
@@ -81,6 +83,8 @@ def main():
             transforms=result.facial_transformation_matrixes
             yaw=pose_yaw(transforms[0]) if transforms else None
             label=pose_bin(transforms[0]) if transforms else None
+            if timestamp is not None and yaw is not None and abs(yaw)<=15 and all(n in scores for n in NAMES):
+                expression_clips.setdefault(sha,[]).append((np.array([scores[n] for n in NAMES],dtype=float),xyz.copy()))
             lateral=lateral_class(yaw) if yaw is not None else None
             reserved=int(sha[:8],16)%5==0
             if lateral:
@@ -157,14 +161,16 @@ def main():
         views.extend((label,chosen[label],chosen_images[label]) for label in accepted)
     texture,usage,covered=bake_atlas(faces,loop_uv,views)
     Image.fromarray(texture).save(out/"draft-face-color.png")
+    morphs,expression_report,holdout_residual=fit_morphs(expression_clips,source_xyz)
     center=xyz.mean(axis=0); xyz-=center
     scale=float(np.linalg.norm(xyz[33]-xyz[263]))
     xyz/=scale
     xyz[:,1:]*=-1
-    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",vertices=xyz.tolist(),triangles=faces.tolist(),loopUV=loop_uv.tolist(),atlasUsage=usage,atlasCoveredPixels=covered,
+    xyz,faces,loop_uv,morphs=refine(xyz,faces,loop_uv,morphs)
+    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",morphs={n:d.tolist() for n,d in morphs.items()},vertices=xyz.tolist(),triangles=faces.tolist(),loopUV=loop_uv.tolist(),atlasUsage=usage,atlasCoveredPixels=covered,
                referenceSha=sha,timestamp=timestamp,experimentalFusion=fused,acceptedPoseBins=accepted,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate)))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate,expressionEvidence=expression_report,holdoutExpressionResidual=holdout_residual,fittedMorphs=list(morphs))))
 if __name__=="__main__": main()

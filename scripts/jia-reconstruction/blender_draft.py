@@ -1,7 +1,8 @@
 """Convert private landmark surface to an unqualified GLB using Blender.
-Experimental partial multi-view color atlas; no complete PBR, no rig, no claim of likeness. Never put the result in public/ or an APK.
+Experimental partial multi-view color atlas; no complete PBR or upper-body rig, no claim of likeness. Never put the result in public/ or an APK.
 """
 import bpy, json, pathlib, sys
+from mathutils import Vector
 args=sys.argv[sys.argv.index("--")+1:]
 if len(args)!=1: raise ValueError("Private workspace directory required")
 out=pathlib.Path(args[0]).resolve()
@@ -34,7 +35,28 @@ material.node_tree.links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
 bsdf.inputs["Roughness"].default_value=0.7
 bsdf.inputs["Metallic"].default_value=0.0
 mesh.materials.append(material)
+# Experimental head-only skin, never a qualified full bust.
+arm=bpy.data.armatures.new("JIA_DRAFT_ARMATURE")
+rig=bpy.data.objects.new("JIA_DRAFT_ARMATURE",arm)
+bpy.context.collection.objects.link(rig)
+bpy.context.view_layer.objects.active=rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+bone=arm.edit_bones.new("JIA_DRAFT_HEAD")
+bone.head=(0,0,0);bone.tail=(0,0.5,0)
+bpy.ops.object.mode_set(mode="OBJECT")
+group=obj.vertex_groups.new(name="JIA_DRAFT_HEAD")
+group.add(list(range(len(mesh.vertices))),1.0,"REPLACE")
+modifier=obj.modifiers.new("DraftHeadSkin","ARMATURE");modifier.object=rig
+obj.parent=rig
+if data.get("morphs"):
+    obj.shape_key_add(name="Basis")
+    for name,deltas in data["morphs"].items():
+        if len(deltas)!=len(mesh.vertices): raise ValueError("Morph size mismatch")
+        key=obj.shape_key_add(name=name)
+        for i,delta in enumerate(deltas): key.data[i].co=mesh.vertices[i].co+Vector(delta)
 bpy.context.view_layer.objects.active=obj
 obj.select_set(True)
+rig.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out/"jia-draft-unqualified.glb"),export_format="GLB",use_selection=True)
 print("UNQUALIFIED_DRAFT_EXPORTED")
