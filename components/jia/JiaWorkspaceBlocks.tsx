@@ -1,5 +1,6 @@
 "use client";
 
+import {useI18n} from "@/lib/i18n";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -53,35 +54,185 @@ const surface = "rounded-2xl border border-[#DCE6F2] bg-white p-3.5 shadow-[0_8p
 const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1264EB] px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#0D52C5] disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#DCE6F2] bg-white px-3.5 py-2 text-[11px] font-extrabold text-[#31547F] transition hover:border-[#1264EB]/50";
 
+// Localized static list labels; server-provided data and permissions remain unchanged.
+const WORKSPACE_LIST_COPY={
+  "fr": {
+    "offers": "Offres Jobly",
+    "live": "Offres Jobly en direct",
+    "available": "disponibles",
+    "deadline": "Limite",
+    "remote": "Télétravail",
+    "hybrid": "Hybride",
+    "onsite": "Sur site",
+    "emptyOffers": "Aucune offre ne correspond à cette recherche pour le moment.",
+    "expandSearch": "La recherche a été faite dans le flux Jobly authentifié. Tu peux élargir les critères depuis la page Offres.",
+    "allOffers": "Ouvrir toutes les offres",
+    "unknownCompany": "Entreprise non précisée",
+    "match": "match",
+    "prepare": "Préparer ma candidature",
+    "unverified": "Candidature directe non vérifiée",
+    "source": "Voir la source",
+    "applications": "Mes candidatures",
+    "preparedSent": "Préparées / envoyées",
+    "views": "Vues",
+    "interviews": "Entretiens",
+    "emptyApplications": "Aucune candidature enregistrée pour le moment.",
+    "unavailable": "Offre non disponible",
+    "details": "Détails à confirmer"
+  },
+  "en": {
+    "offers": "Jobly jobs",
+    "live": "Live Jobly jobs",
+    "available": "available",
+    "deadline": "Deadline",
+    "remote": "Remote",
+    "hybrid": "Hybrid",
+    "onsite": "On-site",
+    "emptyOffers": "No jobs match this search right now.",
+    "expandSearch": "The search used the authenticated Jobly feed. You can broaden your criteria on the Jobs page.",
+    "allOffers": "Open all jobs",
+    "unknownCompany": "Company unspecified",
+    "match": "match",
+    "prepare": "Prepare my application",
+    "unverified": "Direct application not verified",
+    "source": "View source",
+    "applications": "My applications",
+    "preparedSent": "Prepared / sent",
+    "views": "Viewed",
+    "interviews": "Interviews",
+    "emptyApplications": "No applications recorded yet.",
+    "unavailable": "Job unavailable",
+    "details": "Details to confirm"
+  },
+  "ar": {
+    "offers": "وظائف Jobly",
+    "live": "وظائف Jobly المباشرة",
+    "available": "متاحة",
+    "deadline": "الموعد النهائي",
+    "remote": "عن بُعد",
+    "hybrid": "هجين",
+    "onsite": "حضوري",
+    "emptyOffers": "لا توجد وظائف تطابق هذا البحث حاليًا.",
+    "expandSearch": "تم البحث في خدمة Jobly الموثّقة. يمكنك توسيع معايير البحث من صفحة الوظائف.",
+    "allOffers": "عرض كل الوظائف",
+    "unknownCompany": "الشركة غير محددة",
+    "match": "تطابق",
+    "prepare": "إعداد طلبي",
+    "unverified": "التقديم المباشر غير موثّق",
+    "source": "عرض المصدر",
+    "applications": "طلباتي",
+    "preparedSent": "مُعدّة / مُرسلة",
+    "views": "تمت مشاهدتها",
+    "interviews": "المقابلات",
+    "emptyApplications": "لا توجد طلبات مسجلة حتى الآن.",
+    "unavailable": "الوظيفة غير متاحة",
+    "details": "تفاصيل تحتاج إلى تأكيد"
+  },
+  "pt": {
+    "offers": "Ofertas Jobly",
+    "live": "Ofertas Jobly em direto",
+    "available": "disponíveis",
+    "deadline": "Prazo",
+    "remote": "Remoto",
+    "hybrid": "Híbrido",
+    "onsite": "Presencial",
+    "emptyOffers": "Nenhuma oferta corresponde a esta pesquisa de momento.",
+    "expandSearch": "A pesquisa foi efetuada no feed autenticado da Jobly. Podes alargar os critérios na página Ofertas.",
+    "allOffers": "Abrir todas as ofertas",
+    "unknownCompany": "Empresa não indicada",
+    "match": "correspondência",
+    "prepare": "Preparar a minha candidatura",
+    "unverified": "Candidatura direta não verificada",
+    "source": "Ver fonte",
+    "applications": "As minhas candidaturas",
+    "preparedSent": "Preparadas / enviadas",
+    "views": "Vistas",
+    "interviews": "Entrevistas",
+    "emptyApplications": "Ainda não há candidaturas registadas.",
+    "unavailable": "Oferta indisponível",
+    "details": "Detalhes a confirmar"
+  },
+  "es": {
+    "offers": "Ofertas de Jobly",
+    "live": "Ofertas de Jobly en directo",
+    "available": "disponibles",
+    "deadline": "Fecha límite",
+    "remote": "Remoto",
+    "hybrid": "Híbrido",
+    "onsite": "Presencial",
+    "emptyOffers": "Por ahora, ninguna oferta coincide con esta búsqueda.",
+    "expandSearch": "La búsqueda se realizó en el feed autenticado de Jobly. Puedes ampliar los criterios en la página Ofertas.",
+    "allOffers": "Abrir todas las ofertas",
+    "unknownCompany": "Empresa sin especificar",
+    "match": "coincidencia",
+    "prepare": "Preparar mi candidatura",
+    "unverified": "Candidatura directa no verificada",
+    "source": "Ver fuente",
+    "applications": "Mis candidaturas",
+    "preparedSent": "Preparadas / enviadas",
+    "views": "Vistas",
+    "interviews": "Entrevistas",
+    "emptyApplications": "Todavía no hay candidaturas registradas.",
+    "unavailable": "Oferta no disponible",
+    "details": "Detalles por confirmar"
+  },
+  "sw": {
+    "offers": "Nafasi za Jobly",
+    "live": "Nafasi za Jobly za sasa",
+    "available": "zinapatikana",
+    "deadline": "Tarehe ya mwisho",
+    "remote": "Kazi ya mbali",
+    "hybrid": "Mseto",
+    "onsite": "Ofisini",
+    "emptyOffers": "Hakuna nafasi zinazolingana na utafutaji huu kwa sasa.",
+    "expandSearch": "Utafutaji ulifanywa kwenye huduma ya Jobly iliyothibitishwa. Unaweza kupanua vigezo kwenye ukurasa wa Nafasi.",
+    "allOffers": "Fungua nafasi zote",
+    "unknownCompany": "Kampuni haijatajwa",
+    "match": "ulinganifu",
+    "prepare": "Andaa ombi langu",
+    "unverified": "Ombi la moja kwa moja halijathibitishwa",
+    "source": "Tazama chanzo",
+    "applications": "Maombi yangu",
+    "preparedSent": "Yaliyoandaliwa / yaliyotumwa",
+    "views": "Yaliyotazamwa",
+    "interviews": "Mahojiano",
+    "emptyApplications": "Hakuna maombi yaliyorekodiwa bado.",
+    "unavailable": "Nafasi haipatikani",
+    "details": "Maelezo ya kuthibitisha"
+  }
+} as const;
+
 function OffersBlock({ block, onPrepareApplication, onNavigate, variationIndex }: {
   block: Extract<JiaWorkspaceBlock, { kind: "offers" }>;
   onPrepareApplication: Props["onPrepareApplication"];
   onNavigate: Props["onNavigate"];
   variationIndex: number;
 }) {
+  const {displayLanguage,locale}=useI18n();
+  const copy=WORKSPACE_LIST_COPY[displayLanguage];
   const [busyOffer, setBusyOffer] = useState<string | null>(null);
   const presentation = JIA_OFFER_PRESENTATIONS[variationIndex % JIA_OFFER_PRESENTATIONS.length];
   const metadata = (offer: JiaWorkspaceOffer) => ({
     location: offer.location ? <span className="inline-flex items-center gap-1"><MapPin size={11}/>{offer.location}</span> : null,
     contract: offer.contractType ? <span className="inline-flex items-center gap-1"><BriefcaseBusiness size={11}/>{offer.contractType}</span> : null,
-    deadline: offer.deadline ? <span className="inline-flex items-center gap-1"><CalendarClock size={11}/>Limite {new Date(offer.deadline).toLocaleDateString("fr-FR")}</span> : null,
-    remote: offer.remoteMode ? <span>{offer.remoteMode === "YES" ? "Télétravail" : offer.remoteMode === "PARTIAL" ? "Hybride" : "Sur site"}</span> : null,
+    deadline: offer.deadline ? <span className="inline-flex items-center gap-1"><CalendarClock size={11}/>{copy.deadline} {new Date(offer.deadline).toLocaleDateString(locale)}</span> : null,
+    remote: offer.remoteMode ? <span>{offer.remoteMode === "YES" ? copy.remote : offer.remoteMode === "PARTIAL" ? copy.hybrid : copy.onsite}</span> : null,
   });
   const metaClass = presentation.density === "airy" ? "gap-x-4 gap-y-2" : presentation.density === "compact" ? "gap-x-2 gap-y-0.5" : "gap-x-3 gap-y-1";
   return (
-    <section className="mt-3 space-y-2.5" aria-label="Offres Jobly" data-jia-offer-presentation={presentation.id}>
+    <section className="mt-3 space-y-2.5" aria-label={copy.offers} data-jia-offer-presentation={presentation.id}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[9px] font-black uppercase tracking-[.14em] text-[#6B7C92]">Offres Jobly en direct</span>
+        <span className="text-[9px] font-black uppercase tracking-[.14em] text-[#6B7C92]">{copy.live}</span>
         <span className="rounded-full bg-[#FFF4BE] px-2.5 py-1 text-[10px] font-black text-[#775900]">
-          {block.totalAvailable.toLocaleString("fr-FR")} disponibles
+          {block.totalAvailable.toLocaleString(locale)} {copy.available}
         </span>
       </div>
       {block.error && <p role="status" className="rounded-xl bg-[#FFF4E8] p-3 text-[11px] leading-5 text-[#92520C]">{block.error}</p>}
       {block.offers.length === 0 && (
         <div className={surface}>
-          <p className="text-[12px] font-bold text-[#173A6B]">Aucune offre ne correspond à cette recherche pour le moment.</p>
-          <p className="mt-1 text-[11px] leading-5 text-[#6B7C92]">La recherche a été faite dans le flux Jobly authentifié. Tu peux élargir les critères depuis la page Offres.</p>
-          <button type="button" onClick={() => onNavigate("/jobs")} className={secondary + " mt-3"}>Ouvrir toutes les offres <ArrowUpRight size={13}/></button>
+          <p className="text-[12px] font-bold text-[#173A6B]">{copy.emptyOffers}</p>
+          <p className="mt-1 text-[11px] leading-5 text-[#6B7C92]">{copy.expandSearch}</p>
+          <button type="button" onClick={() => onNavigate("/jobs")} className={secondary + " mt-3"}>{copy.allOffers} <ArrowUpRight size={13}/></button>
         </div>
       )}
       <div className={block.offers.length > 1 && presentation.columns === 2 ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2" : "grid grid-cols-1 gap-2.5"}>
@@ -92,13 +243,13 @@ function OffersBlock({ block, onPrepareApplication, onNavigate, variationIndex }
           <div className={presentation.structure === "split" || presentation.structure === "comparison" ? "grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" : "flex items-start justify-between gap-3"}>
             <div className="min-w-0">
               <h3 className="text-[13px] font-extrabold leading-5 text-[#10233F]">{offer.title}</h3>
-              <p className="mt-0.5 text-[11px] font-semibold text-[#526A87]">{offer.companyName || "Entreprise non précisée"}</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-[#526A87]">{offer.companyName || copy.unknownCompany}</p>
             </div>
             {offer.matchPercent !== null && (
               <span
                 data-jia-match-placement={presentation.matchPlacement}
                 className={`max-w-[42%] shrink-0 whitespace-normal break-words rounded-full bg-[#EAF4EE] px-2.5 py-1 text-center text-[10px] font-black text-[#187443] ${presentation.matchPlacement === "ribbon" ? "rounded-r-none border-l-4 border-[#187443]" : presentation.matchPlacement === "footer" ? "self-end" : presentation.matchPlacement === "inline" ? "text-[9px]" : presentation.matchPlacement === "aside" ? "mt-1" : ""}`}>
-                {Math.round(offer.matchPercent)} % match
+                {Math.round(offer.matchPercent).toLocaleString(locale)} % {copy.match}
               </span>
             )}
           </div>
@@ -114,13 +265,13 @@ function OffersBlock({ block, onPrepareApplication, onNavigate, variationIndex }
               <button type="button" disabled={busyOffer !== null} className={primary}
                 onClick={async () => { setBusyOffer(offer.id); try { await onPrepareApplication(offer); } finally { setBusyOffer(null); } }}>
                 {busyOffer === offer.id ? <RefreshCw size={13} className="animate-spin"/> : <FileText size={13}/>}
-                Préparer ma candidature
+                {copy.prepare}
               </button>
             ) : (
-              <span className="inline-flex min-h-9 items-center rounded-xl bg-[#F2F5F9] px-3 text-[10px] font-bold text-[#68798F]">Candidature directe non vérifiée</span>
+              <span className="inline-flex min-h-9 items-center rounded-xl bg-[#F2F5F9] px-3 text-[10px] font-bold text-[#68798F]">{copy.unverified}</span>
             )}
             {offer.sourceUrl && /^https?:\/\//i.test(offer.sourceUrl) && (
-              <a className={secondary} href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">Voir la source <ArrowUpRight size={13}/></a>
+              <a className={secondary} href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">{copy.source} <ArrowUpRight size={13}/></a>
             )}
           </div>
         </article>
@@ -131,27 +282,29 @@ function OffersBlock({ block, onPrepareApplication, onNavigate, variationIndex }
 }
 
 function ApplicationsBlock({ block }: { block: Extract<JiaWorkspaceBlock, { kind: "applications" }> }) {
+  const {displayLanguage,locale}=useI18n();
+  const copy=WORKSPACE_LIST_COPY[displayLanguage];
   return (
-    <section className="mt-3 space-y-2.5" aria-label="Mes candidatures">
+    <section className="mt-3 space-y-2.5" aria-label={copy.applications}>
       <div className="grid grid-cols-3 gap-2">
         {[
-          ["Préparées / envoyées", block.counters.envoyees],
-          ["Vues", block.counters.vues],
-          ["Entretiens", block.counters.entretien],
+          [copy.preparedSent, block.counters.envoyees],
+          [copy.views, block.counters.vues],
+          [copy.interviews, block.counters.entretien],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-xl bg-[#F3F7FC] px-2 py-2.5 text-center">
-            <p className="text-[18px] font-black tabular-nums text-[#1264EB]">{Number(value)}</p>
+            <p className="text-[18px] font-black tabular-nums text-[#1264EB]">{Number(value).toLocaleString(locale)}</p>
             <p className="mt-0.5 text-[9px] font-bold text-[#64758B]">{label}</p>
           </div>
         ))}
       </div>
       {block.error && <p role="status" className="rounded-xl bg-[#FFF4E8] p-3 text-[11px] text-[#92520C]">{block.error}</p>}
-      {block.applications.length === 0 && <p className={surface + " text-[11px] text-[#6B7C92]"}>Aucune candidature enregistrée pour le moment.</p>}
+      {block.applications.length === 0 && <p className={surface + " text-[11px] text-[#6B7C92]"}>{copy.emptyApplications}</p>}
       {block.applications.slice(0, 6).map((item) => (
         <article key={item.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#E5EBF3] bg-white p-3">
           <div className="min-w-0">
-            <p className="text-[12px] font-extrabold text-[#173A6B]">{item.job?.title || "Offre non disponible"}</p>
-            <p className="mt-0.5 text-[10px] text-[#718198]">{[item.job?.companyName, item.job?.location].filter(Boolean).join(" · ") || "Détails à confirmer"}</p>
+            <p className="text-[12px] font-extrabold text-[#173A6B]">{item.job?.title || copy.unavailable}</p>
+            <p className="mt-0.5 text-[10px] text-[#718198]">{[item.job?.companyName, item.job?.location].filter(Boolean).join(" · ") || copy.details}</p>
           </div>
           <span className="max-w-full shrink-0 whitespace-normal break-words rounded-full bg-[#F1F5FA] px-2 py-1 text-[9px] font-extrabold text-[#52637A] sm:max-w-[42%] sm:text-right">{item.statusLabel || item.status}</span>
         </article>
