@@ -1616,8 +1616,8 @@ export default function JiaPresence() {
           <div data-jia-presence-anchor="true" className="relative h-[96px] w-[96px] sm:h-[120px] sm:w-[120px]">
             <button type="button" onClick={() => { if (!wasDragged.current) setPanelOpen((v) => !v); }} aria-expanded={panelOpen} aria-label={t("jia.open")} title={t("jia.move")} onPointerDown={(e) => { if (e.isPrimary && e.button === 0) dragControls.start(e); }}
               className="absolute inset-0 grid touch-none cursor-grab place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30 active:cursor-grabbing">
-              <span className="pointer-events-none absolute inset-0 grid place-items-center"><JiaFloatingUltra intent={speaking?"speak":listening?"listen":bubble?"explain":"idle"} speaking={speaking} listening={listening} active={!suspended&&guidePhase==="idle"}/></span>
             </button>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><JiaFloatingUltra intent={speaking?"speak":listening?"listen":bubble?"explain":"idle"} speaking={speaking} listening={listening} active={!suspended&&guidePhase==="idle"}/></div>
             <button type="button" onClick={minimize} aria-label={t("jia.minimize")} title={t("jia.minimize")}
               className="absolute -left-1 top-0 z-10 grid h-9 w-9 place-items-center rounded-full border border-line bg-white/95 text-muted shadow-md transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canari-blue">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>

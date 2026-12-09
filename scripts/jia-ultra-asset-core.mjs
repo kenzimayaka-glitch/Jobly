@@ -24,7 +24,7 @@ export function glbStructure(doc){
 }
 export const REQUIRED_MORPHS=["eyeBlinkLeft","eyeBlinkRight","jawOpen","mouthSmileLeft","mouthSmileRight","mouthFunnel","mouthPucker","browInnerUp","browDownLeft","browDownRight","eyeWideLeft","eyeWideRight","mouthClose"];
 export const REQUIRED_BONES=["JIA_HEAD","JIA_SHOULDER_L","JIA_SHOULDER_R","JIA_ELBOW_L","JIA_ELBOW_R","JIA_INDEX_L","JIA_INDEX_R"];
-export const REVIEW_KEYS=["rightsConfirmed","front","threeQuarterLeft","threeQuarterRight","profileLeft","profileRight","neutral","smile","expressionContinuity","wardrobeInvariance","videoMotion"];
+export const REVIEW_KEYS=["rightsConfirmed","front","left15","right15","visibleContours","neutral","smile","expressionContinuity","wardrobeInvariance","videoMotion","armAndFingerPointing","actualVoiceVisemes","physicalDeviceFluidity"];
 export function ultraStructuralErrors(doc){
  const s=glbStructure(doc),errors=[];
  if(!s.face.exists||!s.face.skin||!s.face.geometry)errors.push("Separate skinned JIA_FACE_LOCKED mesh with normals, UV and weights required");

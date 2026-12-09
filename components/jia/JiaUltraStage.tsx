@@ -5,6 +5,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import type {UltraCandidate} from "@/lib/jia/ultraRuntime";
 import {ULTRA_BONES,ULTRA_FACE_MORPHS,rigPose,pointPose,blendRig,gestureRig,type GuideDirection,type RigPose} from "@/lib/jia/ultraRig";
 import {ultraTarget} from "@/lib/jia/ultraMotion";
+import {visemeAt,VISEME_KEYS,type VisemeCue} from "@/lib/jia/ultraVisemes";
 
 const REQUIRED=["JIA_FACE_LOCKED","JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT"];
 function disposeScene(root:THREE.Object3D){
@@ -24,8 +25,8 @@ async function verifiedBytes(candidate:UltraCandidate,signal:AbortSignal){
 /** A04-P2: dedicated, static, demand-rendered WebGL stage in Android Alpha WebView.
  * Not a native Filament renderer; P3 animation and on-device qualification remain separate.
  */
-export default function JiaUltraStage({candidate,compact=false,direction,intent="idle",active=true}:{candidate:UltraCandidate;compact?:boolean;direction?:GuideDirection;intent?:string;active?:boolean}){
- const request=useRef({direction,intent,active});request.current={direction,intent,active};
+export default function JiaUltraStage({candidate,compact=false,direction,intent="idle",active=true,speech}:{candidate:UltraCandidate;compact?:boolean;direction?:GuideDirection;intent?:string;active?:boolean;speech?:{cues:readonly VisemeCue[];audioMs:()=>number}}){
+ const request=useRef({direction,intent,active,speech});request.current={direction,intent,active,speech};
  const host=useRef<HTMLDivElement>(null);
  const [state,setState]=useState<"loading"|"ready"|"failed">("loading");
  useEffect(()=>{
@@ -47,9 +48,9 @@ export default function JiaUltraStage({candidate,compact=false,direction,intent=
    const names=REQUIRED.map(n=>model!.getObjectByName(n));
    if(names.some(n=>!n))throw Error("Ultra runtime nodes missing");
    const face=names[0]!;
-   let skinned=false;
-   face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&ULTRA_FACE_MORPHS.every(n=>n in o.morphTargetDictionary!))skinned=true;});
-   if(!skinned)throw Error("Ultra face rig missing");
+   const faceMeshes:THREE.SkinnedMesh[]=[];
+   face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&ULTRA_FACE_MORPHS.every(n=>n in o.morphTargetDictionary!))faceMeshes.push(o);});
+   if(!faceMeshes.length)throw Error("Ultra face rig missing");
    const bones=new Map(ULTRA_BONES.map(n=>{const o=model!.getObjectByName(n);if(!(o instanceof THREE.Bone))throw Error("Missing authored bone "+n);return [n,o] as const;}));
    const rest=new Map([...bones].map(([n,b])=>[n,b.quaternion.clone()]));
    const neutral=rigPose(ultraTarget("idle"));let prior:RigPose=neutral,from:RigPose=neutral,started=0,lastKey="";
@@ -91,7 +92,11 @@ export default function JiaUltraStage({candidate,compact=false,direction,intent=
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target=reduced?neutral:direction?pointPose(direction):gestureRig(intent,elapsed,1800);
     const next=blendRig(from,target,elapsed/300);
-    if(ULTRA_BONES.some(n=>next[n].some((v,i)=>Math.abs(v-prior[n][i])>0.0001))){apply(next);prior=next;draw();}
+    let changed=false;
+    if(ULTRA_BONES.some(n=>next[n].some((v,i)=>Math.abs(v-prior[n][i])>0.0001))){apply(next);prior=next;changed=true;}
+    const speech=request.current.speech;const weights=visemeAt(speech?.cues??[],speech?.audioMs()??-1);
+    for(const mesh of faceMeshes)for(const k of VISEME_KEYS){const i=mesh.morphTargetDictionary![k];if(Math.abs(mesh.morphTargetInfluences![i]-weights[k])>0.0001){mesh.morphTargetInfluences![i]=weights[k];changed=true;}}
+    if(changed)draw();
    };
    raf=requestAnimationFrame(tick);
   }

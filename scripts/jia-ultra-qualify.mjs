@@ -17,6 +17,7 @@ const models=manifest.legacyModels.map(m=>{try{const b=readFileSync(m.path);if(g
 const counts={photo:photos.length,uniquePhoto:new Set(photos.map(p=>p.sha)).size,video:videos.length,uniqueVideo:new Set(videos).size};
 for(const k of Object.keys(counts))if(counts[k]!==manifest.counts[k])errors.push("Count mismatch: "+k);
 const releaseErrors=[];
+if(release.schema!==2||release.reviewScope!=="FRONTAL_UPPER_BODY_YAW_MAX_15_DEGREES")releaseErrors.push("Missing explicit frontal review scope");
 if(release.status!=="approved")releaseErrors.push("Human review not approved");
 if(release.rendererQualified!==true)releaseErrors.push("Ultra renderer not qualified");
 if(release.referenceManifestSha256!==sha256(manifestBytes))releaseErrors.push("Approval not bound to exact reference manifest");

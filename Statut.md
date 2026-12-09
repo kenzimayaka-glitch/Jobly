@@ -1,3 +1,17 @@
+# CHECKPOINT ACTIF — A04 clôture technique engagée sur P1/P2/P3 — 09/12/2026
+
+Base c597129a : 8/8 familles CI qualifiées au cumul 309ada04/c597129a ; B1 final 48158491216 SUCCESS, Web 48158491539 SUCCESS, Android 48158399501 SUCCESS, B234 48158399494 SUCCESS, B5 préflight 48158399539 SUCCESS (9/9 jobs). Aucun nouveau déploiement.
+
+A04-P1 commit 0dfca3cf : subdivision partagée des arêtes du maillage source (898 triangles -> 3592 attendus), positions originales et UV par coin conservés ; pas une retopologie anatomique manuelle. Régression ridge sur 13 scores d'expression MediaPipe, clips frontaux <=15°, neutralité intra-clip, alignement, pondération égale par clip, partition source inchangée, 2 sources train minimales par morph ; rapport de couverture et résidu holdout agrégé, absence de morph si preuve insuffisante. Export Blender tête partielle skinnée et shape keys réellement ajustées, aucune géométrie/texture publiée, pas de squelette complet ni PBR final. Recette 48217104720 job 148007625329 : tests synthétiques SUCCESS, traitement corpus/export en cours au relevé ; nombre de morphes réels non anticipé.
+
+A04-P2/P3 commit ee8caf97 : raccordement conditionnel du renderer Ultra à la présence flottante et au guidage directionnel, Android seulement si manifeste candidat approuvé ; marque non faciale inchangée tant que null. Contrat os nommés tête/épaules/coudes/index, rotation par rapport au bind pose, interpolation, quatre poses de pointage expérimentales, aucun déplacement racine. Gate structure impose os présents dans skin et 13 morphes, pas de legacy. Rendu WebGL WebView, pas encore Filament production ; montage à chaque changement d'emplacement, continuité visuelle et calibration anatomique à vérifier. Le doigt n'est pas qualifié ; pas de revendication de fluidité réelle. Recettes Web 48217267288 et Android 48217267256 non terminées au relevé.
+
+Complément de cette passe : adaptateur de visèmes sur vrais timestamps audio, interpolation de 4 morphes buccaux, neutre sans cues ; aucun fournisseur actuel de timestamps phonétiques raccordé (Web Speech fournit seulement des événements de mots selon appareil), pas de fausse synchro. Raccordement structurel à renderer, correction DOM du bouton. Nouvelle portée formelle de revue (mandat utilisateur frontal ±15°, pas de retournement) : les anciens contrôles de profils complets restent archivés, remplacés opérationnellement par vues face/±15° et contours visibles ; exigences renforcées par pointage anatomique, visèmes vocaux réels, fluidité sur appareil physique. Aucun champ de validation mis à true, aucune levée du gate. Seuls droits d'usage déjà confirmés. 
+
+Verdict strict : A04-P1/P2/P3 restent ouvertes jusqu'à candidat 3D intégral (visage fidèle, matériaux PBR, coiffure/tenues modulaires, buste/mains), revue humaine indépendante et preuve réelle sur appareil. Pas de fermeture fictive, ni nouveau bulk ; 9/15 passes = 60%. Prochain contrôle : résultats morphes/GLB puis CI Web/Android, véritable asset et revue en espace privé. 
+
+---
+
 # CHECKPOINT ACTIF — A04 intégration guidage multi-parcours — 08/12/2026
 
 Base 896034ce028bb57a18c704f93935731d189d8d91 : 7/7 campagnes SUCCESS, Web 48137932927, Android 48137932989, B1 48137933076, B234 48137932963 (13/13 jobs), Identity 48137932931, Security 48137933110, Africa 48137932907. Preuves CI de non-régression et tests de contrat ; pas de démonstration visuelle du doigt 3D. 

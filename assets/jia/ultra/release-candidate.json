@@ -1,7 +1,7 @@
 {
-  "schema": 1,
+  "schema": 2,
   "status": "blocked",
-  "reason": "Usage rights confirmed by project owner on 2026-12-08; no reconstructed and visually approved rigged face asset exists.",
+  "reason": "Rights confirmed; frontal asset, actual gestures, voice timing and independent human/device review remain unqualified.",
   "asset": null,
   "assetSha256": null,
   "referenceManifestSha256": null,
@@ -18,12 +18,25 @@
     "wardrobeInvariance": false,
     "videoMotion": false,
     "reviewer": null,
-    "evidence": null
+    "evidence": null,
+    "left15": false,
+    "right15": false,
+    "visibleContours": false,
+    "armAndFingerPointing": false,
+    "actualVoiceVisemes": false,
+    "physicalDeviceFluidity": false
   },
   "rendererQualified": false,
   "rightsAttestation": {
     "date": "2026-12-08",
     "source": "Project owner conversation",
     "scope": "Usage rights affirmed by user; no independent legal verification or public release approval"
-  }
+  },
+  "reviewScope": "FRONTAL_UPPER_BODY_YAW_MAX_15_DEGREES",
+  "legacyReviewFields": [
+    "threeQuarterLeft",
+    "threeQuarterRight",
+    "profileLeft",
+    "profileRight"
+  ]
 }
