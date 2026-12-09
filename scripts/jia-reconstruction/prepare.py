@@ -11,6 +11,7 @@ from multiview import BINS,pose_bin,pose_yaw,fuse,similarity_align
 from profile_coverage import lateral_class,choose_distinct,evidence_gate
 from atlas import read_topology,bake_atlas
 from morphs import NAMES,fit_morphs,refine
+from photo_morphs import recover_missing
 
 def main():
     p=argparse.ArgumentParser()
@@ -31,6 +32,8 @@ def main():
     counts=dict(photos=0,videos=0,frames=0,usable=0,rejected=0)
     best=None
     expression_clips={}
+    expression_photos={}
+    frontal_scores={}
     lateral_keys=("lateral_negative","lateral_positive","near_profile_negative","near_profile_positive")
     lateral_frames={k:0 for k in lateral_keys}
     lateral_sources={k:set() for k in lateral_keys}
@@ -83,8 +86,12 @@ def main():
             transforms=result.facial_transformation_matrixes
             yaw=pose_yaw(transforms[0]) if transforms else None
             label=pose_bin(transforms[0]) if transforms else None
-            if timestamp is not None and yaw is not None and abs(yaw)<=15 and all(n in scores for n in NAMES):
-                expression_clips.setdefault(sha,[]).append((np.array([scores[n] for n in NAMES],dtype=float),xyz.copy()))
+            if yaw is not None and abs(yaw)<=15 and all(n in scores for n in NAMES):
+                weights=np.array([scores[n] for n in NAMES],dtype=float)
+                if np.isfinite(weights).all():
+                    frontal_scores[(sha,timestamp)]=weights
+                    if timestamp is None: expression_photos[sha]=(weights,xyz.copy())
+                    else: expression_clips.setdefault(sha,[]).append((weights,xyz.copy()))
             lateral=lateral_class(yaw) if yaw is not None else None
             reserved=int(sha[:8],16)%5==0
             if lateral:
@@ -162,6 +169,7 @@ def main():
     texture,usage,covered=bake_atlas(faces,loop_uv,views)
     Image.fromarray(texture).save(out/"draft-face-color.png")
     morphs,expression_report,holdout_residual=fit_morphs(expression_clips,source_xyz)
+    morphs,photo_report,photo_diagnostics=recover_missing(expression_clips,expression_photos,sha,frontal_scores.get((sha,timestamp)),source_xyz,morphs)
     center=xyz.mean(axis=0); xyz-=center
     scale=float(np.linalg.norm(xyz[33]-xyz[263]))
     xyz/=scale
@@ -172,5 +180,5 @@ def main():
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft,allow_nan=False))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate,expressionClipCount=len(expression_clips),expressionFrameCount=sum(len(v) for v in expression_clips.values()),expressionEvidence=expression_report,holdoutExpressionResidual=holdout_residual,fittedMorphs=list(morphs)),allow_nan=False))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate,expressionClipCount=len(expression_clips),expressionFrameCount=sum(len(v) for v in expression_clips.values()),expressionEvidence=expression_report,photoExpressionEvidence=photo_report,photoExpressionDiagnostics=photo_diagnostics,holdoutExpressionResidual=holdout_residual,fittedMorphs=list(morphs)),allow_nan=False))
 if __name__=="__main__": main()
