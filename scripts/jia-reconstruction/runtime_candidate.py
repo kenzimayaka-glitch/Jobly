@@ -60,7 +60,7 @@ if len(samples)<5:raise ValueError("Insufficient moving surface samples")
 # in visibility measurements, never hide geometry to make a test pass.
 all_meshes=[o for o in bpy.context.scene.objects if o.type=="MESH" and not o.hide_render]
 cloud=np.concatenate([evaluated(o) for o in parts.values()]);span=float(max(np.ptp(cloud,axis=0)))
-def visibility(points):
+def visibility(points,angle=0):
     trees={}
     for o in all_meshes:
         obj=o.evaluated_get(bpy.context.evaluated_depsgraph_get());mesh=obj.data
@@ -68,17 +68,18 @@ def visibility(points):
         if vv and ff:trees[o.name]=BVHTree.FromPolygons(vv,ff)
     result={};visible=0
     for point in points:
-        target=Vector(point);origin=target+Vector((0,-span*3,0));hits=[]
+        target=Vector(point);yaw=math.radians(angle);direction=Vector((-math.sin(yaw),math.cos(yaw),0));origin=target-direction*span*3;hits=[]
         for name,t in trees.items():
-            loc,_,_,d=t.ray_cast(origin,Vector((0,1,0)),span*6)
+            loc,_,_,d=t.ray_cast(origin,direction,span*6)
             if loc is not None:hits.append((d,name))
         if not hits:result["noHit"]=result.get("noHit",0)+1;continue
         d,name=min(hits)
         if name==face.name and abs(d-span*3)<=width*.015:visible+=1
         else:result[name]=result.get(name,0)+1
     return {"samples":len(points),"visible":visible,"occluders":result}
-opened_report=visibility(opened[samples].mean(axis=1))
-pose({});neutral_report=visibility(base[samples].mean(axis=1))
+opened_views={str(a):visibility(opened[samples].mean(axis=1),a) for a in (-15,0,15)}
+pose({});neutral_views={str(a):visibility(base[samples].mean(axis=1),a) for a in (-15,0,15)}
+opened_report=opened_views["0"];neutral_report=neutral_views["0"]
 # Frame both states at exactly the same position and size. Raw pixel delta
 # establishes visible motion; cannot establish resemblance or aesthetics.
 scene=bpy.context.scene;configure_cpu_review(scene)
@@ -104,7 +105,7 @@ def render(label,weights):
     finally:bpy.data.images.remove(im)
 a=render("neutral",{});b=render("open",{"jawOpen":1.})
 diff=np.max(np.abs(a-b),axis=2);changed=float(np.mean(diff>.025))
-report={"privateRuntimeCandidate":True,"meshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(names),"neckMorphs":len(names),"neutralVisibility":neutral_report,"openVisibility":opened_report,"changedPixelFraction":changed,"maxJawDisplacementOverFaceWidth":float(delta.max()/width),"visibleMotionQualified":neutral_report["visible"]>=5 and opened_report["visible"]>=5 and changed>=.001,"visualReview":False,"releaseReady":False}
+report={"privateRuntimeCandidate":True,"meshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(names),"neckMorphs":len(names),"neutralVisibility":neutral_report,"openVisibility":opened_report,"visibilityByAngle":{"neutral":neutral_views,"open":opened_views},"changedPixelFraction":changed,"maxJawDisplacementOverFaceWidth":float(delta.max()/width),"visibleMotionQualified":all(r["visible"]>=5 for r in [*neutral_views.values(),*opened_views.values()]) and changed>=.001,"visualReview":False,"releaseReady":False}
 print("JIA_RUNTIME_CANDIDATE "+json.dumps(report,allow_nan=False),flush=True)
 # Let structural and visual evidence be independently reported. A failed
 # visibility gate is an explicit blocking result, not an approval.

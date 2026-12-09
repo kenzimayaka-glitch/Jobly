@@ -52,25 +52,54 @@ chin=Vector((float((base[:,0].min()+base[:,0].max())/2),float(base[:,1].min()),f
 target=(left+right)*.5+Vector((0,0,width*.12))
 rotation=Matrix.Rotation(math.pi/2,4,"X")
 transform=Matrix.Translation(target)@rotation@Matrix.Scale(scale,4)@Matrix.Translation(-chin)
-# Compare bounded translations against the actual torso, preserving face shape.
-torso=positions(body[0]);placed=np.array([tuple(transform@Vector(x)) for x in base])
+# A distance-to-torso objective alone placed the mouth inside the shirt.
+# Preserve rigid facial shape but fit the chin to the actual collar envelope.
+# Body-only visibility is a placement constraint; the full runtime gate also
+# tests the hair, glasses and neck. Never hide or delete the wardrobe.
+from mathutils.bvhtree import BVHTree
+torso=positions(body[0]);shirt=positions(body[1]);collar_cloud=np.concatenate([torso,shirt])
+placed=np.array([tuple(transform@Vector(x)) for x in base])
 bottom=placed[placed[:,2]<=np.quantile(placed[:,2],.10)]
 def distance(points):
     return float(np.median([np.linalg.norm(torso-x,axis=1).min() for x in points])/width)
-initial_distance=distance(bottom);best_distance=initial_distance;shift=Vector((0,0,0))
-# Keep the chin above the upper torso reference plane and restrict translation.
-floor=float(np.quantile(torso[:,2],.85))-.025*width
-for dx in (-.1,0,.1):
-    for dy in (-.30,-.20,-.10,0,.10,.20,.30):
-        for dz in (-.20,-.10,0,.10,.20):
-            candidate=Vector((dx,dy,dz))*width
-            if candidate.length>.35*width:continue
-            points=bottom+np.array(candidate)
-            if points[:,2].min()<floor:continue
-            score=distance(points)
-            if score<best_distance-1e-6:best_distance=score;shift=candidate
+initial_distance=distance(bottom)
+trees=[BVHTree.FromPolygons([Vector(v) for v in positions(o)],[tuple(p.vertices) for p in o.data.polygons]) for o in body]
+# Use moving mouth triangles, exactly as in the downstream runtime recipe.
+face.data.calc_loop_triangles()
+tris=np.array([tuple(t.vertices) for t in face.data.loop_triangles],dtype=int)
+opened=placed+original["jawOpen"]@np.array(transform.to_3x3()).T
+delta=np.linalg.norm(opened-placed,axis=1);moving=delta[tris].mean(axis=1)
+ids=np.argsort(moving)[-min(80,len(tris)):]
+samples=tris[ids[moving[ids]>width*1e-5]]
+if len(samples)<5:raise ValueError("Insufficient mobile face geometry")
+samples_by_state=[x[samples].mean(axis=1) for x in (placed,opened)]
+def clear_count(points,offset,angle):
+    direction=Vector((-math.sin(angle),math.cos(angle),0))
+    count=0
+    for xyz in points:
+        pt=Vector(xyz)+offset
+        origin=pt-direction*width*8
+        # Any body intersection in front of the facial sample is an occlusion.
+        if all(tree.ray_cast(origin,direction,width*8-width*.002)[0] is None for tree in trees):count+=1
+    return count
+def score(offset):
+    return min(clear_count(points,offset,math.radians(a)) for points in samples_by_state for a in (-15,0,15))
+baseline_clear=score(Vector((0,0,0)))
+# Set a positive clearance from the highest torso/wardrobe point, not a
+# percentile which could leave a collar covering the jaw.
+top=float(collar_cloud[:,2].max())
+lift=max(0.,top+width*.07-float(bottom[:,2].min()))
+if lift>width*1.5:raise ValueError("Collar geometry is incompatible with plausible head placement")
+candidates=[]
+for extra in (0.,.05,.10,.15):
+    for dy in (0.,-.05,.05,-.10,.10):
+        offset=Vector((0,dy*width,lift+extra*width))
+        count=score(offset)
+        candidates.append((count,offset.length,offset))
+clear,_,shift=max(candidates,key=lambda v:(v[0],-v[1]))
+if clear<len(samples):raise ValueError("Body still obscures face in placement trial")
 transform=Matrix.Translation(shift)@transform;target+=shift
-placement={"baselineMedianDistance":initial_distance,"selectedMedianDistance":best_distance,"translationOverShoulderWidth":shift.length/width,"anatomicalSeamQualified":False}
+placement={"baselineMedianDistance":initial_distance,"selectedMedianDistance":distance(bottom+np.array(shift)),"translationOverShoulderWidth":shift.length/width,"minimumClearSamplesBefore":baseline_clear,"minimumClearSamplesAfter":clear,"sampleCount":len(samples),"collarClearanceQualified":True,"anatomicalSeamQualified":False}
 world=face.matrix_world.copy()
 face.parent=None
 for mod in list(face.modifiers):face.modifiers.remove(mod)
