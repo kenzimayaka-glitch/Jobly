@@ -1,3 +1,20 @@
+# 09/12/2026 — preuve B5 verte et suivi de la passe de clôture
+
+75400b02 : B5 48328555042 SUCCESS, 9/9 jobs (médias/propriété Gmail, sécurité métier, exploitation, paiements/SMS, audit dépendances, deux qualifications SQL isolées, préflight schéma réel lecture seule, compatibilité XLSX/serveur compilé). Multilingue 48328554997 SUCCESS, voix 48328554898 SUCCESS, Identity V2, registre et sécurité SUCCESS. Build 48328555348 FAIL sur assertion responsive statique de l'ancien libellé français, corrigée dans a0472084 : assertion copy.nav et contrôle des six libellés, exigences de taille/scroll inchangées. B5 non relancé sur a0472084 (modifications du provisionnement de voix et test responsive, pas de code métier B5).
+
+Campagnes techniques a0472084 au relevé :
+- JIA timed voice — runtime integration 48329030033 : success
+- JOBLY B1 — qualification parallèle 48329030336 : pending
+- JOBLY B2 B3 B4 — qualification simultanée 48329030136 : pending
+- Jobly CI — Typecheck & Build 48329029833 : in_progress
+- JOBLY Identity V2 — flag-on UI isolation 48329029850 : in_progress
+- Verify Africa source registry 48329029901 : success
+- Jobly Security Core — isolated migration tests 48329029763 : success
+
+Pas de déclaration de clôture intégrale : B5 technique vert et acquis de la reconstruction/visibilité conservés ; restent textes métier hors dictionnaire, revue esthétique privée, installation et vérification sur hôte cible, test audiovisuel sur appareil réel. Aucun déploiement, aucun changement de gate, aucun asset sensible publié.
+
+---
+
 # 09/12/2026 — préparation d'exploitation vocale et qualification finale
 
 Révision 75400b02 : campagne multilingue 48328554997 SUCCESS, registre SUCCESS, B5 48328555042 effectivement déclenchée; campagnes générales et voix en cours au relevé. Assertion responsive adaptée au libellé copy.nav (parité des six traductions, français exact, contrôles tactiles inchangés). Provisionnement reproductible du helper eSpeak NG sur Linux : script de compilation et tests réels avant installation atomique, réutilisé par CI. Nouveau test sur six WAV non silencieux, piste bornée et retour neutre avec contrôleur ; ce test ne mesure pas la qualité d'écoute ni la latence physique. Protocole de revue privée et activation documenté dans docs/JIA-360/FINAL-REVIEW-RUNBOOK.md. Aucune modification des manifests, aucun média sensible publié, aucun hébergement configuré, aucune validation esthétique ou sur appareil déclarée. Nouvelle CI à relever ; B5 en cours sur 75400b02, la modification suivante n'altère pas le métier B5. Les textes métier hors dictionnaire restent un périmètre résiduel.
