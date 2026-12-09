@@ -36,29 +36,63 @@ fr=frigs[0];digits=[o for o in new if bound(o,fr)]
 if len(digits)!=10 or len(fr.data.bones)!=32:raise ValueError("Missing qualified finger chains")
 # Match wrist-to-palm axis to actual legacy wrist and distal palm. Labels
 # are provisional and not anatomical side certification.
-transforms={};new_names={};bone_specs=[]
+transforms={};new_names={};bone_specs=[];fit_report={}
+fit=json.loads((out/"hand-fit-private.json").read_text())
+digit_names=("THUMB","INDEX","MIDDLE","RING","PINKY")
 for label,side in (("Left","L"),("Right","R")):
     palm=bpy.data.objects["LAB_Hand"+side]
     wrist_bone=rig.data.bones["JIA_LAB_HAND_"+side]
     wrist=rig.matrix_world@wrist_bone.head_local
     pv=positions(palm);center=Vector(pv.mean(axis=0));axis=center-wrist
-    if axis.length<=1e-6:raise ValueError("Degenerate legacy palm axis")
-    extent=float(np.max((pv-np.array(wrist))@np.array(axis.normalized())))
-    if extent<=1e-6:raise ValueError("Degenerate palm span")
-    anchor=fr.data.bones["LAB_PALM_"+label]
-    source_head=fr.matrix_world@anchor.head_local;source_tail=fr.matrix_world@anchor.tail_local
-    direction=source_tail-source_head
-    if direction.length<=1e-6:raise ValueError("Degenerate finger anchor")
-    rotation=direction.normalized().rotation_difference(axis.normalized()).to_matrix().to_4x4()
-    scale=extent*.85/direction.length
-    trans=Matrix.Translation(wrist)@rotation@Matrix.Scale(scale,4)@Matrix.Translation(-source_head)
-    transforms[label]=trans
-    for b in fr.data.bones:
-        if not b.name.startswith("LAB_"+label+"_"):continue
-        name="JIA_INDEX_"+side if b.name=="LAB_"+label+"_INDEX_0" else b.name
-        new_names[b.name]=name
-        parent=wrist_bone.name if b.parent.name==anchor.name else new_names.get(b.parent.name,b.parent.name)
-        bone_specs.append((name,parent,trans@(fr.matrix_world@b.head_local),trans@(fr.matrix_world@b.tail_local)))
+    if axis.length<=1e-6:raise ValueError("Degenerate palm axis")
+    axis.normalize()
+    lateral=axis.cross(Vector((0,0,1)))
+    if lateral.length<1e-5:lateral=axis.cross(Vector((0,1,0)))
+    lateral.normalize()
+    axial=(pv-np.array(wrist))@np.array(axis)
+    transverse=(pv-np.array(center))@np.array(lateral)
+    extent=float(np.ptp(axial));half=float(np.ptp(transverse))*.5
+    if min(extent,half)<=1e-6:raise ValueError("Degenerate palm dimensions")
+    # Use the real joint-head separations, never importer-generated bone tails
+    # as a scale reference. Each finger root is fitted to the actual palm surface.
+    ratios=np.asarray(fit[label],dtype=float).reshape(5,4)
+    for i,digit in enumerate(digit_names):
+        src_bones=[fr.data.bones["LAB_"+label+"_"+digit+"_"+str(j)] for j in range(3)]
+        heads=[fr.matrix_world@b.head_local for b in src_bones]
+        source_dir=heads[1]-heads[0]
+        source_length=(heads[1]-heads[0]).length+(heads[2]-heads[1]).length
+        if source_length<=1e-6:raise ValueError("Degenerate source finger chain")
+        # Midpoint of the measured palm length is a provisional anthropometric
+        # scale. Use actual palm extent, not world-space face width.
+        scale=extent*.72*float(ratios[i,1]+ratios[i,2])/source_length
+        spread=(-1 if side=="L" else 1)*(-.9 if i==0 else (i-2.5)*.24)
+        direction=(axis*(.50 if i==0 else 1)+lateral*spread).normalized()
+        target_offset=(-.88 if i==0 else (i-2.5)*.48)*half*(-1 if side=="L" else 1)
+        target_axial=float(np.quantile(axial,.57 if i==0 else .91))
+        ideal=np.array(wrist)+np.array(axis)*target_axial+np.array(lateral)*target_offset
+        # Snap root to actual surface vertex, then slightly inset into the palm.
+        # This produces contact/overlap, not a claim of welded skin.
+        contact=pv[int(np.argmin(np.linalg.norm(pv-ideal,axis=1)))]
+        obj=bpy.data.objects[label+"_"+digit]
+        sv=positions(obj);dist=np.linalg.norm(sv-np.array(heads[0]),axis=1)
+        ring=sv[np.argsort(dist)[:8]]
+        ring_radius=float(np.median(np.linalg.norm(ring-np.array(heads[0]),axis=1)))*scale
+        inset=min(ring_radius*.65,extent*.04)
+        root_target=Vector(contact)-direction*inset
+        rotation=source_dir.normalized().rotation_difference(direction).to_matrix().to_4x4()
+        trans=Matrix.Translation(root_target)@rotation@Matrix.Scale(scale,4)@Matrix.Translation(-heads[0])
+        transforms[label+"_"+digit]=trans
+        names=[]
+        for j,b in enumerate(src_bones):
+            name="JIA_INDEX_"+side if digit=="INDEX" and j==0 else b.name
+            names.append(name);new_names[b.name]=name
+            parent=wrist_bone.name if j==0 else names[j-1]
+            # Real child head for first two ends; last end from source mesh axis
+            # and fitted ratio rather than the glTF importer's decorative tail.
+            tail=heads[j+1] if j<2 else heads[j]+source_dir.normalized()*((heads[2]-heads[1]).length*float(ratios[i,3]/ratios[i,2]))
+            bone_specs.append((name,parent,trans@heads[j],trans@tail))
+        fit_report[label+"_"+digit]={"rootToPalmOverPalmLength":float(np.min(np.linalg.norm(pv-np.array(root_target),axis=1))/extent),"scale":float(scale)}
+        if fit_report[label+"_"+digit]["rootToPalmOverPalmLength"]>.05:raise ValueError("Detached finger root")
 # glTF order is not a dependency contract: create bones first, then parents.
 bpy.ops.object.select_all(action="DESELECT");rig.select_set(True);bpy.context.view_layer.objects.active=rig
 bpy.ops.object.mode_set(mode="EDIT");inv=rig.matrix_world.inverted()
@@ -70,7 +104,7 @@ for o in digits:
     label=o.name.split("_")[0];side="L" if label=="Left" else "R"
     world=o.matrix_world.copy();o.parent=None
     for mod in list(o.modifiers):o.modifiers.remove(mod)
-    o.data.transform(transforms[label]@world);o.matrix_world=Matrix.Identity(4)
+    o.data.transform(transforms[o.name]@world);o.matrix_world=Matrix.Identity(4)
     for g in o.vertex_groups:
         if g.name in new_names:g.name=new_names[g.name]
     o.parent=rig;o.matrix_parent_inverse=rig.matrix_world.inverted();o.matrix_world=Matrix.Identity(4)
@@ -82,22 +116,40 @@ for o in new:
 # A bounded weighted bridge between actual torso and lower face samples.
 # This is a connector proxy only; do not confuse it with closed skin.
 torso=bpy.data.objects["LAB_Torso"];tv=positions(torso)
-low=base_face[base_face[:,2]<=np.quantile(base_face[:,2],.10)]
-top=Vector(low.mean(axis=0))
+draft=json.loads((out/"draft.json").read_text())
+transform=Matrix(json.loads((out/"face-alignment-private.json").read_text())["transform"])
+# Canonical lower face contour, not an arbitrary cylinder top.
+jaw_ids=(172,136,150,149,176,148,152,377,400,378,379,365,397)
+jaw=np.array([tuple(transform@Vector(draft["vertices"][i])) for i in jaw_ids])
+# Snap to the actual serialized neutral face (including quantization).
+jaw=np.array([base_face[int(np.argmin(np.linalg.norm(base_face-x,axis=1)))] for x in jaw])
+top=Vector(jaw.mean(axis=0))
 dist=np.linalg.norm(tv-np.array(top),axis=1)
 near=tv[np.argsort(dist)[:max(8,len(tv)//20)]]
 bottom=Vector(near.mean(axis=0));axis=top-bottom
 shoulder=(rig.matrix_world@rig.data.bones["JIA_SHOULDER_L"].head_local-rig.matrix_world@rig.data.bones["JIA_SHOULDER_R"].head_local).length
-if axis.length<=1e-5 or shoulder<=1e-5:raise ValueError("Degenerate bridge")
-u=axis.normalized().cross(Vector((1,0,0)))
-if u.length<1e-5:u=axis.normalized().cross(Vector((0,1,0)))
-u.normalize();w=axis.normalized().cross(u).normalized()
-radius=min(shoulder*.09,axis.length*.30)
-verts=[];faces=[];rings=7;segments=16
+if axis.length<=1e-5 or shoulder<=1e-5:raise ValueError("Degenerate neck")
+# The front arc matches the exact lower face contour; the back arc is an
+# authored closure, not observed subject anatomy.
+rear=[];a=jaw[-1];b=jaw[0]
+for j in range(1,12):
+    t=j/12;point=a*(1-t)+b*t;point[1]+=math.sin(math.pi*t)*shoulder*.12
+    point[2]+=math.sin(math.pi*t)*shoulder*.055;rear.append(point)
+upper=np.concatenate((jaw,np.asarray(rear)),axis=0);segments=len(upper);rings=7
+lower=[]
+for point in upper:
+    target=np.array(bottom)+(point-np.array(top))*.55
+    lower.append(tv[int(np.argmin(np.linalg.norm(tv-target,axis=1)))])
+lower=np.array(lower)
+# The torso may contain duplicate nearest samples. Keep the bottom ring
+# nondegenerate using a narrow authored offset around the actual anchor.
+for j in range(segments):
+    angle=2*math.pi*j/segments
+    lower[j]=np.array(bottom)+.60*(upper[j]-np.array(top))+np.array([0,0,0])
+verts=[];faces=[]
 for i in range(rings):
-    t=i/(rings-1);center=bottom+axis*t
-    for j in range(segments):
-        a=2*math.pi*j/segments;verts.append(tuple(center+radius*(math.cos(a)*u+math.sin(a)*w)))
+    t=i/(rings-1)
+    for j in range(segments):verts.append(tuple(lower[j]*(1-t)+upper[j]*t))
 for i in range(rings-1):
     for j in range(segments):
         k=(j+1)%segments;faces.append((i*segments+j,i*segments+k,(i+1)*segments+k,(i+1)*segments+j))
@@ -123,6 +175,15 @@ rig=rigs[0];parts={o.name:o for o in bpy.context.scene.objects if bound(o,rig)}
 if len(parts)!=20 or len(rig.data.bones)!=38:raise ValueError("Expected 20 skinned meshes and 38 bones")
 for n,o in parts.items():
     if any(abs(sum(w.weight for w in v.groups)-1)>1e-5 for v in o.data.vertices):raise ValueError("Invalid weights "+n)
+# Check contact after serialization, using actual evaluated surface vertices.
+for label,side in (("Left","L"),("Right","R")):
+    pv=positions(parts["LAB_Hand"+side]);span=float(np.linalg.norm(np.ptp(pv,axis=0)))
+    for digit in digit_names:
+        n=label+"_"+digit;vv=positions(parts[n]);bone=rig.data.bones["JIA_INDEX_"+side if digit=="INDEX" else "LAB_"+n+"_0"]
+        anchor=np.array(rig.matrix_world@bone.head_local);ring=vv[np.argsort(np.linalg.norm(vv-anchor,axis=1))[:8]]
+        gap=float(np.min(np.linalg.norm(ring[:,None,:]-pv[None,:,:],axis=2))/span)
+        fit_report[n]["surfaceMinGapOverPalmSpan"]=gap
+        if gap>.12:raise ValueError("Detached digit after GLB "+n)
 face=parts["JIA_ASSEMBLY_FACE_DRAFT"];keys=face.data.shape_keys.key_blocks;v=positions(face,keys[0])
 indices=[]
 for point in v:
@@ -132,6 +193,8 @@ for point in v:
 for n,d in morphs.items():
     if n not in keys or not np.allclose(positions(face,keys[n])-v,d[indices],atol=1e-5,rtol=0):raise ValueError("Morph changed "+n)
 baseline={n:evaluated(o) for n,o in parts.items()}
+neck_surface=baseline["JIA_NECK_BRIDGE_LAB"];jaw_gap=float(max(np.min(np.linalg.norm(neck_surface-x,axis=1)) for x in jaw))
+if jaw_gap>1e-5:raise ValueError("Neutral jaw seam lost after GLB")
 def changed(n):return float(np.max(np.linalg.norm(evaluated(parts[n])-baseline[n],axis=1)))
 def pose(name,angle):
     b=rig.pose.bones[name];b.rotation_mode="XYZ";b.rotation_euler.x=angle;bpy.context.view_layer.update()
@@ -172,4 +235,4 @@ for angle in (-15,0,15):
         if not np.isfinite(pix).all() or not .02<=visible.mean()<=.95 or np.std(pix[visible,:3])<.005:raise ValueError("Invalid integrated render")
     finally:bpy.data.images.remove(image)
     render_count+=1
-print("JIA_INTEGRATED_LAB "+json.dumps({"meshes":len(parts),"bones":len(rig.data.bones),"fingerArmFollow":True,"indexIsolation":True,"neckProxyMotion":True,"faceMorphsPreserved":len(morphs),"privateRenders":render_count,"anatomicalSideVerified":False,"skinSeamsQualified":False,"pbrQualified":False,"visualReview":False,"releaseReady":False}))
+print("JIA_INTEGRATED_LAB "+json.dumps({"meshes":len(parts),"bones":len(rig.data.bones),"fingerArmFollow":True,"indexIsolation":True,"neckProxyMotion":True,"neutralJawContact":True,"fingerContact":fit_report,"faceMorphsPreserved":len(morphs),"privateRenders":render_count,"anatomicalSideVerified":False,"skinSeamsQualified":False,"pbrQualified":False,"visualReview":False,"releaseReady":False}))

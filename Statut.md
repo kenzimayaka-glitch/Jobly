@@ -1,3 +1,11 @@
+# A04 — intervention corrective de livraison : placement des doigts et raccord mandibulaire — 09/12/2026
+
+Base fa723941 : reconstruction 48300202275 job 148290148547 SUCCESS (46 tests, 24 maillages, 38 os, 13 morphes, 8 rendus, deux yeux indépendants, 3 canaux PBR authored); 6/7 campagnes SUCCESS, B1 en cours au relevé. Le diagnostic des raccords révèle un défaut majeur : racines des doigts médianes 0,53 à 2,05 largeurs de visage, cou/visage médiane 0,12036. La CI verte ne valide pas cette géométrie. Ne pas déclarer une clôture graphique sur ces seuls contrôles.
+
+Correction structurelle : supprimer la mise à l'échelle fondée sur les extrémités décoratives des os importés par Blender, utiliser les distances réelles entre têtes articulaires et les ratios mesurés, ajustement individuel des dix doigts sur les surfaces des paumes, racines légèrement insérées, contrôle numérique de contact après réimport et conservation des mouvements/rig. Raccord du cou : arc frontal fondé sur les 13 repères mandibulaires réels et recollé aux sommets du visage exporté; arrière et transition vers torse authored, contrôle de contact neutre après GLB. Pas de prétention de soudure topologique, collision/expressions de raccord non certifiées. Pas de nouvelles hypothèses de fidélité ou de publication privée sur dépôt public. Maintien de toute la recette graphique (24 meshes/38 os, 13 morphes, PBR authored, 8 rendus), voix runtime hors passe. La qualification humaine et physique ne peut pas être remplacée par des tests de rendu. A04 ouverte jusqu'aux résultats et revue autorisée, aucune autre application ni production modifiée.
+
+---
+
 # A04 — suivi finition et yeux indépendants — 09/12/2026
 
 Base 7509a963 : 7/7 SUCCESS, graphique 48298460437 job 148284024901. 46 tests, 13 morphes, 17+3+6 rendus, 22 meshes/38 os, 109 composants cheveux et 4 lunettes restaurés, 11 UV ajoutées, atlas 1024 préservé, 3 canaux PBR sérialisés (normal/rugosité authored, non mesurés), invariance visage/tenue et mouvement tête/accessoires. Gap labial max 3,332e-8; aucune régression constatée. Visuel humain non qualifié.
