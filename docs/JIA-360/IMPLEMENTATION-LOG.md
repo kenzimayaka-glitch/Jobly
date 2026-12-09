@@ -1,3 +1,13 @@
+# A04 — passe de finition graphique : look-dev, coiffure, accessoires — 09/12/2026
+
+Base ec03cdce : 7/7 SUCCESS, reconstruction 48249887185 job 148117373892, 43 tests, 20 maillages/38 os, 13 morphes, 17+3 rendus, fermeture géométrique labiale max 3,332e-8, index et cou proxy mobiles, adaptateur phonétique FR 32 cues / EN 24 cues sur synthèse réelle. Conserver ces acquis.
+
+Mandat finition : réutilisation du GLB intégré et de l'atlas photo existant, conservation du base color et de la géométrie/morphes après réimport; normal faible amplitude dérivée du microcontraste photo (hypothèse de look-dev, pas normal mesurée) et roughness non métallique authored, contrôles des 3 canaux PBR effectivement sérialisés; palette peau échantillonnée sur joues, harmonisation buste/mains/cou, lissage et UV manquantes. Trois tests synthétiques des maps. Coiffure historique (109 composants cap+tresses) et lunettes (4 composants) récupérées depuis blob historique épinglé, sans ancien visage; ajustement cap aux proportions du visage et lunettes à la ligne des yeux observée, regroupements indépendants attachés à JIA_HEAD. Pas de validation esthétique du placement, yeux indépendants et surfaces anatomiques non certifiés. Six rendus privés 512px : frontal +/-15, gros plan, lunettes retirées, variante couleur vêtement. Vérifie invariance visage, morphes, texture source et mouvement accessoires après réimport. Aucun asset/media publié, aucune approbation artistique automatique, aucun changement du release gate. Les cartes PBR sont authored, pas mesurées; pas de prétention de photoréalisme ni de raccord de peau soudé.
+
+Recettes nouvelles à relever. A04 reste ouverte jusqu'à validation des raccords, des yeux et des apparences par revue visuelle et preuve physique; branche de travail uniquement, A05 non engagée. Fournisseur vocal runtime hors périmètre de cette passe graphique.
+
+---
+
 # A04 — intégration sur squelette commun et contrat phonétique réel — 09/12/2026
 
 Base 175128a1 : 7/7 SUCCESS, reconstruction 48246138220 job 148104975253. 43/43 tests, 10 doigts/32 os et ancres, 30/30 mobilités isolées, index isolé, 9/9 entrées matériaux/UV, 13 morphes/17 rendus, contact labial max 3,332e-8. Voix eSpeak FR 32 événements/2603 ms, EN 25/2301 ms, horloge de la synthèse vérifiée. Placement du cou sans amélioration (médiane 0,47910 largeur épaules), donc abandon de la simple translation comme stratégie de jonction.

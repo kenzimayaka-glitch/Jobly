@@ -59,4 +59,6 @@ jobs:
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/body_lab.py -- "$OUT"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/assembly_lab.py -- "$OUT"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/integrated_lab.py -- "$OUT"
+          python scripts/jia-reconstruction/finish_maps.py "$OUT"
+          env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/graphic_finish.py -- "$OUT"
       # Intentionally no artifacts, screenshots, or facial geometry uploaded.

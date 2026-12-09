@@ -95,6 +95,8 @@ linear=np.array(transform.to_3x3())
 for n in names:
     if not np.allclose(positions(face,keys[n])-actual,original[n]@linear.T,atol=1e-5):raise ValueError("Face morph altered "+n)
 deltas={n:positions(face,keys[n])-actual for n in names}
+# Private alignment for subsequent look-development; no facial coordinates logged.
+(out/"face-alignment-private.json").write_text(json.dumps({"transform":[list(row) for row in transform]},allow_nan=False))
 bpy.ops.object.select_all(action="DESELECT")
 for o in [rig,face,*body]:o.select_set(True)
 bpy.context.view_layer.objects.active=rig
