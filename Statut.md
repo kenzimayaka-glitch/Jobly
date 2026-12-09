@@ -1,3 +1,9 @@
+# 09/12/2026 — correction du déclenchement de la recette restauration
+
+Premier run 48351006731 FAILURE avant création de job (workflow non accepté). Cause probable : contexte job.services utilisé dans env au niveau job, déplacé au niveau step autorisé. Correctif 9f16cefa, assertions et isolation inchangées. Relevé des runs du correctif : [{"id":48351245712,"n":"JOBLY Identity V2 — flag-on UI isolation","s":"in_progress","c":null},{"id":48351245563,"n":"JOBLY — isolated backup restore rehearsal","s":"in_progress","c":null},{"id":48351245755,"n":"JOBLY B1 — qualification parallèle","s":"pending","c":null},{"id":48351245554,"n":"Verify Africa source registry","s":"in_progress","c":null},{"id":48351245856,"n":"Jobly Security Core — isolated migration tests","s":"in_progress","c":null},{"id":48351245603,"n":"Jobly CI — Typecheck & Build","s":"pending","c":null}]. Aucun PASS de restauration déclaré sans preuve. Garde backup PROD maintenue.
+
+---
+
 # 09/12/2026 — Bouclage résiduel : restauration isolée et garde Vercel
 
 Relevé CI : B5 48349438927 9/9 SUCCESS, build 48349438620 4/4 et Identity 48349438431 1/1 SUCCESS, Android 48348423457 3/3 et rendu 48348423272 SUCCESS, B234 antérieur 48348546808 13/13. B1 48348546572 18/19, dernière matrice 148464242698 en cours; B1 48349438670 aucun job retourné; B234 48349438473 12/13, B4 148467538209 en cours. Aucun échec dans ces campagnes contrôlées. Ne pas attribuer toutes les preuves au dernier SHA.
