@@ -32,6 +32,7 @@ import JiaPresenceMark from "@/components/JiaPresenceMark";
 import JiaAvatarExperience from "@/components/jia/JiaAvatarExperience";
 import type {TimedSpeech} from "@/lib/jia/timedVoicePlayer";
 import JiaLanguageSelector,{type LanguageMode} from "./JiaLanguageSelector";
+import JiaDictation from "./JiaDictation";
 import type {AfricanLanguage} from "@/lib/i18n/africaLanguages";
 import {
   JIA_CONVERSATION_LAYOUT_VARIATIONS,
@@ -430,6 +431,7 @@ export default function JiaConversationSurface(props: Props) {
             )}
           </header>
           {props.languageSettings&&<JiaLanguageSelector {...props.languageSettings} disabled={busy}/>}
+          {props.languageSettings&&(props.languageSettings.mode==="translation"||!["fr","en"].includes(props.languageSettings.value))&&<JiaDictation key={props.languageSettings.value+props.languageSettings.mode} language={props.languageSettings.value} disabled={busy} onText={onInputChange}/>}
 
           <nav aria-label="Présentation de la conversation" className={`shrink-0 border-y px-3 py-2 ${layout === "stage" ? "border-white/10 bg-[#0B2452]" : "border-[#E9EEF5] bg-white"}`}>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

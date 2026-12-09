@@ -37,7 +37,7 @@ import JiaConversationSurface, { type JiaConversationMessage } from "@/component
 import JiaPresenceMark from "./JiaPresenceMark";
 import JiaFloatingUltra from "./jia/JiaFloatingUltra";
 import {createTimedVoicePlayer,openBrowserVoice,type TimedSpeech} from "@/lib/jia/timedVoicePlayer";
-import {JIA_VOICE_PROFILES,selectJiaDeviceVoice} from "@/lib/jia/voiceProfiles";
+import {JIA_VOICE_PROFILES,selectJiaDeviceVoice,isVoiceLanguage,type VoiceLanguage} from "@/lib/jia/voiceProfiles";
 import type {AfricanLanguage} from "@/lib/i18n/africaLanguages";
 import type {LanguageMode} from "@/components/jia/JiaLanguageSelector";
 import {useJiaGuide} from "./jia/useJiaGuide";
@@ -330,7 +330,7 @@ async function loadJiaWorkspace(
 }
 
 
-function speak(text: string, lang: "fr" | "en", onEnd?: () => void) {
+function speak(text: string, lang: VoiceLanguage, onEnd?: () => void) {
   if (typeof window === "undefined" || !window.speechSynthesis || !text) { onEnd?.(); return; }
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -359,7 +359,7 @@ function isTypingTarget(el: Element | null) {
 export default function JiaPresence() {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
-  const { t, lang } = useI18n();
+  const { t, lang,displayLanguage } = useI18n();
   const eco = ecosystemOf(pathname);
 
   const [signedIn, setSignedIn] = useState(false);
@@ -373,10 +373,12 @@ export default function JiaPresence() {
   const [timedSpeech,setTimedSpeech]=useState<TimedSpeech>();
   const [chosenJiaLanguage,setChosenJiaLanguage]=useState<AfricanLanguage|null>(null);
   const [languageMode,setLanguageMode]=useState<LanguageMode>("conversation");
-  const jiaLanguage=chosenJiaLanguage??lang;
+  const jiaLanguage=chosenJiaLanguage??displayLanguage;
+  const extendedReadOnly=languageMode==="translation"||(jiaLanguage!==lang);
+  const extendedReadOnlyRef=useRef(extendedReadOnly);extendedReadOnlyRef.current=extendedReadOnly;
   const voicePlayer=useRef<ReturnType<typeof createTimedVoicePlayer>|null>(null);
   const stopVoice=useCallback(()=>voicePlayer.current?.stop(),[]);
-  const playVoice=useCallback((text:string,lang:"fr"|"en")=>{
+  const playVoice=useCallback((text:string,lang:VoiceLanguage)=>{
     if(!voicePlayer.current)voicePlayer.current=createTimedVoicePlayer({
       load:async(text,lang,signal)=>{
         const {data:{session}}=await getSupabaseClient().auth.getSession();
@@ -460,7 +462,7 @@ export default function JiaPresence() {
     setBubble(null);
   }, []);
 
-  const say = useCallback((text: string, opts?: { gesture?: JiaGesture; move?: JIAMove; speak?: boolean; sticky?: boolean; voiceLang?:"fr"|"en" }) => {
+  const say = useCallback((text: string, opts?: { gesture?: JiaGesture; move?: JIAMove; speak?: boolean; sticky?: boolean; voiceLang?:VoiceLanguage }) => {
     if (!text) return;
     idSeq.current += 1;
     setBubble({ id: idSeq.current, text, gesture: opts?.gesture, move: opts?.move });
@@ -472,7 +474,7 @@ export default function JiaPresence() {
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
     if (!opts?.sticky) bubbleTimer.current = window.setTimeout(() => setBubble(null), 12_000);
     if (opts?.speak !== false && modeRef.current === "voice" && enabledRef.current) {
-      playVoice(text,opts?.voiceLang??langRef.current);
+      if(opts?.voiceLang||!extendedReadOnlyRef.current)playVoice(text,opts?.voiceLang??langRef.current);
     }
   }, [playVoice]);
 
@@ -575,7 +577,7 @@ export default function JiaPresence() {
 
   // ── Voix : reconnaissance + mot-clé « J’IA » ─────────────────────────────
   const startListening = useCallback(() => {
-    if (typeof window === "undefined" || modeRef.current !== "voice" || !enabledRef.current) return;
+    if (typeof window === "undefined" || modeRef.current !== "voice" || !enabledRef.current || extendedReadOnlyRef.current) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) { setVoiceSupported(false); return; }
     if (recognition.current) return;
@@ -584,6 +586,7 @@ export default function JiaPresence() {
     r.interimResults = false;
     r.lang = langRef.current === "en" ? "en-US" : "fr-FR";
     r.onresult = (event: any) => {
+      if(extendedReadOnlyRef.current)return;
       const result = event.results[event.results.length - 1];
       const transcript: string = result?.[0]?.transcript?.trim() || "";
       const command = extractWakeCommand(transcript);
@@ -631,14 +634,14 @@ export default function JiaPresence() {
       const timer = window.setTimeout(() => startListening(), 180);
       return () => window.clearTimeout(timer);
     }
-  }, [lang, pathname, startListening]);
+  }, [lang, pathname, startListening,extendedReadOnly]);
 
   useEffect(() => {
     const onInteract = () => {
       if (modeRef.current === "voice") startListening();
-      if (!introSpoken.current && modeRef.current === "voice" && enabledRef.current) {
+      if (!introSpoken.current && modeRef.current === "voice" && enabledRef.current&&!extendedReadOnlyRef.current) {
         introSpoken.current = true;
-        window.setTimeout(() => {if(modeRef.current==="voice"&&enabledRef.current)playVoice(tRef.current("jia.intro"),langRef.current);},250);
+        window.setTimeout(() => {if(modeRef.current==="voice"&&enabledRef.current&&!extendedReadOnlyRef.current)playVoice(tRef.current("jia.intro"),langRef.current);},250);
       }
     };
     window.addEventListener("pointerdown", onInteract, { passive: true });
@@ -925,8 +928,8 @@ export default function JiaPresence() {
       say(`${out.message || "Je suis prête à t’aider."}${sourceSuffix}`, {
         gesture: proposedType ? "analyze" : "reassure",
         move: proposedType ? "point_button" : undefined,
-        speak: jiaLanguage==="fr"||jiaLanguage==="en",
-        voiceLang:jiaLanguage==="fr"||jiaLanguage==="en"?jiaLanguage:undefined,
+        speak: isVoiceLanguage(jiaLanguage),
+        voiceLang:isVoiceLanguage(jiaLanguage)?jiaLanguage:undefined,
         sticky: true,
       });
     } catch (error) {
@@ -1559,7 +1562,7 @@ export default function JiaPresence() {
   useEffect(() => () => { if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current); }, []);
   useEffect(()=>()=>stopVoice(),[stopVoice]);
   // A language switch invalidates the old audio and its phoneme track.
-  useEffect(()=>{stopVoice();},[lang,stopVoice]);
+  useEffect(()=>{stopVoice();},[lang,jiaLanguage,languageMode,stopVoice]);
   useEffect(() => { if (!speaking) return; const id = window.setTimeout(stopVoice, 30_000); return () => window.clearTimeout(id); }, [speaking,stopVoice]);
   useEffect(()=>{if(prefs.mode!=="voice"||!prefs.enabled)stopVoice();},[prefs.mode,prefs.enabled,stopVoice]);
 

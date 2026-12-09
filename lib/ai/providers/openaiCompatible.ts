@@ -1,4 +1,5 @@
 import type { AiProviderResult, AiTaskRequest } from "../types";
+import {languageInstruction} from "./languageInstruction";
 
 export type OpenAICompatibleConfig = {
   apiKeyEnv: string;
@@ -11,7 +12,7 @@ export type OpenAICompatibleConfig = {
 function buildPrompt(request: AiTaskRequest) {
   const system = `Tu es un moteur IA de JOBLY. Tu aides sur l'opération ${request.operation}. Utilise uniquement les informations fournies dans le contexte et l'entrée. N'invente pas de faits personnels, d'expériences, de diplômes ou de résultats. Réponds en français sauf si l'entrée est principalement dans une autre langue. Retourne un JSON valide, sans markdown, avec une structure utile à l'opération.`;
   const user = JSON.stringify({ operation: request.operation, input: request.input, context: request.context });
-  return { system, user };
+  return { system:system+languageInstruction(request.input,request.context), user };
 }
 
 export async function runOpenAICompatible(

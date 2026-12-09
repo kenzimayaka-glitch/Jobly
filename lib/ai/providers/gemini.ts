@@ -1,7 +1,8 @@
 import type { AiProviderResult, AiTaskRequest } from "../types";
+import {languageInstruction} from "./languageInstruction";
 
 function prompt(request: AiTaskRequest) {
-  return `Tu es le moteur IA de JOBLY pour l'opération ${request.operation}. Utilise uniquement les données fournies. N'invente aucune information personnelle ou professionnelle. Réponds en français sauf si le contenu principal est dans une autre langue. Retourne uniquement un JSON valide, sans markdown.\n\n${JSON.stringify({ operation: request.operation, input: request.input, context: request.context })}`;
+  return `Tu es le moteur IA de JOBLY pour l'opération ${request.operation}. Utilise uniquement les données fournies. N'invente aucune information personnelle ou professionnelle. Réponds en français sauf si le contenu principal est dans une autre langue. Retourne uniquement un JSON valide, sans markdown.${languageInstruction(request.input,request.context)}\n\n${JSON.stringify({ operation: request.operation, input: request.input, context: request.context })}`;
 }
 
 export async function runGemini(request: AiTaskRequest): Promise<AiProviderResult> {
