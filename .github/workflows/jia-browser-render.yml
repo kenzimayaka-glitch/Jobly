@@ -91,6 +91,10 @@ jobs:
               await dialog.getByRole("button",{name:"Fil",exact:true}).click();
               await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-conversation.png",animations:"disabled"});
               await dialog.getByRole("button",{name:"Scène",exact:true}).click();
+              const stage=dialog.locator('[data-jia-presence-stage]').locator('..');
+              assert.equal(await stage.getByText("À ton écoute",{exact:true}).count(),1,"Idle stage must not claim to speak");
+              const stageFits=await stage.evaluate(e=>e.scrollWidth<=e.clientWidth+1);
+              assert.equal(stageFits,true,"Stage header must fit the viewport");
               await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-stage.png",animations:"disabled"});
               assert.equal(errors.length,0,"Synthetic browser JS errors");
               await page.keyboard.press("Escape");
