@@ -1,3 +1,9 @@
+# 09/12/2026 — Reprise JOBLY : preuves CI 974f18c4
+
+Campagnes push : 6/7 SUCCESS, B1 48242581615 en cours (18/19 jobs SUCCESS, seul LOT-01/17 Auth réel et navigateur public en cours). B2/B3/B4 48242581576 : 13/13 SUCCESS. JIA 48242581663 job 148093035452 : 43 tests, 13 morphes, 17 rendus ; ouverture expérimentale sélectionnée, gap max après réimport 3,332e-8 contre 0,02480770 avant correction, sous seuil 0,005. Fermeture géométrique validée uniquement ; revue visuelle et collision non certifiées. Mains : 20 segments, erreur médiane holdout labels Left 5,60 %, Right 4,69 %, 17/3 sources holdout ; rig et latéralité non qualifiés. Assemblage : isolation tête-corps validée ; distance médiane/max bas visage-torse normalisée 0,4791/0,5234, jonction anatomique non qualifiée. PBR, synchronisation vocale réelle et revue visuelle/physique restent ouverts. A04 ouverte ; aucune certification globale, aucun déploiement ni modification autre application. Prochaine priorité : qualification Auth réelle, puis jonction anatomique et rig des mains sans relancer les campagnes déjà vertes sans motif.
+
+---
+
 # A04 — reprise corrections jaunes : ouverture labiale et références anatomiques — 09/12/2026
 
 Base 604d0ade : 7/7 SUCCESS, reconstruction 48236087277 job 148071416070, 40 tests, 13 morphes, 17 rendus, 8/8 UV et matériaux, 9 meshes et 8 joints sur squelette commun, transformation et morphes conservés, isolation bras-visage et mobilité tête validées. Un mesh non lié au squelette à chaque import expliquait le rouge précédent. 202/316 images avec main détectée dont 11 avec deux mains. Gap RMS 0,01835750, max 0,02480770, seuil 0,005 non atteint. 9 arêtes appariées, 17 transversales, 18 triangles mixtes sur ouverture.
