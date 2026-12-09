@@ -24,6 +24,14 @@ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public' AND p.prokind='f'
 AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e')
 UNION ALL
+SELECT 'constraint',c.relname||'.'||con.conname,md5(pg_get_constraintdef(con.oid))
+FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
+JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
+UNION ALL
+SELECT 'grant',table_name||'.'||grantee||'.'||privilege_type,is_grantable
+FROM information_schema.table_privileges WHERE table_schema='public'
+AND grantee IN ('anon','authenticated','service_role','PUBLIC')
+UNION ALL
 SELECT 'country',code,md5(jsonb_build_array(name,flag,region,primary_languages,enabled)::text)
 FROM public."JoblyCountry"
 UNION ALL
