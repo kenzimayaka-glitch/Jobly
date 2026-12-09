@@ -1,0 +1,64 @@
+"""Recover lip contact on the stabilized draft jaw; geometry constraints stay fixed.
+Only the authored mouthClose target is optimized. No measured expression is
+replaced, and no claim about actual lip contact or visual likeness is made.
+"""
+import numpy as np
+from anatomical_morphs import UPPER_LIP,LOWER_LIP,CHIN,NOSE,CORNERS,LEFT_UPPER,LEFT_LOWER,RIGHT_UPPER,RIGHT_LOWER,LEFT_BROW,RIGHT_BROW,graph,spread
+from morph_geometry import AreaGuard,MARGIN
+
+PAIRS=tuple(zip(UPPER_LIP[1:-1],LOWER_LIP[1:-1]))
+PINS=set(CHIN+NOSE+CORNERS+LEFT_UPPER+LEFT_LOWER+RIGHT_UPPER+RIGHT_LOWER+LEFT_BROW+RIGHT_BROW+(78,308,61,291))
+def gap_stats(vertices,pairs=PAIRS):
+    gaps=np.array([np.linalg.norm(vertices[a]-vertices[b]) for a,b in pairs])
+    return {"rms":float(np.sqrt(np.mean(gaps*gaps))),"max":float(gaps.max()),"min":float(gaps.min())}
+
+def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
+    v=np.asarray(vertices,dtype=float)
+    guard=AreaGuard(v,faces);g=graph(v,faces)
+    result={n:np.asarray(d,dtype=float).copy() for n,d in morphs.items()}
+    j=result["jawOpen"];original=result["mouthClose"].copy()
+    opened=v+j
+    start=gap_stats(opened+original,pairs)
+    best=original.copy();best_gap=start["rms"];accepted=0
+    # Keep exact previously approved safety domain, including all combinations.
+    def feasible(candidate):
+        if not np.isfinite(candidate).all() or np.max(np.linalg.norm(candidate,axis=1))>.20+1e-12:return False
+        if np.any(np.abs(candidate[list(pins)])>1e-10):return False
+        if len(guard.bad(guard.path_min(candidate))):return False
+        trial={**result,"mouthClose":candidate}
+        return not len(guard.bad(guard.speech_min(trial)))
+    if not feasible(best):raise ValueError("Prior stabilized closure is not feasible")
+    # First try smooth, globally rebuilt target based on the actual stabilized jaw.
+    seeds={}
+    for a,b in pairs:
+        mid=(opened[a]+opened[b])/2
+        seeds[a]=mid-opened[a];seeds[b]=mid-opened[b]
+    def improve(direction):
+        nonlocal best,best_gap,accepted
+        for weight in (1.,.5,.25,.125,.0625,.03125,.015625,.0078125):
+            candidate=best+direction*weight
+            gap=gap_stats(opened+candidate,pairs)["rms"]
+            if gap>=best_gap-1e-8:continue
+            if feasible(candidate):
+                best=candidate;best_gap=gap;accepted+=1;return True
+        return False
+    for radius in (.20,.14,.09,.05):
+        candidate=spread(g,seeds,radius,pins)
+        improve(candidate-best)
+    # Local paired handles: recover residual gap without moving unrelated regions.
+    handles={i for pair in pairs for i in pair}
+    for _ in range(4):
+        changed=False
+        for a,b in sorted(pairs,key=lambda pair:-np.linalg.norm((opened+best)[pair[0]]-(opened+best)[pair[1]])):
+            current=opened+best
+            mid=(current[a]+current[b])/2
+            for radius in (.10,.05):
+                direction=spread(g,{a:mid-current[a],b:mid-current[b]},radius,pins|(handles-{a,b}))
+                if improve(direction):changed=True;break
+        if not changed:break
+    result["mouthClose"]=best
+    after=gap_stats(opened+best,pairs)
+    if not feasible(best) or after["rms"]>start["rms"]+1e-9:raise ValueError("Closure recovery regressed")
+    open_gap=gap_stats(opened,pairs)
+    # Functional metric, not the magnitude of the displacement field.
+    return result,{"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}

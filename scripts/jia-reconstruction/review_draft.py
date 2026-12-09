@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from review_config import configure_cpu_review
 from morph_geometry import AreaGuard
+from lip_recovery import PAIRS,gap_stats
 args=sys.argv[sys.argv.index("--")+1:]
 if len(args)!=1:raise ValueError("Private workspace required")
 out=pathlib.Path(args[0]).resolve()
@@ -52,6 +53,19 @@ for name,d in imported_deltas.items():
     if minimum<.08:raise ValueError("Exported morph violates continuous geometry margin: "+name)
 speech_min=float(np.min(guard.speech_min(imported_deltas)))
 if speech_min<.08:raise ValueError("Exported speech hull violates geometry margin")
+# Import may reorder/duplicate vertices at UV seams. Match original landmark
+# coordinates to nearest imported neutral vertices, not imported vertex indices.
+source=np.array(data["vertices"],dtype=float)
+indices={}
+for i in {i for pair in PAIRS for i in pair}:
+    distances=np.linalg.norm(base-source[i],axis=1)
+    idx=int(np.argmin(distances))
+    if distances[idx]>1e-5:raise ValueError("Unable to map exported lip landmark")
+    indices[i]=idx
+imported_pairs=tuple((indices[a],indices[b]) for a,b in PAIRS)
+imported_open=base+imported_deltas["jawOpen"]
+imported_gap=gap_stats(imported_open+imported_deltas["mouthClose"],imported_pairs)
+if data.get("lipRecovery") and abs(imported_gap["rms"]-data["lipRecovery"]["afterRecovery"]["rms"])>1e-5:raise ValueError("Lip gap changed on export")
 scene=bpy.context.scene
 settings=configure_cpu_review(scene)
 scene.world=bpy.data.worlds.new("ReviewWorld");scene.world.use_nodes=True
@@ -91,6 +105,6 @@ def render(label,angle,weights):
 rendered=[render("neutral_front",0,{}),render("neutral_left15",-15,{}),render("neutral_right15",15,{})]
 for name in sorted(expected):rendered.append(render(name,0,{name:1.}))
 rendered.append(render("jaw_open_lips_closed",0,{"jawOpen":1.,"mouthClose":1.}))
-report={"status":"UNQUALIFIED_ARTIST_REVIEW_REQUIRED","importedMorphs":len(expected),"renderCount":len(rendered),"dimensions":[256,256],"angles":[-15,0,15],"visualReview":False,"renderSettings":settings,"baselineDegenerateTriangles":int(np.count_nonzero(~good)),"geometryIndicators":audit,"speechHullMinProjectedAreaRatio":speech_min,"continuousGuardPassed":True,"visualReview":False}
+report={"status":"UNQUALIFIED_ARTIST_REVIEW_REQUIRED","importedMorphs":len(expected),"renderCount":len(rendered),"dimensions":[256,256],"angles":[-15,0,15],"visualReview":False,"renderSettings":settings,"baselineDegenerateTriangles":int(np.count_nonzero(~good)),"geometryIndicators":audit,"speechHullMinProjectedAreaRatio":speech_min,"continuousGuardPassed":True,"importedLipGap":imported_gap,"visualReview":False}
 (preview/"report.json").write_text(json.dumps(report,allow_nan=False))
 print("JIA_DRAFT_REVIEW "+json.dumps(report,allow_nan=False))
