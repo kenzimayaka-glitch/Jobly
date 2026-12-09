@@ -1,3 +1,11 @@
+# 09/12/2026 — clôture i18n statique J’IA et recette visuelle Chromium
+
+71bdf31b : 58 nouveaux libellés des blocs profil/CV, questionnaire, candidature préparée, consentement explicite et résumés métier dans FR/EN/AR/PT/ES/SW (348 entrées ; 480 cumulées avec les listes). Données métier et résultat canonique d'évaluation conservés. 6cccbb19 : test de parité et de conservation du consentement réel. a4ac4d37 : trois libellés avatar dans six langues, sans lever le verrou de l'avatar Ultra. La révision la plus récente inclut b896a62d : workflow de capture Chromium du véritable composant JIA, desktop et mobile, dialogue et scène, fixture synthétique uniquement, test clavier/fermeture. Route temporaire créée uniquement dans le runner, pas de route de production, aucune source privée publiée. Ne pas confondre rendu de cette fixture avec avatar Ultra validé, déploiement réel ou appareil physique. La capture n'a pas encore été retournée. Les runs de 6cccbb19 ont été partiellement superseded/cancelled par la révision suivante, pas de PASS anticipé. B1 48332221070 en cours (17/19 jobs terminés SUCCESS au relevé précédent, 2 en cours). Le dernier Vercel READY observé est c5fd570a, distinct du candidat; aucun déploiement effectué ici.
+
+Restent preuves des nouvelles recettes, traductions du contenu dynamique côté service et revue linguistique native, installation/écoute voix sur hôte réel, revue esthétique privée du candidat Ultra (manifest bloqué), Android physique. Aucune migration, fusion main, transaction, publication de média privé ni promotion.
+
+---
+
 # 09/12/2026 — CHECK post-remédiation : 6/7 campagnes SUCCESS
 
 Révision active 5acd51c1 : build 48332220778 (4/4), B234 48332220802 (13/13), Identity V2 48332220854 (1/1), Security Core 48332220972 (1/1), registre Afrique 48332220834 (1/1) SUCCESS. B1 48332221070 toujours pending, aucun job retourné au relevé. Log du job 148403549340 : les deux nouveaux tests statiques J’IA (focus/soumission et parité six langues des offres/candidatures) sont effectivement exécutés et PASS (ok 34, ok 35). Pas de preuve de recette clavier physique.
