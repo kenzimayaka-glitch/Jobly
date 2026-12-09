@@ -1,3 +1,13 @@
+# 09/12/2026 — Clôture graphique et renforcement du stockage CV
+
+Rendu JIA 48348423272 SUCCESS sur 10a13c9f, artefact 16306577143 (545060 octets, non expiré au relevé); assertion viewport et statut idle franchies. Voix technique 48348423215, socle multilingue 48348423274, Identity V2 48348423435 et B5 48348423256 SUCCESS. Build 48348546666 4/4; B1 48346848093 19/19. Relevé plus récent avant qualification des nouveaux commits : Android 48348423457 2/3, B5 48348546708 8/9, B234 48348546808 11/13, B1 48348546572 17/19, Identity 48348546631 1/1, aucun échec sur ces campagnes; ne pas sommer comme conformité d'un SHA unique.
+
+CV original : route app/api/talent/cv/original/route.ts confirme PDF 3 MiB, upload contentType PDF, signature PDF, URL signée 60s. Anomalie de défense en profondeur : bucket non vérifié avant upload/lecture, chemin enregistré non borné au propriétaire avant URL signée/suppression. 7dc3a17d ajoute contrôle bucket privé (POST/GET), chemin canonique auth.id/UUID.pdf (GET/DELETE et nettoyage précédent), suppression non confirmée retourne 503 sans effacer la référence. Les références historiques hors format sont refusées et doivent être qualifiées avant promotion, aucune migration automatique. 9ffa91d4 ajoute test du contrat stockage, garde de propriété et cas synthétiques négatifs. Nouveau B5 48349438927 et build 48349438620 pending, B1/B234/Identity/Security/registre déclenchés; aucun succès revendiqué à ce stade. Le correctif ne prétend pas résoudre toute atomicité DB/Storage ni remplacer la recette hébergée.
+
+Gates restantes : backup/restore attesté, migrations PROD/E2E durables, contrats Mobility/recrutement et photos privées, CVShare historique, preview isolée et raccordement exact; écoute sur hôte réel, appareil physique, revue privée et manifeste Ultra. Aucun changement permanent PROD/E2E, aucune copie de données, aucun déploiement. Le portrait conceptuel généré n'est pas le modèle réel.
+
+---
+
 # 09/12/2026 — Remédiation du débordement scène et contrôle contrat Storage
 
 B1 48343975134 19/19 SUCCESS; build 48346848089 4/4 SUCCESS. Rendu 48346848185 FAIL job 148456188527 : assertion Stage header must fit the viewport, statut idle déjà franchi. Analyse : décor positionné hors bord et présence lg plus large que son conteneur. Correctif 10a13c9f : décor contenu, slot 82/104 px conforme au composant, texte flexible et largeur action bornée. Assertion navigateur conservée. Nouvelle CI 48348423272 en cours; voix 48348423215 et multilingue 48348423274 SUCCESS, registre SUCCESS; Android 48348423457 en cours. Nouvelle B1 antérieure 48346848093 17/19 au relevé, ne pas confondre avec B1 verte. 
