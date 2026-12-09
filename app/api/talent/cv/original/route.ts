@@ -4,6 +4,16 @@ import { adminClient, getAuthUser } from "../../../../../lib/server-auth";
 import crypto from "node:crypto";
 
 export const runtime = "nodejs";
+
+function ownsOriginalCvPath(path: unknown, authUserId: string): path is string {
+  if (typeof path !== "string" || !path.startsWith(`${authUserId}/`)) return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/i.test(path.slice(authUserId.length+1));
+}
+
+async function hasPrivateCvBucket(admin: SupabaseClient) {
+  const config = await admin.storage.getBucket("talent-cvs");
+  return !config.error && config.data?.public === false;
+}
 function safeFilePart(value: unknown) {
   return String(value || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -30,6 +40,7 @@ export async function POST(request: NextRequest) {
     const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !serviceKey) return NextResponse.json({ error: "STORAGE_UNAVAILABLE", message: "Stockage du CV indisponible." }, { status: 503 });
     const admin = adminClient();
+    if (!await hasPrivateCvBucket(admin)) return NextResponse.json({ error: "STORAGE_UNAVAILABLE", message: "Stockage privé du CV indisponible." }, { status: 503 });
     const bytes = Buffer.from(await file.arrayBuffer());
     if (bytes.length <= 0 || bytes.length > 3 * 1024 * 1024) return NextResponse.json({ error: "PDF_TOO_LARGE", message: "Le CV original dépasse la limite de 3 Mo." }, { status: 413 });
     if (bytes.length < 5 || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
@@ -54,7 +65,7 @@ export async function POST(request: NextRequest) {
       throw new Error(updateError.message);
     }
     // L'ancien fichier n'est retiré qu'après persistance du nouveau chemin.
-    if (previousStoragePath && previousStoragePath !== storagePath) {
+    if (ownsOriginalCvPath(previousStoragePath, auth.id) && previousStoragePath !== storagePath) {
       await admin.storage.from("talent-cvs").remove([previousStoragePath]);
     }
     return NextResponse.json({ ok: true, stored: true, storagePath, fileName: canonicalFileName });
@@ -74,7 +85,11 @@ export async function DELETE(request: NextRequest) {
     const { data: user, error } = await admin.from("User").select("id,cvOriginalStoragePath").eq("authUserId", auth.id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!user?.id) return NextResponse.json({ error: "USER_NOT_FOUND", message: "Profil Jobly introuvable." }, { status: 404 });
-    if (user.cvOriginalStoragePath) await admin.storage.from("talent-cvs").remove([user.cvOriginalStoragePath]);
+    if (user.cvOriginalStoragePath && !ownsOriginalCvPath(user.cvOriginalStoragePath, auth.id)) return NextResponse.json({ error: "CV_PATH_INVALID", message: "Référence du CV à vérifier." }, { status: 409 });
+    if (user.cvOriginalStoragePath) {
+      const removed = await admin.storage.from("talent-cvs").remove([user.cvOriginalStoragePath]);
+      if (removed.error) return NextResponse.json({ error: "CV_ORIGINAL_DELETE_FAILED", message: "Suppression du fichier non confirmée." }, { status: 503 });
+    }
     const { error: updateError } = await admin.from("User").update({ cvOriginalStoragePath: null, cvOriginalFileName: null, cvOriginalPageCount: null, cvOriginalUploadedAt: null, updatedAt: new Date().toISOString() }).eq("id", user.id);
     if (updateError) throw new Error(updateError.message);
     return NextResponse.json({ ok: true });
@@ -109,6 +124,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "CV_NOT_FOUND", message: "Aucun CV original enregistré." }, { status: 404 });
     }
 
+    if (!ownsOriginalCvPath(user.cvOriginalStoragePath, auth.id)) return NextResponse.json({ error: "CV_PATH_INVALID", message: "Référence du CV à vérifier." }, { status: 409 });
+    if (!await hasPrivateCvBucket(admin)) return NextResponse.json({ error: "STORAGE_UNAVAILABLE", message: "Stockage privé du CV indisponible." }, { status: 503 });
     const { data, error } = await admin.storage
       .from("talent-cvs")
       .createSignedUrl(user.cvOriginalStoragePath, 60);
