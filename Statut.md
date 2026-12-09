@@ -1,3 +1,9 @@
+# 09/12/2026 — arbitrage utilisateur : six langues actives, extension différée
+
+Base 53745f0c : 7/8 campagnes SUCCESS (Typecheck & Build 48313341958, Identity V2, B2/B3/B4, Security, Afrique, multilingue 48313341913, voix 48313341957), B1 48313342039 en attente au relevé. Décision : FR/EN/AR/PT/ES/SW uniquement pour l'activation actuelle ; 80 entrées supplémentaires restent dans le registre des 54 pays mais hors périmètre de clôture immédiat. Sélecteur filtré sur six, API Brain rejette les langues différées, dictée configurée sur locale vocale (micro volontaire, service navigateur éventuellement distant, texte à vérifier), synchronisation des choix FR/EN avec l'ancien socle, nettoyage des actions en attente à la bascule, confirmation désactivée en contexte étendu, traductions identiques répétées autorisées. Test de non-régression dédié ajouté. 312 traductions AR/PT/ES/SW et six profils de synthèse déjà qualifiés en CI ; pas de garantie de traduction intégrale, fidélité d'écoute, dictée réelle, disponibilité hébergée ou synchronisation labiale physique. Ces preuves restent distinctes de l'arbitrage produit. Aucun déploiement. Reprendre ensuite le chantier graphique : 48308287735 échec rendu jaw_neutral, après 5 rendus; cause exacte du rejet image à isoler. Aucun autre projet modifié.
+
+---
+
 # 09/12/2026 — enrichissement des packs d'interface AR/PT/ES/SW
 
 46 clés supplémentaires par pack, couverture ciblée navigation, statuts candidatures, erreurs, réglages, présence J’IA. 78 clés par langue, 312 traductions nouvelles au total (contre 128 initiales). Les quatre packs restent partiels ; textes hors dictionnaire et relecture humaine non qualifiés. Ne pas présenter la traduction intégrale des 86 langues comme terminée. Les commits 51502c1c et 599e2865 portent le raccord vocal et la dictée. Recettes à relever.

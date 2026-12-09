@@ -16,3 +16,11 @@ test("multilingual requests branch before cognitive actions and suppress workspa
  const c=readFileSync("components/JiaPresence.tsx","utf8");assert.match(c,/readOnlyLanguage\?null:detectJiaWorkspaceIntent/);assert.match(c,/readOnlyLanguage\?undefined:out.proposedAction/);
  const m=readFileSync("lib/jia/multilingual.ts","utf8");assert.match(m,/allowDeterministic:false/);assert.doesNotMatch(m,/adminClient|proposedAction:/);
 });
+
+
+test("release scope exposes only six active languages; regional inventory stays available",()=>{
+ const s=readFileSync("components/jia/JiaLanguageSelector.tsx","utf8");assert.match(s,/preferred\.filter\(isCoreLanguage\)/);assert.doesNotMatch(s,/Object\.keys\(AFRICA_LANGUAGES\)/);
+ const r=readFileSync("app/api/jia/brain/route.ts","utf8");assert.match(r,/!isCoreLanguage\(body.lang\)/);
+ const d=readFileSync("components/jia/JiaDictation.tsx","utf8");assert.match(d,/r.lang=JIA_VOICE_PROFILES\[language\].locale/);assert.doesNotMatch(d,/onSubmit|fetch\(/);
+ const c=readFileSync("components/JiaPresence.tsx","utf8");assert.match(c,/if \(!pendingAction\|\|extendedReadOnlyRef.current\) return/);assert.match(c,/pendingAction=\{extendedReadOnly\?null:pendingAction\}/);
+});

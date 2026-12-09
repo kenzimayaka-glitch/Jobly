@@ -57,7 +57,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
   const [displayOverride,setDisplayOverride]=useState<CoreLanguage|null>(null);
   const displayLanguage=displayOverride??lang;
-  const setDisplayLanguage=useCallback((next:CoreLanguage)=>{if(!isCoreLanguage(next))return;setDisplayOverride(next);try{window.localStorage.setItem("jobly-display-language",next);}catch{}},[]);
+  const setDisplayLanguage=useCallback((next:CoreLanguage)=>{if(!isCoreLanguage(next))return;setDisplayOverride(next);try{window.localStorage.setItem("jobly-display-language",next);if(next==="fr"||next==="en"){window.localStorage.setItem(LANG_STORAGE_KEY,next);window.dispatchEvent(new Event(LANG_EVENT));}}catch{};if(next==="fr"||next==="en")setLangState(next);},[]);
   useEffect(()=>{const sync=()=>{try{const saved=window.localStorage.getItem("jobly-display-language");setDisplayOverride(isCoreLanguage(saved)?saved:null);}catch{}};sync();window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
   useEffect(()=>{document.documentElement.setAttribute("lang",displayLanguage);},[displayLanguage,lang]);
 

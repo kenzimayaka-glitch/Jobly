@@ -915,7 +915,7 @@ export default function JiaPresence() {
       setSourceLinks(nextSources);
       const answer = typeof out.message === "string" ? out.message.trim() : "";
       const previousAnswer = recentDialogue[recentDialogue.length - 1]?.trim().toLocaleLowerCase();
-      if (answer && answer.toLocaleLowerCase() === previousAnswer) {
+      if (!readOnlyLanguage && answer && answer.toLocaleLowerCase() === previousAnswer) {
         throw new Error("J’IA a produit une réponse répétée ; nouvelle réponse demandée.");
       }
       setRecentDialogue((history) => [...history, command, answer].filter(Boolean).slice(-12));
@@ -1287,7 +1287,7 @@ export default function JiaPresence() {
   }, [appendConversationMessage]);
 
   const confirmPendingAction = useCallback(async () => {
-    if (!pendingAction) return;
+    if (!pendingAction||extendedReadOnlyRef.current) return;
     const initiatingOwner = sessionUserIdRef.current;
     const initiatingEpoch = conversationWriteEpochRef.current;
     const action = pendingAction;
@@ -1562,7 +1562,7 @@ export default function JiaPresence() {
   useEffect(() => () => { if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current); }, []);
   useEffect(()=>()=>stopVoice(),[stopVoice]);
   // A language switch invalidates the old audio and its phoneme track.
-  useEffect(()=>{stopVoice();},[lang,jiaLanguage,languageMode,stopVoice]);
+  useEffect(()=>{stopVoice();setPendingAction(null);},[lang,jiaLanguage,languageMode,stopVoice]);
   useEffect(() => { if (!speaking) return; const id = window.setTimeout(stopVoice, 30_000); return () => window.clearTimeout(id); }, [speaking,stopVoice]);
   useEffect(()=>{if(prefs.mode!=="voice"||!prefs.enabled)stopVoice();},[prefs.mode,prefs.enabled,stopVoice]);
 
@@ -1690,7 +1690,7 @@ export default function JiaPresence() {
         speaking={speaking}
         speech={timedSpeech}
         languageSettings={{value:jiaLanguage,mode:languageMode,onChange:(v)=>{stopVoice();setPendingAction(null);setChosenJiaLanguage(v);},onMode:(v)=>{stopVoice();setPendingAction(null);setLanguageMode(v);}}}
-        pendingAction={pendingAction}
+        pendingAction={extendedReadOnly?null:pendingAction}
         quickLinks={[...CHIPS[eco].map((item) => ({ label: t(item.key), href: item.href })), { label: "Extension J’IA pour ordinateur", href: "/jia/extension" }]}
         onClose={() => { setPanelOpen(false); dismissBubble(); }}
         onInputChange={setCommandInput}

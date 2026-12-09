@@ -3,7 +3,7 @@ import { ensureUser, getAuthUser, adminClient } from "@/lib/server-auth";
 import { getJiaAvailableEcosystems, isJiaEcosystem } from "@/lib/jia/access";
 import { runJiaBrain } from "@/lib/jia/brain";
 import { runUnifiedCognitiveCycle } from "@/lib/jia/runtime";
-import {isAfricanLanguage} from "@/lib/i18n/africaLanguages";
+import {isCoreLanguage} from "@/lib/i18n/africaLanguages";
 import {runMultilingualText,useMultilingualReadOnly} from "@/lib/jia/multilingual";
 
 export const runtime = "nodejs";
@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
 
     const ecosystem = requestedEcosystem;
     // Expanded languages and explicit translation cannot enter the action/cognitive path.
-    if(body?.lang!==undefined&&!isAfricanLanguage(body.lang))return NextResponse.json({message:"Langue non prise en charge."},{status:400});
-    if(isAfricanLanguage(body?.lang)&&useMultilingualReadOnly(body.lang,body?.languageMode)){
+    if(body?.lang!==undefined&&!isCoreLanguage(body.lang))return NextResponse.json({message:"Langue non prise en charge."},{status:400});
+    if(isCoreLanguage(body?.lang)&&useMultilingualReadOnly(body.lang,body?.languageMode)){
       try{return NextResponse.json({ok:true,...await runMultilingualText(message,body.lang,body.languageMode==="translation"?"translation":"conversation")},{headers:{"Cache-Control":"private, no-store"}});}
       catch{return NextResponse.json({ok:false,message:"Traduction ou réponse multilingue indisponible. / Multilingual response unavailable."},{status:503});}
     }
