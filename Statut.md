@@ -1,3 +1,18 @@
+# 09/12/2026 — WAR ROOM JOBLY : correction réelle et qualification élargie
+
+Branche active vérifiée : fix/jobly-b1-freshness-20261201 (ff2f9c15 ancêtre, 701e51db checkpoint avant cette passe). Ne pas confondre avec release/jobly-20261207-reconciled, plus ancienne sur J’IA/langues. Correction CI sur cette dernière 9f9b0219 : B5 48331704751, 7/9 success, 2 failures (audit dépendances et régression XLSX/serveur). Pas de promotion de ce candidat; conserver la branche active comme base.
+
+Corrections livrées sur branche active :
+- 042a4abf : focus initial du dialogue J’IA, confinement Tab/Maj+Tab, restauration du focus à la fermeture; blocage des soumissions vides/en cours par formulaire et clavier; conservation IME et libellé accessible localisé.
+- a53e31a2 : 22 libellés statiques des offres et candidatures en FR/EN/AR/PT/ES/SW, soit 132 entrées; dates et nombres selon locale; aucune modification des permissions, données serveur ou actions métier.
+- 5acd51c1 : deux nouveaux tests de régression statiques (focus/submit et parité/traduction des listes). Pas de prétention à une recette navigateur physique ou de validation linguistique native.
+
+Preuves GitHub consultées directement : B5 48328555042 9/9 success sur 75400b02; voix 48329030033 1/1; build 48329029833 4/4; B1 48329030336 19/19; B234 48329030136 13/13 sur a0472084. Nouvelle révision 5acd51c1 : B1 48332221070, B234 48332220802, build 48332220778, identité 48332220854, registre 48332220834, sécurité 48332220972 en file/en attente lors du relevé; résultats non acquis. Les nouveaux tests sont statiques, la recette clavier navigateur reste requise.
+
+Restent : localisation des autres blocs (profil/CV, questionnaire, candidature préparée, résumés métier, données dynamiques); contrôle visuel et écoute FR/EN sur hôte cible, revue privée esthétique, Android physique. B5 technique acquis sur ancienne révision active uniquement, preuve de release et intégration main distinctes. Aucune migration PROD, fusion main, déploiement ni publication de médias privés.
+
+---
+
 # 09/12/2026 — preuve B5 verte et suivi de la passe de clôture
 
 75400b02 : B5 48328555042 SUCCESS, 9/9 jobs (médias/propriété Gmail, sécurité métier, exploitation, paiements/SMS, audit dépendances, deux qualifications SQL isolées, préflight schéma réel lecture seule, compatibilité XLSX/serveur compilé). Multilingue 48328554997 SUCCESS, voix 48328554898 SUCCESS, Identity V2, registre et sécurité SUCCESS. Build 48328555348 FAIL sur assertion responsive statique de l'ancien libellé français, corrigée dans a0472084 : assertion copy.nav et contrôle des six libellés, exigences de taille/scroll inchangées. B5 non relancé sur a0472084 (modifications du provisionnement de voix et test responsive, pas de code métier B5).
