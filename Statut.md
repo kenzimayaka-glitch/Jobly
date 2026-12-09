@@ -1,3 +1,9 @@
+# 09/12/2026 — complément de clôture B5 release
+
+Les deux échecs du run 48331704751 ont une cause commune confirmée par les logs : exceljs > unzipper 0.12.3, avis GHSA-2756-j7rr-9464, sévérité haute, corrigé à partir de 0.12.4. La branche active possède déjà 0.12.4 et la preuve B5 9/9. Comparaison des manifestes : dépendances directes identiques; différence de lockfile limitée à neuf lignes (unzipper et fs-extra transitive). Réemploi exact du lockfile actif, sans exclusion d'audit ni changement des scripts de release : a19f8e1e (override) puis 356541ae (lockfile). Aucun merge ni déploiement. Nouvelle qualification B5 attendue, aucun résultat revendiqué avant consultation de la CI. Sur 5acd51c1, registre et Security Core success, build/identité/B234 en cours, B1 en attente au dernier relevé.
+
+---
+
 # 09/12/2026 — WAR ROOM JOBLY : correction réelle et qualification élargie
 
 Branche active vérifiée : fix/jobly-b1-freshness-20261201 (ff2f9c15 ancêtre, 701e51db checkpoint avant cette passe). Ne pas confondre avec release/jobly-20261207-reconciled, plus ancienne sur J’IA/langues. Correction CI sur cette dernière 9f9b0219 : B5 48331704751, 7/9 success, 2 failures (audit dépendances et régression XLSX/serveur). Pas de promotion de ce candidat; conserver la branche active comme base.
