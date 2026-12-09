@@ -1,3 +1,17 @@
+# 09/12/2026 — Bouclage laboratoire des réserves ACL, précision et préflight stockage
+
+Rendu J’IA : run 48343975003 SUCCESS sur f6c7f6e2, artefact 16305206756 (545118 octets, non expiré au relevé), captures du composant synthétique et assertions navigateur; aucune revue privée Ultra ni preuve de déploiement PROD. Build/Identity V2/Security/registre de ce SHA SUCCESS, B1 17/19 au relevé antérieur. Android 3/3 précédemment confirmé.
+
+ACL résiduelles : audit réel confirme 89 droits anon supplémentaires (23 INSERT, 23 UPDATE, 23 DELETE, 20 SELECT). Trois politiques publiques SELECT permissives conservées BonPlan, BonPlanComment, Institution; aucune politique permissive directement applicable à anon/public sur les 89 cibles dans inventaire. 794d516f script borné avec comparaison des droits effectifs, garde des 3 lectures et rejet des nouvelles politiques. 51229989 workflow isolé PostgreSQL 17 : run 48345775945 job 148452317622 SUCCESS. Logs JOBLY_ANON_ACL_REHEARSAL_OK 89/23, rollback vérifié, politique publique inattendue rejetée (échec attendu). Avec preuve antérieure 138/23, 227/227 écarts ACL ciblés et qualifiés en laboratoire, non appliqués PROD.
+
+Précision : même run 48345775945, JOBLY_NUMERIC_REHEARSAL_OK 20 colonnes, rollback et valeur témoin vérifiés, rejet perte de précision et dépassement numérique (échecs attendus). Précontrôle réel E2E antérieur 8 valeurs compatibles; répétition sur schéma réel et migration durable E2E non exécutées, ne pas verrouiller base partagée pendant CI. CVShare.expiresAt reste distinct (1 lien PROD sans date, pas d'expiration forcée).
+
+Stockage : contrôle réel PROD/E2E : 4 buckets communs privés, trois vides, talent-cvs 3 PDF maximum 322530 octets, aucun objet incompatible avec limites/MIME E2E. Bucket profile-photos-private absent en PROD; bucket historique public profile-photos contient 4 objets, exclu de l'alignement automatique; pas de déplacement ni changement de visibilité sans consentement. Script préflight versionné c4dc9093; vérifier contrats upload/exports réels avant restrictions futures, utiliser API Storage officielle et vérifier après application. Préflight métadonnées vert, configuration durable et qualification d'accès non faites. Aucun contenu/identifiant exporté.
+
+Garde backup/restore toujours ouverte. Pas de mutation permanente PROD/E2E, pas de transfert de données test ni promotion. Prochain lot : vérifier contrats de stockage, qualifier les migrations P0/Identity V2 et ACL sur clone isolé restauré, décider du traitement CVShare, effectuer application progressive uniquement après gates. 
+
+---
+
 # 09/12/2026 — qualification ACL verte et réconciliation de précision
 
 ACL : fc671ed2, workflow isolé PostgreSQL 17, run 48343922302 SUCCESS, job 148445649854. Logs JOBLY_ACL_REHEARSAL_OK 138 droits/23 tables, ROLLBACK confirmé, préconditions de dérive et privilège hérité provoquent les échecs attendus, reprise positive finale. Données synthétiques et droits hors périmètre vérifiés par assertions; aucun changement permanent PROD/E2E. Ce résultat ne remplace pas la recette réelle ni backup/restore. Reste validation des 89 autres droits anon et application durable autorisée.
