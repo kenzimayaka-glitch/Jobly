@@ -1,3 +1,24 @@
+# 09/12/2026 — preuves de clôture technique conjointe, bilan de passe
+
+J’IA : 8cad8dcf, reconstruction 48321469847 / job 148364846456 SUCCESS. 46 tests Python et 19/19 tests runtime. 14 maillages, 38 os, 13 morphes visage et 13 cou. Contrat GLB : zéro erreur. Placement corrigé en amont, minimum de points mobiles dégagés des pièces du corps 0/80 -> 80/80 sur les six configurations, translation 1,05714 largeur d'épaules (proportion non certifiée), distance médiane au torse 0,47910 -> 0,13352 largeur d'épaules. Scène complète : neutre -15° 68/80, 0° 77/80, +15° 80/80 ; ouvert -15° 73/80, 0° 80/80, +15° 80/80. Occultation résiduelle par visage lui-même seulement, aucune par vêtement. Différence pixel de 8,0284%, déplacement mandibule 0,0622775 largeur visage, visibleMotionQualified=true. Gate structurel et mouvement visible verts. Pas de preuve de ressemblance, proportions, qualité esthétique, continuité de toutes surfaces, fluidité physique ni synchronisation audio sur appareil réel. Le candidat reste privé/éphémère et releaseReady=false. Aucun changement des manifests d'activation ni déploiement.
+
+Langues : 97c6cf1f, 48322558135 / job 148368775163 SUCCESS, 6/6 tests dédiés (54 pays, six langues actives, parité 436 clés / interpolation, garde read-only, entrée six langues). Quatre packs d'entrée complets sur les 46 clés préexistantes, 25 messages et quatre cartes chacun, 30 libellés additionnels dans les six langues, cadre auth localisé. 80 autres entrées différées. Le dernier 9/9 global est celui de 486c9424, pas de la présente révision. Les textes backend/hors dictionnaire, onboarding, écrans dédiés et RTL intégral ne sont pas certifiés. Pas de prétention à une couverture totale de l'interface ni validation linguistique native. Voix six profils synthétiques qualifiés sur précédente révision; fournisseur non provisionné en production.
+
+Campagnes de la révision 97c6cf1f au relevé :
+- Verify Africa source registry 48322558081 : success
+- JOBLY B1 — qualification parallèle 48322558011 : pending
+- JIA Africa — multilingual foundation 48322558135 : success
+- JOBLY Identity V2 — flag-on UI isolation 48322558039 : failure
+- Jobly Security Core — isolated migration tests 48322558050 : success
+- Jobly CI — Typecheck & Build 48322558072 : in_progress
+- JOBLY B2 B3 B4 — qualification simultanée 48322558308 : in_progress
+- JIA timed voice — runtime integration 48322558244 : success
+- JOBLY B5 — préparation production 48322558076 : failure
+
+Décision de clôture : acquis techniques ci-dessus verts, chantier linguistique en qualification globale et A04 non clôturée tant que les preuves de validation visuelle humaine, voix réelle hébergée et appareil physique manquent. A05 non déclarée terminée. Aucune autre solution modifiée.
+
+---
+
 # 09/12/2026 — six langues actives : extension à l'accueil et à l'authentification
 
 Base 486c9424 : 9/9 SUCCESS, six dictionnaires centraux de 436 clés. Correction graphique 8cad8dcf publiée indépendamment. Ajout de quatre packs de 46 libellés d'entrée (184), 30 libellés complémentaires dans six langues (180), 25 phrases tournantes par nouveau pack (100), quatre cartes éditoriales par pack (32 titres/descriptions), cadre d'authentification (40 chaînes). Sélecteur de six langues avant connexion, réutilisation du fournisseur i18n, langue historique FR/EN conservée pour les mécanismes existants. RTL limité au cadre d'entrée. Test parité et inventaire ajouté. Aucune règle d'authentification ni donnée métier changée. Restent messages backend, onboarding historique, écrans dédiés d'activation/récupération, textes hors dictionnaire ailleurs, RTL global et revue par locuteurs. Ne pas déclarer traduction exhaustive ni disponibilité de l'avatar en production. Recettes à relever.
