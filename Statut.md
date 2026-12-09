@@ -1,3 +1,13 @@
+# 09/12/2026 — qualification ACL verte et réconciliation de précision
+
+ACL : fc671ed2, workflow isolé PostgreSQL 17, run 48343922302 SUCCESS, job 148445649854. Logs JOBLY_ACL_REHEARSAL_OK 138 droits/23 tables, ROLLBACK confirmé, préconditions de dérive et privilège hérité provoquent les échecs attendus, reprise positive finale. Données synthétiques et droits hors périmètre vérifiés par assertions; aucun changement permanent PROD/E2E. Ce résultat ne remplace pas la recette réelle ni backup/restore. Reste validation des 89 autres droits anon et application durable autorisée.
+
+Précision : sur les 21 signatures divergentes, 20 sont numeric sans typmod E2E contre numeric(p,s) PROD; ne pas relâcher PROD. Contrôle SQL E2E sur 20 champs : 8 valeurs non nulles (JiaMemory.confidence), aucune perte/overflow au relevé. Script de répétition E2E borné et rollback versionné 5b9ca78c (non exécuté, éviter verrouillage pendant B1); vérifier sur clone isolé et rejouer préconditions avant application. 21e écart CVShare.expiresAt : nullable des deux côtés, E2E défaut 30 jours et 0 ligne, PROD sans défaut et 1 ligne sans échéance. Ne pas modifier ou expirer un lien existant automatiquement; vérifier sémantique métier et consentement, défaut des futurs liens et accès avant correctif.
+
+JIA rendu : 48342780986 échec après démarrage Chromium, attente du dialogue 30s. f6c7f6e2 : fixture ouvre uniquement après hydratation React, vérification explicite disponibilité serveur, erreurs navigateur contrôlées. Hypothèse hydratation à confirmer; run 48343975003 en cours au relevé. Android 48339519119 3/3 confirmé; B1 48335030580 19/19 précédemment confirmé. Pas de promotion, mutation permanente PROD, copie données ni qualification appareil physique ou voix hôte cible. Backup/restore reste une garde ouverte.
+
+---
+
 # 09/12/2026 — Réconciliation ciblée ACL et clôture Android laboratoire
 
 Android 48339519119 3/3 SUCCESS (APK debug 148429748275, émulateur 148429748321, privacy 148429748568) : ancien blocage Maven 429 levé sur la révision qualifiée, pas de certification appareil physique. B1 48335030580 19/19 confirmé. Capture JIA 48339783316 FAIL job 148430707164 : Playwright 1.57 ne supporte pas Ubuntu 26.04-x64 du runner ubuntu-latest. Fix 87058530 : runner Ubuntu 24.04 explicite, même version Playwright, mêmes assertions et isolation, nouvelle recette non acquise.
