@@ -1,3 +1,11 @@
+# 09/12/2026 — Restitution visuelle J’IA et correction de la scène mobile
+
+Artefact réel récupéré depuis run 48343975003, ID 16305206756, ZIP 545118 octets : desktop-conversation.png, desktop-stage.png, mobile-conversation.png, mobile-stage.png, affichés au propriétaire dans la conversation. Ce sont des captures du vrai composant en fixture synthétique, pas des photos du personnage Ultra. Inspection du rendu : bandeau mobile trop serré, indication "J’IA prend la parole" même quand le statut est idle. Correctif 5eafd091 : grille compacte deux colonnes, commande 3D sur sa propre ligne mobile, flex desktop préservé, statut réel hors parole. Test navigateur ab5252a2 : assertion sur statut idle et largeur du bandeau. Run 48346848185 en cours, pas de PASS anticipé. Manifeste Ultra assets/jia/ultra/runtime-candidate.json confirmé asset:null, sha256:null; ne pas contourner garde ni publier sources privées. Le modèle Web legacy n'est pas le candidat Ultra.
+
+Relevé CI : révision 51229989, ACL/numeric, build, Identity V2, Security et registre SUCCESS; B1 48345775365 sans jobs au relevé. B1 antérieur 48343975134 18/19, dernier job matrice intégré en cours. Nouvelle recette visuelle et CI déclenchées sur ab5252a2. Les preuves 227/227 ACL et 20/20 numeric restent qualifiées en laboratoire, pas appliquées durablement. Stockage : revue route profile-photo confirme dépendance au bucket public historique et URL publique, non migrable sans consentement, gestion des références et qualification privée. Ne pas fermer ce bucket ni publier de médias. Sauvegarde/restauration isolée, configuration durable PROD, CVShare historique, écoute sur hôte cible, validation esthétique et Android physique restent non attestés. Aucune mutation de base, aucune copie de données réelles ou déploiement.
+
+---
+
 # 09/12/2026 — Bouclage laboratoire des réserves ACL, précision et préflight stockage
 
 Rendu J’IA : run 48343975003 SUCCESS sur f6c7f6e2, artefact 16305206756 (545118 octets, non expiré au relevé), captures du composant synthétique et assertions navigateur; aucune revue privée Ultra ni preuve de déploiement PROD. Build/Identity V2/Security/registre de ce SHA SUCCESS, B1 17/19 au relevé antérieur. Android 3/3 précédemment confirmé.
