@@ -1,3 +1,13 @@
+# A04 — contre-audit du périmètre de revue Blender et correction CPU — 09/12/2026
+
+Base 9a2434d7 : run 48222653026 job 148026463610 FAILURE, 24/24 tests SUCCESS, export GLB confirmé 1833 sommets/3592 triangles/1 texture/1 skin/13 morphes ; réimport et analyse des shape keys atteints avant premier render. Traceback review_draft.py ligne 65, Blender 4.0.2 Ubuntu, No device available to denoise on / Build without OpenImageDenoiser. Aucun des 17 rendus finalisés dans cette recette. Web 48222652643, Android 48222652930, B234 48222652451, Identity/Security/Africa SUCCESS ; B1 48222652530 en cours au relevé.
+
+Contre-audit : Cycles CPU est adapté à la recette privée sans GPU, mais denoise par défaut dépend du build. Désactivation explicite scène + preview + layers + compositor, 32 samples CPU (choix de travail pour compenser le bruit), préflight synthétique réel avant accès au corpus, deux tests de configuration. Second écart : to_track_quat utilisait roll par rapport à +Z monde alors que maillage source est +Y haut ; base caméra explicite +Y, angles +/-15 inchangés. Troisième écart : simple variance globale peut accepter un fond ou un rendu vide ; PNG transparent, contrôle couverture premier plan 2–90%, variance premier plan, dimensions, valeurs finies et fichier non vide. Log de chaque aperçu réussi sans média. Seuils techniques de diagnostic, pas de note artistique ni de certification. Aucun changement aux références, morphes, moteur de production, critères Ultra, ni publication. Préflight/recette nouvelle à confirmer.
+
+Périmètre A04 : P1 export des 13 morphes acquis (8 observés, 5 anatomiques), PBR et revue humaine encore ouverts ; P2 vrai buste et accessoires/cheveux/yeux, skin bras/mains et calibration encore ouverts ; P3 source réelle de visèmes, gestuelle et mesure appareil encore ouvertes. Le gate du candidat reste blocked/null. 9/15 passes = 60% du plan, pas de clôture A04 fictive, A05 non engagé. Aucune autre application touchée.
+
+---
+
 # A04 — export 13/13 confirmé et recette de revue privée — 09/12/2026
 
 Base 04ea3f10, run 48221988940 job 148024212950 SUCCESS, 24/24 tests, GLB privé 1833 sommets / 3592 triangles / 1 texture / 1 skin / 13 morphes nommés. 8 morphes issus du corpus, 5 anatomiques authored_anatomical_draft (jawOpen, mouthClose, browDownLeft/Right, eyeWideRight) sans observation indépendante ni revue artistique. releaseReady=false. Web 48221988923, B234 48221989176, Identity/Security/Africa SUCCESS ; B1 48221989049 en cours au relevé. 
