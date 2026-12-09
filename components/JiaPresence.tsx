@@ -36,6 +36,7 @@ import { decide as decideAutonomy, observe as observeAutonomy } from "@/lib/jia/
 import JiaConversationSurface, { type JiaConversationMessage } from "@/components/jia/JiaConversationSurface";
 import JiaPresenceMark from "./JiaPresenceMark";
 import JiaFloatingUltra from "./jia/JiaFloatingUltra";
+import {createTimedVoicePlayer,openBrowserVoice,type TimedSpeech} from "@/lib/jia/timedVoicePlayer";
 import {useJiaGuide} from "./jia/useJiaGuide";
 import {autonomyGuide,GUIDE_FADE_MS} from "@/lib/jia/guidePlacement";
 import {
@@ -362,6 +363,21 @@ export default function JiaPresence() {
   const [gesture, setGesture] = useState<JiaGesture>("welcome");
   const [move, setMove] = useState<JIAMove | undefined>(undefined);
   const [speaking, setSpeaking] = useState(false);
+  const [timedSpeech,setTimedSpeech]=useState<TimedSpeech>();
+  const voicePlayer=useRef<ReturnType<typeof createTimedVoicePlayer>|null>(null);
+  const stopVoice=useCallback(()=>voicePlayer.current?.stop(),[]);
+  const playVoice=useCallback((text:string,lang:"fr"|"en")=>{
+    if(!voicePlayer.current)voicePlayer.current=createTimedVoicePlayer({
+      load:async(text,lang,signal)=>{
+        const {data:{session}}=await getSupabaseClient().auth.getSession();
+        if(!session?.access_token||signal.aborted)throw Error("Voice unavailable");
+        const res=await fetch("/api/jia/timed-voice",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({text,lang}),signal,cache:"no-store"});
+        if(!res.ok)throw Error("Voice unavailable");return res.json();
+      },open:openBrowserVoice,fallback:speak,cancelFallback:()=>window.speechSynthesis?.cancel(),
+      state:(active,track)=>{setSpeaking(active);setTimedSpeech(track);}
+    });
+    void voicePlayer.current.speak(text,lang);
+  },[]);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -446,16 +462,17 @@ export default function JiaPresence() {
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
     if (!opts?.sticky) bubbleTimer.current = window.setTimeout(() => setBubble(null), 12_000);
     if (opts?.speak !== false && modeRef.current === "voice") {
-      setSpeaking(true);
-      speak(text, langRef.current, () => setSpeaking(false));
+      playVoice(text,langRef.current);
     }
-  }, []);
+  }, [playVoice]);
 
   // ── Session + préférences par écosystème ─────────────────────────────────
   useEffect(() => {
     let active = true;
     const supabase = getSupabaseClient();
     const resetForIdentityChange = () => {
+      stopVoice();
+      modeRef.current="text";
       conversationWriteEpochRef.current += 1;
       conversationIdRef.current = null;
       conversationOwnerUserIdRef.current = null;
@@ -610,7 +627,7 @@ export default function JiaPresence() {
       if (modeRef.current === "voice") startListening();
       if (!introSpoken.current && modeRef.current === "voice" && enabledRef.current) {
         introSpoken.current = true;
-        window.setTimeout(() => speak(tRef.current("jia.intro"), langRef.current), 250);
+        window.setTimeout(() => {if(modeRef.current==="voice"&&enabledRef.current)playVoice(tRef.current("jia.intro"),langRef.current);},250);
       }
     };
     window.addEventListener("pointerdown", onInteract, { passive: true });
@@ -622,7 +639,7 @@ export default function JiaPresence() {
       window.removeEventListener("pointerdown", onInteract);
       window.removeEventListener("keydown", onInteract);
     };
-  }, [startListening]);
+  }, [startListening,playVoice]);
 
 
   useEffect(() => {
@@ -639,12 +656,12 @@ export default function JiaPresence() {
         shouldRestart.current = false;
         recognition.current?.stop();
         recognition.current = null;
-        window.speechSynthesis?.cancel();
+        stopVoice();
       }
     };
     window.addEventListener("jobly:jia-preferences-changed", onPreferencesChanged);
     return () => window.removeEventListener("jobly:jia-preferences-changed", onPreferencesChanged);
-  }, [startListening]);
+  }, [startListening,stopVoice]);
 
   const checkJiaHealth = useCallback(async () => {
     setHealthStatus("checking");
@@ -1334,12 +1351,12 @@ export default function JiaPresence() {
       if (message) say(message, { move: GESTURE_TO_MOVE[id], speak: !financial });
       else setMove(GESTURE_TO_MOVE[id]);
     };
-    const stop = () => { window.speechSynthesis?.cancel(); setSpeaking(false); dismissBubble(); cancelGuide(true); setTargetRect(null); setMove(undefined); };
+    const stop = () => { stopVoice(); dismissBubble(); cancelGuide(true); setTargetRect(null); setMove(undefined); };
     window.jia = { play, stop };
     const onPlay = (e: Event) => { const d = (e as CustomEvent<{ gesture: GestureId; message?: string; target?: string }>).detail; if (d?.gesture) play(d.gesture, d); };
     window.addEventListener("jobly:jia-play", onPlay);
     return () => { window.removeEventListener("jobly:jia-play", onPlay); delete window.jia; };
-  }, [say, dismissBubble, startGuide, cancelGuide]);
+  }, [say, dismissBubble, startGuide, cancelGuide, stopVoice]);
 
   // ── Autonomie locale : OBSERVER → ÉVALUER → DÉCIDER → AGIR ───────────────
   // Moteur gratuit : aucune API payante n’est nécessaire pour l’initiative de base.
@@ -1526,7 +1543,9 @@ export default function JiaPresence() {
   }, [checkJiaHealth, pathname, visible, prefs.proactive, sensitiveRoute, say]);
 
   useEffect(() => () => { if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current); }, []);
-  useEffect(() => { if (!speaking) return; const id = window.setTimeout(() => setSpeaking(false), 30_000); return () => window.clearTimeout(id); }, [speaking]);
+  useEffect(()=>()=>stopVoice(),[stopVoice]);
+  useEffect(() => { if (!speaking) return; const id = window.setTimeout(stopVoice, 30_000); return () => window.clearTimeout(id); }, [speaking,stopVoice]);
+  useEffect(()=>{if(prefs.mode!=="voice"||!prefs.enabled)stopVoice();},[prefs.mode,prefs.enabled,stopVoice]);
 
   // ── Actions UI ───────────────────────────────────────────────────────────
   function minimize() {
@@ -1568,7 +1587,7 @@ export default function JiaPresence() {
       <AnimatePresence>
         {guide && !suspended && !panelOpen && <motion.div key="jia-guidance" initial={{opacity:0,scale:guideReduced?1:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:guideReduced?1:.96}} transition={{duration:guideReduced?0:0.18}} className="pointer-events-none fixed inset-0 z-[46]">
           <div aria-hidden="true" className="absolute rounded-xl border-2 border-canari-blue" style={{left:guide.rect.left-3,top:guide.rect.top-3,width:guide.rect.width+6,height:guide.rect.height+6}}/>
-          <div data-jia-guidance={guide.id} className="absolute grid h-24 w-24 place-items-center" style={{left:guide.placement.left,top:guide.placement.top}}><JiaFloatingUltra direction={guide.placement.direction} speaking={speaking} listening={listening}/><span aria-hidden="true" className="absolute text-2xl font-black text-canari-blue" style={guide.placement.direction==="right"?{right:0,top:34}:guide.placement.direction==="left"?{left:0,top:34}:guide.placement.direction==="up"?{top:0,left:38}:{bottom:0,left:38}}>{({right:"→",left:"←",up:"↑",down:"↓"})[guide.placement.direction]}</span></div>
+          <div data-jia-guidance={guide.id} className="absolute grid h-24 w-24 place-items-center" style={{left:guide.placement.left,top:guide.placement.top}}><JiaFloatingUltra direction={guide.placement.direction} speaking={speaking} listening={listening} speech={timedSpeech}/><span aria-hidden="true" className="absolute text-2xl font-black text-canari-blue" style={guide.placement.direction==="right"?{right:0,top:34}:guide.placement.direction==="left"?{left:0,top:34}:guide.placement.direction==="up"?{top:0,left:38}:{bottom:0,left:38}}>{({right:"→",left:"←",up:"↑",down:"↓"})[guide.placement.direction]}</span></div>
           <span role="status" className="sr-only">{langRef.current==="en"?"Use: ":"Utilisez : "}{guide.label}</span>
         </motion.div>}
       </AnimatePresence>
@@ -1617,7 +1636,7 @@ export default function JiaPresence() {
             <button type="button" onClick={() => { if (!wasDragged.current) setPanelOpen((v) => !v); }} aria-expanded={panelOpen} aria-label={t("jia.open")} title={t("jia.move")} onPointerDown={(e) => { if (e.isPrimary && e.button === 0) dragControls.start(e); }}
               className="absolute inset-0 grid touch-none cursor-grab place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30 active:cursor-grabbing">
             </button>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><JiaFloatingUltra intent={speaking?"speak":listening?"listen":bubble?"explain":"idle"} speaking={speaking} listening={listening} active={!suspended&&guidePhase==="idle"}/></div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><JiaFloatingUltra intent={speaking?"speak":listening?"listen":bubble?"explain":"idle"} speaking={speaking} listening={listening} active={!suspended&&guidePhase==="idle"} speech={timedSpeech}/></div>
             <button type="button" onClick={minimize} aria-label={t("jia.minimize")} title={t("jia.minimize")}
               className="absolute -left-1 top-0 z-10 grid h-9 w-9 place-items-center rounded-full border border-line bg-white/95 text-muted shadow-md transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canari-blue">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
@@ -1650,6 +1669,7 @@ export default function JiaPresence() {
         voiceMode={prefs.mode === "voice"}
         listening={listening}
         speaking={speaking}
+        speech={timedSpeech}
         pendingAction={pendingAction}
         quickLinks={[...CHIPS[eco].map((item) => ({ label: t(item.key), href: item.href })), { label: "Extension J’IA pour ordinateur", href: "/jia/extension" }]}
         onClose={() => { setPanelOpen(false); dismissBubble(); }}

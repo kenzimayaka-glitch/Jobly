@@ -1,3 +1,9 @@
+# 09/12/2026 — intégration vocale JOBLY, chantier indépendant de la finition graphique
+
+Révision graphique 4704cd5c et sa recette 48308287735 laissées intactes. Voix : raccord du fournisseur eSpeak NG réel au runtime JOBLY : helper PCM WAV + événements phonétiques même synthèse (stdin, pas de shell), route POST authentifiée et no-store, limites taille/durée/concurrence, délai 8s, activation explicite JIA_TIMED_VOICE_BINARY (chemin absolu d'un binaire provisionné). Pas de texte/audio persisté ni envoyé à un tiers. Adaptateur client basé sur currentTime du lecteur HTMLAudio, annulation des requêtes/lectures périmées, retour neutre hors piste, secours Web Speech sans faux visèmes; propagation aux présences flottantes, guidage et panneau conversation. Arrêt au changement de compte/mode, arrêt explicite et démontage. Nouvelle campagne indépendante FR/EN avec vraie synthèse et test de contrôleur. Aucun changement de gate graphique, aucune production activée. Provisionnement binaire/librairie/voix, conditions de licence eSpeak NG, test navigateur réel et appareil physique restent requis; Vercel ne possède pas automatiquement ce binaire. Hors ligne : secours Web Speech selon disponibilité locale, pas de promesse de TTS offline sur tous appareils. A04 ouverte; nouvelle CI à relever.
+
+---
+
 # A04 — continuité de surface et finition visuelle, deux réserves prioritaires — 09/12/2026
 
 Base 7b38ff7d : 7/7 SUCCESS, reconstruction 48301749005 job 148295574918. 46 tests, 24 meshes/38 os, 13 morphes, 8 rendus 512, PBR authored 3 canaux, 2 yeux indépendants. Pire médiane racine doigt/paume (largeur visage) 2,04851 -> 0,07512 (-96,33%); contact neutre mâchoire validé, cou médiane 0,09733 contre 0,12036. Aucune preuve de surface soudée ou de réalisme humain.

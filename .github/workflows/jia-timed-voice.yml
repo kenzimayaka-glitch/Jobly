@@ -1,0 +1,26 @@
+name: JIA timed voice — runtime integration
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: ["scripts/jia-voice/**", "lib/jia/*Voice*.ts", "app/api/jia/timed-voice/**", "components/JiaPresence.tsx", "components/jia/JiaConversationSurface.tsx", ".github/workflows/jia-timed-voice.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timed-voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile actual speech provider
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libespeak-ng-dev espeak-ng
+          cc -std=c11 -Wall -Wextra -Werror scripts/jia-voice/synthesize.c -lespeak-ng -o "$RUNNER_TEMP/jia-timed-voice"
+      - name: Validate WAV and phoneme clock through actual runtime adapter
+        run: JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/jia-timed-voice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs

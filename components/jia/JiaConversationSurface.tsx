@@ -30,6 +30,7 @@ import JiaWorkspaceBlocks from "@/components/jia/JiaWorkspaceBlocks";
 import type { JiaWorkspaceBlock, JiaWorkspaceOffer } from "@/lib/jia/workspace";
 import JiaPresenceMark from "@/components/JiaPresenceMark";
 import JiaAvatarExperience from "@/components/jia/JiaAvatarExperience";
+import type {TimedSpeech} from "@/lib/jia/timedVoicePlayer";
 import {
   JIA_CONVERSATION_LAYOUT_VARIATIONS,
   JIA_MESSAGE_ENTRANCES,
@@ -59,6 +60,7 @@ type Props = {
   voiceMode: boolean;
   listening: boolean;
   speaking: boolean;
+  speech?:TimedSpeech;
   pendingAction?: { type: string; message: string; target?: string } | null;
   quickLinks: Array<{ label: string; href: string }>;
   onClose: () => void;
@@ -420,7 +422,7 @@ export default function JiaConversationSurface(props: Props) {
                   <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#FFD21A]">J’IA prend la parole</p>
                   <p className="mt-0.5 text-[12px] leading-5 text-white/85">Je présente les informations sans interrompre le fil de notre échange.</p>
                 </div>
-                <div className="ml-auto shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening}/></div>
+                <div className="ml-auto shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening} speech={props.speech}/></div>
               </div>
             )}
           </header>
