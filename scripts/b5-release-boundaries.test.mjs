@@ -26,3 +26,23 @@ test("private event storage reconciliation matches every accepted media type and
   assert.match(route,/contentType:inspected\.mimeType/);
   assert.match(route,/config\.data\?\.public!==false/);
 });
+
+test("original CV upload and read require private storage and owner-bound canonical paths",()=>{
+  const route=readFileSync(new URL("../app/api/talent/cv/original/route.ts",import.meta.url),"utf8");
+  const preflight=readFileSync(new URL("../scripts/jobly-storage-reconciliation-preflight.sql",import.meta.url),"utf8");
+  assert.match(preflight,/\('talent-cvs',3145728::bigint,ARRAY\['application\/pdf'\]\)/);
+  assert.match(route,/bytes\.length > 3 \* 1024 \* 1024/);
+  assert.match(route,/contentType: "application\/pdf"/);
+  assert.match(route,/config\.data\?\.public === false/);
+  assert.equal((route.match(/!await hasPrivateCvBucket\(admin\)/g)||[]).length,2);
+  assert.match(route,/ownsOriginalCvPath\(previousStoragePath, auth\.id\)/);
+  assert.equal((route.match(/!ownsOriginalCvPath\(user\.cvOriginalStoragePath, auth\.id\)/g)||[]).length,2);
+  assert.match(route,/if \(removed\.error\)/);
+  const guard=route.match(/function ownsOriginalCvPath\(path: unknown, authUserId: string\): path is string \{([\s\S]*?)\n\}/);
+  assert.ok(guard);
+  // Execute the actual pure guard body on synthetic path strings.
+  const owns=new Function("path","authUserId",guard[1]);
+  const owner="11111111-1111-1111-1111-111111111111", file="22222222-2222-2222-2222-222222222222.pdf";
+  assert.equal(owns(owner+"/"+file,owner),true);
+  for(const bad of ["other/"+file,owner+"/../"+file,owner+"/"+file+"/x",owner+"/x.pdf",null,owner+"/"+file+".exe"]) assert.equal(owns(bad,owner),false);
+});
