@@ -1,3 +1,11 @@
+# A04 — continuité de surface et finition visuelle, deux réserves prioritaires — 09/12/2026
+
+Base 7b38ff7d : 7/7 SUCCESS, reconstruction 48301749005 job 148295574918. 46 tests, 24 meshes/38 os, 13 morphes, 8 rendus 512, PBR authored 3 canaux, 2 yeux indépendants. Pire médiane racine doigt/paume (largeur visage) 2,04851 -> 0,07512 (-96,33%); contact neutre mâchoire validé, cou médiane 0,09733 contre 0,12036. Aucune preuve de surface soudée ou de réalisme humain.
+
+Intervention ciblée : candidat privé de finition issu du GLB graphique vérifié, fusion volumétrique des 5 doigts et paume par main, ponts localisés aux racines, lissage limité, transfert des poids sources normalisés (4 influences), UV et matériaux conservés/réutilisés, topologie fermée à une composante exigée avant/après réimport, 30 mobilités et suivi coude, 38 os. 14 meshes attendus (24 moins dix par fusion des deux groupes de six). Cou : transfert des 13 morphes à la jonction des 13 repères mandibulaires, décroissance vers le col, 16 cas (neutre, 13 morphes, deux combinaisons) contrôlés sur surfaces évaluées après réimport, seuil 1e-5; préservation stricte du visage. Sept rendus 768 ciblés, frontal +/-15, mains et cou neutre/ouvert. Il s'agit d'une vraie tentative de continuité de maillage des mains et de contact dynamique mandibulaire; pas de soudure visage/cou/torse, pas de garantie d'absence d'intersection ni de réalisme humain. Ne pas publier les images/GLB dérivés des références. Le workflow efface les sorties; validation esthétique humaine non disponible depuis les journaux. A04 reste ouverte, A05 non engagée. Voix runtime et appareil physique hors mandat de cette passe, gate inchangé. Nouvelle CI à relever.
+
+---
+
 # A04 — intervention corrective de livraison : placement des doigts et raccord mandibulaire — 09/12/2026
 
 Base fa723941 : reconstruction 48300202275 job 148290148547 SUCCESS (46 tests, 24 maillages, 38 os, 13 morphes, 8 rendus, deux yeux indépendants, 3 canaux PBR authored); 6/7 campagnes SUCCESS, B1 en cours au relevé. Le diagnostic des raccords révèle un défaut majeur : racines des doigts médianes 0,53 à 2,05 largeurs de visage, cou/visage médiane 0,12036. La CI verte ne valide pas cette géométrie. Ne pas déclarer une clôture graphique sur ces seuls contrôles.
