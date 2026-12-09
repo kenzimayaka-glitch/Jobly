@@ -25,10 +25,15 @@ test("username login errors are visible on the login screen exactly once", () =>
   assert.match(loginScreen, /aria-live="assertive"/);
   assert.equal((loginScreen.match(/aria-live="assertive"/g) || []).length, 1);
   const recovery = home.slice(home.indexOf('{screen === "forgot" && ('), home.indexOf('{screen === "reset-sent" && ('));
-  const returnButtons = recovery.split("\n").filter((line) => line.includes("<button type=\"button\" disabled={busy} onClick={() => { setMessage(\"\"); goTo(\"login\"); }}") && line.trimEnd().endsWith(">← {translations[lang].backLogin}</button>"));
+  const returnButtons = recovery.split("\n").filter((line) => line.includes("<button type=\"button\" disabled={busy} onClick={() => { setMessage(\"\"); goTo(\"login\"); }}") && line.trimEnd().endsWith(">← {translations[displayLanguage].backLogin}</button>"));
   assert.equal(returnButtons.length, 1, "Recovery must expose one guarded, translated, non-submit return button.");
   assert.match(home, /backLogin: "Retour à la connexion"/);
   assert.match(home, /backLogin: "Back to sign in"/);
+  assert.match(home,/const \{displayLanguage,setDisplayLanguage\}=useI18n\(\)/);
+  assert.match(home,/CORE_LANGUAGES\.map/);
+  const added=read("lib/i18n/entryLanguages.ts");
+  const packs=JSON.parse(added.slice(added.indexOf("export const ENTRY_PACKS=")+"export const ENTRY_PACKS=".length,added.indexOf(" as const;")));
+  for(const l of ["ar","pt","es","sw"])assert.ok(typeof packs[l]?.backLogin==="string"&&packs[l].backLogin.trim(),l);
 });
 
 test("Google OAuth asks the user to choose an account", () => {
