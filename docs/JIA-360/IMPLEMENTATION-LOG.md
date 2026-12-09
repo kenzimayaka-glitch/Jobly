@@ -1,3 +1,9 @@
+# 09/12/2026 — enrichissement des packs d'interface AR/PT/ES/SW
+
+46 clés supplémentaires par pack, couverture ciblée navigation, statuts candidatures, erreurs, réglages, présence J’IA. 78 clés par langue, 312 traductions nouvelles au total (contre 128 initiales). Les quatre packs restent partiels ; textes hors dictionnaire et relecture humaine non qualifiés. Ne pas présenter la traduction intégrale des 86 langues comme terminée. Les commits 51502c1c et 599e2865 portent le raccord vocal et la dictée. Recettes à relever.
+
+---
+
 # 09/12/2026 — JOBLY : six profils vocaux et conversation multilingue
 
 Base 01dd600b : registre 48311837731 SUCCESS 3/3 ; voix 48311837741 SUCCESS 5/5. Commit 51502c1c : profils féminins synthétiques AR/PT/ES/SW en plus de FR/EN, même flux WAV/phonèmes, contrôle du profil au serveur/client et repli local. Source moteur : https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md ; qualité et version installée à vérifier. Raccord des six profils à J’IA et dictée volontaire dans les échanges étendus (reconnaissance navigateur selon langue, transcription révisable, pas d'envoi automatique), commandes vocales historiques désactivées en contexte étendu. Prompt système fournisseurs : cible validée par registre et priorité à la traduction, lecture seule. Préférence interface/assistant raccordée et synchronisée entre onglets. Recettes à relever ; 86 entrées conversation/traduction expérimentales, qualité non certifiée. 80 entrées sans TTS synchronisé ; interface encore partielle, RTL intégral non qualifié, ASR réel/écoute native/provisionnement restent ouverts. Aucune production ni autre application modifiée. Graphique hors périmètre ; recette 48308287735 en échec, non modifiée.

@@ -6,8 +6,8 @@ test("54 country codes and valid curated language suggestions",()=>{
  for(const [country,values] of Object.entries(AFRICA_COUNTRY_LANGUAGES)){assert.match(country,/^[A-Z]{2}$/);assert.ok(values.length);assert.ok(values.every(isAfricanLanguage));}
  assert.deepEqual(countryLanguages("CM"),["fr","en","ff","bas","dua","ewo"]);assert.deepEqual(countryLanguages("__proto__"),[]);assert.equal(isAfricanLanguage("__proto__"),false);
 });
-test("six AU core languages, 32 keys per added pack, honest voice coverage",()=>{
- assert.equal(CORE_LANGUAGES.length,6);for(const l of ["ar","pt","es","sw"])assert.equal(Object.keys(AFRICA_CORE[l]).length,32);
+test("six AU core languages, 78 keys per added pack, honest voice coverage",()=>{
+ assert.equal(CORE_LANGUAGES.length,6);for(const l of ["ar","pt","es","sw"])assert.equal(Object.keys(AFRICA_CORE[l]).length,78);
  for(const l of Object.keys(AFRICA_LANGUAGES))assert.equal(voiceSupport(l),CORE_LANGUAGES.includes(l)?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE");
  assert.equal(languageDirection("ar"),"rtl");
 });
