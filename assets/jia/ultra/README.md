@@ -1,3 +1,11 @@
+# CORRECTION CI A04-P1 — sérialisation des preuves d'expression — 09/12/2026
+
+Base de26347f : run 48217568058 job 148009221186 FAILURE après 15/15 tests SUCCESS. Logs : prepare.py ligne 175, TypeError: Object of type int64 is not JSON serializable. Le calcul et l'écriture draft.json ont précédé l'erreur d'impression des agrégats ; Blender et contrôle GLB non exécutés. Cause code : sum de scalaires booléens NumPy produit np.int64 quand groupe non vide ; independentEvidence peut aussi être np.bool_. Correction à la source : comptage par générateur d'entiers Python, bool explicite, sérialisation stricte allow_nan=False du draft et du rapport. Nouveau test réel de sérialisation sur groupes train/holdout non vides, contrôle des types natifs et résidu. Aucun changement aux seuils, partition, sources ou gate de fidélité. Le rapport réel et export GLB doivent être confirmés par la nouvelle CI. Aucun résultat de morphes anticipé.
+
+Au relevé : Web 48217568128 SUCCESS ; Identity/Security/Africa SUCCESS ; B1/B234 non terminés ; Android 48217425326 build + privacy SUCCESS, émulateur en cours. A04 reste ouverte, 9/15 passes = 60%. Pas de publication de modèle, aucune modification production.
+
+---
+
 # PREUVE CI ET CORRECTION A04-P1 — 09/12/2026
 
 Recette 48217104720 job 148007625329 SUCCESS (commit 0dfca3cf) : 14 tests, 2596 images analysées / 2543 admissibles, maillage partiel densifié 1833 sommets / 3592 triangles, 1 texture, 1 skin tête, 0/13 morphes ajustés, aucun quasi-profil 70–85°, releaseReady=false. Le veto global de neutralité >0,4 peut rejeter un clip entier même si un canal constant (ex. bouche fermée) est élevé ; hypothèse à tester, pas une cause prouvée. Correctif : référence relative intra-clip, amplitude par canal, maintien seuil 2 sources train, preuve de couverture holdout distincte, agrégats clips/frames et test régression. Pas de validation de fidélité ni de neutralité absolue par cette méthode ; aucun morph inventé. Nouvelle CI nécessaire. Commit ee8caf97 Web/B1 annulés à la suite de 231e4dfa ; ne pas les compter en succès. Les versions concurrentes réellement sur branche sont préservées ; tentatives CAS rejetées sans écrasement. Gate frontal opérationnel et revue renforcée de 231e4dfa conservés, 9/15 passes (60%), aucune clôture A04 tant que véritable asset et preuve visuelle/appareil manquent. Aucun déploiement.

@@ -1,4 +1,5 @@
 import unittest
+import json
 import numpy as np
 from morphs import NAMES,fit_morphs,refine
 class MorphTests(unittest.TestCase):
@@ -38,4 +39,21 @@ class MorphTests(unittest.TestCase):
         self.assertEqual(r["jawOpen"]["holdoutSources"],1)
         self.assertTrue(r["jawOpen"]["independentEvidence"])
         self.assertNotIn("mouthClose",m)
+    def test_expression_report_serializes_with_nonempty_train_and_holdout(self):
+        v=np.random.default_rng(12).normal(size=(468,3))
+        frames=[]
+        for weight in np.linspace(0,1,12):
+            s=np.zeros(13);s[2]=weight
+            points=v.copy();points[152,1]+=weight*.2
+            frames.append((s,points))
+        morphs,report,residual=fit_morphs({"00000001":frames,"00000002":frames,"00000005":frames},v)
+        encoded=json.dumps({"expressionEvidence":report,"holdoutExpressionResidual":residual,"fittedMorphs":list(morphs)},allow_nan=False)
+        decoded=json.loads(encoded)
+        self.assertEqual(decoded["expressionEvidence"]["jawOpen"]["trainSources"],2)
+        self.assertEqual(decoded["expressionEvidence"]["jawOpen"]["holdoutSources"],1)
+        self.assertIs(decoded["expressionEvidence"]["jawOpen"]["independentEvidence"],True)
+        self.assertIs(type(report["jawOpen"]["trainSources"]),int)
+        self.assertIs(type(report["jawOpen"]["holdoutSources"]),int)
+        self.assertIs(type(report["jawOpen"]["independentEvidence"]),bool)
+        self.assertIsNotNone(residual)
 if __name__=="__main__":unittest.main()

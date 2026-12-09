@@ -30,7 +30,7 @@ def fit_morphs(clips,neutral):
     report={n:{"trainSources":0,"holdoutSources":0,"fitted":False,"independentEvidence":False} for n in NAMES}
     for k,n in enumerate(NAMES):
         for group,key in [(train,"trainSources"),(hold,"holdoutSources")]:
-            report[n][key]=sum(np.ptp(x[:,k])>=0.25 for x,_ in group)
+            report[n][key]=sum(1 for x,_ in group if np.ptp(x[:,k])>=0.25)
     if not train: return {},report,None
     # Equal total influence per clip; ridge stabilizes correlated expression scores.
     x=np.concatenate([x/np.sqrt(len(x)) for x,_ in train])
@@ -47,7 +47,7 @@ def fit_morphs(clips,neutral):
         d*=np.minimum(1,0.20/np.maximum(norms,1e-12))[:,None]
         d[:,1:]*=-1
         morphs[n]=d.tolist();report[n]["fitted"]=True
-        report[n]["independentEvidence"]=report[n]["holdoutSources"]>=1
+        report[n]["independentEvidence"]=bool(report[n]["holdoutSources"]>=1)
     residual=None
     if hold and morphs:
         active=[k for k,n in enumerate(NAMES) if n in morphs]
