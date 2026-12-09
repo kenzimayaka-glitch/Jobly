@@ -16,6 +16,7 @@ from anatomical_morphs import complete_anatomical
 from morph_geometry import regularize,AreaGuard
 from lip_recovery import recover_closure
 from joint_lip import joint_recovery
+from aperture_lab import aperture_trial
 
 def main():
     p=argparse.ArgumentParser()
@@ -184,19 +185,21 @@ def main():
     # Keep prior stabilization as baseline; optimize only the authored corrective.
     lip_recovery=None
     joint_report=None
+    aperture_report=None
     if "mouthClose" in anatomical_report:
         morphs,lip_recovery=recover_closure(xyz,faces,morphs)
         morphs,lip_recovery,joint_report=joint_recovery(xyz,faces,morphs,lip_recovery)
+        faces,loop_uv,morphs,lip_recovery,aperture_report=aperture_trial(xyz,faces,loop_uv,morphs,lip_recovery)
         g=AreaGuard(xyz,faces)
         geometry_report["mouthClose"]["postRecoveryMaxDisplacement"]=lip_recovery["maxDisplacement"]
         geometry_report["mouthClose"]["postRecoveryMinProjectedAreaRatio"]=float(np.min(g.path_min(morphs["mouthClose"])))
         geometry_report["mouthClose"]["postRecoveryRmsRetention"]=geometry_report["mouthClose"]["rmsRetention"]*lip_recovery["rmsDisplacementChange"]
         speech_geometry["postRecoveryMinProjectedAreaRatio"]=lip_recovery["speechMinProjectedAreaRatio"]
     xyz,faces,loop_uv,morphs=refine(xyz,faces,loop_uv,morphs)
-    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",observedMorphs=observed_morphs,anatomicalMorphs=list(anatomical_report),geometryGuard=geometry_report,speechGeometryGuard=speech_geometry,lipRecovery=lip_recovery,jointLipRecovery=joint_report,morphs={n:d.tolist() for n,d in morphs.items()},vertices=xyz.tolist(),triangles=faces.tolist(),loopUV=loop_uv.tolist(),atlasUsage=usage,atlasCoveredPixels=covered,
+    draft=dict(status="UNQUALIFIED_PARTIAL_FACE_SURFACE",observedMorphs=observed_morphs,anatomicalMorphs=list(anatomical_report),geometryGuard=geometry_report,speechGeometryGuard=speech_geometry,lipRecovery=lip_recovery,jointLipRecovery=joint_report,apertureTrial=aperture_report,morphs={n:d.tolist() for n,d in morphs.items()},vertices=xyz.tolist(),triangles=faces.tolist(),loopUV=loop_uv.tolist(),atlasUsage=usage,atlasCoveredPixels=covered,
                referenceSha=sha,timestamp=timestamp,experimentalFusion=fused,acceptedPoseBins=accepted,manifestSha256=hashlib.sha256(manifest_bytes).hexdigest(),
                modelSha256=hashlib.sha256(a.model.read_bytes()).hexdigest(),topologySha256=hashlib.sha256(a.topology.read_bytes()).hexdigest())
     (out/"draft.json").write_text(json.dumps(draft,allow_nan=False))
     # Only aggregate numbers in CI logs; no landmarks, source IDs or media.
-    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate,expressionClipCount=len(expression_clips),expressionFrameCount=sum(len(v) for v in expression_clips.values()),expressionEvidence=expression_report,photoExpressionEvidence=photo_report,photoExpressionDiagnostics=photo_diagnostics,preGuardHoldoutExpressionResidual=holdout_residual,geometryGuard=geometry_report,speechGeometryGuard=speech_geometry,lipRecovery=lip_recovery,jointLipRecovery=joint_report,fittedMorphs=observed_morphs,anatomicalMorphEvidence=anatomical_report,exportCandidateMorphs=list(morphs)),allow_nan=False))
+    print(json.dumps(dict(counts=counts,vertices=len(xyz),triangles=len(faces),status=draft["status"],visualReview="pending",poseCoverage=coverage,holdoutCoverage=holdout,trainingPoseSources={k:len(v) for k,v in candidates.items()},acceptedPoseBins=accepted,experimentalFusion=fused,atlasUsage=usage,atlasCoveredPixels=covered,atlasSize=1024,decodedVideoFrames=decoded_video_frames,baselineProfileFrames=baseline_profiles,lateralFrameCounts=lateral_frames,lateralDistinctSources={k:len(v) for k,v in lateral_sources.items()},lateralTrainingSources={k:len(v) for k,v in lateral_train.items()},lateralHoldoutSources={k:len(v) for k,v in lateral_holdout.items()},selectedNearProfileBins=[k for k,v in selection.items() if k in accepted and abs(v[7])>=70],profileEvidenceGate=profile_gate,expressionClipCount=len(expression_clips),expressionFrameCount=sum(len(v) for v in expression_clips.values()),expressionEvidence=expression_report,photoExpressionEvidence=photo_report,photoExpressionDiagnostics=photo_diagnostics,preGuardHoldoutExpressionResidual=holdout_residual,geometryGuard=geometry_report,speechGeometryGuard=speech_geometry,lipRecovery=lip_recovery,jointLipRecovery=joint_report,apertureTrial=aperture_report,fittedMorphs=observed_morphs,anatomicalMorphEvidence=anatomical_report,exportCandidateMorphs=list(morphs)),allow_nan=False))
 if __name__=="__main__": main()

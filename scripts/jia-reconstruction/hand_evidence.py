@@ -8,13 +8,13 @@ from PIL import Image,ImageOps
 root=pathlib.Path.cwd().resolve()
 manifest=json.loads((root/"assets/jia/ultra/reference-manifest.json").read_text())
 seen=set();counts={"photoSources":0,"videoSources":0,"sampledFrames":0,"framesWithHand":0,"framesWithTwoHands":0}
-sides={k:{"frames":0,"sources":set(),"holdoutSources":set()} for k in ("Left","Right")}
+sides={k:{"frames":0,"sources":set(),"holdoutSources":set(),"lengths":{},"holdoutLengths":{}} for k in ("Left","Right")}
 with mp.solutions.hands.Hands(static_image_mode=True,max_num_hands=2,min_detection_confidence=.7) as detector:
     def assess(rgb,sha):
         counts["sampledFrames"]+=1
         result=detector.process(np.ascontiguousarray(rgb))
         labels=set()
-        for landmarks,classification in zip(result.multi_hand_landmarks or [],result.multi_handedness or []):
+        for landmarks,classification,world in zip(result.multi_hand_landmarks or [],result.multi_handedness or [],result.multi_hand_world_landmarks or []):
             category=classification.classification[0]
             pts=np.array([(p.x,p.y,p.z) for p in landmarks.landmark],dtype=float)
             if pts.shape!=(21,3) or not np.isfinite(pts).all() or category.score<.7:continue
@@ -24,7 +24,18 @@ with mp.solutions.hands.Hands(static_image_mode=True,max_num_hands=2,min_detecti
             if min(span)<45:continue
             # MediaPipe handedness assumes mirrored input. Retain provider
             # labels only; do not claim anatomical side without source review.
-            if category.label in sides:labels.add(category.label)
+            if category.label in sides:
+                labels.add(category.label)
+                wpts=np.array([(p.x,p.y,p.z) for p in world.landmark],dtype=float)
+                chains=((0,1,2,3,4),(0,5,6,7,8),(0,9,10,11,12),(0,13,14,15,16),(0,17,18,19,20))
+                if wpts.shape==(21,3) and np.isfinite(wpts).all():
+                    palm=float(np.linalg.norm(wpts[9]-wpts[0]))
+                    if palm>1e-5:
+                        ratios=np.array([np.linalg.norm(wpts[b]-wpts[a])/palm for chain in chains for a,b in zip(chain,chain[1:])])
+                        if np.all((ratios>.015)&(ratios<2.5)):
+                            s=sides[category.label]
+                            bucket=s["holdoutLengths"] if int(sha[:8],16)%5==0 else s["lengths"]
+                            bucket.setdefault(sha,[]).append(ratios)
         if labels:counts["framesWithHand"]+=1
         if len(labels)==2:counts["framesWithTwoHands"]+=1
         for label in labels:
@@ -56,4 +67,11 @@ with mp.solutions.hands.Hands(static_image_mode=True,max_num_hands=2,min_detecti
                 if not i:raise ValueError("Empty video")
             finally:cap.release()
 if counts["photoSources"]!=manifest["counts"]["uniquePhoto"] or counts["videoSources"]!=manifest["counts"]["uniqueVideo"]:raise ValueError("Incomplete hand corpus")
-print("JIA_HAND_EVIDENCE "+json.dumps({"counts":counts,"providerLabels":{k:{"frames":v["frames"],"distinctSources":len(v["sources"]),"holdoutSources":len(v["holdoutSources"])} for k,v in sides.items()},"anatomicalSideVerified":False,"rigQualified":False},allow_nan=False))
+def fit_lengths(s):
+    train=np.array([np.median(a,axis=0) for a in s["lengths"].values()])
+    hold=np.array([np.median(a,axis=0) for a in s["holdoutLengths"].values()])
+    if len(train)<2 or not len(hold):return {"fitAvailable":False,"trainSources":len(train),"holdoutSources":len(hold)}
+    fit=np.median(train,axis=0)
+    error=np.abs(hold-fit)/np.maximum(fit,1e-8)
+    return {"fitAvailable":True,"trainSources":len(train),"holdoutSources":len(hold),"segments":len(fit),"medianRelativeHoldoutError":float(np.median(error)),"p90RelativeHoldoutError":float(np.quantile(error,.9)),"anatomicalCalibrationQualified":False}
+print("JIA_HAND_EVIDENCE "+json.dumps({"counts":counts,"providerLabels":{k:{"frames":v["frames"],"distinctSources":len(v["sources"]),"holdoutSources":len(v["holdoutSources"])} for k,v in sides.items()},"segmentFit":{k:fit_lengths(v) for k,v in sides.items()},"anatomicalSideVerified":False,"rigQualified":False},allow_nan=False))

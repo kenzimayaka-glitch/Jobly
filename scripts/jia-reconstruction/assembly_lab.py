@@ -100,10 +100,17 @@ def evaluated(o):
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get())
     return np.array([tuple(e.matrix_world@v.co) for v in e.data.vertices])
 before=evaluated(face)
+body_before={o.name:evaluated(o) for o in meshes[:-1]}
+# Head-to-torso proximity is only a scale-normalized placement diagnostic,
+# not a fabricated neck mesh or claim of an anatomically closed seam.
+torso=body_before["LAB_Torso"];face_bottom=before[before[:,2]<=np.quantile(before[:,2],.10)]
+near=np.array([np.linalg.norm(torso-x,axis=1).min() for x in face_bottom])/width
+neck_diagnostic={"lowerFaceSamples":len(near),"medianNearestTorsoDistanceOverShoulderWidth":float(np.median(near)),"maxNearestTorsoDistanceOverShoulderWidth":float(near.max())}
 for side in ("L","R"):
     b=rig.pose.bones["JIA_SHOULDER_"+side];b.rotation_mode="XYZ";b.rotation_euler.x=.3;bpy.context.view_layer.update()
     if not np.allclose(evaluated(face),before,atol=1e-6,rtol=0):raise ValueError("Arm motion altered face")
     b.rotation_euler.x=0.;bpy.context.view_layer.update()
 b=rig.pose.bones["JIA_HEAD"];b.rotation_mode="XYZ";b.rotation_euler.x=.1;bpy.context.view_layer.update()
 if np.max(np.linalg.norm(evaluated(face)-before,axis=1))<=1e-6:raise ValueError("Head skin inactive")
-print("JIA_ASSEMBLY_LAB "+json.dumps({"meshes":9,"joints":8,"faceMorphs":len(names),"sameSkeleton":True,"faceSimilarityTransformVerified":True,"morphRoundtrip":True,"armFaceIsolation":True,"headMoves":True,"neckSeamQualified":False,"subjectProportionsQualified":False,"visualReview":False,"releaseReady":False}))
+if any(not np.allclose(evaluated(o),body_before[o.name],atol=1e-6,rtol=0) for o in meshes[:-1]):raise ValueError("Head motion altered body")
+print("JIA_ASSEMBLY_LAB "+json.dumps({"meshes":9,"joints":8,"faceMorphs":len(names),"sameSkeleton":True,"faceSimilarityTransformVerified":True,"morphRoundtrip":True,"armFaceIsolation":True,"headMoves":True,"headBodyIsolation":True,"neckDiagnostic":neck_diagnostic,"neckSeamQualified":False,"subjectProportionsQualified":False,"visualReview":False,"releaseReady":False}))

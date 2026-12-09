@@ -65,7 +65,7 @@ for i in {i for pair in PAIRS for i in pair}:
 imported_pairs=tuple((indices[a],indices[b]) for a,b in PAIRS)
 imported_open=base+imported_deltas["jawOpen"]
 imported_gap=gap_stats(imported_open+imported_deltas["mouthClose"],imported_pairs)
-if data.get("lipRecovery") and abs(imported_gap["rms"]-data["lipRecovery"]["afterRecovery"]["rms"])>1e-5:raise ValueError("Lip gap changed on export")
+if data.get("lipRecovery") and any(abs(imported_gap[k]-data["lipRecovery"]["afterRecovery"][k])>1e-5 for k in ("rms","max")):raise ValueError("Lip gap changed on export")
 scene=bpy.context.scene
 settings=configure_cpu_review(scene)
 scene.world=bpy.data.worlds.new("ReviewWorld");scene.world.use_nodes=True
