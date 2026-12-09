@@ -1,3 +1,11 @@
+# A04 — suivi finition et yeux indépendants — 09/12/2026
+
+Base 7509a963 : 7/7 SUCCESS, graphique 48298460437 job 148284024901. 46 tests, 13 morphes, 17+3+6 rendus, 22 meshes/38 os, 109 composants cheveux et 4 lunettes restaurés, 11 UV ajoutées, atlas 1024 préservé, 3 canaux PBR sérialisés (normal/rugosité authored, non mesurés), invariance visage/tenue et mouvement tête/accessoires. Gap labial max 3,332e-8; aucune régression constatée. Visuel humain non qualifié.
+
+Nouvelle passe : 2 yeux indépendants expérimentaux ajustés aux coins et paupières observés, volumes sphériques avec matériaux sclère/iris/pupille authored, pas de réutilisation d'ancien visage, teinte non validée. 24 meshes/38 os attendus, contrôle du suivi tête après export, maintien des 13 morphes et de l'atlas. Huit rendus 512 prévus dont clignement bilatéral et sourire; pas de validation de fermeture paupières, occlusion ou qualité par simple rendu. Mesure agrégée des distances racines des 10 doigts / paumes et bas visage / cou (normalisée à largeur visage) pour cibler le futur raccord; aucune soudure ni certification anatomique. PBR mesuré, latéralité anatomique, raccord vocal runtime et qualification humaine/appareil restent ouverts. Aucun média publié, aucun déploiement, aucun changement de gate releaseReady=false. A04 ouverte, A05 non engagée. Nouvelle CI à relever.
+
+---
+
 # A04 — passe de finition graphique : look-dev, coiffure, accessoires — 09/12/2026
 
 Base ec03cdce : 7/7 SUCCESS, reconstruction 48249887185 job 148117373892, 43 tests, 20 maillages/38 os, 13 morphes, 17+3 rendus, fermeture géométrique labiale max 3,332e-8, index et cou proxy mobiles, adaptateur phonétique FR 32 cues / EN 24 cues sur synthèse réelle. Conserver ces acquis.

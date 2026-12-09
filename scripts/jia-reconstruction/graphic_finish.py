@@ -103,6 +103,53 @@ hair_obj=component_group(hair,"JIA_HAIR_DRAFT",center,target,headscale)
 glass_obj=component_group(glasses,"JIA_ACCESSORIES_DRAFT",gcenter,gtarget,gscale)
 for o in new:bpy.data.objects.remove(o,do_unlink=True)
 parts.extend([hair_obj,glass_obj])
+# Independent authored eyeball geometry, fitted to the actual eyelid landmark
+# positions. No old face/eye mesh, no claim of iris color or gaze fidelity.
+eye_materials=[]
+for name,color,roughness in (("Sclera",(.80,.78,.73),.32),("Iris",(.055,.030,.018),.38),("Pupil",(.008,.008,.008),.23)):
+    mat=bpy.data.materials.new("JIA_EYE_DRAFT_"+name);bs=principled(mat)
+    bs.inputs["Base Color"].default_value=(*color,1);bs.inputs["Roughness"].default_value=roughness
+    eye_materials.append(mat)
+eye_names=[]
+for label,corner_ids,lid_ids in (("LEFT",(362,263),(386,374)),("RIGHT",(33,133),(159,145))):
+    corners=np.array([tuple(transform@Vector(draft["vertices"][i])) for i in corner_ids])
+    lids=np.array([tuple(transform@Vector(draft["vertices"][i])) for i in lid_ids])
+    mid=corners.mean(axis=0);eye_width=float(np.linalg.norm(corners[1]-corners[0]));eye_height=float(np.linalg.norm(lids[1]-lids[0]))
+    if min(eye_width,eye_height)<=1e-6:raise ValueError("Degenerate eye landmarks")
+    # Provisional spherical ocular volume, centered behind the eyelid plane.
+    radius=eye_width*.53;center_eye=Vector(mid)+Vector((0,radius*.65,0))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=radius,location=center_eye)
+    eye=bpy.context.object;name="JIA_EYE_"+label+"_DRAFT";eye.name=name;eye.data.name=name
+    # Transform mesh to world positions before binding, without moving the head.
+    eye.data.transform(eye.matrix_world);eye.matrix_world=Matrix.Identity(4)
+    for mat in eye_materials:eye.data.materials.append(mat)
+    for poly in eye.data.polygons:
+        c=sum((eye.data.vertices[i].co for i in poly.vertices),Vector())/len(poly.vertices)
+        d=(c-center_eye).normalized();front=-d.y
+        poly.material_index=2 if front>.985 else 1 if front>.90 else 0
+        poly.use_smooth=True
+    eye.parent=rig;eye.matrix_parent_inverse=rig.matrix_world.inverted();eye.matrix_world=Matrix.Identity(4)
+    g=eye.vertex_groups.new(name="JIA_HEAD");g.add(list(range(len(eye.data.vertices))),1.,"REPLACE")
+    mod=eye.modifiers.new("OcularHeadSkin","ARMATURE");mod.object=rig
+    parts.append(eye);eye_names.append(name)
+# Quantify existing connector gaps before claiming skin seam closure.
+# Separate skinned surfaces remain separate; this is a diagnostic, not welding.
+def nearest_summary(a,b):
+    d=np.array([np.linalg.norm(b-x,axis=1).min() for x in a])
+    return {"medianOverFaceWidth":float(np.median(d)/width),"p90OverFaceWidth":float(np.quantile(d,.9)/width)}
+seams={}
+for label,side in (("Left","L"),("Right","R")):
+    palm=positions(bpy.data.objects["LAB_Hand"+side])
+    for digit in ("THUMB","INDEX","MIDDLE","RING","PINKY"):
+        o=bpy.data.objects[label+"_"+digit];v=positions(o)
+        bone=rig.data.bones["JIA_INDEX_"+side if digit=="INDEX" else "LAB_"+label+"_"+digit+"_0"]
+        anchor=np.array(rig.matrix_world@bone.head_local)
+        subset=v[np.argsort(np.linalg.norm(v-anchor,axis=1))[:8]]
+        seams[label+"_"+digit]=nearest_summary(subset,palm)
+neck=positions(bpy.data.objects["JIA_NECK_BRIDGE_LAB"])
+bottom=base[base[:,2]<=np.quantile(base[:,2],.10)]
+seams["neckFace"]=nearest_summary(bottom,neck)
+
 bpy.context.view_layer.update()
 # Smooth finish and UVs for newly authored neck/finger meshes, without changing topology.
 uv_added=0
@@ -133,7 +180,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filep
 rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
 if len(rigs)!=1:raise ValueError("Graphic rig missing")
 rig=rigs[0];parts={o.name:o for o in bpy.context.scene.objects if bound(o,rig)}
-if len(parts)!=22 or len(rig.data.bones)!=38:raise ValueError("Graphic assembly incomplete")
+if len(parts)!=24 or len(rig.data.bones)!=38:raise ValueError("Graphic assembly incomplete")
 face=parts["JIA_ASSEMBLY_FACE_DRAFT"];keys=face.data.shape_keys.key_blocks;v=positions(face,keys[0])
 indices=[]
 for point in v:
@@ -148,7 +195,7 @@ def evaluated(o):
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get());return np.array([tuple(e.matrix_world@v.co) for v in e.data.vertices])
 baseline={n:evaluated(o) for n,o in parts.items()}
 head=rig.pose.bones["JIA_HEAD"];head.rotation_mode="XYZ";head.rotation_euler.x=.12;bpy.context.view_layer.update()
-for n in ("JIA_HAIR_DRAFT","JIA_ACCESSORIES_DRAFT",face.name):
+for n in ("JIA_HAIR_DRAFT","JIA_ACCESSORIES_DRAFT",face.name,*eye_names):
     if np.max(np.linalg.norm(evaluated(parts[n])-baseline[n],axis=1))<=1e-6:raise ValueError("Appearance does not follow head")
 for n in ("LAB_Torso","LAB_Shirt","LAB_HandL","LAB_HandR"):
     if not np.allclose(evaluated(parts[n]),baseline[n],atol=1e-6,rtol=0):raise ValueError("Head movement leaked")
@@ -177,6 +224,13 @@ for angle in (-15,0,15):render("body_"+str(angle),angle,center,span*1.45)
 headcloud=np.concatenate([baseline[face.name],baseline["JIA_HAIR_DRAFT"]]);headcenter=Vector((headcloud.min(axis=0)+headcloud.max(axis=0))/2)
 headspan=float(max(np.ptp(headcloud,axis=0)))*1.5
 render("face",0,headcenter,headspan)
+# Exercise actual face morphs on the assembled graphic candidate; no identity score.
+keys["eyeBlinkLeft"].value=1.;keys["eyeBlinkRight"].value=1.;bpy.context.view_layer.update()
+render("blink",0,headcenter,headspan)
+keys["eyeBlinkLeft"].value=0.;keys["eyeBlinkRight"].value=0.
+keys["mouthSmileLeft"].value=.7;keys["mouthSmileRight"].value=.7;bpy.context.view_layer.update()
+render("smile",0,headcenter,headspan)
+keys["mouthSmileLeft"].value=0.;keys["mouthSmileRight"].value=0.;bpy.context.view_layer.update()
 parts["JIA_ACCESSORIES_DRAFT"].hide_render=True
 render("without_glasses",0,headcenter,headspan)
 parts["JIA_ACCESSORIES_DRAFT"].hide_render=False
@@ -184,4 +238,4 @@ shirt=parts["LAB_Shirt"];original=shirt.data.materials[0];variant=original.copy(
 principled(variant).inputs["Base Color"].default_value=(.025,.065,.15,1)
 shirt.data.materials[0]=variant;render("wardrobe_variant",0,center,span*1.45);shirt.data.materials[0]=original
 if not np.array_equal(positions(face,keys[0]),v):raise ValueError("Wardrobe altered facial geometry")
-print("JIA_GRAPHIC_FINISH "+json.dumps({"skinnedMeshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(morphs),"sourceHairComponents":len(hair),"sourceEyewearComponents":len(glasses),"headFollow":True,"baseAtlasPreserved":True,"serializedFacePBRChannels":True,"authoredPBR":True,"measuredPBR":False,"newUVs":uv_added,"privateRenders":6,"renderSize":512,"wardrobeGeometryInvariant":True,"eyeGeometryQualified":False,"skinSeamsQualified":False,"visualReview":False,"releaseReady":False}))
+print("JIA_GRAPHIC_FINISH "+json.dumps({"skinnedMeshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(morphs),"sourceHairComponents":len(hair),"sourceEyewearComponents":len(glasses),"headFollow":True,"baseAtlasPreserved":True,"serializedFacePBRChannels":True,"authoredPBR":True,"measuredPBR":False,"newUVs":uv_added,"privateRenders":8,"renderSize":512,"wardrobeGeometryInvariant":True,"independentEyes":len(eye_names),"eyeHeadFollow":True,"eyeGeometryQualified":False,"seamDiagnostics":seams,"skinSeamsQualified":False,"visualReview":False,"releaseReady":False}))
