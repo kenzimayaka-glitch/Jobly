@@ -8,7 +8,7 @@ test("54 country codes and valid curated language suggestions",()=>{
 });
 test("six AU core languages, 32 keys per added pack, honest voice coverage",()=>{
  assert.equal(CORE_LANGUAGES.length,6);for(const l of ["ar","pt","es","sw"])assert.equal(Object.keys(AFRICA_CORE[l]).length,32);
- for(const l of Object.keys(AFRICA_LANGUAGES))assert.equal(voiceSupport(l),l==="fr"||l==="en"?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE");
+ for(const l of Object.keys(AFRICA_LANGUAGES))assert.equal(voiceSupport(l),CORE_LANGUAGES.includes(l)?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE");
  assert.equal(languageDirection("ar"),"rtl");
 });
 test("multilingual requests branch before cognitive actions and suppress workspace actions",()=>{

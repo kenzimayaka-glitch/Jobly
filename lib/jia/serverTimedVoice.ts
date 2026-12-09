@@ -1,10 +1,10 @@
 import {spawn} from "node:child_process";
 import {isAbsolute} from "node:path";
 import {phonemeTrack,type PhonemeEvent} from "./phonemeTrack";
-import {JIA_VOICE_PROFILES} from "./voiceProfiles";
+import {JIA_VOICE_PROFILES,isVoiceLanguage,type VoiceLanguage} from "./voiceProfiles";
 export type TimedVoicePayload={audioBase64:string;durationMs:number;events:PhonemeEvent[];profileId:string};
-export async function synthesizeTimedVoice(binary:string,text:string,lang:"fr"|"en",signal?:AbortSignal):Promise<TimedVoicePayload>{
- if(!isAbsolute(binary)||!text.trim()||Buffer.byteLength(text,"utf8")>2048||text.includes("\0")||!["fr","en"].includes(lang)||signal?.aborted)throw Error("Voice unavailable");
+export async function synthesizeTimedVoice(binary:string,text:string,lang:VoiceLanguage,signal?:AbortSignal):Promise<TimedVoicePayload>{
+ if(!isAbsolute(binary)||!text.trim()||Buffer.byteLength(text,"utf8")>2048||text.includes("\0")||!isVoiceLanguage(lang)||signal?.aborted)throw Error("Voice unavailable");
  return new Promise((resolve,reject)=>{
   const child=spawn(binary,[lang],{shell:false,stdio:["pipe","pipe","pipe"],signal});
   const audio:Buffer[]=[];const track:Buffer[]=[];let bytes=0,eventsBytes=0,settled=false;

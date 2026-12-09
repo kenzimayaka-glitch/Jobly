@@ -391,4 +391,4 @@ export function isAfricanLanguage(value:unknown):value is AfricanLanguage{return
 export function isCoreLanguage(value:unknown):value is CoreLanguage{return typeof value==="string"&&(CORE_LANGUAGES as readonly string[]).includes(value);}
 export function countryLanguages(country:unknown):readonly AfricanLanguage[]{return typeof country==="string"&&Object.prototype.hasOwnProperty.call(AFRICA_COUNTRY_LANGUAGES,country)?AFRICA_COUNTRY_LANGUAGES[country as AfricanCountry]:[];}
 export function languageDirection(lang:AfricanLanguage){return ["ar","arz","shu"].includes(lang)?"rtl":"ltr";}
-export function voiceSupport(lang:AfricanLanguage){return lang==="fr"||lang==="en"?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE";}
+export function voiceSupport(lang:AfricanLanguage){return isCoreLanguage(lang)?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE";}

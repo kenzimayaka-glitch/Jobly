@@ -27,17 +27,25 @@ static int callback(short *wav,int n,espeak_EVENT *e){
 static void u16(uint16_t x){fputc(x&255,stdout);fputc(x>>8,stdout);}
 static void u32(uint32_t x){u16(x&65535);u16(x>>16);}
 int main(int argc,char **argv){
- if(argc!=2||(strcmp(argv[1],"fr")&&strcmp(argv[1],"en")))return 2;
+ if(argc!=2)return 2;
+ const char *voice=NULL,*profile=NULL;
+ static const struct {const char *lang,*voice,*profile;} profiles[]={
+ {"fr","fr+f3","jia-fr-female-v1"},
+ {"en","en-us+f3","jia-en-female-v1"},
+ {"ar","ar+f3","jia-ar-female-v1"},
+ {"pt","pt+f3","jia-pt-female-v1"},
+ {"es","es+f3","jia-es-female-v1"},
+ {"sw","sw+f3","jia-sw-female-v1"}
+ };
+ for(size_t i=0;i<sizeof(profiles)/sizeof(profiles[0]);i++)if(!strcmp(argv[1],profiles[i].lang)){voice=profiles[i].voice;profile=profiles[i].profile;break;}
+ if(!voice||!profile)return 2;
  char text[2049]={0};size_t len=fread(text,1,sizeof(text),stdin);
  if(!len||len>=sizeof(text)||memchr(text,0,len)||ferror(stdin))return 3;
  text[len]=0;
  int rate=espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS,0,NULL,espeakINITIALIZE_PHONEME_EVENTS|espeakINITIALIZE_DONT_EXIT);
  if(rate<=0||rate>48000)return 4;
  espeak_SetSynthCallback(callback);
- /* Stable female variants in the two languages; no automatic male fallback. */
- const int fr=!strcmp(argv[1],"fr");
- const char *voice=fr?"fr+f3":"en-us+f3";
- const char *profile=fr?"jia-fr-female-v1":"jia-en-female-v1";
+ /* Fixed language and female variant; unsupported languages fail closed. */
  if(espeak_SetVoiceByName(voice)!=EE_OK)return 5;
  if(espeak_SetParameter(espeakRATE,155,0)!=EE_OK||espeak_SetParameter(espeakPITCH,53,0)!=EE_OK||espeak_SetParameter(espeakRANGE,55,0)!=EE_OK)return 9;
  fprintf(stderr,"V\t%s\n",profile);

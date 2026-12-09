@@ -33,3 +33,6 @@ test("reject mismatched voice profile before opening audio",async()=>{
  const p=await synthesizeTimedVoice(binary,"Bonjour, maman.","fr");const h=harness(async()=>p);
  await h.player.speak("Hello","en");assert.equal(h.port,undefined);assert.equal(h.log.at(-1),"fallback");
 });
+
+
+test("four additional real synthesis profiles",async()=>{for(const [lang,phrase] of [["ar","مَرْحَبًا بِكُمْ"],["pt","Bom dia, como posso ajudar?"],["es","Buenos días, ¿cómo puedo ayudar?"],["sw","Habari, ninaweza kukusaidiaje?"]]){const p=await synthesizeTimedVoice(binary,phrase,lang);assert.equal(p.profileId,JIA_VOICE_PROFILES[lang].id);assert.ok(p.durationMs>0);assert.ok(p.events.length>=2);assert.ok(p.events.every(e=>e.atMs<=p.durationMs+20));}});

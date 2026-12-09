@@ -1,15 +1,15 @@
 import {phonemeTrack,type PhonemeEvent} from "./phonemeTrack";
 import type {VisemeCue} from "./ultraVisemes";
-import {JIA_VOICE_PROFILES} from "./voiceProfiles";
+import {JIA_VOICE_PROFILES,isVoiceLanguage,type VoiceLanguage} from "./voiceProfiles";
 export type TimedSpeech={cues:readonly VisemeCue[];audioMs:()=>number};
 type Payload={audioBase64:string;durationMs:number;events:PhonemeEvent[];profileId:string};
 export type VoicePort={currentTime:number;paused:boolean;ended:boolean;onended:(()=>void)|null;onerror:(()=>void)|null;play:()=>Promise<void>;pause:()=>void;dispose:()=>void};
-type Options={load:(text:string,lang:"fr"|"en",signal:AbortSignal)=>Promise<Payload>;open:(base64:string)=>VoicePort;fallback:(text:string,lang:"fr"|"en",end:()=>void)=>void;cancelFallback:()=>void;state:(speaking:boolean,track?:TimedSpeech)=>void};
+type Options={load:(text:string,lang:VoiceLanguage,signal:AbortSignal)=>Promise<Payload>;open:(base64:string)=>VoicePort;fallback:(text:string,lang:VoiceLanguage,end:()=>void)=>void;cancelFallback:()=>void;state:(speaking:boolean,track?:TimedSpeech)=>void};
 export function createTimedVoicePlayer(options:Options){
  let generation=0,abort:AbortController|undefined,port:VoicePort|undefined;
  function stop(){generation++;abort?.abort();abort=undefined;const p=port;port=undefined;if(p){p.onended=p.onerror=null;p.pause();p.dispose();}options.cancelFallback();options.state(false);}
- async function speak(text:string,lang:"fr"|"en"){
-  stop();if(!text.trim())return;
+ async function speak(text:string,lang:VoiceLanguage){
+  stop();if(!text.trim()||!isVoiceLanguage(lang))return;
   const id=generation,controller=new AbortController();abort=controller;
   const end=()=>{if(id===generation)stop();};
   const fallback=()=>{if(id!==generation)return;options.state(true);try{options.fallback(text,lang,end);}catch{end();}};
