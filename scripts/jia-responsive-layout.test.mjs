@@ -37,7 +37,11 @@ test("conversation sizing follows the visible viewport and all device safe areas
 });
 
 test("all six presentation controls remain swipe-scrollable and touch friendly", () => {
-  assert.match(surface, /aria-label="Présentation de la conversation"/);
+  assert.match(surface, /aria-label=\{copy\.nav\}/);
+  const localized=readFileSync(root+"/lib/i18n/jiaConversationCopy.ts","utf8");
+  const packs=JSON.parse(localized.slice(localized.indexOf("export const JIA_CONVERSATION_COPY=")+"export const JIA_CONVERSATION_COPY=".length,localized.indexOf(" satisfies Record")));
+  assert.equal(packs.fr.nav,"Présentation de la conversation");
+  for(const l of ["fr","en","ar","pt","es","sw"])assert.ok(packs[l].nav.trim(),l);
   assert.match(surface, /overflow-x-auto/);
   assert.ok((surface.match(/min-h-11 shrink-0 items-center gap-1\.5 rounded-full/g) || []).length >= 2);
   assert.match(surface, /min-h-11 min-w-0 flex-1 resize-none/);
