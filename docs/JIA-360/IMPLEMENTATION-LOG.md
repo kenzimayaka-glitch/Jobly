@@ -1,3 +1,13 @@
+# A04-P1 — cinq contrôles anatomiques complémentaires — 09/12/2026
+
+Base 1e1c98fb, run 48219910733 job 148017136900 SUCCESS, 20/20 tests ; 1833 sommets / 3592 triangles / 1 texture / 1 skin / 8 morphes exportés. EyeWideLeft ajouté par photos (53 train, 9 holdout ; résidu conjoint 0,01872746), 69 photos train alignées et 13 holdout. Sept morphes vidéo conservés ; cinq absents (jawOpen, mouthClose, browDownLeft/Right, eyeWideRight). Web/B234/Identity/Security/Africa SUCCESS, B1 en cours au relevé.
+
+Correction : cinq déformations anatomiques de travail sur le maillage réel normalisé (pas de tête générique, pas de modification du visage au repos). Supports géodésiques locaux, handles MediaPipe, zones fixes, amplitude bornée, fermeture des lèvres corrective avec jawOpen, indépendance des côtés. Préserver les morphes observés. Séparation stricte dans rapport et draft : fittedMorphs/observedMorphs issus des références ; anatomicalMorphEvidence/anatomicalMorphs = authored_anatomical_draft, observed=false, independentEvidence=false, visualReview=false. Tests synthétiques de non-mutation, préservation, fermeture et isolation. CI vérifie les 13 noms exportés mais exige toujours que le GLB expérimental échoue au gate de publication ; aucun asset ni média archivé. Les déformations sont des hypothèses artistiques, pas des expressions récupérées ni un rig mandibulaire anatomique complet. Nombre 13 attendu, non acquis avant CI. Le mouthClose est un correctif combiné à jawOpen ; calibration visuelle/visèmes à faire.
+
+A04 reste ouverte : revue artistique des 13 morphes et contours, PBR, buste/bras/mains, modules d'apparence, source de vrais visèmes et preuve sur appareil. 9/15 passes = 60%, pas de déploiement ni de publication de modèle, aucune autre application touchée.
+
+---
+
 # CHECKPOINT ACTIF — A04 intégration guidage multi-parcours — 08/12/2026
 
 Base 896034ce028bb57a18c704f93935731d189d8d91 : 7/7 campagnes SUCCESS, Web 48137932927, Android 48137932989, B1 48137933076, B234 48137932963 (13/13 jobs), Identity 48137932931, Security 48137933110, Africa 48137932907. Preuves CI de non-régression et tests de contrat ; pas de démonstration visuelle du doigt 3D. 
