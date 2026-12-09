@@ -1,3 +1,13 @@
+# A04 — correction résiduelle : rig doigts, placement, apparence et horloge phonétique — 09/12/2026
+
+Base documentaire e95dfabc / code 974f18c4 : 7/7 campagnes vertes, 43 tests, 13 morphes, 17 rendus, contact labial géométrique après réimport max 3,332e-8 (seuil 0,005), marge 0,14404265. 20 segments mesurés par label, assemblage 9 meshes / 8 joints. Aucun de ces acquis révoqué.
+
+Nouvelle passe : (1) export privé des ratios médians de train déjà ajustés, jamais logués; laboratoire Blender de doigts à géométrie tubulaire stylisée, 5 chaînes de 3 os par main, deux ancres paume, poids aux anneaux partagés, réimport GLB, 30 tests individuels et isolation index en pose de pointage. Pas de surface anatomique validée, pas de latéralité confirmée, pas de raccord mains-corps. (2) recherche bornée de translation rigide du visage (<=0,35 largeur épaules), comparaison de distance médiane bas visage/torse et limite verticale; aucune déformation des morphes, maintien recette d'isolation, pas de jonction anatomique revendiquée. (3) contrôle des entrées matériaux/UV sur les 9 meshes assemblés après export; ne constitue pas du PBR complet. (4) preuve expérimentale de fournisseur temporel réel via eSpeak NG local FR/EN, API espeakEVENT_PHONEME sur même synthèse PCM, validation de durée/ordre/bilabiales, classification grossière; aucune modification de la voix produit, pas d'intégration runtime ou de validation audiovisuelle. Dépendance Ubuntu libespeak-ng-dev/espeak-ng ajoutée pour laboratoire uniquement; API officielle speak_lib.h, licence et qualité de voix à examiner avant distribution. (5) relance des recettes existantes, sorties GLB/ratios privées et supprimées; aucune qualification physique ou humaine automatisée.
+
+Résultats de cette révision à relever; les cinq chantiers restent ouverts tant que preuve finale manquante : surface/latéralité/connexion doigts, raccord cou, PBR, voix runtime, revue physique et visuelle. A04 ouverte, A05 non engagée, 9/15 passes exécutées. Candidat release bloqué, aucune autre application modifiée, aucun déploiement.
+
+---
+
 # 09/12/2026 — Check final CI 974f18c4 et continuité A04
 
 Révision de code qualifiée : 974f18c43068657a85dbd114af373b6daa8ebfa6. 7/7 campagnes push SUCCESS : reconstruction 48242581663 (job 148093035452), B1 48242581615 (19/19 jobs SUCCESS, Auth réelle LOT-01/17 compris), B234 48242581576 (13/13), Web 48242581571, Security 48242581578, Identity 48242581549, Africa 48242581651. Aucun runner de cette révision en cours, aucun échec. Le checkpoint documentaire b564128a (Statut.md seul) indiquait B1 encore en cours; ce relevé le supersède. Pas de relance CI nécessaire pour ce checkpoint documentaire.

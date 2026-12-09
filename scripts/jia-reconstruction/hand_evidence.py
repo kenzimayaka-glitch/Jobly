@@ -2,7 +2,7 @@
 Only counts are logged; no landmarks, source names or images are published.
 This is a feasibility assessment, not a hand reconstruction or identity check.
 """
-import hashlib,json,math,pathlib
+import hashlib,json,math,pathlib,sys
 import cv2,mediapipe as mp,numpy as np
 from PIL import Image,ImageOps
 root=pathlib.Path.cwd().resolve()
@@ -75,3 +75,14 @@ def fit_lengths(s):
     error=np.abs(hold-fit)/np.maximum(fit,1e-8)
     return {"fitAvailable":True,"trainSources":len(train),"holdoutSources":len(hold),"segments":len(fit),"medianRelativeHoldoutError":float(np.median(error)),"p90RelativeHoldoutError":float(np.quantile(error,.9)),"anatomicalCalibrationQualified":False}
 print("JIA_HAND_EVIDENCE "+json.dumps({"counts":counts,"providerLabels":{k:{"frames":v["frames"],"distinctSources":len(v["sources"]),"holdoutSources":len(v["holdoutSources"])} for k,v in sides.items()},"segmentFit":{k:fit_lengths(v) for k,v in sides.items()},"anatomicalSideVerified":False,"rigQualified":False},allow_nan=False))
+
+# Private fitted segment lengths, never logged or uploaded. Provider labels
+# remain unverified anatomical sides.
+if len(sys.argv)==2:
+    out=pathlib.Path(sys.argv[1]).resolve()
+    if out==root or root in out.parents or not out.is_dir():raise ValueError("Private workspace required")
+    fitted={}
+    for label,s in sides.items():
+        if not fit_lengths(s)["fitAvailable"]:raise ValueError("Insufficient independent hand evidence")
+        fitted[label]=np.median(np.array([np.median(a,axis=0) for a in s["lengths"].values()]),axis=0).tolist()
+    (out/"hand-fit-private.json").write_text(json.dumps(fitted,allow_nan=False))

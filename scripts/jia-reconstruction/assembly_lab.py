@@ -52,6 +52,25 @@ chin=Vector((float((base[:,0].min()+base[:,0].max())/2),float(base[:,1].min()),f
 target=(left+right)*.5+Vector((0,0,width*.12))
 rotation=Matrix.Rotation(math.pi/2,4,"X")
 transform=Matrix.Translation(target)@rotation@Matrix.Scale(scale,4)@Matrix.Translation(-chin)
+# Compare bounded translations against the actual torso, preserving face shape.
+torso=positions(body[0]);placed=np.array([tuple(transform@Vector(x)) for x in base])
+bottom=placed[placed[:,2]<=np.quantile(placed[:,2],.10)]
+def distance(points):
+    return float(np.median([np.linalg.norm(torso-x,axis=1).min() for x in points])/width)
+initial_distance=distance(bottom);best_distance=initial_distance;shift=Vector((0,0,0))
+# Keep the chin above the upper torso reference plane and restrict translation.
+floor=float(np.quantile(torso[:,2],.85))-.025*width
+for dx in (-.1,0,.1):
+    for dy in (-.30,-.20,-.10,0,.10,.20,.30):
+        for dz in (-.20,-.10,0,.10,.20):
+            candidate=Vector((dx,dy,dz))*width
+            if candidate.length>.35*width:continue
+            points=bottom+np.array(candidate)
+            if points[:,2].min()<floor:continue
+            score=distance(points)
+            if score<best_distance-1e-6:best_distance=score;shift=candidate
+transform=Matrix.Translation(shift)@transform;target+=shift
+placement={"baselineMedianDistance":initial_distance,"selectedMedianDistance":best_distance,"translationOverShoulderWidth":shift.length/width,"anatomicalSeamQualified":False}
 world=face.matrix_world.copy()
 face.parent=None
 for mod in list(face.modifiers):face.modifiers.remove(mod)
@@ -99,6 +118,12 @@ for n in names:
 def evaluated(o):
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get())
     return np.array([tuple(e.matrix_world@v.co) for v in e.data.vertices])
+# Preserve the actual material and UV inputs on the assembled model.
+appearance={}
+for o in meshes:
+    material_count=len([m for m in o.data.materials if m])
+    if material_count<1 or not o.data.uv_layers:raise ValueError("Assembly appearance lost "+o.name)
+    appearance[o.name]={"materials":material_count,"uv":True}
 before=evaluated(face)
 body_before={o.name:evaluated(o) for o in meshes[:-1]}
 # Head-to-torso proximity is only a scale-normalized placement diagnostic,
@@ -113,4 +138,4 @@ for side in ("L","R"):
 b=rig.pose.bones["JIA_HEAD"];b.rotation_mode="XYZ";b.rotation_euler.x=.1;bpy.context.view_layer.update()
 if np.max(np.linalg.norm(evaluated(face)-before,axis=1))<=1e-6:raise ValueError("Head skin inactive")
 if any(not np.allclose(evaluated(o),body_before[o.name],atol=1e-6,rtol=0) for o in meshes[:-1]):raise ValueError("Head motion altered body")
-print("JIA_ASSEMBLY_LAB "+json.dumps({"meshes":9,"joints":8,"faceMorphs":len(names),"sameSkeleton":True,"faceSimilarityTransformVerified":True,"morphRoundtrip":True,"armFaceIsolation":True,"headMoves":True,"headBodyIsolation":True,"neckDiagnostic":neck_diagnostic,"neckSeamQualified":False,"subjectProportionsQualified":False,"visualReview":False,"releaseReady":False}))
+print("JIA_ASSEMBLY_LAB "+json.dumps({"meshes":9,"joints":8,"faceMorphs":len(names),"sameSkeleton":True,"faceSimilarityTransformVerified":True,"morphRoundtrip":True,"armFaceIsolation":True,"headMoves":True,"headBodyIsolation":True,"neckDiagnostic":neck_diagnostic,"placementTrial":placement,"appearanceInputs":appearance,"neckSeamQualified":False,"subjectProportionsQualified":False,"visualReview":False,"releaseReady":False}))
