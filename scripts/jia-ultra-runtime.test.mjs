@@ -61,3 +61,13 @@ test("mouth closure corrective cannot exceed jaw opening and stays neutral witho
 test("malformed or non-neutral-ending audio tracks fail closed",()=>{assert.deepEqual(visemeAt([{atMs:0,weights:{}},{atMs:100,weights:{jawOpen:1}}],50),neutralViseme());assert.deepEqual(visemeAt([{atMs:0,weights:null},{atMs:100,weights:{}}],50),neutralViseme());assert.deepEqual(visemeAt([null,{atMs:100,weights:{}}],50),neutralViseme());});
 
 test("both approved Ultra mounts forward timed speech only while speaking",()=>{const f=readFileSync("components/jia/JiaFloatingUltra.tsx","utf8"),a=readFileSync("components/jia/JiaAvatarExperience.tsx","utf8");assert.ok(f.includes("speech={speaking&&active?speech:undefined}"));assert.ok(a.includes("speech={speaking?speech:undefined}"));});
+
+import {facePose,applyFacePose,FACE_CHANNELS} from "../lib/jia/ultraFacePose.ts";
+test("jaw/neck bindings receive identical visemes and return to neutral",()=>{
+ const binding=()=>({morphTargetDictionary:Object.fromEntries(FACE_CHANNELS.map((k,i)=>[k,i])),morphTargetInfluences:FACE_CHANNELS.map(()=>0)});
+ const face=binding(),neck=binding(),p=facePose({jawOpen:.7,mouthClose:.9,mouthFunnel:.1,mouthPucker:.2},true,"speak",600,false);
+ assert.equal(p.mouthClose,.7);assert.ok(applyFacePose([face,neck],p));assert.deepEqual(face.morphTargetInfluences,neck.morphTargetInfluences);
+ assert.equal(applyFacePose([face,neck],p),false);assert.ok(applyFacePose([face,neck],facePose(neutralViseme(),false,"idle",0,false)));assert.ok(face.morphTargetInfluences.every(x=>x===0));
+ assert.throws(()=>applyFacePose([{}],p));assert.ok(Object.values(facePose(neutralViseme(),false,"greet",900,true)).every(x=>x===0));
+});
+test("runtime requires the synchronized neck and uses the same pose for face and neck",()=>{const s=readFileSync("components/jia/JiaUltraStage.tsx","utf8"),core=readFileSync("scripts/jia-ultra-asset-core.mjs","utf8");assert.match(s,/names\[0\]!\,names\[6\]!/);assert.match(s,/applyFacePose\(faceMeshes,facePose/);assert.match(core,/Skinned neck with all synchronized facial morphs required/);});

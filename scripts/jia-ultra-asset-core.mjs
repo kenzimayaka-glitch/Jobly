@@ -33,7 +33,10 @@ export function ultraStructuralErrors(doc){
  const joints=new Set((doc.skins??[]).flatMap(skin=>(skin.joints??[]).map(i=>doc.nodes?.[i]?.name)));
  if(!REQUIRED_BONES.every(n=>joints.has(n)))errors.push("Authored upper-body and pointing bones required");
  if(!REQUIRED_MORPHS.every(n=>s.face.targets.includes(n))||s.face.targetCount<REQUIRED_MORPHS.length)errors.push("Named facial morph targets required");
- for(const name of ["JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT"])if(!s.nodeNames.includes(name))errors.push("Missing independent node "+name);
+ for(const name of ["JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT","JIA_NECK"])if(!s.nodeNames.includes(name))errors.push("Missing independent node "+name);
+ const neck=(doc.meshes??[]).find(m=>m.name==="JIA_NECK");
+ const neckTargets=neck?.extras?.targetNames??[];
+ if(!neck||!REQUIRED_MORPHS.every(n=>neckTargets.includes(n))||!(neck.primitives??[]).length||!neck.primitives.every(p=>p.attributes?.JOINTS_0!==undefined&&p.attributes?.WEIGHTS_0!==undefined&&(p.targets?.length??0)>=REQUIRED_MORPHS.length)||!(doc.nodes??[]).some(n=>n.skin!==undefined&&doc.meshes?.[n.mesh]===neck))errors.push("Skinned neck with all synchronized facial morphs required");
  return errors;
 }
 export function jpegDimensions(b){

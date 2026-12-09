@@ -5,9 +5,10 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import type {UltraCandidate} from "@/lib/jia/ultraRuntime";
 import {ULTRA_BONES,ULTRA_FACE_MORPHS,rigPose,pointPose,blendRig,gestureRig,type GuideDirection,type RigPose} from "@/lib/jia/ultraRig";
 import {ultraTarget} from "@/lib/jia/ultraMotion";
-import {visemeAt,VISEME_KEYS,type VisemeCue} from "@/lib/jia/ultraVisemes";
+import {visemeAt,type VisemeCue} from "@/lib/jia/ultraVisemes";
+import {facePose,applyFacePose} from "@/lib/jia/ultraFacePose";
 
-const REQUIRED=["JIA_FACE_LOCKED","JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT"];
+const REQUIRED=["JIA_FACE_LOCKED","JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT","JIA_NECK"];
 function disposeScene(root:THREE.Object3D){
  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
  root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
@@ -47,10 +48,13 @@ export default function JiaUltraStage({candidate,compact=false,direction,intent=
    model=gltf.scene;
    const names=REQUIRED.map(n=>model!.getObjectByName(n));
    if(names.some(n=>!n))throw Error("Ultra runtime nodes missing");
-   const face=names[0]!;
    const faceMeshes:THREE.SkinnedMesh[]=[];
-   face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&ULTRA_FACE_MORPHS.every(n=>n in o.morphTargetDictionary!))faceMeshes.push(o);});
-   if(!faceMeshes.length)throw Error("Ultra face rig missing");
+   for(const part of [names[0]!,names[6]!]){
+    const bindings:THREE.SkinnedMesh[]=[];
+    part.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&ULTRA_FACE_MORPHS.every(n=>n in o.morphTargetDictionary!))bindings.push(o);});
+    if(!bindings.length)throw Error("Ultra face/neck rig missing: "+part.name);
+    faceMeshes.push(...bindings);
+   }
    const bones=new Map(ULTRA_BONES.map(n=>{const o=model!.getObjectByName(n);if(!(o instanceof THREE.Bone))throw Error("Missing authored bone "+n);return [n,o] as const;}));
    const rest=new Map([...bones].map(([n,b])=>[n,b.quaternion.clone()]));
    const neutral=rigPose(ultraTarget("idle"));let prior:RigPose=neutral,from:RigPose=neutral,started=0,lastKey="";
@@ -96,7 +100,8 @@ export default function JiaUltraStage({candidate,compact=false,direction,intent=
     let changed=false;
     if(ULTRA_BONES.some(n=>next[n].some((v,i)=>Math.abs(v-prior[n][i])>0.0001))){apply(next);prior=next;changed=true;}
     const speech=request.current.speech;const weights=visemeAt(reduced?[]:speech?.cues??[],reduced?-1:speech?.audioMs()??-1);
-    for(const mesh of faceMeshes)for(const k of VISEME_KEYS){const i=mesh.morphTargetDictionary![k];if(Math.abs(mesh.morphTargetInfluences![i]-weights[k])>0.0001){mesh.morphTargetInfluences![i]=weights[k];changed=true;}}
+    // All facial channels are applied identically to the mandibular seam.
+    if(applyFacePose(faceMeshes,facePose(weights,!!speech,intent,elapsed,reduced)))changed=true;
     if(changed)draw();
    };
    raf=requestAnimationFrame(tick);
