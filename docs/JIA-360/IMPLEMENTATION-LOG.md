@@ -1,3 +1,13 @@
+# A04 — brainstorming structurel : UV, topologie mains et contraintes labiales — 09/12/2026
+
+Base f53b1ab8 : 7/7 campagnes SUCCESS (B1 48230105520, B234 48230105413, Web 48230105481, Identity 48230105453, Security 48230105462, Africa 48230105414, reconstruction 48230105487 job 148051512599). 37/37 tests, 13 morphes, 17 rendus, 8/8 matériaux source conservés, 7 joints, 6/6 mobilités après réimport. Gap RMS 0,01835923, max 0,02480770, marge 0,10007916 (export 0,10007179). Contact non atteint. Les 8 pièces source sont sans UV. Le rendement marginal de la recherche justifie une mesure structurelle avant de multiplier les tentatives.
+
+Intervention : unwrap Smart UV des pièces réellement dépourvues de coordonnées, sans remplacer leurs matériaux; contrôle des UV finies, bornées, aires des triangles non nulles et nombre de triangles après réimport GLB. Pas de carte PBR fabriquée, pas de certification de chevauchement/qualité des coutures. Inventaire agrégé des deux mains (sommets, faces, composantes connexes, frontières, non-manifold), ne prouve ni doigts distincts ni pointage. Diagnostic séparé des triangles proches de la marge 0,11 sur trajet mouthClose seul et enveloppe visèmes, intersection avec poignées labiales; aucun seuil de sécurité modifié, aucune donnée géométrique individuelle publiée. Test synthétique supplémentaire. Recettes nouveau SHA à confirmer.
+
+Les acquis restent valides. Aucun asset final, aucun matériau PBR réel supplémentaire, aucune jonction visage-buste ou articulation des doigts qualifiée. Visèmes réels, revue visuelle et appareil physique restent ouverts; A04 non clôturée, A05 non engagée, 9/15 passes exécutées. Aucun changement de production ni d'autre projet.
+
+---
+
 # A04 — revue contradictoire pluridisciplinaire et corrections groupées — 09/12/2026
 
 Base 51f76453, run 48229300402 job 148048767279 SUCCESS : 35/35 tests, 13/13 morphes, 17/17 rendus, zéro retournement/quasi-effondrement pour les cibles isolées, 8 pièces/7 joints, 6/6 mouvements isolés après réimport GLB. Gap RMS 0,01840860 ; max 0,02482122 (seuil 0,005 non atteint), marge visèmes 0,10115288. Six campagnes SUCCESS et B1 en cours au relevé. Ces acquis ne sont pas révoqués.

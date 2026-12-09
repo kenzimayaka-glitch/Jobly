@@ -1,6 +1,6 @@
 import unittest,json
 import numpy as np
-from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions
+from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions,constraint_diagnostics
 from morph_geometry import AreaGuard,MARGIN
 class LipRecoveryTests(unittest.TestCase):
     def test_worst_gap_cannot_be_hidden_by_average(self):
@@ -28,6 +28,14 @@ class LipRecoveryTests(unittest.TestCase):
         j=np.zeros_like(v);j[6:,1]=-.05
         c=np.zeros_like(v);c[1,1]=-.01;c[7,1]=.01
         return v,f,{"jawOpen":j,"mouthClose":c,"mouthPucker":np.zeros_like(v)}
+    def test_constraint_diagnostics_distinguishes_path_and_speech(self):
+        v,f,m=self.fixture()
+        report=constraint_diagnostics(AreaGuard(v,f),m,((1,7),))
+        for key in ("closurePath","speechHull"):
+            self.assertGreaterEqual(report[key]["minimum"],MARGIN)
+            self.assertGreaterEqual(report[key]["nearMarginTriangles"],0)
+            self.assertLessEqual(report[key]["nearMarginLipHandles"],2)
+        json.dumps(report,allow_nan=False)
     def test_gap_improves_without_changing_jaw_or_base(self):
         v,f,m=self.fixture();base=v.copy()
         out,r=recover_closure(v,f,m,pairs=((1,7),),pins={0,2,3,4,5,6,8,9,10,11})

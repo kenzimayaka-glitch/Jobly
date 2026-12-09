@@ -25,6 +25,17 @@ def pair_directions(current,a,b):
     for fraction in (.5,.25,.75,0.,1.):
         yield {a:delta*fraction,b:-delta*(1.-fraction)}
 
+def constraint_diagnostics(guard,morphs,pairs=PAIRS,threshold=.11):
+    """Aggregate the active constraints, not private vertex coordinates."""
+    handles={i for pair in pairs for i in pair}
+    def summary(values):
+        ids=np.flatnonzero(values<=threshold)
+        affected=guard.vertices_for(ids)
+        return {"minimum":float(np.min(values)),"nearMarginTriangles":int(len(ids)),
+                "nearMarginLipHandles":int(len(handles.intersection(affected.tolist())))}
+    return {"diagnosticThreshold":threshold,"closurePath":summary(guard.path_min(morphs["mouthClose"])),
+            "speechHull":summary(guard.speech_min(morphs))}
+
 def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     v=np.asarray(vertices,dtype=float)
     guard=AreaGuard(v,faces);g=graph(v,faces)
@@ -76,4 +87,4 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     if not feasible(best) or (after["rms"]>start["rms"]+1e-7 or after["max"]>start["max"]+1e-7):raise ValueError("Closure recovery regressed")
     open_gap=gap_stats(opened,pairs)
     # Functional metric, not the magnitude of the displacement field.
-    return result,{"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}
+    return result,{"constraints":constraint_diagnostics(guard,result,pairs),"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}
