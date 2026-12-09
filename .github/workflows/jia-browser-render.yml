@@ -1,0 +1,102 @@
+name: JIA — private synthetic browser rendering
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths:
+      - ".github/workflows/jia-browser-render.yml"
+      - "components/jia/JiaConversationSurface.tsx"
+      - "components/jia/JiaWorkspaceBlocks.tsx"
+      - "components/jia/JiaAvatarExperience.tsx"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: npm install --prefix "$RUNNER_TEMP/jia-browser" --no-package-lock playwright@1.57.0
+      - run: "$RUNNER_TEMP/jia-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render the actual component with synthetic conversation only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e app/jia-ci-preview
+          mkdir -p app/jia-ci-preview "$RUNNER_TEMP/jia-render"
+          cat > app/jia-ci-preview/page.tsx <<'TSX'
+          "use client";
+          import {useState} from "react";
+          import JiaConversationSurface from "@/components/jia/JiaConversationSurface";
+          export default function Preview(){
+            const [open,setOpen]=useState(false);
+            const [input,setInput]=useState("");
+            const noop=()=>{};
+            const asyncNoop=async()=>{};
+            return <main><button onClick={()=>setOpen(true)}>Ouvrir J’IA (fixture synthétique)</button>
+            <JiaConversationSurface open={open} ecosystem="TALENT" messages={[
+              {id:"u",role:"user",text:"Aide-moi à préparer ma recherche d’emploi.",createdAt:1796810400000},
+              {id:"a",role:"assistant",text:"On avance ensemble. Commençons par ton objectif professionnel et les compétences que tu souhaites valoriser.",createdAt:1796810460000}
+            ]} inputValue={input} busy={false} status="idle" voiceMode={false} listening={false} speaking={false}
+            quickLinks={[]} onClose={()=>setOpen(false)} onInputChange={setInput} onSubmit={()=>setInput("")}
+            onConfirmAction={noop} onCancelAction={noop} onNavigate={noop} onPrepareApplication={asyncNoop} onSubmitAssessment={asyncNoop}
+            onSubmitApplication={asyncNoop} onSaveProfile={asyncNoop} onUploadCv={async()=>false} onUpdateWorkspace={noop}
+            hasMoreMessages={false} loadingOlderMessages={false} onLoadOlderMessages={noop} onEnableVoice={noop}/></main>;
+          }
+          TSX
+          trap 'rm -rf app/jia-ci-preview; if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
+          pnpm exec next dev --hostname 127.0.0.1 --port 3219 > "$RUNNER_TEMP/jia-render-server.log" 2>&1 &
+          pid=$!
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:3219/jia-ci-preview >/dev/null; then break; fi; sleep 2; done
+          cat > "$RUNNER_TEMP/jia-browser/render.mjs" <<'JS'
+          import {chromium} from "playwright";
+          import assert from "node:assert/strict";
+          const base="http://127.0.0.1:3219";
+          const browser=await chromium.launch({headless:true});
+          try{
+            for(const [name,width,height] of [["desktop",1280,900],["mobile",390,844]]){
+              const ctx=await browser.newContext({viewport:{width,height},locale:"fr-FR",reducedMotion:"reduce",serviceWorkers:"block"});
+              await ctx.addInitScript(()=>{localStorage.setItem("jobly-display-language","fr");localStorage.setItem("jobly-lang","fr");});
+              await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+              const page=await ctx.newPage();
+              await page.goto(base+"/jia-ci-preview",{waitUntil:"domcontentloaded"});
+              const opener=page.getByRole("button",{name:"Ouvrir J’IA (fixture synthétique)"});
+              await opener.click();
+              const dialog=page.getByRole("dialog",{name:"Conversation J’IA 360"});
+              await dialog.waitFor();
+              const composer=dialog.getByRole("textbox",{name:"Message à J’IA"});
+              await composer.fill("Brouillon de test");
+              await composer.press("Enter");
+              assert.equal(await composer.inputValue(),"");
+              await dialog.getByRole("button",{name:"Fil",exact:true}).click();
+              await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-conversation.png",animations:"disabled"});
+              await dialog.getByRole("button",{name:"Scène",exact:true}).click();
+              await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-stage.png",animations:"disabled"});
+              await page.keyboard.press("Escape");
+              await dialog.waitFor({state:"hidden"});
+              assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
+              await ctx.close();
+            }
+          } finally {await browser.close();}
+          JS
+          node "$RUNNER_TEMP/jia-browser/render.mjs"
+      - name: Retain synthetic UI only
+        uses: actions/upload-artifact@v4
+        with:
+          name: jia-synthetic-render-${{ github.sha }}
+          path: ${{ runner.temp }}/jia-render/*.png
+          if-no-files-found: error
+          retention-days: 3
