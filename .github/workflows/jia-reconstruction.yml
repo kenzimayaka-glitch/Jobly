@@ -30,10 +30,17 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/modules/face_geometry/data/canonical_face_model.obj -o "$RUNNER_TEMP/jia-tools/canonical.obj"
       - name: Test pose, geometry, atlas, profiles and expression fitting on synthetic inputs
         run: python -m unittest discover -s scripts/jia-reconstruction -p 'test_*.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Qualify real local speech and phoneme clock (FR and EN)
         run: |
           cc -std=c11 -Wall -Wextra -Werror scripts/jia-reconstruction/voice_timing_lab.c -lespeak-ng -o "$RUNNER_TEMP/jia-voice-lab"
-          "$RUNNER_TEMP/jia-voice-lab"
+          umask 077
+          TRACK="$RUNNER_TEMP/jia-voice-events.tsv"
+          trap 'rm -f "$TRACK"' EXIT
+          "$RUNNER_TEMP/jia-voice-lab" "$TRACK"
+          node --experimental-strip-types scripts/jia-reconstruction/voice_track_check.mjs "$TRACK"
       - name: Preflight actual Blender CPU render without denoising
         run: |
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/review_preflight.py
@@ -51,4 +58,5 @@ jobs:
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/review_draft.py -- "$OUT"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/body_lab.py -- "$OUT"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/assembly_lab.py -- "$OUT"
+          env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/integrated_lab.py -- "$OUT"
       # Intentionally no artifacts, screenshots, or facial geometry uploaded.

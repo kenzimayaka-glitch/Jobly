@@ -1,3 +1,13 @@
+# A04 — intégration sur squelette commun et contrat phonétique réel — 09/12/2026
+
+Base 175128a1 : 7/7 SUCCESS, reconstruction 48246138220 job 148104975253. 43/43 tests, 10 doigts/32 os et ancres, 30/30 mobilités isolées, index isolé, 9/9 entrées matériaux/UV, 13 morphes/17 rendus, contact labial max 3,332e-8. Voix eSpeak FR 32 événements/2603 ms, EN 25/2301 ms, horloge de la synthèse vérifiée. Placement du cou sans amélioration (médiane 0,47910 largeur épaules), donc abandon de la simple translation comme stratégie de jonction.
+
+Passe d'intégration : laboratoire privé sur les GLB déjà qualifiés, transfert des 30 os de doigts vers les poignets du corps, préservation des 8 os existants, transformation par axe et échelle de paume, réutilisation des matériaux; index nommés JIA_INDEX_L/R, test de suivi du coude, isolation index et conservation des 13 morphes après réimport. Anciennes mains conservées comme paumes provisoires, labels et raccord des surfaces non qualifiés. Cou : proxy de jonction pondéré tête/racine, construit entre bas visage et zone du torse la plus proche; contrôle de mouvement sans fuite aux autres parties, pas de fermeture anatomique prétendue. Recette de 20 meshes / 38 os et trois rendus privés du personnage intégré (-15/0/+15), aucune image publiée ni validation artistique automatique. PBR complet reste ouvert, matériaux source réutilisés sans carte inventée.
+
+Voix : transfert d'événements réels de la synthèse eSpeak vers le nouvel adaptateur TypeScript phonemeTrack puis visemeAt existant, tests FR/EN avec ordre temporel, fermeture bornée et retour au neutre, aucun service payant, aucune modification de la voix utilisateur. Mapping grossier, raccord au lecteur audio de production et fidélité visuelle non qualifiés. Nouvelle recette à relever, gate releaseReady=false, A04 ouverte, A05 non engagée, 9/15 passes exécutées. Aucun autre projet ou déploiement modifié.
+
+---
+
 # A04 — correction résiduelle : rig doigts, placement, apparence et horloge phonétique — 09/12/2026
 
 Base documentaire e95dfabc / code 974f18c4 : 7/7 campagnes vertes, 43 tests, 13 morphes, 17 rendus, contact labial géométrique après réimport max 3,332e-8 (seuil 0,005), marge 0,14404265. 20 segments mesurés par label, assemblage 9 meshes / 8 joints. Aucun de ces acquis révoqué.
