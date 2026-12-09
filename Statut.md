@@ -1,3 +1,11 @@
+# 09/12/2026 — CHECK CI : 55/57 jobs, relance Android ciblée
+
+B1 48332221070 19/19 SUCCESS ; nouveau B1 48335030580 18/19, matrice intégrée en cours (148417725734). B5 48334899038 9/9 SUCCESS ; build/migrations/audit vidéo Ultra 48335030372 4/4 SUCCESS ; Identity V2 48335030535, sécurité 48335030744, registre Afrique 48335030432 chacun 1/1 SUCCESS. Android 48334899033 2/3 : privacy et émulateur SUCCESS ; android-debug-build 148413112986 FAILURE. Total 55/57 sur campagnes sélectionnées de plusieurs révisions avant relance, 1 échec et 1 en cours. Logs du build Android : Maven Central HTTP 429 Too Many Requests pendant résolution de dépendances Gradle (protobuf-java, javawriter, jsr305 notamment). Cause immédiate externe confirmée, aucun défaut de compilation source établi. Relance des seuls jobs en échec du run 48334899033 acceptée par GitHub ; ne pas modifier les dépendances ou affaiblir les gates sur cette seule preuve. Résultat de relance non acquis. Les runs annulés par concurrence ne sont pas comptés comme succès.
+
+Workflow de rendu synthétique b896a62d : aucun run dédié retourné par recherche du commit, aucune image attestée. L'audit vidéo Ultra vert ne constitue pas une revue esthétique privée ; voix sur hôte cible et Android physique restent ouverts. Aucun merge, déploiement ni mutation PROD.
+
+---
+
 # 09/12/2026 — CHECK après extension i18n et capture
 
 Au relevé : B1 48332221070 18/19 (matrice intégrée en cours), B5 48334899038 8/9 (XLSX/serveur en cours), build 48335030372 3/4 (audit vidéo Ultra en cours), Android 48334899033 1/3, Identity V2 48335030535 0/1, Security Core et registre 1/1 chacun. 32/38 jobs réussis sur ces campagnes de révisions distinctes, aucun échec constaté. Le job build 148413809790 est SUCCESS et ses logs prouvent le nouveau test i18n des 58 clés et du consentement réel (ok 36). B1 de la nouvelle révision 48335030580 en attente sans jobs retournés. Le workflow de capture b896a62d est versionné mais aucun run de ce workflow n'a été retourné par la recherche des runs du commit ; aucune capture certifiée ni disponible. Ne pas assimiler Android émulateur à appareil physique, ni audit vidéo à validation esthétique. Aucun déploiement ni modification PROD.
