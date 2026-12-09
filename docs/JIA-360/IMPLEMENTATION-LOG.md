@@ -1,3 +1,13 @@
+# A04 — revue contradictoire pluridisciplinaire et corrections groupées — 09/12/2026
+
+Base 51f76453, run 48229300402 job 148048767279 SUCCESS : 35/35 tests, 13/13 morphes, 17/17 rendus, zéro retournement/quasi-effondrement pour les cibles isolées, 8 pièces/7 joints, 6/6 mouvements isolés après réimport GLB. Gap RMS 0,01840860 ; max 0,02482122 (seuil 0,005 non atteint), marge visèmes 0,10115288. Six campagnes SUCCESS et B1 en cours au relevé. Ces acquis ne sont pas révoqués.
+
+Revue contradictoire par spécialité : géométrie — le déplacement symétrique des lèvres peut buter sur un seul côté, la grille de recherche devient asymétrique avec rayons et pas plus fins, pas de baisse du seuil ni marge et Pareto strict sans dérive cumulative ; deux tests ajoutés. Rig/PBR — la reconstruction from_pydata perdait réellement les slots de matériaux et UV source : copie des datablocks des 8 pièces, positions réassemblées, contrôle du nombre de matériaux et présence UV après export/réimport ; ce n'est pas un nouveau PBR ni une qualification artistique. Audio — l'adaptateur acceptait les pistes sans clé finale neutre et pouvait lever une exception sur des cues malformés : refus, test runtime. Aucun fournisseur de vrais visèmes connecté, Web Speech ne suffit pas. Revue UI/qualification — le gate schema 2 porte déjà sur face/±15° et contours visibles, absence de profil 90° n'est pas à elle seule un critère bloquant de release ; profilEvidenceGate reste diagnostic scientifique. Pas de modification du gate, de l'identité, des droits, du runtime candidat null, de la production ni des autres applications.
+
+Résultats nouveau SHA à relever. Restent maillage/contours réellement visibles, contact labial, jonction visage-buste, doigts anatomiques, apparences et matériaux PBR réels, source de visèmes, revue humaine et appareil physique. A04 non clôturée, 9/15 passes exécutées, A05 non engagée. Ne pas annoncer toutes les passes vertes sans preuves; ne pas assimiler B1/B234 (qualification métier) à A01–A05 (Alpha).
+
+---
+
 # A04 — contre-audit des critères résiduels et qualification aller-retour — 09/12/2026
 
 Base 5568c006 : reconstruction run 48228096668, job 148044749717 SUCCESS, 34/34 tests, 13 morphes, 17 rendus, 96 photos/20 vidéos, 2543/2596 images exploitables. Gap RMS joint 0,02067603 -> 0,01885972 ; maximum 0,02788796 -> 0,02543276, contact toujours hors seuil 0,005. Marge visèmes 0,1003381. Laboratoire buste : 8 pièces, 7 joints, mouvement isolé des deux mains avant export. Aucun doigt articulé, aucune apparence qualifiée. 5/7 campagnes SUCCESS, 2 en cours au relevé.

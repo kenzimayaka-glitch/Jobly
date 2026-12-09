@@ -1,6 +1,6 @@
 import unittest,json
 import numpy as np
-from lip_recovery import recover_closure,gap_stats,gap_improves
+from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions
 from morph_geometry import AreaGuard,MARGIN
 class LipRecoveryTests(unittest.TestCase):
     def test_worst_gap_cannot_be_hidden_by_average(self):
@@ -10,6 +10,16 @@ class LipRecoveryTests(unittest.TestCase):
         self.assertTrue(gap_improves({"rms":.02,"max":.029},baseline))
         self.assertTrue(gap_improves({"rms":.019,"max":.03},baseline))
         self.assertFalse(gap_improves(baseline,baseline))
+    def test_asymmetric_handles_share_full_gap_without_moving_base(self):
+        current=np.array([[0.,1.,0.],[0.,0.,0.]])
+        before=current.copy()
+        options=list(pair_directions(current,0,1))
+        self.assertEqual(len(options),5)
+        for d in options:
+            np.testing.assert_allclose(current[0]+d[0],current[1]+d[1])
+        np.testing.assert_array_equal(current,before)
+    def test_pareto_acceptance_has_no_cumulative_worsening(self):
+        self.assertFalse(gap_improves({"rms":.02-1e-4,"max":.03+1e-10},{"rms":.02,"max":.03}))
     def fixture(self):
         # Two lip strips, no faces across the aperture. Actual facial graph is
         # much more complex; this tests invariants, not likeness.

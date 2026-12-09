@@ -29,10 +29,15 @@ def endpoints(a):
     direction=vt[0];projection=(a-center)@direction
     return [center+direction*projection.min(),center+direction*projection.max()]
 pieces={}
+source_meshes={};source_appearance={}
 for n in required:
     o=objects[n];a=rawcoords(o)
     if not np.isfinite(a).all() or len(a)<3:raise ValueError("Invalid component "+n)
     pieces[n]=(a,[tuple(p.vertices) for p in o.data.polygons])
+    # Copy the actual source mesh datablock, including material slots, UV and
+    # polygon assignment, before removing legacy objects. No fake textures.
+    source_meshes[n]=o.data.copy()
+    source_appearance[n]={"materials":len([m for m in o.data.materials if m]),"uv":len(o.data.uv_layers)>0}
 # Inventory all actual mesh components before removing legacy face and extras.
 inventory={k:sum(1 for n in objects if n.startswith(prefix)) for k,prefix in [("hairCap","HairCap"),("braids","Braid_"),("glasses","Glasses"),("eyes","Eye"),("hands","Hand"),("arms","Arm")]}
 for o in list(bpy.context.scene.objects):bpy.data.objects.remove(o,do_unlink=True)
@@ -56,7 +61,10 @@ for side in ("L","R"):
 bpy.ops.object.mode_set(mode="OBJECT")
 parts={}
 for n,(v,f) in pieces.items():
-    mesh=bpy.data.meshes.new("LAB_"+n);mesh.from_pydata(v.tolist(),[],f);mesh.update()
+    mesh=source_meshes[n];mesh.name="LAB_"+n
+    if len(mesh.vertices)!=len(v):raise ValueError("Source vertex count changed "+n)
+    for vertex,position in zip(mesh.vertices,v):vertex.co=Vector(position)
+    mesh.update()
     o=bpy.data.objects.new("LAB_"+n,mesh);bpy.context.collection.objects.link(o);o.parent=rig
     group=o.vertex_groups.new(name=assignment[n]);group.add(list(range(len(v))),1.,"REPLACE")
     mod=o.modifiers.new("LabSkin","ARMATURE");mod.object=rig;parts[n]=o
@@ -86,13 +94,18 @@ rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
 if len(rigs)!=1:raise ValueError("Unexpected reimport armature count")
 rig=rigs[0]
 if len(rig.data.bones)!=7:raise ValueError("Missing exported joints")
-parts={}
+parts={};appearance_roundtrip={}
 for n in required:
     o=bpy.data.objects.get("LAB_"+n)
     if o is None or o.type!="MESH":raise ValueError("Missing exported mesh "+n)
     if not any(m.type=="ARMATURE" and m.object==rig for m in o.modifiers):raise ValueError("Missing exported skin "+n)
     group=o.vertex_groups.get(assignment[n])
     if group is None or any(not any(w.group==group.index and w.weight>.99 for w in vertex.groups) for vertex in o.data.vertices):raise ValueError("Missing exported rigid weights "+n)
+    expected=source_appearance[n]
+    materials=len([m for m in o.data.materials if m])
+    uv=len(o.data.uv_layers)>0
+    if materials<expected["materials"] or (expected["uv"] and not uv):raise ValueError("Source appearance lost "+n)
+    appearance_roundtrip[n]={"sourceMaterials":expected["materials"],"exportedMaterials":materials,"sourceUV":expected["uv"],"exportedUV":uv}
     parts[n]=o
 before={n:evaluated(o) for n,o in parts.items()}
 roundtrip={}
@@ -108,5 +121,5 @@ for side in ("L","R"):
         if not np.isfinite([change,drift]).all() or change<=1e-3 or drift>1e-6:raise ValueError("Exported rig isolation failure "+role+side)
         roundtrip[role+"_"+side]={"handMoves":True,"oppositeHandFixed":True}
         bone.rotation_euler.x=0.;bpy.context.view_layer.update()
-report={"roundtripSkinVerified":True,"roundtripMotion":roundtrip,"status":"UNQUALIFIED_LEGACY_BODY_LAB","sourceParts":len(parts),"jointCount":len(rig.data.bones),"inventory":inventory,"motionIsolation":motions,"faceSubstitution":False,"fingerRig":False,"appearanceQualified":False,"visualReview":False,"releaseReady":False}
+report={"sourceAppearanceRoundtrip":appearance_roundtrip,"roundtripSkinVerified":True,"roundtripMotion":roundtrip,"status":"UNQUALIFIED_LEGACY_BODY_LAB","sourceParts":len(parts),"jointCount":len(rig.data.bones),"inventory":inventory,"motionIsolation":motions,"faceSubstitution":False,"fingerRig":False,"appearanceQualified":False,"visualReview":False,"releaseReady":False}
 print("JIA_BODY_LAB "+json.dumps(report,allow_nan=False))

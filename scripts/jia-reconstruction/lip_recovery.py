@@ -14,10 +14,16 @@ def gap_stats(vertices,pairs=PAIRS):
 
 def gap_improves(candidate, baseline, eps=1e-8):
     """Pareto guard: never worsen worst gap or RMS; improve at least one."""
-    return (candidate["rms"] <= baseline["rms"]+eps and
-            candidate["max"] <= baseline["max"]+eps and
+    return (candidate["rms"] <= baseline["rms"] and
+            candidate["max"] <= baseline["max"] and
             (candidate["rms"] < baseline["rms"]-eps or
              candidate["max"] < baseline["max"]-eps))
+
+def pair_directions(current,a,b):
+    """Alternative meeting positions, preserving observed neutral geometry."""
+    delta=current[b]-current[a]
+    for fraction in (.5,.25,.75,0.,1.):
+        yield {a:delta*fraction,b:-delta*(1.-fraction)}
 
 def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     v=np.asarray(vertices,dtype=float)
@@ -30,7 +36,7 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     # Keep exact previously approved safety domain, including all combinations.
     def feasible(candidate):
         if not np.isfinite(candidate).all() or np.max(np.linalg.norm(candidate,axis=1))>.20+1e-12:return False
-        if np.any(np.abs(candidate[list(pins)])>1e-10):return False
+        if pins and np.any(np.abs(candidate[list(pins)])>1e-10):return False
         if len(guard.bad(guard.path_min(candidate))):return False
         trial={**result,"mouthClose":candidate}
         return not len(guard.bad(guard.speech_min(trial)))
@@ -42,7 +48,7 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
         seeds[a]=mid-opened[a];seeds[b]=mid-opened[b]
     def improve(direction):
         nonlocal best,best_gap,accepted
-        for weight in (1.,.5,.25,.125,.0625,.03125,.015625,.0078125):
+        for weight in (1.,.5,.25,.125,.0625,.03125,.015625,.0078125,.00390625,.001953125):
             candidate=best+direction*weight
             gap=gap_stats(opened+candidate,pairs)
             if not gap_improves(gap,best_gap):continue
@@ -58,10 +64,12 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
         changed=False
         for a,b in sorted(pairs,key=lambda pair:-np.linalg.norm((opened+best)[pair[0]]-(opened+best)[pair[1]])):
             current=opened+best
-            mid=(current[a]+current[b])/2
-            for radius in (.10,.05):
-                direction=spread(g,{a:mid-current[a],b:mid-current[b]},radius,pins|(handles-{a,b}))
-                if improve(direction):changed=True;break
+            moved=False
+            for seeds in pair_directions(current,a,b):
+                for radius in (.10,.05,.025):
+                    direction=spread(g,seeds,radius,pins|(handles-{a,b}))
+                    if improve(direction):changed=True;moved=True;break
+                if moved:break
         if not changed:break
     result["mouthClose"]=best
     after=gap_stats(opened+best,pairs)
