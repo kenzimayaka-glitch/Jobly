@@ -313,14 +313,378 @@ function ApplicationsBlock({ block }: { block: Extract<JiaWorkspaceBlock, { kind
   );
 }
 
-function cvDateRange(startDate: string | null, endDate: string | null) {
+// Static workspace labels; never translate or mutate canonical server payloads here.
+const WORKSPACE_DETAIL_COPY={
+  "fr": {
+    "today": "Aujourd'hui",
+    "profile": "Mon profil et mon CV",
+    "talent": "Mon profil Talent",
+    "headline": "Titre professionnel à renseigner",
+    "skills": "Compétences",
+    "experience": "Expériences",
+    "educationCount": "Formations",
+    "work": "Expérience professionnelle",
+    "education": "Formation",
+    "closeEdit": "Fermer l'édition",
+    "edit": "Modifier ici",
+    "full": "Profil complet",
+    "cvs": "Mes CV",
+    "imported": "CV importé",
+    "uploading": "Enregistrement du CV…",
+    "replace": "Remplacer le CV PDF",
+    "name": "Nom affiché",
+    "jobTitle": "Intitulé professionnel",
+    "location": "Localisation",
+    "phone": "Téléphone",
+    "summary": "Résumé professionnel",
+    "skillsInput": "Compétences (séparées par des virgules)",
+    "cancel": "Annuler",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer le profil",
+    "saved": "Profil enregistré dans Jobly.",
+    "saveError": "Impossible d'enregistrer le profil.",
+    "cvSaved": "CV original mis à jour dans Jobly.",
+    "cvError": "Impossible de remplacer le CV.",
+    "quiz": "Questionnaire J’IA",
+    "adaptive": "questions adaptatives",
+    "questions": "questions",
+    "question": "Question",
+    "of": "sur",
+    "continue": "Continuer selon ma réponse",
+    "validate": "Valider mes réponses",
+    "quizError": "Impossible d'enregistrer les réponses.",
+    "disclaimer": "Exercice facultatif. Le score est indicatif et ne constitue ni une certification ni une décision de recrutement. Le mode adaptatif ajuste la difficulté dans une banque de questions préparée.",
+    "sent": "Candidature envoyée",
+    "prepared": "Candidature préparée — pas encore envoyée",
+    "channel": "Canal",
+    "confirm": "à confirmer",
+    "recipient": "E-mail destinataire",
+    "subject": "Objet",
+    "review": "Relis et ajuste ta lettre avant l’envoi",
+    "sendError": "L’envoi n’a pas été confirmé.",
+    "sending": "Envoi en cours…",
+    "send": "Relire, confirmer et envoyer",
+    "sentStatus": "Le service Jobly a confirmé l’envoi. Le suivi est disponible dans Mes candidatures.",
+    "gmailNotice": "Le bouton envoie réellement l’email depuis ton compte Gmail et joint le CV préparé. Une connexion Gmail active et les contrôles de quota Jobly sont nécessaires.",
+    "noEmail": "Ce canal n’est pas automatisable par email. J’IA ne simule pas l’envoi.",
+    "listing": "Consulter l'annonce",
+    "empty": "Aucun élément à afficher dans ce périmètre.",
+    "open": "Ouvrir l'espace Jobly",
+    "confirmSend": "Confirmer l’envoi réel de cette candidature",
+    "via": "via ton compte Gmail ?",
+    "to": "vers",
+    "irreversible": "Le message sera envoyé avec le CV préparé en pièce jointe. Cet envoi ne pourra pas être annulé."
+  },
+  "en": {
+    "today": "Present",
+    "profile": "My profile and CV",
+    "talent": "My talent profile",
+    "headline": "Professional title missing",
+    "skills": "Skills",
+    "experience": "Experience",
+    "educationCount": "Education",
+    "work": "Work experience",
+    "education": "Education",
+    "closeEdit": "Close editing",
+    "edit": "Edit here",
+    "full": "Full profile",
+    "cvs": "My CVs",
+    "imported": "Imported CV",
+    "uploading": "Saving CV…",
+    "replace": "Replace PDF CV",
+    "name": "Display name",
+    "jobTitle": "Professional title",
+    "location": "Location",
+    "phone": "Phone",
+    "summary": "Professional summary",
+    "skillsInput": "Skills (comma separated)",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "save": "Save profile",
+    "saved": "Profile saved in Jobly.",
+    "saveError": "Could not save profile.",
+    "cvSaved": "Original CV updated in Jobly.",
+    "cvError": "Could not replace the CV.",
+    "quiz": "J’IA questionnaire",
+    "adaptive": "adaptive questions",
+    "questions": "questions",
+    "question": "Question",
+    "of": "of",
+    "continue": "Continue based on my answer",
+    "validate": "Submit my answers",
+    "quizError": "Could not save answers.",
+    "disclaimer": "Optional exercise. The score is indicative, not a certification or hiring decision. Adaptive mode adjusts difficulty using a prepared question bank.",
+    "sent": "Application sent",
+    "prepared": "Application prepared — not sent yet",
+    "channel": "Channel",
+    "confirm": "to be confirmed",
+    "recipient": "Recipient email",
+    "subject": "Subject",
+    "review": "Review and edit your letter before sending",
+    "sendError": "Sending was not confirmed.",
+    "sending": "Sending…",
+    "send": "Review, confirm and send",
+    "sentStatus": "Jobly confirmed sending. Track it in My applications.",
+    "gmailNotice": "This button actually sends email from your Gmail account with the prepared CV attached. An active Gmail connection and Jobly quota checks are required.",
+    "noEmail": "This channel cannot be automated by email. J’IA does not simulate sending.",
+    "listing": "View listing",
+    "empty": "No items to display in this scope.",
+    "open": "Open Jobly workspace",
+    "confirmSend": "Confirm actual sending of this application",
+    "via": "via your Gmail account?",
+    "to": "to",
+    "irreversible": "The message will be sent with the prepared CV attached. This action cannot be undone."
+  },
+  "ar": {
+    "today": "حتى الآن",
+    "profile": "ملفي الشخصي وسيرتي الذاتية",
+    "talent": "ملفي المهني",
+    "headline": "المسمى المهني غير محدد",
+    "skills": "المهارات",
+    "experience": "الخبرات",
+    "educationCount": "التعليم",
+    "work": "الخبرة المهنية",
+    "education": "التعليم",
+    "closeEdit": "إغلاق التحرير",
+    "edit": "تحرير هنا",
+    "full": "الملف الكامل",
+    "cvs": "سيري الذاتية",
+    "imported": "السيرة الذاتية المستوردة",
+    "uploading": "جارٍ حفظ السيرة الذاتية…",
+    "replace": "استبدال السيرة الذاتية PDF",
+    "name": "الاسم المعروض",
+    "jobTitle": "المسمى المهني",
+    "location": "الموقع",
+    "phone": "الهاتف",
+    "summary": "الملخص المهني",
+    "skillsInput": "المهارات (مفصولة بفواصل)",
+    "cancel": "إلغاء",
+    "saving": "جارٍ الحفظ…",
+    "save": "حفظ الملف الشخصي",
+    "saved": "تم حفظ الملف في Jobly.",
+    "saveError": "تعذر حفظ الملف الشخصي.",
+    "cvSaved": "تم تحديث السيرة الأصلية في Jobly.",
+    "cvError": "تعذر استبدال السيرة الذاتية.",
+    "quiz": "استبيان J’IA",
+    "adaptive": "أسئلة تكيفية",
+    "questions": "أسئلة",
+    "question": "السؤال",
+    "of": "من",
+    "continue": "متابعة بناءً على إجابتي",
+    "validate": "إرسال إجاباتي",
+    "quizError": "تعذر حفظ الإجابات.",
+    "disclaimer": "تمرين اختياري. النتيجة استرشادية وليست شهادة أو قرار توظيف. يضبط الوضع التكيفي الصعوبة ضمن مجموعة أسئلة معدة.",
+    "sent": "تم إرسال الطلب",
+    "prepared": "تم إعداد الطلب ولم يُرسل بعد",
+    "channel": "القناة",
+    "confirm": "بانتظار التأكيد",
+    "recipient": "بريد المستلم",
+    "subject": "الموضوع",
+    "review": "راجع رسالتك وعدّلها قبل الإرسال",
+    "sendError": "لم يتم تأكيد الإرسال.",
+    "sending": "جارٍ الإرسال…",
+    "send": "مراجعة وتأكيد وإرسال",
+    "sentStatus": "أكدت Jobly الإرسال. يمكنك المتابعة في طلباتي.",
+    "gmailNotice": "يرسل الزر البريد فعليًا من حساب Gmail مع السيرة المعدة. يلزم اتصال Gmail نشط والتحقق من حصة Jobly.",
+    "noEmail": "لا يمكن أتمتة هذه القناة بالبريد. لا تحاكي J’IA الإرسال.",
+    "listing": "عرض الإعلان",
+    "empty": "لا توجد عناصر للعرض في هذا النطاق.",
+    "open": "فتح مساحة Jobly",
+    "confirmSend": "تأكيد الإرسال الفعلي لهذا الطلب",
+    "via": "عبر حساب Gmail الخاص بك؟",
+    "to": "إلى",
+    "irreversible": "ستُرسل الرسالة مع السيرة المعدة مرفقة. لا يمكن التراجع عن الإرسال."
+  },
+  "pt": {
+    "today": "Atual",
+    "profile": "O meu perfil e CV",
+    "talent": "O meu perfil profissional",
+    "headline": "Título profissional por preencher",
+    "skills": "Competências",
+    "experience": "Experiências",
+    "educationCount": "Formações",
+    "work": "Experiência profissional",
+    "education": "Formação",
+    "closeEdit": "Fechar edição",
+    "edit": "Editar aqui",
+    "full": "Perfil completo",
+    "cvs": "Os meus CV",
+    "imported": "CV importado",
+    "uploading": "A guardar CV…",
+    "replace": "Substituir CV PDF",
+    "name": "Nome apresentado",
+    "jobTitle": "Título profissional",
+    "location": "Localização",
+    "phone": "Telefone",
+    "summary": "Resumo profissional",
+    "skillsInput": "Competências (separadas por vírgulas)",
+    "cancel": "Cancelar",
+    "saving": "A guardar…",
+    "save": "Guardar perfil",
+    "saved": "Perfil guardado na Jobly.",
+    "saveError": "Não foi possível guardar o perfil.",
+    "cvSaved": "CV original atualizado na Jobly.",
+    "cvError": "Não foi possível substituir o CV.",
+    "quiz": "Questionário J’IA",
+    "adaptive": "perguntas adaptativas",
+    "questions": "perguntas",
+    "question": "Pergunta",
+    "of": "de",
+    "continue": "Continuar com base na minha resposta",
+    "validate": "Validar as minhas respostas",
+    "quizError": "Não foi possível guardar as respostas.",
+    "disclaimer": "Exercício facultativo. A pontuação é indicativa, não uma certificação ou decisão de recrutamento. O modo adaptativo ajusta a dificuldade num banco de perguntas preparado.",
+    "sent": "Candidatura enviada",
+    "prepared": "Candidatura preparada — ainda não enviada",
+    "channel": "Canal",
+    "confirm": "a confirmar",
+    "recipient": "E-mail do destinatário",
+    "subject": "Assunto",
+    "review": "Revê e ajusta a carta antes do envio",
+    "sendError": "O envio não foi confirmado.",
+    "sending": "A enviar…",
+    "send": "Rever, confirmar e enviar",
+    "sentStatus": "A Jobly confirmou o envio. Acompanha em As minhas candidaturas.",
+    "gmailNotice": "O botão envia efetivamente o e-mail da tua conta Gmail com o CV preparado em anexo. É necessária uma ligação Gmail ativa e a verificação da quota Jobly.",
+    "noEmail": "Este canal não pode ser automatizado por e-mail. A J’IA não simula o envio.",
+    "listing": "Consultar anúncio",
+    "empty": "Nenhum elemento a apresentar neste âmbito.",
+    "open": "Abrir espaço Jobly",
+    "confirmSend": "Confirmar o envio real desta candidatura",
+    "via": "através da tua conta Gmail?",
+    "to": "para",
+    "irreversible": "A mensagem será enviada com o CV preparado em anexo. Este envio não pode ser anulado."
+  },
+  "es": {
+    "today": "Actualidad",
+    "profile": "Mi perfil y CV",
+    "talent": "Mi perfil profesional",
+    "headline": "Título profesional pendiente",
+    "skills": "Competencias",
+    "experience": "Experiencias",
+    "educationCount": "Formación",
+    "work": "Experiencia profesional",
+    "education": "Formación",
+    "closeEdit": "Cerrar edición",
+    "edit": "Editar aquí",
+    "full": "Perfil completo",
+    "cvs": "Mis CV",
+    "imported": "CV importado",
+    "uploading": "Guardando CV…",
+    "replace": "Reemplazar CV PDF",
+    "name": "Nombre visible",
+    "jobTitle": "Título profesional",
+    "location": "Ubicación",
+    "phone": "Teléfono",
+    "summary": "Resumen profesional",
+    "skillsInput": "Competencias (separadas por comas)",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "save": "Guardar perfil",
+    "saved": "Perfil guardado en Jobly.",
+    "saveError": "No se pudo guardar el perfil.",
+    "cvSaved": "CV original actualizado en Jobly.",
+    "cvError": "No se pudo reemplazar el CV.",
+    "quiz": "Cuestionario J’IA",
+    "adaptive": "preguntas adaptativas",
+    "questions": "preguntas",
+    "question": "Pregunta",
+    "of": "de",
+    "continue": "Continuar según mi respuesta",
+    "validate": "Validar mis respuestas",
+    "quizError": "No se pudieron guardar las respuestas.",
+    "disclaimer": "Ejercicio opcional. La puntuación es orientativa, no una certificación ni una decisión de contratación. El modo adaptativo ajusta la dificultad en un banco de preguntas preparado.",
+    "sent": "Solicitud enviada",
+    "prepared": "Solicitud preparada — aún no enviada",
+    "channel": "Canal",
+    "confirm": "por confirmar",
+    "recipient": "Correo del destinatario",
+    "subject": "Asunto",
+    "review": "Revisa y ajusta tu carta antes de enviarla",
+    "sendError": "No se confirmó el envío.",
+    "sending": "Enviando…",
+    "send": "Revisar, confirmar y enviar",
+    "sentStatus": "Jobly confirmó el envío. Sigue el estado en Mis candidaturas.",
+    "gmailNotice": "El botón envía realmente el correo desde tu cuenta Gmail con el CV preparado adjunto. Se requiere conexión activa a Gmail y controles de cuota de Jobly.",
+    "noEmail": "Este canal no se puede automatizar por correo. J’IA no simula el envío.",
+    "listing": "Consultar anuncio",
+    "empty": "No hay elementos que mostrar en este ámbito.",
+    "open": "Abrir espacio Jobly",
+    "confirmSend": "Confirmar el envío real de esta solicitud",
+    "via": "desde tu cuenta Gmail?",
+    "to": "a",
+    "irreversible": "El mensaje se enviará con el CV preparado adjunto. El envío no se puede deshacer."
+  },
+  "sw": {
+    "today": "Hadi sasa",
+    "profile": "Wasifu na CV yangu",
+    "talent": "Wasifu wangu wa kazi",
+    "headline": "Cheo cha kazi hakijajazwa",
+    "skills": "Ujuzi",
+    "experience": "Uzoefu",
+    "educationCount": "Elimu",
+    "work": "Uzoefu wa kazi",
+    "education": "Elimu",
+    "closeEdit": "Funga uhariri",
+    "edit": "Hariri hapa",
+    "full": "Wasifu kamili",
+    "cvs": "CV zangu",
+    "imported": "CV iliyoingizwa",
+    "uploading": "Inahifadhi CV…",
+    "replace": "Badilisha CV ya PDF",
+    "name": "Jina linaloonekana",
+    "jobTitle": "Cheo cha kazi",
+    "location": "Mahali",
+    "phone": "Simu",
+    "summary": "Muhtasari wa kazi",
+    "skillsInput": "Ujuzi (tenganisha kwa koma)",
+    "cancel": "Ghairi",
+    "saving": "Inahifadhi…",
+    "save": "Hifadhi wasifu",
+    "saved": "Wasifu umehifadhiwa kwenye Jobly.",
+    "saveError": "Imeshindikana kuhifadhi wasifu.",
+    "cvSaved": "CV asili imesasishwa kwenye Jobly.",
+    "cvError": "Imeshindikana kubadilisha CV.",
+    "quiz": "Dodoso la J’IA",
+    "adaptive": "maswali yanayobadilika",
+    "questions": "maswali",
+    "question": "Swali",
+    "of": "kati ya",
+    "continue": "Endelea kulingana na jibu langu",
+    "validate": "Wasilisha majibu yangu",
+    "quizError": "Imeshindikana kuhifadhi majibu.",
+    "disclaimer": "Zoezi la hiari. Alama ni ya mwongozo, si cheti wala uamuzi wa kuajiri. Hali badilifu hurekebisha ugumu kwa kutumia maswali yaliyotayarishwa.",
+    "sent": "Ombi limetumwa",
+    "prepared": "Ombi limeandaliwa — bado halijatumwa",
+    "channel": "Njia",
+    "confirm": "ithibitishwe",
+    "recipient": "Barua pepe ya mpokeaji",
+    "subject": "Mada",
+    "review": "Kagua na hariri barua kabla ya kutuma",
+    "sendError": "Utumaji haujathibitishwa.",
+    "sending": "Inatuma…",
+    "send": "Kagua, thibitisha na tuma",
+    "sentStatus": "Jobly imethibitisha utumaji. Fuatilia kwenye Maombi yangu.",
+    "gmailNotice": "Kitufe hutuma barua halisi kutoka Gmail yako pamoja na CV iliyoandaliwa. Muunganisho hai wa Gmail na ukaguzi wa kiwango cha Jobly unahitajika.",
+    "noEmail": "Njia hii haiwezi kuendeshwa kiotomatiki kwa barua pepe. J’IA haiigizi utumaji.",
+    "listing": "Tazama tangazo",
+    "empty": "Hakuna vipengele vya kuonyesha katika sehemu hii.",
+    "open": "Fungua nafasi ya Jobly",
+    "confirmSend": "Thibitisha utumaji halisi wa ombi hili",
+    "via": "kupitia akaunti yako ya Gmail?",
+    "to": "kwa",
+    "irreversible": "Ujumbe utatumwa pamoja na CV iliyoandaliwa. Utumaji huu hauwezi kutenguliwa."
+  }
+} as const;
+
+function cvDateRange(startDate: string | null, endDate: string | null, today: string) {
   const year = (value: string | null) => {
     if (!value) return "";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "" : String(date.getFullYear());
   };
   const start = year(startDate);
-  const end = year(endDate) || (start ? "Aujourd'hui" : "");
+  const end = year(endDate) || (start ? today : "");
   return [start, end].filter(Boolean).join(" — ");
 }
 
@@ -332,6 +696,8 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
   onUploadCv: Props["onUploadCv"];
   variationIndex: number;
 }) {
+  const {displayLanguage,locale}=useI18n();
+  const copy=WORKSPACE_DETAIL_COPY[displayLanguage];
   const presentation = JIA_DOCUMENT_PRESENTATIONS[variationIndex % JIA_DOCUMENT_PRESENTATIONS.length];
   const completion = [
     Boolean(block.displayName), Boolean(block.headline), Boolean(block.summary),
@@ -368,9 +734,9 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
         skills: [...new Set(draft.skills.split(/[,;\r\n]+/).map((item) => item.trim()).filter(Boolean))].slice(0, 30),
       });
       setEditing(false);
-      setSuccess("Profil enregistré dans Jobly.");
+      setSuccess(copy.saved);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Impossible d'enregistrer le profil.");
+      setError(saveError instanceof Error ? saveError.message : copy.saveError);
     } finally {
       setSaving(false);
     }
@@ -385,16 +751,16 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
     setSuccess("");
     try {
       const saved = await onUploadCv({ messageId, file });
-      if (saved) setSuccess("CV original mis à jour dans Jobly.");
+      if (saved) setSuccess(copy.cvSaved);
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Impossible de remplacer le CV.");
+      setError(uploadError instanceof Error ? uploadError.message : copy.cvError);
     } finally {
       setUploading(false);
     }
   }
 
   return (
-    <section className="mt-3 space-y-3" aria-label="Mon profil et mon CV">
+    <section className="mt-3 space-y-3" aria-label={copy.profile}>
       <div className={surface + " flex flex-col " + (presentation.density === "airy" ? "gap-4 p-4" : presentation.density === "compact" ? "gap-2 p-2.5" : "gap-3 p-3.5") + " " + (presentation.structure === "minimal" ? "shadow-none border-slate-200" : presentation.structure === "showcase" ? "border-t-4 border-t-[#FFD21A] shadow-[0_16px_40px_rgba(18,100,235,.09)]" : presentation.structure === "dossier" ? "border-2 border-double border-[#C7D5E8]" : presentation.structure === "timeline" ? "border-l-4 border-l-[#1264EB]" : presentation.structure === "editorial" ? "rounded-[28px]" : "")}
         data-jia-document-presentation={presentation.id}
         data-jia-document-structure={presentation.structure}
@@ -402,10 +768,10 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
         <div className="flex items-center gap-2">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFF4BE] text-[#775900]"><UserRound size={17}/></div>
           <div className="min-w-0">
-            <p className="text-[#10233F] font-extrabold" style={{ fontSize: `${12 * presentation.headingScale}px` }}>{block.displayName || "Mon profil Talent"}</p>
-            <p className="truncate text-[10px] text-[#718198]">{block.headline || "Titre professionnel à renseigner"}</p>
+            <p className="text-[#10233F] font-extrabold" style={{ fontSize: `${12 * presentation.headingScale}px` }}>{block.displayName || copy.talent}</p>
+            <p className="truncate text-[10px] text-[#718198]">{block.headline || copy.headline}</p>
           </div>
-          <span className="ml-auto shrink-0 text-[10px] font-black text-[#1264EB]">{Math.round(completion / 6 * 100)} %</span>
+          <span className="ml-auto shrink-0 text-[10px] font-black text-[#1264EB]">{Math.round(completion / 6 * 100).toLocaleString(locale)} %</span>
         </div>
         {block.summary && <p style={{ order: presentation.sectionOrder.indexOf("summary") + 1 }} className="mt-3 line-clamp-4 text-[11px] leading-5 text-[#52637A]">{block.summary}</p>}
         {(block.location || block.phone || block.email) && (
@@ -414,23 +780,23 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
           </p>
         )}
         <div className={`mt-3 grid gap-2 text-center ${presentation.columns === 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3"}`}>
-          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.skills.length}</p><p className="text-[9px] font-bold text-[#718198]">Compétences</p></div>
-          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.experienceCount}</p><p className="text-[9px] font-bold text-[#718198]">Expériences</p></div>
-          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.educationCount}</p><p className="text-[9px] font-bold text-[#718198]">Formations</p></div>
+          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.skills.length.toLocaleString(locale)}</p><p className="text-[9px] font-bold text-[#718198]">{copy.skills}</p></div>
+          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.experienceCount.toLocaleString(locale)}</p><p className="text-[9px] font-bold text-[#718198]">{copy.experience}</p></div>
+          <div className="rounded-xl bg-[#F3F7FC] p-2"><p className="text-[16px] font-black text-[#1264EB]">{block.educationCount.toLocaleString(locale)}</p><p className="text-[9px] font-bold text-[#718198]">{copy.educationCount}</p></div>
         </div>
         {block.skills.length > 0 && <div style={{ order: presentation.sectionOrder.indexOf("skills") + 1 }} className="mt-3 flex flex-wrap gap-1.5">{block.skills.slice(0, 8).map((skill) => <span key={skill} className="rounded-full bg-[#EAF3FF] px-2.5 py-1 text-[9px] font-bold text-[#315B92]">{skill}</span>)}</div>}
         {block.experiences.length > 0 && (
           <div style={{ order: presentation.sectionOrder.indexOf("experience") + 1 }} className={`mt-4 border-t border-[#E8EEF5] pt-3 ${presentation.columns === 2 ? "sm:col-span-1" : ""}`}>
-            <p className="text-[9px] font-black uppercase tracking-[.13em] text-[#6B7C92]">Expérience professionnelle</p>
+            <p className="text-[9px] font-black uppercase tracking-[.13em] text-[#6B7C92]">{copy.work}</p>
             <div className="mt-2 space-y-3">
               {block.experiences.slice(0, 3).map((item, index) => (
                 <article key={item.title + ":" + item.company + ":" + index}>
                   <div className="flex flex-col items-start justify-between gap-1 sm:flex-row sm:items-start sm:gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-extrabold text-[#173A6B]">{item.title || "Expérience professionnelle"}</p>
+                      <p className="text-[11px] font-extrabold text-[#173A6B]">{item.title || copy.work}</p>
                       <p className="text-[10px] text-[#6B7C92]">{item.company}</p>
                     </div>
-                    {cvDateRange(item.startDate, item.endDate) && <span className="text-[9px] font-semibold text-[#8492A5] sm:shrink-0">{cvDateRange(item.startDate, item.endDate)}</span>}
+                    {cvDateRange(item.startDate, item.endDate, copy.today) && <span className="text-[9px] font-semibold text-[#8492A5] sm:shrink-0">{cvDateRange(item.startDate, item.endDate, copy.today)}</span>}
                   </div>
                   {item.description && <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-[#64758B]">{item.description}</p>}
                 </article>
@@ -440,14 +806,14 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
         )}
         {block.education.length > 0 && (
           <div style={{ order: presentation.sectionOrder.indexOf("education") + 1 }} className={`mt-4 border-t border-[#E8EEF5] pt-3 ${presentation.columns === 2 ? "sm:col-span-1" : ""}`}>
-            <p className="text-[9px] font-black uppercase tracking-[.13em] text-[#6B7C92]">Formation</p>
+            <p className="text-[9px] font-black uppercase tracking-[.13em] text-[#6B7C92]">{copy.education}</p>
             <div className="mt-2 space-y-2.5">
               {block.education.slice(0, 3).map((item, index) => (
                 <article key={item.institution + ":" + index}>
-                  <p className="text-[11px] font-extrabold text-[#173A6B]">{[item.degree, item.field].filter(Boolean).join(" · ") || "Formation"}</p>
+                  <p className="text-[11px] font-extrabold text-[#173A6B]">{[item.degree, item.field].filter(Boolean).join(" · ") || copy.education}</p>
                   <div className="flex flex-col items-start justify-between gap-1 sm:flex-row sm:items-center sm:gap-2">
                     <p className="text-[10px] text-[#6B7C92]">{item.institution}</p>
-                    {cvDateRange(item.startDate, item.endDate) && <span className="text-[9px] font-semibold text-[#8492A5] sm:shrink-0">{cvDateRange(item.startDate, item.endDate)}</span>}
+                    {cvDateRange(item.startDate, item.endDate, copy.today) && <span className="text-[9px] font-semibold text-[#8492A5] sm:shrink-0">{cvDateRange(item.startDate, item.endDate, copy.today)}</span>}
                   </div>
                 </article>
               ))}
@@ -456,45 +822,45 @@ function ProfileBlock({ block, messageId, onNavigate, onSaveProfile, onUploadCv,
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className={primary} onClick={() => { setEditing((value) => !value); setError(""); setSuccess(""); }}>
-            {editing ? "Fermer l'édition" : "Modifier ici"} <ArrowUpRight size={13}/>
+            {editing ? copy.closeEdit : copy.edit} <ArrowUpRight size={13}/>
           </button>
-          <button type="button" className={secondary} onClick={() => onNavigate("/talent/profile")}>Profil complet <ArrowUpRight size={13}/></button>
-          <button type="button" className={secondary} onClick={() => onNavigate("/talent/cvs")}>Mes CV <FileText size={13}/></button>
-          {block.cvOriginalUrl && <a href={block.cvOriginalUrl} target="_blank" rel="noopener noreferrer" className={secondary}>CV importé <ArrowUpRight size={13}/></a>}
+          <button type="button" className={secondary} onClick={() => onNavigate("/talent/profile")}>{copy.full} <ArrowUpRight size={13}/></button>
+          <button type="button" className={secondary} onClick={() => onNavigate("/talent/cvs")}>{copy.cvs} <FileText size={13}/></button>
+          {block.cvOriginalUrl && <a href={block.cvOriginalUrl} target="_blank" rel="noopener noreferrer" className={secondary}>{copy.imported} <ArrowUpRight size={13}/></a>}
           <label className={secondary + " cursor-pointer " + (uploading ? "pointer-events-none opacity-50" : "")}>
-            {uploading ? "Enregistrement du CV…" : "Remplacer le CV PDF"}
+            {uploading ? copy.uploading : copy.replace}
             <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={uploading} onChange={(event) => void uploadCv(event)}/>
           </label>
         </div>
         {editing && (
           <form onSubmit={(event) => void saveProfile(event)} className="mt-4 space-y-2.5 rounded-2xl border border-[#DCE6F2] bg-[#F8FAFD] p-3">
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Nom affiché
+              {copy.name}
               <input value={draft.displayName} onChange={(event) => setDraft((current) => ({ ...current, displayName: event.target.value }))} maxLength={120} className="mt-1 min-h-10 w-full rounded-xl border border-[#DCE5F0] bg-white px-3 text-[12px] text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Intitulé professionnel
+              {copy.jobTitle}
               <input value={draft.headline} onChange={(event) => setDraft((current) => ({ ...current, headline: event.target.value }))} maxLength={180} className="mt-1 min-h-10 w-full rounded-xl border border-[#DCE5F0] bg-white px-3 text-[12px] text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Localisation
+              {copy.location}
               <input value={draft.location} onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))} maxLength={120} className="mt-1 min-h-10 w-full rounded-xl border border-[#DCE5F0] bg-white px-3 text-[12px] text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Téléphone
+              {copy.phone}
               <input value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} maxLength={40} className="mt-1 min-h-10 w-full rounded-xl border border-[#DCE5F0] bg-white px-3 text-[12px] text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Résumé professionnel
+              {copy.summary}
               <textarea value={draft.summary} onChange={(event) => setDraft((current) => ({ ...current, summary: event.target.value }))} maxLength={4000} rows={5} className="mt-1 w-full rounded-xl border border-[#DCE5F0] bg-white p-3 text-[11px] leading-5 text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <label className="block text-[10px] font-bold text-[#52637A]">
-              Compétences (séparées par des virgules)
+              {copy.skillsInput}
               <input value={draft.skills} onChange={(event) => setDraft((current) => ({ ...current, skills: event.target.value }))} maxLength={1200} className="mt-1 min-h-10 w-full rounded-xl border border-[#DCE5F0] bg-white px-3 text-[12px] text-[#10233F] outline-none focus:border-[#1264EB]"/>
             </label>
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className={secondary} disabled={saving} onClick={() => setEditing(false)}>Annuler</button>
-              <button type="submit" className={primary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer le profil"}</button>
+              <button type="button" className={secondary} disabled={saving} onClick={() => setEditing(false)}>{copy.cancel}</button>
+              <button type="submit" className={primary} disabled={saving}>{saving ? copy.saving : copy.save}</button>
             </div>
           </form>
         )}
@@ -512,6 +878,8 @@ function QuestionnaireBlock({ block, messageId, onSubmitAssessment, onUpdateWork
   onUpdateWorkspace: Props["onUpdateWorkspace"];
   variationIndex: number;
 }) {
+  const {displayLanguage}=useI18n();
+  const copy=WORKSPACE_DETAIL_COPY[displayLanguage];
   const presentation = JIA_QUESTION_PRESENTATIONS[variationIndex % JIA_QUESTION_PRESENTATIONS.length];
   const [answers, setAnswers] = useState<Record<string, number>>(block.answers || {});
   const [submitting, setSubmitting] = useState(false);
@@ -565,20 +933,20 @@ function QuestionnaireBlock({ block, messageId, onSubmitAssessment, onUpdateWork
     try {
       await onSubmitAssessment({ messageId, assessmentId: block.assessmentId, answers: answerMap, score: computedScore, resultSummary });
     } catch (error) {
-      setLocalError(error instanceof Error ? error.message : "Impossible d'enregistrer les réponses.");
+      setLocalError(error instanceof Error ? error.message : copy.quizError);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <section className={`mt-3 space-y-3 ${presentation.density === "airy" ? "space-y-4" : presentation.density === "compact" ? "text-[.96em]" : ""}`} aria-label="Questionnaire J’IA"
+    <section className={`mt-3 space-y-3 ${presentation.density === "airy" ? "space-y-4" : presentation.density === "compact" ? "text-[.96em]" : ""}`} aria-label={copy.quiz}
       data-jia-question-presentation={presentation.id}
       data-jia-question-arrangement={presentation.arrangement}>
       <div className="rounded-2xl border border-[#F1D88B] bg-gradient-to-br from-[#FFFBEB] to-white p-3.5">
         <div className="flex min-w-0 items-center gap-2">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFD21A] text-[#594300]"><ClipboardCheck size={17}/></div>
-          <div className="min-w-0"><p className="break-words text-[12px] font-extrabold text-[#10233F]">{block.title}</p><p className="text-[10px] font-semibold text-[#8A6A10]">{block.adaptive ? (asked.length + "/" + (block.maxQuestions || 5) + " questions adaptatives") : (block.questions.length + " questions")} · {block.competency}</p></div>
+          <div className="min-w-0"><p className="break-words text-[12px] font-extrabold text-[#10233F]">{block.title}</p><p className="text-[10px] font-semibold text-[#8A6A10]">{block.adaptive ? (asked.length + "/" + (block.maxQuestions || 5) + " " + copy.adaptive) : (block.questions.length + " " + copy.questions)} · {block.competency}</p></div>
         </div>
         <p className="mt-2 text-[10px] leading-5 text-[#6B5A2A]">{block.objective}</p>
       </div>
@@ -592,7 +960,7 @@ function QuestionnaireBlock({ block, messageId, onSubmitAssessment, onUpdateWork
           <legend className="px-1 text-[11px] font-extrabold leading-5 text-[#173A6B]">
             {presentation.showQuestionNumber ? (index + 1) + ". " : ""}{question.prompt}
           </legend>
-          {presentation.showProgress && <p className="mt-1 text-[9px] font-bold text-[#8795A8]">Question {asked.indexOf(index) + 1} sur {block.adaptive ? (block.maxQuestions || 5) : block.questions.length}</p>}
+          {presentation.showProgress && <p className="mt-1 text-[9px] font-bold text-[#8795A8]">{copy.question} {asked.indexOf(index) + 1} {copy.of} {block.adaptive ? (block.maxQuestions || 5) : block.questions.length}</p>}
           <div className={`mt-2 grid gap-1.5 ${presentation.columns === 1 ? "grid-cols-1" : presentation.columns === 2 ? "grid-cols-1 sm:grid-cols-2" : presentation.columns === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>
             {question.choices.map((choice, choiceIndex) => {
               const selected = answers[String(index)] === choiceIndex;
@@ -629,15 +997,15 @@ function QuestionnaireBlock({ block, messageId, onSubmitAssessment, onUpdateWork
         </div>
       ) : block.adaptive && !complete ? (
         <button type="button" className={primary} disabled={!currentAnswered || submitting} onClick={continueAdaptive}>
-          Continuer selon ma réponse
+          {copy.continue}
         </button>
       ) : (
         <button type="button" className={primary} disabled={!complete || submitting} onClick={() => void submit()}>
           {submitting ? <RefreshCw size={13} className="animate-spin"/> : <CheckCircle2 size={13}/>}
-          Valider mes réponses
+          {copy.validate}
         </button>
       )}
-      <p className="text-[9px] leading-4 text-[#8492A5]">Exercice facultatif. Le score est indicatif et ne constitue ni une certification ni une décision de recrutement. Le mode adaptatif ajuste la difficulté dans une banque de questions préparée.</p>
+      <p className="text-[9px] leading-4 text-[#8492A5]">{copy.disclaimer}</p>
     </section>
   );
 }
@@ -648,6 +1016,8 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
   onSubmitApplication: Props["onSubmitApplication"];
   onUpdateWorkspace: Props["onUpdateWorkspace"];
 }) {
+  const {displayLanguage}=useI18n();
+  const copy=WORKSPACE_DETAIL_COPY[displayLanguage];
   const [letter, setLetter] = useState(block.letter);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(Boolean(block.submitted));
@@ -655,10 +1025,10 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
 
   async function submit() {
     if (sending || sent || !block.applicationId || !letter.trim()) return;
-    const recipient = block.email ? " vers " + block.email : "";
+    const recipient = block.email ? " " + copy.to + " " + block.email : "";
     const confirmed = window.confirm(
-      "Confirmer l’envoi réel de cette candidature" + recipient + " via ton compte Gmail ?\n\n" +
-      "Le message sera envoyé avec le CV préparé en pièce jointe. Cet envoi ne pourra pas être annulé."
+      copy.confirmSend + recipient + " " + copy.via + "\n\n" +
+      copy.irreversible
     );
     if (!confirmed) return;
     setSending(true);
@@ -667,7 +1037,7 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
       await onSubmitApplication({ messageId, applicationId: block.applicationId, letter });
       setSent(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "L’envoi n’a pas été confirmé.");
+      setError(submitError instanceof Error ? submitError.message : copy.sendError);
     } finally {
       setSending(false);
     }
@@ -677,15 +1047,15 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
     <section className="mt-3 rounded-2xl border border-[#B8DEC8] bg-[#F3FAF6] p-3.5">
       <div className="flex items-center gap-2">
         <CheckCircle2 size={17} className="text-[#187443]"/>
-        <p className="text-[12px] font-extrabold text-[#17613B]">{sent ? "Candidature envoyée" : "Candidature préparée — pas encore envoyée"}</p>
+        <p className="text-[12px] font-extrabold text-[#17613B]">{sent ? copy.sent : copy.prepared}</p>
       </div>
-      <p className="mt-2 text-[10px] text-[#456C57]">Canal : {block.channel || "à confirmer"}</p>
-      {block.email && <p className="mt-1 break-all text-[10px] text-[#456C57]">E-mail destinataire : {block.email}</p>}
-      {block.phone && <p className="mt-1 text-[10px] text-[#456C57]">Téléphone : {block.phone}</p>}
-      {block.subject && <p className="mt-2 text-[11px] font-bold text-[#173A6B]">Objet : {block.subject}</p>}
+      <p className="mt-2 text-[10px] text-[#456C57]">{copy.channel} : {block.channel || copy.confirm}</p>
+      {block.email && <p className="mt-1 break-all text-[10px] text-[#456C57]">{copy.recipient} : {block.email}</p>}
+      {block.phone && <p className="mt-1 text-[10px] text-[#456C57]">{copy.phone} : {block.phone}</p>}
+      {block.subject && <p className="mt-2 text-[11px] font-bold text-[#173A6B]">{copy.subject} : {block.subject}</p>}
       {block.letter && (
         <label className="mt-2 block text-[10px] font-bold text-[#456C57]">
-          Relis et ajuste ta lettre avant l’envoi
+          {copy.review}
           <textarea
             value={letter}
             onChange={(event) => {
@@ -708,26 +1078,26 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
       {error && <p role="alert" className="mt-2 rounded-xl bg-[#FFF4E8] p-3 text-[10px] text-[#92520C]">{error}</p>}
       {sent ? (
         <p role="status" className="mt-3 rounded-xl bg-white p-3 text-[10px] font-bold text-[#17613B]">
-          Le service Jobly a confirmé l’envoi. Le suivi est disponible dans Mes candidatures.
+          {copy.sentStatus}
         </p>
       ) : block.channel.toUpperCase() === "EMAIL" && block.applicationId ? (
         <div className="mt-3 space-y-2">
           <p className="text-[9px] leading-4 text-[#8A5A20]">
-            Le bouton envoie réellement l’email depuis ton compte Gmail et joint le CV préparé. Une connexion Gmail active et les contrôles de quota Jobly sont nécessaires.
+            {copy.gmailNotice}
           </p>
           <button type="button" className={primary} disabled={sending || !letter.trim()} onClick={() => void submit()}>
             {sending ? <RefreshCw size={13} className="animate-spin"/> : <CheckCircle2 size={13}/>}
-            {sending ? "Envoi en cours…" : "Relire, confirmer et envoyer"}
+            {sending ? copy.sending : copy.send}
           </button>
         </div>
       ) : (
         <p className="mt-3 text-[10px] leading-5 text-[#6B7C92]">
-          Ce canal n’est pas automatisable par email. J’IA ne simule pas l’envoi.
+          {copy.noEmail}
         </p>
       )}
       {block.sourceUrl && /^https?:\/\//i.test(block.sourceUrl) && (
         <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer" className={secondary + " mt-3"}>
-          Consulter l'annonce <ArrowUpRight size={13}/>
+          {copy.listing} <ArrowUpRight size={13}/>
         </a>
       )}
     </section>
@@ -735,16 +1105,18 @@ function PreparedApplicationBlock({ block, messageId, onSubmitApplication, onUpd
 }
 
 function BusinessSummaryBlock({ block, onNavigate }: { block: Extract<JiaWorkspaceBlock, { kind: "business-summary" }>; onNavigate: Props["onNavigate"] }) {
+  const {displayLanguage,locale}=useI18n();
+  const copy=WORKSPACE_DETAIL_COPY[displayLanguage];
   return (
     <section className="mt-3 space-y-2.5" aria-label={block.title}>
       <div className={surface}>
         <p className="text-[9px] font-black uppercase tracking-[.14em] text-[#6B7C92]">{block.title}</p>
         <div className="mt-2 flex items-end justify-between gap-3">
           <p className="text-[11px] font-bold text-[#52637A]">{block.metricLabel}</p>
-          <p className="text-[25px] font-black tabular-nums text-[#1264EB]">{block.metric.toLocaleString("fr-FR")}</p>
+          <p className="text-[25px] font-black tabular-nums text-[#1264EB]">{block.metric.toLocaleString(locale)}</p>
         </div>
       </div>
-      {block.items.length === 0 ? <div className={surface}><p className="text-[11px] font-bold text-[#173A6B]">Aucun élément à afficher dans ce périmètre.</p></div> : block.items.map((item) => (
+      {block.items.length === 0 ? <div className={surface}><p className="text-[11px] font-bold text-[#173A6B]">{copy.empty}</p></div> : block.items.map((item) => (
         <article key={item.id} className={surface}>
           <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="break-words text-[11px] font-extrabold text-[#173A6B]">{item.title}</p>{item.subtitle && <p className="mt-0.5 break-words text-[10px] text-[#6B7C92]">{item.subtitle}</p>}</div>
           {item.status && <span className="max-w-[42%] shrink-0 whitespace-normal break-words rounded-full bg-[#F1F5FA] px-2 py-1 text-right text-[9px] font-bold text-[#52637A]">{item.status}</span>}</div>
@@ -758,6 +1130,8 @@ function BusinessSummaryBlock({ block, onNavigate }: { block: Extract<JiaWorkspa
 }
 
 export default function JiaWorkspaceBlocks({ block, messageId, onPrepareApplication, onNavigate, onSaveProfile, onUploadCv, onUpdateWorkspace, onSubmitAssessment, onSubmitApplication, variationIndex }: Props) {
+  const {displayLanguage}=useI18n();
+  const copy=WORKSPACE_DETAIL_COPY[displayLanguage];
   if (block.kind === "offers") return <OffersBlock block={block} onPrepareApplication={onPrepareApplication} onNavigate={onNavigate} variationIndex={variationIndex}/>;
   if (block.kind === "applications") return <ApplicationsBlock block={block}/>;
   if (block.kind === "profile") return <ProfileBlock block={block} messageId={messageId} onNavigate={onNavigate} onSaveProfile={onSaveProfile} onUploadCv={onUploadCv} variationIndex={variationIndex}/>;
@@ -768,7 +1142,7 @@ export default function JiaWorkspaceBlocks({ block, messageId, onPrepareApplicat
     <section className="mt-3 rounded-2xl border border-[#E3EAF3] bg-white p-3.5">
       <div className="flex items-center gap-2"><GraduationCap size={16} className="text-[#1264EB]"/><p className="text-[11px] font-extrabold text-[#173A6B]">{block.title}</p></div>
       <p className="mt-1 text-[10px] leading-5 text-[#62748B]">{block.message}</p>
-      {block.href && <button type="button" className={secondary + " mt-3"} onClick={() => onNavigate(block.href!)}>Ouvrir l'espace Jobly <ArrowUpRight size={13}/></button>}
+      {block.href && <button type="button" className={secondary + " mt-3"} onClick={() => onNavigate(block.href!)}>{copy.open} <ArrowUpRight size={13}/></button>}
     </section>
   );
 }
