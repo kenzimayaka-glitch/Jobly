@@ -1,3 +1,13 @@
+# 09/12/2026 — clôture Android, B234 et B5 CV; contrôle des références historiques
+
+Android 48348423457 3/3 SUCCESS; B234 48348546808 13/13 SUCCESS; B5 48348546708 et 48349438927 9/9 SUCCESS; build 48349438620 4/4 SUCCESS; Identity V2 48349438431 1/1 SUCCESS. Log B5 job 148465672389 : ok 9 private event storage reconciliation, ok 10 original CV upload and read require private storage and owner-bound canonical paths, 10 pass, 0 fail. B1 48348546572 18/19, dernière matrice 148464242698 en cours; B1 48349438670 aucun job retourné; B234 48349438473 10/13 en cours, aucun échec observé. Ne pas déclarer toutes les campagnes du dernier SHA terminées.
+
+Contrôle SQL agrégé réel des références historiques CV : E2E 0 référencée, 0 chemin invalide, 0 objet manquant; PROD 1 référencée, 0 chemin invalide, 0 objet manquant. Requête exacte du préflight versionné 4a50cfd3 exécutée des deux côtés, sans export de chemins ni de données individuelles. Compatibilité actuelle du correctif CV vérifiée pour les références présentes; aucune suppression ni migration de fichiers. Le test de contrat ne constitue pas un test hébergé exhaustif de concurrence ou d'atomicité DB/Storage.
+
+Gates physiques et production maintenues : manifeste Ultra non activé et revue privée non attestée; voix sur hôte cible, Android physique, sauvegarde/restauration sur clone distinct et application durable des migrations/configurations non attestées. Contrats stockage Mobility/recrutement, consentement photos et CVShare historique restent ouverts. Pas de mutation permanente PROD/E2E, pas de déploiement ni transfert des données test. Ne pas relancer les campagnes déjà vertes ni multiplier les modifications sans défaut démontré.
+
+---
+
 # 09/12/2026 — Clôture graphique et renforcement du stockage CV
 
 Rendu JIA 48348423272 SUCCESS sur 10a13c9f, artefact 16306577143 (545060 octets, non expiré au relevé); assertion viewport et statut idle franchies. Voix technique 48348423215, socle multilingue 48348423274, Identity V2 48348423435 et B5 48348423256 SUCCESS. Build 48348546666 4/4; B1 48346848093 19/19. Relevé plus récent avant qualification des nouveaux commits : Android 48348423457 2/3, B5 48348546708 8/9, B234 48348546808 11/13, B1 48348546572 17/19, Identity 48348546631 1/1, aucun échec sur ces campagnes; ne pas sommer comme conformité d'un SHA unique.
