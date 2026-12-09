@@ -33,11 +33,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
-    env:
-      SOURCE: ${{ job.services.source.id }}
-      RESTORED: ${{ job.services.restored.id }}
     steps:
       - name: Restore synthetic data on a physically distinct CI database
+        env:
+          SOURCE: ${{ job.services.source.id }}
+          RESTORED: ${{ job.services.restored.id }}
         shell: bash
         run: |
           set -euo pipefail
