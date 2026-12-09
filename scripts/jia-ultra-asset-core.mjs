@@ -23,12 +23,15 @@ export function glbStructure(doc){
  return {vertices:primitives.reduce((sum,p)=>sum+(doc.accessors?.[p.attributes?.POSITION]?.count??0),0),meshes:meshes.length,skins:doc.skins?.length??0,skinnedPrimitives:skinned.length,animations:doc.animations?.length??0,textures:doc.textures?.length??0,morphTargets:primitives.reduce((sum,p)=>sum+(p.targets?.length??0),0),namedMorphs,nodeNames,face:{exists:!!face,skin:faceSkin,targets:faceTargets,geometry:facePrimitives.length>0&&facePrimitives.every(p=>p.attributes?.POSITION!==undefined&&p.attributes?.NORMAL!==undefined&&p.attributes?.TEXCOORD_0!==undefined&&p.attributes?.JOINTS_0!==undefined&&p.attributes?.WEIGHTS_0!==undefined),materials:faceMaterials.length===facePrimitives.length&&faceMaterials.length>0&&faceMaterials.every(m=>m.pbrMetallicRoughness?.baseColorTexture&&m.normalTexture&&m.pbrMetallicRoughness?.metallicRoughnessTexture),targetCount:Math.min(...facePrimitives.map(p=>p.targets?.length??0),faceTargets.length)}};
 }
 export const REQUIRED_MORPHS=["eyeBlinkLeft","eyeBlinkRight","jawOpen","mouthSmileLeft","mouthSmileRight","mouthFunnel","mouthPucker","browInnerUp","browDownLeft","browDownRight","eyeWideLeft","eyeWideRight","mouthClose"];
+export const REQUIRED_BONES=["JIA_HEAD","JIA_SHOULDER_L","JIA_SHOULDER_R","JIA_ELBOW_L","JIA_ELBOW_R","JIA_INDEX_L","JIA_INDEX_R"];
 export const REVIEW_KEYS=["rightsConfirmed","front","threeQuarterLeft","threeQuarterRight","profileLeft","profileRight","neutral","smile","expressionContinuity","wardrobeInvariance","videoMotion"];
 export function ultraStructuralErrors(doc){
  const s=glbStructure(doc),errors=[];
  if(!s.face.exists||!s.face.skin||!s.face.geometry)errors.push("Separate skinned JIA_FACE_LOCKED mesh with normals, UV and weights required");
  if(!s.face.materials)errors.push("Face PBR base color, normal, metallic/roughness textures required");
  if(!s.skins||!s.skinnedPrimitives)errors.push("Articulated skin and weights required");
+ const joints=new Set((doc.skins??[]).flatMap(skin=>(skin.joints??[]).map(i=>doc.nodes?.[i]?.name)));
+ if(!REQUIRED_BONES.every(n=>joints.has(n)))errors.push("Authored upper-body and pointing bones required");
  if(!REQUIRED_MORPHS.every(n=>s.face.targets.includes(n))||s.face.targetCount<REQUIRED_MORPHS.length)errors.push("Named facial morph targets required");
  for(const name of ["JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT"])if(!s.nodeNames.includes(name))errors.push("Missing independent node "+name);
  return errors;

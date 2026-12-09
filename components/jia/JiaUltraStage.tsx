@@ -3,6 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import type {UltraCandidate} from "@/lib/jia/ultraRuntime";
+import {ULTRA_BONES,ULTRA_FACE_MORPHS,rigPose,pointPose,blendRig,gestureRig,type GuideDirection,type RigPose} from "@/lib/jia/ultraRig";
+import {ultraTarget} from "@/lib/jia/ultraMotion";
 
 const REQUIRED=["JIA_FACE_LOCKED","JIA_HAIR","JIA_WARDROBE","JIA_ACCESSORIES","JIA_EYE_LEFT","JIA_EYE_RIGHT"];
 function disposeScene(root:THREE.Object3D){
@@ -22,13 +24,15 @@ async function verifiedBytes(candidate:UltraCandidate,signal:AbortSignal){
 /** A04-P2: dedicated, static, demand-rendered WebGL stage in Android Alpha WebView.
  * Not a native Filament renderer; P3 animation and on-device qualification remain separate.
  */
-export default function JiaUltraStage({candidate}:{candidate:UltraCandidate}){
+export default function JiaUltraStage({candidate,compact=false,direction,intent="idle",active=true}:{candidate:UltraCandidate;compact?:boolean;direction?:GuideDirection;intent?:string;active?:boolean}){
+ const request=useRef({direction,intent,active});request.current={direction,intent,active};
  const host=useRef<HTMLDivElement>(null);
  const [state,setState]=useState<"loading"|"ready"|"failed">("loading");
  useEffect(()=>{
   const el=host.current;if(!el)return;
   let closed=false,renderer:THREE.WebGLRenderer|undefined,model:THREE.Group|undefined,observer:ResizeObserver|undefined;
   let contextHandler:((event:Event)=>void)|undefined;
+  let raf=0;
   const abort=new AbortController();
   const fail=()=>{if(!closed){setState("failed");renderer?.domElement.remove();}};
   setState("loading");
@@ -44,8 +48,12 @@ export default function JiaUltraStage({candidate}:{candidate:UltraCandidate}){
    if(names.some(n=>!n))throw Error("Ultra runtime nodes missing");
    const face=names[0]!;
    let skinned=false;
-   face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)skinned=true;});
+   face.traverse(o=>{if(o instanceof THREE.SkinnedMesh&&o.morphTargetDictionary&&o.morphTargetInfluences&&ULTRA_FACE_MORPHS.every(n=>n in o.morphTargetDictionary!))skinned=true;});
    if(!skinned)throw Error("Ultra face rig missing");
+   const bones=new Map(ULTRA_BONES.map(n=>{const o=model!.getObjectByName(n);if(!(o instanceof THREE.Bone))throw Error("Missing authored bone "+n);return [n,o] as const;}));
+   const rest=new Map([...bones].map(([n,b])=>[n,b.quaternion.clone()]));
+   const neutral=rigPose(ultraTarget("idle"));let prior:RigPose=neutral,from:RigPose=neutral,started=0,lastKey="";
+   function apply(p:RigPose){for(const n of ULTRA_BONES){const [x,y,z]=p[n];bones.get(n)!.quaternion.copy(rest.get(n)!).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(x),THREE.MathUtils.degToRad(y),THREE.MathUtils.degToRad(z),"XYZ")));}}
    // Front-only camera: no orbit controls or pointer-driven gaze. Future head animation must honor JIA_ULTRA_POLICY.floatingPresence.maxHeadYawDegrees.
    // The permanent face is never removed, recolored, or reparented by this renderer.
    const bounds=new THREE.Box3().setFromObject(model);
@@ -74,12 +82,24 @@ export default function JiaUltraStage({candidate}:{candidate:UltraCandidate}){
     renderer.setSize(w,h,false);renderer.render(scene,camera);
    };
    observer=new ResizeObserver(draw);observer.observe(el!);draw();setState("ready");
+   const tick=(now:number)=>{
+    if(closed)return;raf=requestAnimationFrame(tick);
+    if(document.hidden||!request.current.active)return;
+    const {direction,intent}=request.current;const key=direction?"point:"+direction:intent;
+    if(key!==lastKey){from=prior;started=now;lastKey=key;}
+    const elapsed=now-started;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target=reduced?neutral:direction?pointPose(direction):gestureRig(intent,elapsed,1800);
+    const next=blendRig(from,target,elapsed/300);
+    if(ULTRA_BONES.some(n=>next[n].some((v,i)=>Math.abs(v-prior[n][i])>0.0001))){apply(next);prior=next;draw();}
+   };
+   raf=requestAnimationFrame(tick);
   }
   start().catch(()=>{if(!closed){disposeScene(model??new THREE.Group());model=undefined;renderer?.dispose();fail();}});
-  return ()=>{closed=true;abort.abort();observer?.disconnect();if(renderer){if(contextHandler)renderer.domElement.removeEventListener("webglcontextlost",contextHandler);renderer.domElement.remove();renderer.dispose();}if(model)disposeScene(model);};
+  return ()=>{closed=true;cancelAnimationFrame(raf);abort.abort();observer?.disconnect();if(renderer){if(contextHandler)renderer.domElement.removeEventListener("webglcontextlost",contextHandler);renderer.domElement.remove();renderer.dispose();}if(model)disposeScene(model);};
  },[candidate.asset,candidate.sha256]);
- return <div className="relative h-44 w-full max-w-[220px] rounded-2xl bg-[#0a1931]" data-jia-ultra-stage={state}>
+ return <div className={compact?"relative h-full w-full overflow-hidden":"relative h-44 w-full max-w-[220px] rounded-2xl bg-[#0a1931]"} data-jia-ultra-stage={state}>
   <div ref={host} className="absolute inset-0 overflow-hidden rounded-2xl"/>
-  {state!=="ready"&&<p role="status" className="absolute inset-0 grid place-items-center p-3 text-center text-xs text-white">{state==="failed"?"Avatar indisponible. Conversation et voix disponibles.":"Chargement de J’IA…"}</p>}
+  {!compact&&state!=="ready"&&<p role="status" className="absolute inset-0 grid place-items-center p-3 text-center text-xs text-white">{state==="failed"?"Avatar indisponible. Conversation et voix disponibles.":"Chargement de J’IA…"}</p>}
  </div>;
 }

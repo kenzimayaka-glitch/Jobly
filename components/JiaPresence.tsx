@@ -35,6 +35,7 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { decide as decideAutonomy, observe as observeAutonomy } from "@/lib/jia/autonomy";
 import JiaConversationSurface, { type JiaConversationMessage } from "@/components/jia/JiaConversationSurface";
 import JiaPresenceMark from "./JiaPresenceMark";
+import JiaFloatingUltra from "./jia/JiaFloatingUltra";
 import {useJiaGuide} from "./jia/useJiaGuide";
 import {autonomyGuide,GUIDE_FADE_MS} from "@/lib/jia/guidePlacement";
 import {
@@ -1567,7 +1568,7 @@ export default function JiaPresence() {
       <AnimatePresence>
         {guide && !suspended && !panelOpen && <motion.div key="jia-guidance" initial={{opacity:0,scale:guideReduced?1:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:guideReduced?1:.96}} transition={{duration:guideReduced?0:0.18}} className="pointer-events-none fixed inset-0 z-[46]">
           <div aria-hidden="true" className="absolute rounded-xl border-2 border-canari-blue" style={{left:guide.rect.left-3,top:guide.rect.top-3,width:guide.rect.width+6,height:guide.rect.height+6}}/>
-          <div data-jia-guidance={guide.id} className="absolute grid h-24 w-24 place-items-center" style={{left:guide.placement.left,top:guide.placement.top}}><JiaPresenceMark size="md" listening={listening} speaking={speaking}/><span aria-hidden="true" className="absolute text-2xl font-black text-canari-blue" style={guide.placement.direction==="right"?{right:0,top:34}:guide.placement.direction==="left"?{left:0,top:34}:guide.placement.direction==="up"?{top:0,left:38}:{bottom:0,left:38}}>{({right:"→",left:"←",up:"↑",down:"↓"})[guide.placement.direction]}</span></div>
+          <div data-jia-guidance={guide.id} className="absolute grid h-24 w-24 place-items-center" style={{left:guide.placement.left,top:guide.placement.top}}><JiaFloatingUltra direction={guide.placement.direction} speaking={speaking} listening={listening}/><span aria-hidden="true" className="absolute text-2xl font-black text-canari-blue" style={guide.placement.direction==="right"?{right:0,top:34}:guide.placement.direction==="left"?{left:0,top:34}:guide.placement.direction==="up"?{top:0,left:38}:{bottom:0,left:38}}>{({right:"→",left:"←",up:"↑",down:"↓"})[guide.placement.direction]}</span></div>
           <span role="status" className="sr-only">{langRef.current==="en"?"Use: ":"Utilisez : "}{guide.label}</span>
         </motion.div>}
       </AnimatePresence>
@@ -1615,7 +1616,7 @@ export default function JiaPresence() {
           <div data-jia-presence-anchor="true" className="relative h-[96px] w-[96px] sm:h-[120px] sm:w-[120px]">
             <button type="button" onClick={() => { if (!wasDragged.current) setPanelOpen((v) => !v); }} aria-expanded={panelOpen} aria-label={t("jia.open")} title={t("jia.move")} onPointerDown={(e) => { if (e.isPrimary && e.button === 0) dragControls.start(e); }}
               className="absolute inset-0 grid touch-none cursor-grab place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/30 active:cursor-grabbing">
-              <JiaPresenceMark size="lg" listening={listening} speaking={speaking} />
+              <span className="pointer-events-none absolute inset-0 grid place-items-center"><JiaFloatingUltra intent={speaking?"speak":listening?"listen":bubble?"explain":"idle"} speaking={speaking} listening={listening} active={!suspended&&guidePhase==="idle"}/></span>
             </button>
             <button type="button" onClick={minimize} aria-label={t("jia.minimize")} title={t("jia.minimize")}
               className="absolute -left-1 top-0 z-10 grid h-9 w-9 place-items-center rounded-full border border-line bg-white/95 text-muted shadow-md transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canari-blue">
