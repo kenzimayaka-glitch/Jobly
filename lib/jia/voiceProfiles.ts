@@ -16,7 +16,7 @@ export function selectJiaDeviceVoice<T extends DeviceVoice>(voices:readonly T[],
  const locale=JIA_VOICE_PROFILES[lang].locale.toLowerCase();
  const eligible=voices.filter(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===lang);
  const rank=(v:T)=>{
-  const words=v.name.toLowerCase().split(/[^\p{L}]+/u);
+  const words=v.name.toLowerCase().split(/[^a-zà-ÿ]+/i);
   const known=femaleNames[lang].some(n=>words.includes(n));
   return (known?100:0)+(v.lang.toLowerCase().replace("_","-")===locale?10:0)+(v.default?1:0);
  };
