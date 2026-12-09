@@ -218,19 +218,33 @@ cam=bpy.data.cameras.new("SurfaceCamera");camera=bpy.data.objects.new("SurfaceCa
 for name,direction,power in (("Key",(1,-2,2),130),("Fill",(-1,-1,1),65),("Rim",(0,2,1),75)):
     light=bpy.data.lights.new(name,"AREA");light.energy=power*span*span;light.size=span*.8
     o=bpy.data.objects.new(name,light);scene.collection.objects.link(o);o.location=center+Vector(direction)*span;aim(o,center)
-def render(name,angle,target,size):
-    yaw=math.radians(angle);camera.location=target+Vector((math.sin(yaw),-math.cos(yaw),0))*span*3;aim(camera,target);cam.ortho_scale=size
-    path=out/("surface_"+name+".png");scene.render.filepath=str(path);bpy.ops.render.render(write_still=True)
-    im=bpy.data.images.load(str(path),check_existing=False)
-    try:
-        pix=np.array(im.pixels[:],dtype=np.float32).reshape(-1,4);vis=pix[:,3]>.5
-        if tuple(im.size)!=(768,768) or not np.isfinite(pix).all() or not .01<=vis.mean()<=.98 or np.std(pix[vis,:3])<.005:raise ValueError("Invalid render "+name)
-    finally:bpy.data.images.remove(im)
+render_metrics={}
+def render(name,angle,target,size,reframe=False):
+    yaw=math.radians(angle);camera.location=target+Vector((math.sin(yaw),-math.cos(yaw),0))*span*3;aim(camera,target)
+    path=out/("surface_"+name+".png");scene.render.filepath=str(path)
+    # A narrow crop can be entirely opaque because the collar fills the frame.
+    # Keep the same scene/angle and acceptance thresholds; permit a bounded
+    # wider shot only for the two jaw closeups. Never hide occluding geometry.
+    trials=[]
+    for factor in ((1.,1.35,1.8,2.4) if reframe else (1.,)):
+        cam.ortho_scale=size*factor;bpy.ops.render.render(write_still=True)
+        im=bpy.data.images.load(str(path),check_existing=False)
+        try:
+            pix=np.empty(len(im.pixels),dtype=np.float32);im.pixels.foreach_get(pix);pix=pix.reshape(-1,4)
+            finite=bool(np.isfinite(pix).all());vis=pix[:,3]>.5
+            coverage=float(vis.mean());contrast=float(np.std(pix[vis,:3])) if finite and vis.any() else 0.
+            metrics={"scaleFactor":factor,"coverage":coverage,"contrast":contrast,"finite":finite,"size":list(im.size)}
+            trials.append(metrics)
+            accepted=tuple(im.size)==(768,768) and finite and .01<=coverage<=.98 and contrast>=.005
+        finally:bpy.data.images.remove(im)
+        if accepted:
+            render_metrics[name]={"accepted":metrics,"trials":trials};return
+    raise ValueError("Invalid render "+name+" "+json.dumps(trials,allow_nan=False))
 for angle in (-15,0,15):render("front_"+str(angle),angle,center,span*1.45)
 for side in ("L","R"):
     h=baseline["JIA_HAND_"+side+"_CONTINUOUS"];c=Vector((h.min(axis=0)+h.max(axis=0))/2);size=float(max(np.ptp(h,axis=0)))*1.7
     render("hand_"+side,0,c,size)
 head=np.concatenate([baseline[face.name],baseline[neck.name]]);c=Vector((head.min(axis=0)+head.max(axis=0))/2);size=float(max(np.ptp(head,axis=0)))*1.5
-render("jaw_neutral",0,c,size)
-fk["jawOpen"].value=nk["jawOpen"].value=1.;bpy.context.view_layer.update();render("jaw_open",0,c,size)
-print("JIA_SURFACE_FINISH "+json.dumps({"meshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(morphs),"handSurfaces":hand_reports,"jawContactSamples":len(jaw),"expressionCases":len(poses),"maxJawSeamGap":max_gap,"privateRenders":7,"renderSize":768,"handTopologyContinuous":True,"jawContactDuringExpressions":True,"wholeBodySkinSeamsQualified":False,"visualReview":False,"releaseReady":False},allow_nan=False))
+render("jaw_neutral",0,c,size,reframe=True)
+fk["jawOpen"].value=nk["jawOpen"].value=1.;bpy.context.view_layer.update();render("jaw_open",0,c,size,reframe=True)
+print("JIA_SURFACE_FINISH "+json.dumps({"meshes":len(parts),"bones":len(rig.data.bones),"faceMorphs":len(morphs),"handSurfaces":hand_reports,"jawContactSamples":len(jaw),"expressionCases":len(poses),"maxJawSeamGap":max_gap,"privateRenders":7,"renderMetrics":render_metrics,"renderSize":768,"handTopologyContinuous":True,"jawContactDuringExpressions":True,"wholeBodySkinSeamsQualified":False,"visualReview":False,"releaseReady":False},allow_nan=False))
