@@ -3,11 +3,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_LANG, DICT, LANG_EVENT, LANG_STORAGE_KEY, type DictKey, type Lang } from "./dictionary";
 
+import {isCoreLanguage,type CoreLanguage} from "./africaLanguages";
+import {AFRICA_CORE} from "./africaCore";
 export type { Lang, DictKey } from "./dictionary";
 
 type Vars = Record<string, string | number>;
 type Ctx = {
   lang: Lang;
+  displayLanguage:CoreLanguage;
+  setDisplayLanguage:(value:CoreLanguage)=>void;
   setLang: (lang: Lang) => void;
   t: (key: DictKey, vars?: Vars) => string;
   locale: string;
@@ -51,6 +55,10 @@ const I18nContext = createContext<Ctx | null>(null);
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
+  const [displayOverride,setDisplayOverride]=useState<CoreLanguage|null>(null);
+  const displayLanguage=displayOverride??lang;
+  const setDisplayLanguage=useCallback((next:CoreLanguage)=>{if(!isCoreLanguage(next))return;setDisplayOverride(next);try{window.localStorage.setItem("jobly-display-language",next);}catch{}},[]);
+  useEffect(()=>{try{const saved=window.localStorage.getItem("jobly-display-language");if(isCoreLanguage(saved))setDisplayOverride(saved);}catch{}},[]);
 
   const apply = useCallback((next: Lang) => {
     setLangState(next);
@@ -70,18 +78,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [apply]);
 
   const setLang = useCallback((next: Lang) => {
-    try { window.localStorage.setItem(LANG_STORAGE_KEY, next); } catch {}
+    try { window.localStorage.setItem(LANG_STORAGE_KEY, next);window.localStorage.removeItem("jobly-display-language"); } catch {}
+    setDisplayOverride(null);
     apply(next);
     window.dispatchEvent(new Event(LANG_EVENT));
   }, [apply]);
 
   const value = useMemo<Ctx>(() => {
-    const locale = lang === "en" ? "en-GB" : "fr-FR";
+    const locale = displayLanguage==="fr"?"fr-FR":displayLanguage==="en"?"en-GB":displayLanguage;
     return {
       lang,
+      displayLanguage,setDisplayLanguage,
       setLang,
       locale,
-      t: (key, vars) => translate(lang, key, vars),
+      t: (key, vars) => {const localized=AFRICA_CORE[displayLanguage]?.[key];return localized?interpolate(localized,vars):translate(displayLanguage==="fr"||displayLanguage==="en"?displayLanguage:lang,key,vars);},
       formatDate: (input, opts) => {
         if (input === null || input === undefined || input === "") return "—";
         const d = input instanceof Date ? input : new Date(input);
@@ -92,13 +102,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       formatCurrency: (n, currency = "XAF") =>
         new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(n),
     };
-  }, [lang, setLang]);
+  }, [lang, setLang,displayLanguage,setDisplayLanguage]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 const FALLBACK: Ctx = {
   lang: DEFAULT_LANG,
+  displayLanguage:DEFAULT_LANG,setDisplayLanguage:()=>{},
   setLang: () => {},
   locale: "fr-FR",
   t: (key, vars) => translate(DEFAULT_LANG, key, vars),

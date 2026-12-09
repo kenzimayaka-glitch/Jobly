@@ -31,6 +31,8 @@ import type { JiaWorkspaceBlock, JiaWorkspaceOffer } from "@/lib/jia/workspace";
 import JiaPresenceMark from "@/components/JiaPresenceMark";
 import JiaAvatarExperience from "@/components/jia/JiaAvatarExperience";
 import type {TimedSpeech} from "@/lib/jia/timedVoicePlayer";
+import JiaLanguageSelector,{type LanguageMode} from "./JiaLanguageSelector";
+import type {AfricanLanguage} from "@/lib/i18n/africaLanguages";
 import {
   JIA_CONVERSATION_LAYOUT_VARIATIONS,
   JIA_MESSAGE_ENTRANCES,
@@ -61,6 +63,7 @@ type Props = {
   listening: boolean;
   speaking: boolean;
   speech?:TimedSpeech;
+  languageSettings?:{value:AfricanLanguage;mode:LanguageMode;onChange:(v:AfricanLanguage)=>void;onMode:(v:LanguageMode)=>void};
   pendingAction?: { type: string; message: string; target?: string } | null;
   quickLinks: Array<{ label: string; href: string }>;
   onClose: () => void;
@@ -426,6 +429,7 @@ export default function JiaConversationSurface(props: Props) {
               </div>
             )}
           </header>
+          {props.languageSettings&&<JiaLanguageSelector {...props.languageSettings} disabled={busy}/>}
 
           <nav aria-label="Présentation de la conversation" className={`shrink-0 border-y px-3 py-2 ${layout === "stage" ? "border-white/10 bg-[#0B2452]" : "border-[#E9EEF5] bg-white"}`}>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -567,7 +571,7 @@ export default function JiaConversationSurface(props: Props) {
                         )}
                         <div className={`min-w-0 ${layout === "gallery" && !mine ? "max-w-[94%] sm:max-w-[96%]" : "max-w-[88%] sm:max-w-[82%]"} ${mine ? "items-end" : "items-start"} flex flex-col`}>
                           <div className={`min-w-0 max-w-full rounded-[21px] px-3.5 py-3 text-[13px] leading-[1.65] [overflow-wrap:anywhere] ${visualTransition} sm:px-5 sm:py-3.5 ${mine ? "rounded-br-[7px]" : "rounded-bl-[7px]"} ${messageSurface(layout, message.role)} ${layout === "workspace" && !mine ? "rounded-xl border-l-[3px] border-l-[#1264EB]" : ""} ${layout === "gallery" && !mine ? "w-full min-w-[min(220px,68vw)] rounded-[24px] border-t-[3px] border-t-[#FFD21A]" : ""} ${layout === "interactive" && !mine ? "rounded-[24px] border-l-[4px] border-l-[#F28C28]" : ""} ${layout === "explorer" && !mine ? "rounded-[24px] bg-white/95" : ""}`}>
-                            <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                            <p dir="auto" className="whitespace-pre-wrap break-words">{message.text}</p>
                             {message.sources && message.sources.length > 0 && (
                               <div className={`mt-3 border-t pt-2.5 ${layout === "stage" && !mine ? "border-white/15" : "border-[#DCE5F0]"}`}>
                                 <p className={`mb-1.5 text-[9px] font-extrabold uppercase tracking-[.14em] ${layout === "stage" && !mine ? "text-[#FFD21A]" : "text-[#6B7C92]"}`}>Sources consultées</p>
@@ -674,6 +678,7 @@ export default function JiaConversationSurface(props: Props) {
               )}
               <form onSubmit={submit} className={`flex items-end gap-2 rounded-[22px] border p-2 shadow-[0_8px_28px_rgba(10,25,49,.07)] transition focus-within:border-[#1264EB] focus-within:ring-4 focus-within:ring-[#1264EB]/10 ${layout === "stage" ? "border-white/15 bg-white/10" : "border-[#DCE5F0] bg-[#F9FBFE]"}`}>
                 <textarea
+                  dir="auto"
                   value={inputValue}
                   onChange={(event) => onInputChange(event.target.value)}
                   onKeyDown={onComposerKeyDown}

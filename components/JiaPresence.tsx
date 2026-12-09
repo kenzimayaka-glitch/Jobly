@@ -38,6 +38,8 @@ import JiaPresenceMark from "./JiaPresenceMark";
 import JiaFloatingUltra from "./jia/JiaFloatingUltra";
 import {createTimedVoicePlayer,openBrowserVoice,type TimedSpeech} from "@/lib/jia/timedVoicePlayer";
 import {JIA_VOICE_PROFILES,selectJiaDeviceVoice} from "@/lib/jia/voiceProfiles";
+import type {AfricanLanguage} from "@/lib/i18n/africaLanguages";
+import type {LanguageMode} from "@/components/jia/JiaLanguageSelector";
 import {useJiaGuide} from "./jia/useJiaGuide";
 import {autonomyGuide,GUIDE_FADE_MS} from "@/lib/jia/guidePlacement";
 import {
@@ -369,6 +371,9 @@ export default function JiaPresence() {
   const [move, setMove] = useState<JIAMove | undefined>(undefined);
   const [speaking, setSpeaking] = useState(false);
   const [timedSpeech,setTimedSpeech]=useState<TimedSpeech>();
+  const [chosenJiaLanguage,setChosenJiaLanguage]=useState<AfricanLanguage|null>(null);
+  const [languageMode,setLanguageMode]=useState<LanguageMode>("conversation");
+  const jiaLanguage=chosenJiaLanguage??lang;
   const voicePlayer=useRef<ReturnType<typeof createTimedVoicePlayer>|null>(null);
   const stopVoice=useCallback(()=>voicePlayer.current?.stop(),[]);
   const playVoice=useCallback((text:string,lang:"fr"|"en")=>{
@@ -455,7 +460,7 @@ export default function JiaPresence() {
     setBubble(null);
   }, []);
 
-  const say = useCallback((text: string, opts?: { gesture?: JiaGesture; move?: JIAMove; speak?: boolean; sticky?: boolean }) => {
+  const say = useCallback((text: string, opts?: { gesture?: JiaGesture; move?: JIAMove; speak?: boolean; sticky?: boolean; voiceLang?:"fr"|"en" }) => {
     if (!text) return;
     idSeq.current += 1;
     setBubble({ id: idSeq.current, text, gesture: opts?.gesture, move: opts?.move });
@@ -467,7 +472,7 @@ export default function JiaPresence() {
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
     if (!opts?.sticky) bubbleTimer.current = window.setTimeout(() => setBubble(null), 12_000);
     if (opts?.speak !== false && modeRef.current === "voice" && enabledRef.current) {
-      playVoice(text,langRef.current);
+      playVoice(text,opts?.voiceLang??langRef.current);
     }
   }, [playVoice]);
 
@@ -477,6 +482,7 @@ export default function JiaPresence() {
     const supabase = getSupabaseClient();
     const resetForIdentityChange = () => {
       stopVoice();
+      setChosenJiaLanguage(null);setLanguageMode("conversation");
       modeRef.current="text";
       conversationWriteEpochRef.current += 1;
       conversationIdRef.current = null;
@@ -876,7 +882,8 @@ export default function JiaPresence() {
           message: command,
           path: pathRef.current,
           ecosystem: ecosystemOf(pathRef.current),
-          lang: langRef.current,
+          lang: jiaLanguage,
+          languageMode,
           recentDialogue: recentDialogue.slice(-6),
         }),
       });
@@ -884,7 +891,8 @@ export default function JiaPresence() {
       if (sessionUserIdRef.current !== initiatingOwner || conversationWriteEpochRef.current !== initiatingEpoch) return;
       if (!response.ok) throw new Error(out.message || "J’IA est momentanément indisponible.");
       const nextSources = Array.isArray(out.sources) ? out.sources.filter((source: unknown): source is { title: string; url: string; snippet?: string } => Boolean(source && typeof source === "object" && "url" in source && typeof source.url === "string" && /^https?:\/\//i.test(source.url))).slice(0, 5) : [];
-      const workspaceIntent = detectJiaWorkspaceIntent(command, eco);
+      const readOnlyLanguage=languageMode==="translation"||(jiaLanguage!=="fr"&&jiaLanguage!=="en");
+      const workspaceIntent = readOnlyLanguage?null:detectJiaWorkspaceIntent(command, eco);
       let workspaceBlock: JiaWorkspaceBlock | null = null;
       if (workspaceIntent) {
         try {
@@ -908,7 +916,7 @@ export default function JiaPresence() {
         throw new Error("J’IA a produit une réponse répétée ; nouvelle réponse demandée.");
       }
       setRecentDialogue((history) => [...history, command, answer].filter(Boolean).slice(-12));
-      const proposedType = out.proposedAction?.type as string | undefined;
+      const proposedType = readOnlyLanguage?undefined:out.proposedAction?.type as string | undefined;
       appendConversationMessage("assistant", out.message || "Je suis prête à t’aider.", nextSources, workspaceBlock || undefined);
       const sourceSuffix = nextSources.length
         ? `\n\nSources vérifiables : ${nextSources.slice(0, 3).map((source: { title: string; url: string }) => source.title || source.url).join(" · ")}`
@@ -916,8 +924,9 @@ export default function JiaPresence() {
       if (proposedType) setPendingAction({ type: proposedType, message: command, target: out.proposedAction?.target });
       say(`${out.message || "Je suis prête à t’aider."}${sourceSuffix}`, {
         gesture: proposedType ? "analyze" : "reassure",
-        move: out.proposedAction ? "point_button" : undefined,
-        speak: true,
+        move: proposedType ? "point_button" : undefined,
+        speak: jiaLanguage==="fr"||jiaLanguage==="en",
+        voiceLang:jiaLanguage==="fr"||jiaLanguage==="en"?jiaLanguage:undefined,
         sticky: true,
       });
     } catch (error) {
@@ -928,7 +937,7 @@ export default function JiaPresence() {
     } finally {
       setCommandBusy(false);
     }
-  }, [appendConversationMessage, commandBusy, commandInput, eco, recentDialogue, say, signedIn]);
+  }, [appendConversationMessage, commandBusy, commandInput, eco, recentDialogue, say, signedIn,jiaLanguage,languageMode]);
 
 
   const updateJiaWorkspace = useCallback((messageId: string, workspace: JiaWorkspaceBlock) => {
@@ -1677,6 +1686,7 @@ export default function JiaPresence() {
         listening={listening}
         speaking={speaking}
         speech={timedSpeech}
+        languageSettings={{value:jiaLanguage,mode:languageMode,onChange:(v)=>{stopVoice();setPendingAction(null);setChosenJiaLanguage(v);},onMode:(v)=>{stopVoice();setPendingAction(null);setLanguageMode(v);}}}
         pendingAction={pendingAction}
         quickLinks={[...CHIPS[eco].map((item) => ({ label: t(item.key), href: item.href })), { label: "Extension J’IA pour ordinateur", href: "/jia/extension" }]}
         onClose={() => { setPanelOpen(false); dismissBubble(); }}

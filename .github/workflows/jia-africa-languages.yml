@@ -1,0 +1,17 @@
+name: JIA Africa — multilingual foundation
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: ["lib/i18n/**","lib/jia/multilingual.ts","app/api/jia/brain/route.ts","components/jia/JiaLanguageSelector.tsx","components/JiaPresence.tsx","components/jia/JiaConversationSurface.tsx","scripts/jia-voice/africa-languages.test.mjs",".github/workflows/jia-africa-languages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  language-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --experimental-strip-types --test scripts/jia-voice/africa-languages.test.mjs
