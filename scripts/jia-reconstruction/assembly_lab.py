@@ -13,8 +13,22 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(out/"jia-body-lab.glb"))
 rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
 if len(rigs)!=1:raise ValueError("Expected one body rig")
-rig=rigs[0];body=[o for o in bpy.context.scene.objects if o.type=="MESH"]
-if len(body)!=8:raise ValueError("Expected eight body meshes")
+rig=rigs[0]
+BODY_NAMES=("LAB_Torso","LAB_Shirt","LAB_ArmL_Upper","LAB_ArmL_Fore","LAB_ArmR_Upper","LAB_ArmR_Fore","LAB_HandL","LAB_HandR")
+FACE_NAME="JIA_ASSEMBLY_FACE_DRAFT"
+def bound_to(o,r):
+    return o.type=="MESH" and any(m.type=="ARMATURE" and m.object==r for m in o.modifiers)
+def inventory(r,names):
+    meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    by_name={o.name:o for o in meshes}
+    missing=[n for n in names if n not in by_name or not bound_to(by_name[n],r)]
+    unexpected=[o.name for o in meshes if bound_to(o,r) and o.name not in names]
+    if missing or unexpected:raise ValueError("Skinned inventory mismatch: "+json.dumps({"missing":missing,"unexpected":unexpected}))
+    # glTF import can create non-skinned Blender display helpers. Do not count
+    # them as body geometry, and never select them for the next export.
+    print("JIA_ASSEMBLY_INVENTORY "+json.dumps({"expected":len(names),"skinned":len(names),"unboundMeshCount":sum(not bound_to(o,r) for o in meshes)}),flush=True)
+    return [by_name[n] for n in names]
+body=inventory(rig,BODY_NAMES)
 def positions(o,key=None):
     points=key.data if key is not None else o.data.vertices
     return np.array([tuple(o.matrix_world@v.co) for v in points])
@@ -51,7 +65,7 @@ bpy.ops.object.mode_set(mode="EDIT")
 bone=rig.data.edit_bones.new("JIA_HEAD");inv=rig.matrix_world.inverted()
 bone.head=inv@target;bone.tail=inv@(target+Vector((0,0,width*.25)));bone.parent=rig.data.edit_bones["JIA_LAB_ROOT"]
 bpy.ops.object.mode_set(mode="OBJECT")
-face.name="JIA_ASSEMBLY_FACE_DRAFT";face.parent=rig;face.matrix_parent_inverse=rig.matrix_world.inverted();face.matrix_world=Matrix.Identity(4)
+face.name=FACE_NAME;face.parent=rig;face.matrix_parent_inverse=rig.matrix_world.inverted();face.matrix_world=Matrix.Identity(4)
 group=face.vertex_groups.new(name="JIA_HEAD");group.add(list(range(len(face.data.vertices))),1.,"REPLACE")
 mod=face.modifiers.new("AssemblyHeadSkin","ARMATURE");mod.object=rig
 bpy.context.view_layer.update()
@@ -68,9 +82,11 @@ bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=str(out/"jia-assembly-lab.glb"),export_format="GLB",use_selection=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(out/"jia-assembly-lab.glb"))
-rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"];meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
-if len(rigs)!=1 or len(meshes)!=9:raise ValueError("Assembly export incomplete")
-rig=rigs[0];face=next(o for o in meshes if o.data.shape_keys);keys=face.data.shape_keys.key_blocks
+rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+if len(rigs)!=1:raise ValueError("Assembly export armature incomplete")
+rig=rigs[0];meshes=inventory(rig,(*BODY_NAMES,FACE_NAME));face=meshes[-1]
+if not face.data.shape_keys:raise ValueError("Exported face has no morphs")
+keys=face.data.shape_keys.key_blocks
 if len(rig.data.bones)!=8 or not all(any(m.type=="ARMATURE" and m.object==rig for m in o.modifiers) for o in meshes):raise ValueError("Shared skin lost")
 imported=positions(face,keys[0]);indices=[]
 for point in imported:
@@ -86,7 +102,7 @@ def evaluated(o):
 before=evaluated(face)
 for side in ("L","R"):
     b=rig.pose.bones["JIA_SHOULDER_"+side];b.rotation_mode="XYZ";b.rotation_euler.x=.3;bpy.context.view_layer.update()
-    if not np.allclose(evaluated(face),before,atol=1e-6):raise ValueError("Arm motion altered face")
+    if not np.allclose(evaluated(face),before,atol=1e-6,rtol=0):raise ValueError("Arm motion altered face")
     b.rotation_euler.x=0.;bpy.context.view_layer.update()
 b=rig.pose.bones["JIA_HEAD"];b.rotation_mode="XYZ";b.rotation_euler.x=.1;bpy.context.view_layer.update()
 if np.max(np.linalg.norm(evaluated(face)-before,axis=1))<=1e-6:raise ValueError("Head skin inactive")

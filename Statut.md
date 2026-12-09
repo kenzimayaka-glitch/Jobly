@@ -1,3 +1,13 @@
+# A04 — correction du rouge assemblage et vérification des alternatives — 09/12/2026
+
+Base f1058c5a : 7/8 campagnes SUCCESS, B1 finalement SUCCESS, seule reconstruction 48234856102 job 148067290803 FAILURE. 39/39 tests, 13 morphes, 17 rendus, 8/8 UV/matériaux, 7 joints, 6/6 mobilités acquis avant échec. Erreur assembly_lab.py ligne 17 : Expected eight body meshes. Le précédent body_lab vérifie déjà les huit noms et leurs skins après réimport; l'assemblage comptait indistinctement tous les objets MESH. Cause exacte des extras non encore attestée. Correction : inventaire des huit noms contractuels et des meshes réellement liés au squelette, rejet des absents et des skinnés inattendus; ignore uniquement les meshes non liés, ne les sélectionne pas à l'export, rapporte leur nombre; même contrôle des neuf meshes après réimport. Ne pas diminuer les contrôles de transformation/morphes/mobilité. Recette à confirmer.
+
+Lèvres : RMS 0,01835750 max 0,02480770, supportRelief 0 pas accepté; ne pas répéter l'optimisation aveugle. Diagnostic de topologie de l'ouverture (arêtes appariées et transversales, triangles mélangeant les deux lèvres), test synthétique; résultat déterminera si une retopologie locale est justifiée. Mains : branches distales non séparées aux quatre seuils, de façon symétrique; ne pas inventer de doigts sur cette base. Nouveau contrôle privé des références réelles via MediaPipe Hands déjà fourni avec la dépendance épinglée, photos et échantillons vidéo 2 Hz, intégrité SHA, couverture source distincte et holdout, uniquement agrégats. Labels du détecteur non assimilés à une latéralité anatomique vérifiée. Aucune reconstruction des doigts annoncée.
+
+PBR réel, raccord cou et proportions, fournisseur de visèmes effectif, revue visuelle et appareil physique restent ouverts. A04 ouverte / A05 non engagée; 9/15 passes exécutées. Pas de modification du gate ni de production, aucune autre application, aucun média publié. Nouvelle CI à relever.
+
+---
+
 # A04 — war room follow-up : assemblage commun et contraintes locales — 09/12/2026
 
 Base cad55e88 : 7/7 campagnes SUCCESS; reconstruction 48231390684 job 148055839238, 38 tests, 13 morphes, 17 rendus, 8/8 UV et matériaux, 7 joints et 6 mobilités. Mains 1202 sommets/2400 faces chacune, une composante fermée, zéro arête non-manifold. Gap RMS 0,01835923 max 0,02480770 seuil 0,005, 6 triangles et 13 poignées près de marge chemin fermeture, 2 triangles et 4 poignées près de marge enveloppe visèmes. Aucun échec CI, pas de validation artistique.

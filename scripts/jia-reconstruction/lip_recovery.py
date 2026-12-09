@@ -25,6 +25,15 @@ def pair_directions(current,a,b):
     for fraction in (.5,.25,.75,0.,1.):
         yield {a:delta*fraction,b:-delta*(1.-fraction)}
 
+def aperture_topology(faces,pairs=PAIRS):
+    """Distinguish directly bridged lip edges from adjacent support faces."""
+    upper={a for a,b in pairs};lower={b for a,b in pairs}
+    edges={tuple(sorted((int(a),int(b)))) for face in faces for a,b in zip(face,np.roll(face,-1))}
+    direct=sum(tuple(sorted(pair)) in edges for pair in pairs)
+    cross=sum((a in upper and b in lower) or (a in lower and b in upper) for a,b in edges)
+    mixed=sum(bool(set(f)&upper) and bool(set(f)&lower) for f in faces)
+    return {"pairedEdges":int(direct),"crossLipEdges":int(cross),"mixedLipTriangles":int(mixed)}
+
 def constraint_diagnostics(guard,morphs,pairs=PAIRS,threshold=.11):
     """Aggregate the active constraints, not private vertex coordinates."""
     handles={i for pair in pairs for i in pair}
@@ -33,7 +42,7 @@ def constraint_diagnostics(guard,morphs,pairs=PAIRS,threshold=.11):
         affected=guard.vertices_for(ids)
         return {"minimum":float(np.min(values)),"nearMarginTriangles":int(len(ids)),
                 "nearMarginLipHandles":int(len(handles.intersection(affected.tolist())))}
-    return {"diagnosticThreshold":threshold,"closurePath":summary(guard.path_min(morphs["mouthClose"])),
+    return {"apertureTopology":aperture_topology(guard.f,pairs),"diagnosticThreshold":threshold,"closurePath":summary(guard.path_min(morphs["mouthClose"])),
             "speechHull":summary(guard.speech_min(morphs))}
 
 def support_relief(guard,trial,closure,handles,pins,feasible,threshold=.12):

@@ -1,6 +1,6 @@
 import unittest,json
 import numpy as np
-from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions,constraint_diagnostics,support_relief
+from lip_recovery import recover_closure,gap_stats,gap_improves,pair_directions,constraint_diagnostics,support_relief,aperture_topology
 from morph_geometry import AreaGuard,MARGIN
 class LipRecoveryTests(unittest.TestCase):
     def test_worst_gap_cannot_be_hidden_by_average(self):
@@ -28,6 +28,11 @@ class LipRecoveryTests(unittest.TestCase):
         j=np.zeros_like(v);j[6:,1]=-.05
         c=np.zeros_like(v);c[1,1]=-.01;c[7,1]=.01
         return v,f,{"jawOpen":j,"mouthClose":c,"mouthPucker":np.zeros_like(v)}
+    def test_aperture_topology_detects_cross_lip_faces(self):
+        pairs=((0,2),(1,3))
+        self.assertEqual(aperture_topology(np.array([[0,1,4],[2,3,5]]),pairs),{"pairedEdges":0,"crossLipEdges":0,"mixedLipTriangles":0})
+        r=aperture_topology(np.array([[0,1,2],[1,2,3]]),pairs)
+        self.assertEqual(r,{"pairedEdges":2,"crossLipEdges":3,"mixedLipTriangles":2})
     def test_support_relief_preserves_handles_pins_and_feasibility(self):
         v,f,m=self.fixture()
         guard=AreaGuard(v,f);c=m["mouthClose"].copy()
