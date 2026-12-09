@@ -1,3 +1,11 @@
+# 09/12/2026 — CHECK post-remédiation : 6/7 campagnes SUCCESS
+
+Révision active 5acd51c1 : build 48332220778 (4/4), B234 48332220802 (13/13), Identity V2 48332220854 (1/1), Security Core 48332220972 (1/1), registre Afrique 48332220834 (1/1) SUCCESS. B1 48332221070 toujours pending, aucun job retourné au relevé. Log du job 148403549340 : les deux nouveaux tests statiques J’IA (focus/soumission et parité six langues des offres/candidatures) sont effectivement exécutés et PASS (ok 34, ok 35). Pas de preuve de recette clavier physique.
+
+Révision release 356541ae : B5 48332584156 SUCCESS 9/9, dont XLSX/serveur 148404815845 et audit 148404816178. Log audit strict moderate : No known vulnerabilities found. Les deux échecs précédents sont levés. Total 29/29 jobs terminés, 6/7 campagnes sur deux révisions distinctes. Aucun échec actuel. Ne pas extrapoler à la production ni à la totalité des traductions et de la voix. Restent B1, autres textes métier, revue esthétique privée, hôte vocal et appareil Android physique. Aucun merge, déploiement ou mutation PROD.
+
+---
+
 # 09/12/2026 — complément de clôture B5 release
 
 Les deux échecs du run 48331704751 ont une cause commune confirmée par les logs : exceljs > unzipper 0.12.3, avis GHSA-2756-j7rr-9464, sévérité haute, corrigé à partir de 0.12.4. La branche active possède déjà 0.12.4 et la preuve B5 9/9. Comparaison des manifestes : dépendances directes identiques; différence de lockfile limitée à neuf lignes (unzipper et fs-extra transitive). Réemploi exact du lockfile actif, sans exclusion d'audit ni changement des scripts de release : a19f8e1e (override) puis 356541ae (lockfile). Aucun merge ni déploiement. Nouvelle qualification B5 attendue, aucun résultat revendiqué avant consultation de la CI. Sur 5acd51c1, registre et Security Core success, build/identité/B234 en cours, B1 en attente au dernier relevé.
