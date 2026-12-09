@@ -1,0 +1,97 @@
+name: JOBLY — isolated backup restore rehearsal
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: [".github/workflows/jobly-backup-restore-rehearsal.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore-synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      source:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: jobly_backup_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly_backup_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      restored:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: jobly_restore_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly_restore_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SOURCE: ${{ job.services.source.id }}
+      RESTORED: ${{ job.services.restored.id }}
+    steps:
+      - name: Restore synthetic data on a physically distinct CI database
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE" && test -n "$RESTORED" && test "$SOURCE" != "$RESTORED"
+          work=$(mktemp -d)
+          chmod 700 "$work"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/roles.sql" <<'SQL'
+          CREATE ROLE jobly_fixture_anon NOLOGIN;
+          CREATE ROLE jobly_fixture_authenticated NOLOGIN;
+          SQL
+          docker exec -i "$SOURCE" psql -X -U postgres -d jobly_backup_fixture -v ON_ERROR_STOP=1 < "$work/roles.sql"
+          docker exec -i "$SOURCE" psql -X -U postgres -d jobly_backup_fixture -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA auth_fixture;
+          CREATE SCHEMA storage_fixture;
+          CREATE TABLE auth_fixture.users(id integer PRIMARY KEY);
+          CREATE TABLE public."Application"(id integer PRIMARY KEY, owner_id integer NOT NULL REFERENCES auth_fixture.users(id), note text NOT NULL);
+          CREATE TABLE storage_fixture.objects(id integer PRIMARY KEY, owner_id integer REFERENCES auth_fixture.users(id), bytes integer NOT NULL CHECK(bytes>0));
+          INSERT INTO auth_fixture.users VALUES(1),(2);
+          INSERT INTO public."Application" VALUES(1,1,'synthetic'),(2,2,'synthetic');
+          INSERT INTO storage_fixture.objects VALUES(1,1,9);
+          CREATE INDEX application_owner_idx ON public."Application"(owner_id);
+          CREATE FUNCTION public.fixture_count() RETURNS bigint LANGUAGE sql SECURITY INVOKER AS $$ SELECT count(*) FROM public."Application" $$;
+          ALTER TABLE public."Application" ENABLE ROW LEVEL SECURITY;
+          GRANT SELECT ON public."Application" TO jobly_fixture_authenticated;
+          CREATE POLICY fixture_owner ON public."Application" TO jobly_fixture_authenticated USING (owner_id=1);
+          SQL
+          docker exec "$SOURCE" pg_dump -U postgres -d jobly_backup_fixture --format=custom > "$work/database.dump"
+          test -s "$work/database.dump"
+          (cd "$work" && sha256sum database.dump roles.sql > archive.sha256 && sha256sum -c archive.sha256)
+          docker exec -i "$RESTORED" psql -X -U postgres -d jobly_restore_fixture -v ON_ERROR_STOP=1 < "$work/roles.sql"
+          docker exec -i "$RESTORED" pg_restore -U postgres -d jobly_restore_fixture --exit-on-error --single-transaction < "$work/database.dump"
+          cat > "$work/check.sql" <<'SQL'
+          SELECT 'auth',count(*)::text FROM auth_fixture.users;
+          SELECT 'application',md5(string_agg(id||':'||owner_id||':'||note,',' ORDER BY id)) FROM public."Application";
+          SELECT 'object',md5(string_agg(id||':'||owner_id||':'||bytes,',' ORDER BY id)) FROM storage_fixture.objects;
+          SELECT 'policy',policyname||':'||roles::text||':'||qual FROM pg_policies WHERE tablename='Application';
+          SELECT 'rls',relrowsecurity::text FROM pg_class WHERE oid='public."Application"'::regclass;
+          SELECT 'acl',has_table_privilege('jobly_fixture_authenticated','public."Application"','SELECT')::text||':'||has_table_privilege('jobly_fixture_anon','public."Application"','SELECT')::text;
+          SELECT 'index',indexdef FROM pg_indexes WHERE indexname='application_owner_idx';
+          SELECT 'fk',pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='public."Application"'::regclass AND contype='f';
+          SELECT 'rpc',md5(pg_get_functiondef('public.fixture_count()'::regprocedure));
+          SET ROLE jobly_fixture_authenticated;
+          SELECT 'visible_rows',public.fixture_count()::text;
+          RESET ROLE;
+          SQL
+          docker exec -i "$SOURCE" psql -X -qAt -U postgres -d jobly_backup_fixture -v ON_ERROR_STOP=1 < "$work/check.sql" > "$work/source.txt"
+          docker exec -i "$RESTORED" psql -X -qAt -U postgres -d jobly_restore_fixture -v ON_ERROR_STOP=1 < "$work/check.sql" > "$work/restored.txt"
+          diff -u "$work/source.txt" "$work/restored.txt"
+          grep -Fx 'visible_rows|1' "$work/restored.txt"
+          grep -Fx 'acl|true:false' "$work/restored.txt"
+          printf 'synthetic' > "$work/object.bin"
+          mkdir "$work/restore-bytes"
+          cp "$work/object.bin" "$work/restore-bytes/object.bin"
+          cmp "$work/object.bin" "$work/restore-bytes/object.bin"
+          test "$(sha256sum "$work/object.bin" | cut -d' ' -f1)" = "$(sha256sum "$work/restore-bytes/object.bin" | cut -d' ' -f1)"
+          echo 'JOBLY_SYNTHETIC_BACKUP_RESTORE_OK: PostgreSQL, roles, data, RLS, ACL, index, FK, RPC, fixture bytes; NOT production or Supabase Storage restoration'
