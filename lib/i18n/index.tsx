@@ -92,7 +92,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       displayLanguage,setDisplayLanguage,
       setLang,
       locale,
-      t: (key, vars) => {const localized=AFRICA_CORE[displayLanguage]?.[key];return localized?interpolate(localized,vars):translate(displayLanguage==="fr"||displayLanguage==="en"?displayLanguage:lang,key,vars);},
+      t: (key, vars) => {return displayLanguage==="fr"||displayLanguage==="en"?translate(displayLanguage,key,vars):interpolate(AFRICA_CORE[displayLanguage][key],vars);},
       formatDate: (input, opts) => {
         if (input === null || input === undefined || input === "") return "—";
         const d = input instanceof Date ? input : new Date(input);

@@ -1,13 +1,14 @@
 import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
 import {AFRICA_LANGUAGES,AFRICA_COUNTRY_LANGUAGES,CORE_LANGUAGES,isAfricanLanguage,countryLanguages,voiceSupport,languageDirection} from "../../lib/i18n/africaLanguages.ts";
 import {AFRICA_CORE} from "../../lib/i18n/africaCore.ts";
+import {DICT} from "../../lib/i18n/dictionary.ts";
 test("54 country codes and valid curated language suggestions",()=>{
  assert.equal(Object.keys(AFRICA_COUNTRY_LANGUAGES).length,54);
  for(const [country,values] of Object.entries(AFRICA_COUNTRY_LANGUAGES)){assert.match(country,/^[A-Z]{2}$/);assert.ok(values.length);assert.ok(values.every(isAfricanLanguage));}
  assert.deepEqual(countryLanguages("CM"),["fr","en","ff","bas","dua","ewo"]);assert.deepEqual(countryLanguages("__proto__"),[]);assert.equal(isAfricanLanguage("__proto__"),false);
 });
-test("six AU core languages, 78 keys per added pack, honest voice coverage",()=>{
- assert.equal(CORE_LANGUAGES.length,6);for(const l of ["ar","pt","es","sw"])assert.equal(Object.keys(AFRICA_CORE[l]).length,78);
+test("six AU core languages, complete parity per added pack, honest voice coverage",()=>{
+ assert.equal(CORE_LANGUAGES.length,6);for(const l of ["ar","pt","es","sw"])assert.equal(Object.keys(AFRICA_CORE[l]).length,Object.keys(DICT.fr).length);
  for(const l of Object.keys(AFRICA_LANGUAGES))assert.equal(voiceSupport(l),CORE_LANGUAGES.includes(l)?"TIMED_PROFILE_IMPLEMENTED":"TEXT_ONLY_UNQUALIFIED_VOICE");
  assert.equal(languageDirection("ar"),"rtl");
 });
@@ -23,4 +24,18 @@ test("release scope exposes only six active languages; regional inventory stays 
  const r=readFileSync("app/api/jia/brain/route.ts","utf8");assert.match(r,/!isCoreLanguage\(body.lang\)/);
  const d=readFileSync("components/jia/JiaDictation.tsx","utf8");assert.match(d,/r.lang=JIA_VOICE_PROFILES\[language\].locale/);assert.doesNotMatch(d,/onSubmit|fetch\(/);
  const c=readFileSync("components/JiaPresence.tsx","utf8");assert.match(c,/if \(!pendingAction\|\|extendedReadOnlyRef.current\) return/);assert.match(c,/pendingAction=\{extendedReadOnly\?null:pendingAction\}/);
+});
+
+test("all six dictionaries have exactly the same keys and interpolation variables",()=>{
+ const canonical=Object.keys(DICT.fr).sort();
+ assert.equal(canonical.length,436);
+ const vars=s=>[...s.matchAll(/\{\w+\}/g)].map(m=>m[0]).sort();
+ for(const [language,pack] of Object.entries({...DICT,...AFRICA_CORE})){
+  assert.deepEqual(Object.keys(pack).sort(),canonical,language);
+  for(const key of canonical){
+   assert.equal(typeof pack[key],"string",language+":"+key);
+   assert.ok(pack[key].trim(),language+":"+key);
+   assert.deepEqual(vars(pack[key]),vars(DICT.fr[key]),language+":"+key);
+  }
+ }
 });
