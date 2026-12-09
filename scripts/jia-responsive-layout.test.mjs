@@ -139,3 +139,21 @@ test("J’IA offer and application cards expose all static labels in six display
   assert.match(rendered, /offer\.applicationReady/);
   assert.match(rendered, /onPrepareApplication\(offer\)/);
 });
+
+test("J’IA profile, assessments, consent and business cards use six complete display packs", () => {
+  const start = blocks.indexOf("const WORKSPACE_DETAIL_COPY=") + "const WORKSPACE_DETAIL_COPY=".length;
+  const packs = JSON.parse(blocks.slice(start, blocks.indexOf(" as const;", start)));
+  const keys = Object.keys(packs.fr).sort();
+  assert.equal(keys.length, 58);
+  for (const language of ["fr","en","ar","pt","es","sw"]) {
+    assert.deepEqual(Object.keys(packs[language]).sort(), keys);
+    for (const key of keys) assert.ok(packs[language][key].trim(), language + ":" + key);
+  }
+  const rendered = blocks.slice(blocks.indexOf("function cvDateRange"));
+  for (const key of keys) assert.ok(rendered.includes("copy." + key), key);
+  assert.match(rendered, /window\.confirm\(/);
+  assert.match(rendered, /copy\.irreversible/);
+  assert.match(rendered, /if \(!confirmed\) return;/);
+  assert.match(rendered, /await onSubmitApplication/);
+  assert.doesNotMatch(rendered, /toLocaleString\("fr-FR"\)/);
+});
