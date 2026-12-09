@@ -1,0 +1,122 @@
+name: JOBLY — residual reconciliation qualification
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths:
+      - ".github/workflows/jobly-residual-reconciliation.yml"
+      - "docs/e2e/JOBLY-PROD-ANON-ACL-REHEARSAL.sql"
+      - "docs/e2e/JOBLY-E2E-NUMERIC-PRECISION-REHEARSAL.sql"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  residual-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: jobly_acl_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jobly_acl_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:synthetic_ci_only@localhost:5432/jobly_acl_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic privilege fixture (no production connection)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          DO $fixture$
+          DECLARE t text;
+          BEGIN
+            FOREACH t IN ARRAY ARRAY['ApplicationBatch','ApplicationBatchItem','BonPlan','BonPlanComment','CVShare','CandidateFile','CareerCompetencyAssessment','CareerCompetencyAttempt','CareerEvidence','CareerGoal','CareerJourney','CareerMission','CareerMissionUpdate','CareerPathScenario','CareerPortfolioItem','CareerRecommendation','CareerReview','Institution','JiaWatchRun','JiaWatchSnapshot','JiaWatchSubscription','RecruiterProfile','jia_preferences','UnrelatedControl']
+            LOOP
+              EXECUTE format('CREATE TABLE public.%I (id integer primary key)',t);
+              EXECUTE format('INSERT INTO public.%I VALUES (1)',t);
+              EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+              EXECUTE format('GRANT ALL ON public.%I TO anon,authenticated,service_role',t);
+            END LOOP;
+          END $fixture$;
+          SQL
+      - name: Verify anonymous ACL guard, public reads and rollback
+        run: |
+          set -euo pipefail
+          script=docs/e2e/JOBLY-PROD-ANON-ACL-REHEARSAL.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE POLICY public_read ON public."BonPlan" FOR SELECT TO anon USING (true);
+          CREATE POLICY public_read ON public."BonPlanComment" FOR SELECT TO anon USING (true);
+          CREATE POLICY public_read ON public."Institution" FOR SELECT TO PUBLIC USING (true);
+          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script" | tee "$RUNNER_TEMP/anon-acl.log"
+          grep -F JOBLY_ANON_ACL_REHEARSAL_OK "$RUNNER_TEMP/anon-acl.log"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $verify$
+          DECLARE t record; p text; r text; n bigint;
+          BEGIN
+            FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace WHERE ns.nspname='public' AND c.relkind='r' LOOP
+              FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+                FOREACH p IN ARRAY ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] LOOP
+                  IF NOT has_table_privilege(r,format('public.%I',t.relname),p) THEN RAISE EXCEPTION 'Rollback lost privilege'; END IF;
+                END LOOP;
+              END LOOP;
+              EXECUTE format('SELECT count(*) FROM public.%I',t.relname) INTO n;
+              IF n<>1 THEN RAISE EXCEPTION 'Synthetic data changed'; END IF;
+            END LOOP;
+          END $verify$;
+          CREATE POLICY unexpected_public ON public."ApplicationBatch" FOR INSERT TO anon WITH CHECK (true);
+          SQL
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script" >"$RUNNER_TEMP/anon-negative.log" 2>&1; then
+            echo 'Unexpected policy accepted'; exit 1
+          fi
+          grep -F 'Public policy requires functional review' "$RUNNER_TEMP/anon-negative.log"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DROP POLICY unexpected_public ON public."ApplicationBatch"'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script"
+      - name: Numeric fixture and lossless migration proof
+        run: |
+          set -euo pipefail
+          script=docs/e2e/JOBLY-E2E-NUMERIC-PRECISION-REHEARSAL.sql
+          python3 - "$script" <<'PY' > "$RUNNER_TEMP/numeric-fixture.sql"
+          import re, sys
+          text=open(sys.argv[1]).read()
+          items=re.findall(r"\('([A-Za-z]+)','([A-Za-z]+)',(\d+),(\d+)\)",text)
+          assert len(items)==20
+          tables={}
+          for t,c,p,s in items: tables.setdefault(t,[]).append((c,int(p),int(s)))
+          for t,cols in tables.items():
+              print(f'CREATE TABLE public."{t}" ('+', '.join(f'"{c}" numeric' for c,_,_ in cols)+');')
+              print(f'INSERT INTO public."{t}" VALUES ('+', '.join('0.'+'1'*s for _,_,s in cols)+');')
+          PY
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/numeric-fixture.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script" | tee "$RUNNER_TEMP/numeric-positive.log"
+          grep -F JOBLY_NUMERIC_REHEARSAL_OK "$RUNNER_TEMP/numeric-positive.log"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $verify$
+          BEGIN
+            IF (SELECT numeric_precision FROM information_schema.columns WHERE table_schema='public' AND table_name='JiaMemory' AND column_name='confidence') IS NOT NULL THEN RAISE EXCEPTION 'Rollback precision mismatch'; END IF;
+            IF (SELECT confidence FROM public."JiaMemory")<>0.1111 THEN RAISE EXCEPTION 'Rollback value mismatch'; END IF;
+          END $verify$;
+          UPDATE public."JiaMemory" SET confidence=0.11111;
+          SQL
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script" >"$RUNNER_TEMP/numeric-negative.log" 2>&1; then
+            echo 'Lossy conversion accepted'; exit 1
+          fi
+          grep -F 'Loss or overflow in JiaMemory.confidence' "$RUNNER_TEMP/numeric-negative.log"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'UPDATE public."JiaMemory" SET confidence=10.0000'
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script" >"$RUNNER_TEMP/numeric-overflow.log" 2>&1; then
+            echo 'Overflow accepted'; exit 1
+          fi
+          grep -F 'Loss or overflow in JiaMemory.confidence' "$RUNNER_TEMP/numeric-overflow.log"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'UPDATE public."JiaMemory" SET confidence=0.1111'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$script"
