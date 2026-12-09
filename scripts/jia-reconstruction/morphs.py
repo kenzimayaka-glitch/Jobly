@@ -10,9 +10,9 @@ def samples(clips,neutral,holdout=False):
     groups=[]
     for sha,frames in clips.items():
         if (int(sha[:8],16)%5==0)!=holdout or len(frames)<8: continue
-        # Prefer the closest-to-neutral expression observed in the same clip.
+        # Relative within-clip reference, not a certified absolute neutral pose.
+        # A constant high detector score (e.g. mouthClose) must not veto other channels.
         rest=min(frames,key=lambda f:float(np.sum(f[0])))
-        if np.max(rest[0])>0.40: continue
         try: base,error=similarity_align(rest[1],neutral)
         except (ValueError,np.linalg.LinAlgError): continue
         if error>0.12: continue
@@ -27,10 +27,10 @@ def samples(clips,neutral,holdout=False):
 
 def fit_morphs(clips,neutral):
     train=samples(clips,neutral); hold=samples(clips,neutral,True)
-    report={n:{"trainSources":0,"holdoutSources":0,"fitted":False} for n in NAMES}
+    report={n:{"trainSources":0,"holdoutSources":0,"fitted":False,"independentEvidence":False} for n in NAMES}
     for k,n in enumerate(NAMES):
         for group,key in [(train,"trainSources"),(hold,"holdoutSources")]:
-            report[n][key]=sum(np.max(x[:,k])>=0.25 for x,_ in group)
+            report[n][key]=sum(np.ptp(x[:,k])>=0.25 for x,_ in group)
     if not train: return {},report,None
     # Equal total influence per clip; ridge stabilizes correlated expression scores.
     x=np.concatenate([x/np.sqrt(len(x)) for x,_ in train])
@@ -47,6 +47,7 @@ def fit_morphs(clips,neutral):
         d*=np.minimum(1,0.20/np.maximum(norms,1e-12))[:,None]
         d[:,1:]*=-1
         morphs[n]=d.tolist();report[n]["fitted"]=True
+        report[n]["independentEvidence"]=report[n]["holdoutSources"]>=1
     residual=None
     if hold and morphs:
         active=[k for k,n in enumerate(NAMES) if n in morphs]

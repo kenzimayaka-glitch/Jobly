@@ -1,3 +1,9 @@
+# PREUVE CI ET CORRECTION A04-P1 — 09/12/2026
+
+Recette 48217104720 job 148007625329 SUCCESS (commit 0dfca3cf) : 14 tests, 2596 images analysées / 2543 admissibles, maillage partiel densifié 1833 sommets / 3592 triangles, 1 texture, 1 skin tête, 0/13 morphes ajustés, aucun quasi-profil 70–85°, releaseReady=false. Le veto global de neutralité >0,4 peut rejeter un clip entier même si un canal constant (ex. bouche fermée) est élevé ; hypothèse à tester, pas une cause prouvée. Correctif : référence relative intra-clip, amplitude par canal, maintien seuil 2 sources train, preuve de couverture holdout distincte, agrégats clips/frames et test régression. Pas de validation de fidélité ni de neutralité absolue par cette méthode ; aucun morph inventé. Nouvelle CI nécessaire. Commit ee8caf97 Web/B1 annulés à la suite de 231e4dfa ; ne pas les compter en succès. Les versions concurrentes réellement sur branche sont préservées ; tentatives CAS rejetées sans écrasement. Gate frontal opérationnel et revue renforcée de 231e4dfa conservés, 9/15 passes (60%), aucune clôture A04 tant que véritable asset et preuve visuelle/appareil manquent. Aucun déploiement.
+
+---
+
 # CHECKPOINT ACTIF — A04 clôture technique engagée sur P1/P2/P3 — 09/12/2026
 
 Base c597129a : 8/8 familles CI qualifiées au cumul 309ada04/c597129a ; B1 final 48158491216 SUCCESS, Web 48158491539 SUCCESS, Android 48158399501 SUCCESS, B234 48158399494 SUCCESS, B5 préflight 48158399539 SUCCESS (9/9 jobs). Aucun nouveau déploiement.

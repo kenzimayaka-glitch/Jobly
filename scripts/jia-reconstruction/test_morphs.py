@@ -27,4 +27,15 @@ class MorphTests(unittest.TestCase):
             s=np.zeros(13);s[2]=t;p=v.copy();p[152,1]+=t*.2;frames.append((s,p))
         m,r,_=fit_morphs({"00000001":frames,"00000002":frames},v)
         self.assertIn("jawOpen",m);self.assertEqual(len(m),1);self.assertEqual(r["jawOpen"]["trainSources"],2)
+    def test_constant_high_channel_not_a_neutrality_veto(self):
+        v=np.random.default_rng(9).normal(size=(468,3))
+        frames=[]
+        for t in np.linspace(0,1,12):
+            s=np.zeros(13);s[2]=t;s[12]=.8;p=v.copy();p[152,1]+=t*.2;frames.append((s,p))
+        m,r,e=fit_morphs({"00000001":frames,"00000002":frames,"00000005":frames},v)
+        self.assertIn("jawOpen",m)
+        self.assertEqual(r["jawOpen"]["trainSources"],2)
+        self.assertEqual(r["jawOpen"]["holdoutSources"],1)
+        self.assertTrue(r["jawOpen"]["independentEvidence"])
+        self.assertNotIn("mouthClose",m)
 if __name__=="__main__":unittest.main()
