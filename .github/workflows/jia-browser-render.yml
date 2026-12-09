@@ -30,7 +30,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: npm install --prefix "$RUNNER_TEMP/jia-browser" --no-package-lock playwright@1.57.0
-      - run: "$RUNNER_TEMP/jia-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: |
+          "$RUNNER_TEMP/jia-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Render the actual component with synthetic conversation only
         shell: bash
         run: |
