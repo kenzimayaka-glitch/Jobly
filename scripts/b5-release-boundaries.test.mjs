@@ -7,3 +7,22 @@ test("Event private media reference is canonical and owner-bound",()=>{assert.eq
 test("signed media expires no later than publication",()=>{assert.equal(eventMediaTtl("2026-01-01T00:00:30Z",Date.parse("2026-01-01T00:00:00Z")),30);assert.equal(eventMediaTtl("2026-01-01T00:20:00Z",Date.parse("2026-01-01T00:00:00Z")),60);assert.ok(eventMediaTtl("2025-12-31T23:59:59Z",Date.parse("2026-01-01T00:00:00Z"))<1);});
 test("Gmail owner cannot be inferred from unrelated recruiter jobs",()=>{const base={sourceType:"GMAIL",hasRecruiterJob:false,jobOwnerId:null,sourceRecruiterUserId:null};assert.equal(gmailApplicationOwnerAllowed(base,a),false);assert.equal(gmailApplicationOwnerAllowed({...base,sourceRecruiterUserId:a},a),true);assert.equal(gmailApplicationOwnerAllowed({...base,sourceRecruiterUserId:b},a),false);assert.equal(gmailApplicationOwnerAllowed({...base,hasRecruiterJob:true,jobOwnerId:a},a),true);assert.equal(gmailApplicationOwnerAllowed({...base,hasRecruiterJob:true,jobOwnerId:b,sourceRecruiterUserId:a},a),false);});
 test("no public upload and no manufactured Mobility payment",()=>{const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");const media=read("app/api/events/media/route.ts");assert.doesNotMatch(media,/getPublicUrl/);assert.match(media,/config.data\?\.public!==false/);assert.match(media,/eq\("status","PUBLISHED"\)/);assert.match(media,/createSignedUrl\(raw,ttl\)/);const pass=read("app/api/mobility/admin/generate-pass/route.ts");assert.doesNotMatch(pass,/\.update\(/);assert.match(pass,/rpc\("mobility_issue_pass"/);assert.match(pass,/randomBytes\(16\)/);});
+
+test("private event storage reconciliation matches every accepted media type and size",()=>{
+  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+  const media=read("lib/eventMedia.ts");
+  const mimeBlock=media.match(/const MIME_EXTENSIONS:[^=]+=\s*\{([^}]+)\}/s);
+  assert.ok(mimeBlock,"Media type contract must remain explicit");
+  const accepted=[...mimeBlock[1].matchAll(/"([^"]+)"\s*:/g)].map(m=>m[1]).sort();
+  const preflight=read("scripts/jobly-storage-reconciliation-preflight.sql");
+  const bucket=preflight.match(/\('jobly-events',(\d+)::bigint,ARRAY\[([^\]]+)\]\)/);
+  assert.ok(bucket,"Reviewed reconciliation contract must be present");
+  assert.deepEqual([...bucket[2].matchAll(/'([^']+)'/g)].map(m=>m[1]).sort(),accepted);
+  assert.equal(Number(bucket[1]),10*1024*1024);
+  assert.match(read("lib/events.ts"),/EVENT_MEDIA_MAX_BYTES = 10 \* 1024 \* 1024/);
+  const route=read("app/api/events/media/route.ts");
+  assert.match(route,/file\.size>EVENT_MEDIA_MAX_BYTES/);
+  assert.match(route,/inspectEventMedia\(bytes,file\.type\)/);
+  assert.match(route,/contentType:inspected\.mimeType/);
+  assert.match(route,/config\.data\?\.public!==false/);
+});
