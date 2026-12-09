@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
+import type {CoreLanguage} from "../lib/i18n/africaLanguages";
+import {ENTRY_SHELL} from "../lib/i18n/entryLanguages";
 
 const ENTRY_PHOTO = "/design-images/jobly-equipe-africaine.png";
 
@@ -14,7 +16,7 @@ type AuthExperienceShellProps = {
   headerAction?: ReactNode;
   step?: 1 | 2 | 3;
   stepLabel?: string;
-  language?: "fr" | "en";
+  language?: CoreLanguage;
   appearance?: "login-editorial";
   entryHeading?: ReactNode;
   entryMessages?: ReactNode;
@@ -36,7 +38,7 @@ export default function AuthExperienceShell({
   entryMessages,
   entryVisual,
 }: AuthExperienceShellProps) {
-  const copy = language === "fr"
+  const copy = language !== "fr" && language !== "en" ? ENTRY_SHELL[language] : language === "fr"
     ? {
         kicker: "JOBLY · YOUR CAREER OS",
         sideTitle: "Ton prochain chapitre professionnel commence ici.",
@@ -64,7 +66,7 @@ export default function AuthExperienceShell({
 
   if (appearance === "login-editorial") {
     return (
-      <section className="jobly-login-editorial jobly-entry">
+      <section lang={language} dir={language==="ar"?"rtl":"ltr"} className="jobly-login-editorial jobly-entry">
         <div className="jobly-entry-layout">
           <div className="jobly-entry-visual" aria-hidden="true">
             <Image
@@ -111,7 +113,7 @@ export default function AuthExperienceShell({
   }
 
   return (
-    <section className="relative isolate flex min-h-[100dvh] w-full items-stretch justify-center overflow-hidden bg-[#F1F5FA] text-[#0A1931] dark:bg-[#08172B] sm:items-center sm:px-5 sm:py-5">
+    <section lang={language} dir={language==="ar"?"rtl":"ltr"} className="relative isolate flex min-h-[100dvh] w-full items-stretch justify-center overflow-hidden bg-[#F1F5FA] text-[#0A1931] dark:bg-[#08172B] sm:items-center sm:px-5 sm:py-5">
       <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-[#FFD60A]/15 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-[#2F6BCE]/12 blur-3xl" />
 
@@ -165,7 +167,7 @@ export default function AuthExperienceShell({
               <h1 className="text-[clamp(1.8rem,4vw,2.25rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-[#0A1931] dark:text-white">{title}</h1>
               <p className="mt-3 max-w-[420px] text-[13px] leading-6 text-[#6E7A8C] dark:text-slate-300 sm:text-sm">{description}</p>
               {step && (
-                <div className="mt-5 grid grid-cols-3 gap-2" aria-label={`${copy.step} ${step} ${language === "fr" ? "sur" : "of"} 3`}>
+                <div className="mt-5 grid grid-cols-3 gap-2" aria-label={`${copy.step} ${step}/3`}>
                   {[1, 2, 3].map((item) => (
                     <span key={item} className={`h-1 rounded-full ${item <= step ? "bg-[#FFD60A]" : "bg-[#E7ECF3] dark:bg-white/10"}`} />
                   ))}

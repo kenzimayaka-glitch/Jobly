@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {useI18n} from "../lib/i18n";
+import {AFRICA_LANGUAGES,CORE_LANGUAGES} from "../lib/i18n/africaLanguages";
+import {ENTRY_PACKS,ENTRY_UI,ENTRY_HEADLINES,ENTRY_BENEFITS} from "../lib/i18n/entryLanguages";
 import Image from "next/image";
 import { AnimatePresence, motion, animate } from "framer-motion";
 import {
@@ -259,6 +262,7 @@ const translations = {
     madeWith: "Made with",
     by: "by MAYAKA",
   },
+  ...ENTRY_PACKS,
 } as const;
 
 const HOME_HEADLINES = [
@@ -513,6 +517,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const {displayLanguage,setDisplayLanguage}=useI18n();
+  const ui=ENTRY_UI[displayLanguage];
   const [lang, setLang] = useState<"fr" | "en">("fr");
   const [country, setCountry] = useState<Country>(() => COUNTRIES.find((item) => item.code === "CM") || COUNTRIES[0]);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
@@ -833,7 +839,7 @@ export default function Home() {
     // et valide localement les trois prérequis avant tout appel réseau.
     if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
     if (passwordError) return setMessage(passwordError);
-    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage(lang==="fr"?"Les mots de passe ne correspondent pas.":"Passwords do not match.");
+    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage(ui.passwordMismatch);
     if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");
     setBusy(true); setMessage("");
     try {
@@ -841,7 +847,7 @@ export default function Home() {
       // l'état affiché "disponible" peut être devenu obsolète entre-temps.
       const usernameAvailable = await checkUsernameAvailable(username.trim());
       if (!usernameAvailable) {
-        setMessage(translations[lang].usernameTaken);
+        setMessage(translations[displayLanguage].usernameTaken);
         return;
       }
       // Vérification HIBP uniquement à la validation finale (pas à chaque frappe),
@@ -879,12 +885,12 @@ export default function Home() {
       {isEntry && (
         <AuthExperienceShell
           appearance="login-editorial"
-          language={lang}
-          eyebrow={lang === "fr" ? "ESPACE PERSONNEL" : "YOUR ACCOUNT"}
-          title={translations[lang].loginTitle}
-          description={translations[lang].loginSubtitle}
+          language={displayLanguage}
+          eyebrow={ui.account}
+          title={translations[displayLanguage].loginTitle}
+          description={translations[displayLanguage].loginSubtitle}
           entryHeading={
-            <h2 className="jobly-entry-headline">{translations[lang].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
+            <h2 className="jobly-entry-headline">{translations[displayLanguage].title.split("\n").map((line, i) => <span key={i} className={i === 1 ? "jobly-entry-highlight" : undefined}>{line}</span>)}</h2>
           }
           entryMessages={
             <div className="jobly-entry-floating-messages" aria-live="off">
@@ -893,19 +899,20 @@ export default function Home() {
                 const active = i === current;
                 const distance = (current - i + HOME_HEADLINES.length) % HOME_HEADLINES.length;
                 const slot = ((headlineIndex - distance) % 3 + 3) % 3;
-                return <p key={i} data-kind={phrase.kind} data-slot={slot} aria-hidden={!active} className={`jobly-entry-floating-tip ${active ? "jobly-tip-current" : "jobly-tip-hidden"}`}>{phrase[lang]}</p>;
+                return <p key={i} data-kind={phrase.kind} data-slot={slot} aria-hidden={!active} className={`jobly-entry-floating-tip ${active ? "jobly-tip-current" : "jobly-tip-hidden"}`}>{displayLanguage==="fr"||displayLanguage==="en"?phrase[displayLanguage]:ENTRY_HEADLINES[displayLanguage][i]}</p>;
               })}
             </div>
           }
           entryVisual={
             <>
               <div className="jobly-entry-benefits">
-                {BENEFITS[lang].map(({ Icon, kind, title, subtitle, iconClass }) => {
+                {BENEFITS[lang].map(({ Icon, kind, iconClass },i) => {
+                  const localized=displayLanguage==="fr"||displayLanguage==="en"?BENEFITS[displayLanguage][i]:ENTRY_BENEFITS[displayLanguage][i];const {title,subtitle}=localized;
                   const metric = kind === "offers" ? homeStats?.offersCount ?? null : kind === "talents" ? homeStats?.talentsCount ?? null : null;
                   const displayedMetric = metric === null ? null : metric + (kind === "offers" ? PUBLIC_HOME_OFFERS_BASE : PUBLIC_HOME_TALENTS_BASE);
                   return <div key={title} className="jobly-entry-benefit">
                     <Icon className={`jobly-entry-benefit-icon ${iconClass}`} />
-                    <div><p className="jobly-entry-benefit-title">{title}</p>{kind !== "static" && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={lang === "fr" ? "fr-FR" : "en-US"} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
+                    <div><p className="jobly-entry-benefit-title">{title}</p>{kind !== "static" && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={displayLanguage} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
                   </div>;
                 })}
               </div>
@@ -914,57 +921,57 @@ export default function Home() {
           headerAction={
             <>
               <div role="group" aria-label="Choisir la langue / Choose language" className="jobly-entry-language">
-                {(["fr", "en"] as const).map((language) => <button key={language} type="button" aria-label={language === "fr" ? "Français" : "English"} aria-pressed={lang === language} onClick={() => { setLang(language); setHeadlineIndex(0); try { localStorage.setItem("jobly-lang", language); } catch {} }} className="jobly-entry-language-option">{language.toUpperCase()}</button>)}
+                {CORE_LANGUAGES.map((language) => <button key={language} type="button" aria-label={AFRICA_LANGUAGES[language]} aria-pressed={displayLanguage === language} onClick={() => { setDisplayLanguage(language); if(language==="fr"||language==="en")setLang(language);setHeadlineIndex(0); }} className="jobly-entry-language-option">{language.toUpperCase()}</button>)}
               </div>
-              <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="jobly-login-theme-toggle">
+              <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? ui.darkOff : ui.darkOn} className="jobly-login-theme-toggle">
                 {darkMode ? "☀️" : "🌙"}
               </button>
             </>
           }
           footer={
             <p className="jobly-login-register-copy">
-              {translations[lang].noAccount}{" "}
-              <button type="button" disabled={busy} onClick={() => { reset(); goTo("signup"); }} className="jobly-login-register">{lang === "fr" ? "Créer un compte" : translations[lang].create}</button>
+              {translations[displayLanguage].noAccount}{" "}
+              <button type="button" disabled={busy} onClick={() => { reset(); goTo("signup"); }} className="jobly-login-register">{displayLanguage === "fr" ? "Créer un compte" : translations[displayLanguage].create}</button>
             </p>
           }
         >
           <form className="jobly-login-form" onSubmit={(e) => { e.preventDefault(); login(); }}>
             <label className="block">
-              <span className="jobly-login-label">{translations[lang].username}</span>
+              <span className="jobly-login-label">{translations[displayLanguage].username}</span>
               <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={JOBLY_IDENTITY_V2?"JB-MENDOMO":"ex. Kenzi"} autoComplete="username" autoCapitalize="none" spellCheck={false} required className="jobly-login-input" />
             </label>
             <label className="block">
-              <span className="jobly-login-label">{translations[lang].password}</span>
+              <span className="jobly-login-label">{translations[displayLanguage].password}</span>
               <div className="jobly-login-password">
                 <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className="jobly-login-password-input" placeholder="••••••••" />
-                <button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setShowPassword((value) => !value)} className="jobly-login-eye"><EyeIcon open={showPassword} /></button>
+                <button type="button" aria-label={showPassword ? ui.hidePassword : ui.showPassword} onClick={() => setShowPassword((value) => !value)} className="jobly-login-eye"><EyeIcon open={showPassword} /></button>
               </div>
             </label>
 
             <div className="jobly-login-options">
               <label className="jobly-login-remember">
                 <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMeState(e.target.checked)} className="h-4 w-4 rounded accent-[#FFD60A]" />
-                Rester connecté
+                {ui.remember}
               </label>
-              <button type="button" onClick={() => { setMessage(""); goTo("forgot"); }} className="jobly-login-recover">{translations[lang].forgot}</button>
+              <button type="button" onClick={() => { setMessage(""); goTo("forgot"); }} className="jobly-login-recover">{translations[displayLanguage].forgot}</button>
             </div>
 
             <button type="submit" disabled={busy} aria-busy={busy} className="jobly-login-submit">
-              {busy ? "Connexion…" : `${translations[lang].login} →`}
+              {busy ? ui.signing : `${translations[displayLanguage].login} →`}
             </button>
 
-            {process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true" && <a href="/auth/activation" className="jobly-login-recover text-center">{lang==="fr"?"Première connexion avec un code temporaire":"First access with a temporary code"}</a>}
+            {process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true" && <a href="/auth/activation" className="jobly-login-recover text-center">{ui.temporary}</a>}
             <div className="jobly-login-divider" aria-hidden="true">
               <span className="jobly-login-divider-line" />
-              <span className="jobly-login-divider-text">{translations[lang].or}</span>
+              <span className="jobly-login-divider-text">{translations[displayLanguage].or}</span>
               <span className="jobly-login-divider-line" />
             </div>
 
             <button type="button" onClick={google} disabled={busy} className="jobly-login-google">
               <GoogleIcon className="h-5 w-5" />
-              {translations[lang].google}
+              {translations[displayLanguage].google}
             </button>
-            <p className="jobly-login-google-note">{lang === "fr" ? "Le sélecteur Google te permet de choisir le compte à utiliser." : "Google will let you choose which account to use."}</p>
+            <p className="jobly-login-google-note">{ui.googleNote}</p>
 
             {message && <div role="alert" aria-live="assertive" className="jobly-login-error">{message}</div>}
           </form>
@@ -973,43 +980,43 @@ export default function Home() {
 
       {screen === "signup" && (
         <AuthExperienceShell
-          language={lang}
-          eyebrow={lang === "fr" ? "REJOINDRE JOBLY" : "JOIN JOBLY"}
-          title={translations[lang].signupTitle}
-          description={translations[lang].signupSubtitle}
+          language={displayLanguage}
+          eyebrow={ui.join}
+          title={translations[displayLanguage].signupTitle}
+          description={translations[displayLanguage].signupSubtitle}
           step={1}
-          stepLabel={lang === "fr" ? "Informations" : "Details"}
+          stepLabel={ui.details}
           footer={
             <p className="text-center text-[13px] text-[#6E7A8C] dark:text-slate-300">
-              {lang === "fr" ? "Tu as déjà un compte ?" : "Already have an account?"}{" "}
-              <button type="button" onClick={() => { reset(); goTo("login"); }} className="font-extrabold text-[#2457A7] underline-offset-4 hover:underline dark:text-[#91B7FF]">{translations[lang].login}</button>
+              {ui.already}{" "}
+              <button type="button" onClick={() => { reset(); goTo("login"); }} className="font-extrabold text-[#2457A7] underline-offset-4 hover:underline dark:text-[#91B7FF]">{translations[displayLanguage].login}</button>
             </p>
           }
         >
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); startSignup(); }}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].lastName}</span>
+                <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].lastName}</span>
                 <input value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required placeholder="BITSEKI" className="h-[52px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white" />
               </label>
               <label className="block">
-                <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].firstName}</span>
+                <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].firstName}</span>
                 <input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required placeholder="MAYAKA" className="h-[52px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white" />
               </label>
             </div>
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].phone}</span>
+              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].phone}</span>
               <div className="flex h-[52px] items-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 transition focus-within:border-[#2457A7] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:focus-within:bg-white/10">
-                <CountryPicker country={country} placeholder={translations[lang].countrySearch} onChange={(value) => { setCountry(value); setPhone(""); }} />
+                <CountryPicker country={country} placeholder={translations[displayLanguage].countrySearch} onChange={(value) => { setCountry(value); setPhone(""); }} />
                 <span className="mx-2 h-6 w-px bg-[#E2E8F0] dark:bg-white/10" />
                 <input value={formatPhoneDisplay(phone, country.code)} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 15))} inputMode="tel" autoComplete="tel" required placeholder={country.code === "CM" ? "6 12 34 56 78" : "Numéro"} className="min-w-0 w-full bg-transparent text-[14px] text-[#0A1931] outline-none dark:text-white" />
               </div>
             </label>
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].email}</span>
+              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].email}</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" required placeholder="vous@exemple.com" className="h-[52px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white" />
             </label>
-            <button type="submit" disabled={busy} aria-busy={busy} className="mt-2 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] px-5 text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? "Envoi du code…" : translations[lang].continue + " →"}</button>
+            <button type="submit" disabled={busy} aria-busy={busy} className="mt-2 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] px-5 text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? ui.sendingCode : translations[displayLanguage].continue + " →"}</button>
             {message && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-blue-800">{message}</div>}
           </form>
         </AuthExperienceShell>
@@ -1017,13 +1024,13 @@ export default function Home() {
 
       {screen === "signup-otp" && (
         <AuthExperienceShell
-          language={lang}
-          eyebrow={lang === "fr" ? "VÉRIFICATION DE L’E-MAIL" : "EMAIL VERIFICATION"}
-          title={translations[lang].verifyTitle}
-          description={`${translations[lang].verifyText} ${email}.`}
+          language={displayLanguage}
+          eyebrow={ui.verifyEmail}
+          title={translations[displayLanguage].verifyTitle}
+          description={`${translations[displayLanguage].verifyText} ${email}.`}
           step={2}
-          stepLabel={lang === "fr" ? "Vérification" : "Verification"}
-          footer={<p className="text-center text-[12px] text-[#8792A2]">{lang === "fr" ? "Ton adresse e-mail reste liée à ton compte JOBLY." : "Your email stays linked to your JOBLY account."}</p>}
+          stepLabel={ui.verification}
+          footer={<p className="text-center text-[12px] text-[#8792A2]">{ui.emailLinked}</p>}
         >
           <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); verifySignupOtp(); }}>
             <div className="relative rounded-2xl border border-[#DDE5EF] bg-[#F8FAFC] p-3 transition focus-within:border-[#2457A7] focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5">
@@ -1032,12 +1039,12 @@ export default function Home() {
                   <span key={index} className={`grid h-[54px] place-items-center rounded-xl border text-xl font-extrabold text-[#0A1931] dark:text-white ${otp[index] ? "border-[#FFD60A] bg-white dark:bg-white/10" : "border-[#E4EAF2] bg-white/70 dark:border-white/10 dark:bg-white/5"}`}>{otp[index] || "·"}</span>
                 ))}
               </div>
-              <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required aria-label={translations[lang].codePlaceholder} className="absolute inset-0 h-full w-full cursor-text opacity-[0.015]" />
+              <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required aria-label={translations[displayLanguage].codePlaceholder} className="absolute inset-0 h-full w-full cursor-text opacity-[0.015]" />
             </div>
-            <button type="submit" disabled={busy || otp.length !== 6} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Vérification…" : translations[lang].verify + " →"}</button>
+            <button type="submit" disabled={busy || otp.length !== 6} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{busy ? ui.checking : translations[displayLanguage].verify + " →"}</button>
             <div className="text-center">
-              <p className="text-[12px] text-[#8792A2]">{lang === "fr" ? "Tu n’as pas reçu le code ?" : "Didn't receive the code?"}</p>
-              <button type="button" onClick={resendSignupOtp} disabled={busy || resendBusy} className="mt-1 text-[12px] font-extrabold text-[#2457A7] hover:underline disabled:opacity-50 dark:text-[#91B7FF]">{resendBusy ? "Envoi…" : translations[lang].resend}</button>
+              <p className="text-[12px] text-[#8792A2]">{ui.noCode}</p>
+              <button type="button" onClick={resendSignupOtp} disabled={busy || resendBusy} className="mt-1 text-[12px] font-extrabold text-[#2457A7] hover:underline disabled:opacity-50 dark:text-[#91B7FF]">{resendBusy ? ui.sending : translations[displayLanguage].resend}</button>
             </div>
             {message && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-blue-800">{message}</div>}
           </form>
@@ -1046,12 +1053,12 @@ export default function Home() {
 
       {screen === "signup-password" && (
         <AuthExperienceShell
-          language={lang}
-          eyebrow={lang === "fr" ? "SÉCURISER TON COMPTE" : "SECURE YOUR ACCOUNT"}
-          title={translations[lang].finalTitle}
-          description={translations[lang].finalSubtitle}
+          language={displayLanguage}
+          eyebrow={ui.secure}
+          title={translations[displayLanguage].finalTitle}
+          description={translations[displayLanguage].finalSubtitle}
           step={3}
-          stepLabel={lang === "fr" ? "Accès personnel" : "Personal access"}
+          stepLabel={ui.access}
         >
           <div className="mb-5 flex items-center gap-4 rounded-2xl border border-[#E8EDF4] bg-[#F8FAFC] p-3 dark:border-white/10 dark:bg-white/5">
             <label className="group relative block shrink-0 cursor-pointer">
@@ -1068,30 +1075,30 @@ export default function Home() {
 
           <div className="flex flex-col gap-4">
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].username}</span>
+              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].username}</span>
               <div className="relative">
                 <input value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, "").slice(0, 40))} autoComplete="username" placeholder={JOBLY_IDENTITY_V2?"JB-MENDOMO":"Kenzi"} aria-invalid={usernameStatus === "taken"} required className={`h-[52px] w-full rounded-2xl border bg-[#F8FAFC] px-4 pr-11 text-[14px] font-semibold text-[#0A1931] outline-none transition focus:ring-4 focus:ring-[#2457A7]/10 dark:bg-white/5 dark:text-white ${usernameStatus === "taken" ? "border-red-400" : usernameStatus === "available" ? "border-[#FFD60A]" : "border-[#E2E8F0] focus:border-[#2457A7] dark:border-white/10"}`} />
                 {usernameStatus === "available" && <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#16834B]" aria-hidden="true">✓</span>}
                 {usernameStatus === "checking" && <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] text-slate-400" aria-hidden="true">…</span>}
               </div>
-              <p className="mt-1.5 text-[10px] text-[#929EAE]">{JOBLY_IDENTITY_V2?(lang==="fr"?"Préfixe JB- fixe pour les nouveaux comptes ; identifiant historique conservé.":"Fixed JB- prefix for new accounts; existing identifiers are preserved."):translations[lang].usernameFormatHint}</p>
-              {usernameStatus === "taken" && <p className="mt-1 text-[11px] font-bold text-red-600" role="alert">{translations[lang].usernameTaken}</p>}
+              <p className="mt-1.5 text-[10px] text-[#929EAE]">{JOBLY_IDENTITY_V2?(ui.prefix):translations[displayLanguage].usernameFormatHint}</p>
+              {usernameStatus === "taken" && <p className="mt-1 text-[11px] font-bold text-red-600" role="alert">{translations[displayLanguage].usernameTaken}</p>}
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].password}</span>
+              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].password}</span>
               <div className="flex h-[52px] items-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 transition focus-within:border-[#2457A7] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:focus-within:bg-white/10">
                 <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required className="w-full bg-transparent text-[14px] text-[#0A1931] outline-none dark:text-white" placeholder="••••••••" />
                 <button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} onClick={() => setShowPassword((value) => !value)} className="ml-3 text-slate-400"><EyeIcon open={showPassword} /></button>
               </div>
             </label>
-            {JOBLY_IDENTITY_V2 ? <><label className="block"><span className="mb-2 block text-sm font-bold">{lang==="fr"?"Confirmer le mot de passe":"Confirm password"}</span><input type={showPassword?"text":"password"} value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} autoComplete="new-password" className="h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900" required /></label><p className="text-xs">{lang==="fr"?"8 caractères minimum. Aucun type de caractère imposé.":"At least 8 characters. No mandatory character types."}</p></> : <PasswordStrengthGauge password={password} />}
-            <p className="text-[10px] leading-[1.45] text-[#8792A2] dark:text-slate-400">{translations[lang].conditions}</p>
+            {JOBLY_IDENTITY_V2 ? <><label className="block"><span className="mb-2 block text-sm font-bold">{ui.confirmPassword}</span><input type={showPassword?"text":"password"} value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} autoComplete="new-password" className="h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900" required /></label><p className="text-xs">{ui.passwordRule}</p></> : <PasswordStrengthGauge password={password} />}
+            <p className="text-[10px] leading-[1.45] text-[#8792A2] dark:text-slate-400">{translations[displayLanguage].conditions}</p>
             <label className="flex items-start gap-2.5 text-[11px] leading-5 text-[#647184] dark:text-slate-300">
               <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#FFD60A]" />
-              <span>{translations[lang].accept}</span>
+              <span>{translations[displayLanguage].accept}</span>
             </label>
-            <button type="button" onClick={finishSignup} disabled={busy} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-50">{busy ? "Création…" : translations[lang].signup + " →"}</button>
+            <button type="button" onClick={finishSignup} disabled={busy} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-50">{busy ? ui.creating : translations[displayLanguage].signup + " →"}</button>
             {message && <div role="alert" aria-live="assertive" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-red-700">{message}</div>}
           </div>
         </AuthExperienceShell>
@@ -1196,37 +1203,37 @@ export default function Home() {
 
             {screen === "forgot" && (
         <AuthExperienceShell
-          language={lang}
-          eyebrow={lang === "fr" ? "RÉCUPÉRER L’ACCÈS" : "ACCOUNT RECOVERY"}
-          title={translations[lang].forgotTitle}
-          description={translations[lang].forgotText}
+          language={displayLanguage}
+          eyebrow={ui.recover}
+          title={translations[displayLanguage].forgotTitle}
+          description={translations[displayLanguage].forgotText}
           headerAction={
             <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? "Désactiver le mode nuit" : "Activer le mode nuit"} className="grid h-10 w-10 place-items-center rounded-xl border border-[#E8EDF4] bg-white text-base shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-white">{darkMode ? "☀️" : "🌙"}</button>
           }
         >
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); forgot(); }}>
             <label className="block">
-              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[lang].email}</span>
+              <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].email}</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" required placeholder="vous@exemple.com" className="h-[54px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-[14px] text-[#0A1931] outline-none transition placeholder:text-[#A4ADBA] focus:border-[#2457A7] focus:bg-white focus:ring-4 focus:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5 dark:text-white" />
             </label>
-            <button type="submit" disabled={busy} aria-busy={busy} className="mt-1 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? "Envoi…" : translations[lang].reset + " →"}</button>
-            <button type="button" disabled={busy} onClick={() => { setMessage(""); goTo("login"); }} className="h-11 text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF] disabled:cursor-not-allowed disabled:opacity-60">← {translations[lang].backLogin}</button>
-            {process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED === "true" && <a href="/auth/recovery" className="text-center text-sm font-bold text-blue-700 underline">{lang === "fr" ? "Récupérer par code ou retrouver mon identifiant" : "Recover by code or find my username"}</a>}
+            <button type="submit" disabled={busy} aria-busy={busy} className="mt-1 flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60">{busy ? ui.sending : translations[displayLanguage].reset + " →"}</button>
+            <button type="button" disabled={busy} onClick={() => { setMessage(""); goTo("login"); }} className="h-11 text-[12px] font-extrabold text-[#2457A7] hover:underline dark:text-[#91B7FF] disabled:cursor-not-allowed disabled:opacity-60">← {translations[displayLanguage].backLogin}</button>
+            {process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED === "true" && <a href="/auth/recovery" className="text-center text-sm font-bold text-blue-700 underline">{ui.recoverCode}</a>}
             {message && <div role="status" aria-live="polite" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-blue-800">{message}</div>}
           </form>
         </AuthExperienceShell>
       )}
       {screen === "reset-sent" && (
         <AuthExperienceShell
-          language={lang}
-          eyebrow={lang === "fr" ? "E-MAIL ENVOYÉ" : "EMAIL SENT"}
-          title={translations[lang].sentTitle}
-          description={translations[lang].sentText}
-          footer={<p className="text-center text-[12px] text-[#8792A2]">{lang === "fr" ? "Pense à vérifier tes courriers indésirables." : "Remember to check your spam folder."}</p>}
+          language={displayLanguage}
+          eyebrow={ui.sent}
+          title={translations[displayLanguage].sentTitle}
+          description={translations[displayLanguage].sentText}
+          footer={<p className="text-center text-[12px] text-[#8792A2]">{ui.spam}</p>}
         >
           <div className="flex flex-col items-center text-center">
             <div className="mb-5 grid h-20 w-20 place-items-center rounded-[26px] bg-[#FFF7D6] text-3xl" aria-hidden="true">✉️</div>
-            <button type="button" onClick={() => { reset(); goTo("login"); }} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.2)]">{translations[lang].backLogin} →</button>
+            <button type="button" onClick={() => { reset(); goTo("login"); }} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.2)]">{translations[displayLanguage].backLogin} →</button>
           </div>
         </AuthExperienceShell>
       )}

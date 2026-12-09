@@ -39,3 +39,12 @@ test("all six dictionaries have exactly the same keys and interpolation variable
   }
  }
 });
+
+import {ENTRY_PACKS,ENTRY_UI,ENTRY_HEADLINES,ENTRY_BENEFITS,ENTRY_SHELL} from "../../lib/i18n/entryLanguages.ts";
+test("entry copy covers the six active languages before login",()=>{
+ const page=readFileSync("app/page.tsx","utf8");const start=page.indexOf("const translations = {");
+ const keys=[...page.slice(start,page.indexOf("  en: {",start)).matchAll(/^\s+(\w+): "/gm)].map(m=>m[1]).sort();
+ assert.equal(keys.length,46);
+ for(const [l,pack] of Object.entries(ENTRY_PACKS)){assert.deepEqual(Object.keys(pack).sort(),keys);assert.equal(ENTRY_HEADLINES[l].length,25);assert.equal(ENTRY_BENEFITS[l].length,4);assert.equal(ENTRY_SHELL[l].points.length,3);assert.deepEqual(Object.keys(ENTRY_UI[l]).sort(),Object.keys(ENTRY_UI.fr).sort());assert.ok(Object.values(pack).every(v=>v.trim()));}
+ assert.match(page,/CORE_LANGUAGES\.map/);assert.match(page,/translations\[displayLanguage\]/);
+});

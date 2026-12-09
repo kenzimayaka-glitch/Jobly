@@ -571,3 +571,102 @@ export const ENTRY_UI={
     "darkOff": "Zima hali nyeusi"
   }
 } as const;
+
+export const ENTRY_SHELL={
+  "ar": {
+    "kicker": "JOBLY · YOUR CAREER OS",
+    "sideTitle": "فصلك المهني التالي يبدأ هنا.",
+    "sideDescription": "الفرص والطلبات والتطور المهني في تجربة واحدة.",
+    "points": [
+      [
+        "01",
+        "استكشف الفرص",
+        "اكتشف مسارات تناسب ملفك."
+      ],
+      [
+        "02",
+        "ابنِ مسيرتك",
+        "اجمع طلباتك وأهدافك في مكان واحد."
+      ],
+      [
+        "03",
+        "تقدم بثقة",
+        "ادخل إلى مساحتك عبر أجهزتك."
+      ]
+    ],
+    "step": "الخطوة",
+    "footer": "حساب واحد، مسار واحد. تابع من حيث توقفت."
+  },
+  "pt": {
+    "kicker": "JOBLY · YOUR CAREER OS",
+    "sideTitle": "O teu próximo capítulo profissional começa aqui.",
+    "sideDescription": "Oportunidades, candidaturas e evolução numa só experiência.",
+    "points": [
+      [
+        "01",
+        "Explora oportunidades",
+        "Descobre caminhos adequados ao perfil."
+      ],
+      [
+        "02",
+        "Constrói o teu percurso",
+        "Mantém candidaturas e objetivos num só lugar."
+      ],
+      [
+        "03",
+        "Avança com confiança",
+        "Acede ao teu espaço nos teus dispositivos."
+      ]
+    ],
+    "step": "Etapa",
+    "footer": "Uma conta, um percurso. Retoma onde paraste."
+  },
+  "es": {
+    "kicker": "JOBLY · YOUR CAREER OS",
+    "sideTitle": "Tu próximo capítulo profesional empieza aquí.",
+    "sideDescription": "Oportunidades, candidaturas y evolución en una sola experiencia.",
+    "points": [
+      [
+        "01",
+        "Explora oportunidades",
+        "Descubre caminos acordes a tu perfil."
+      ],
+      [
+        "02",
+        "Construye tu trayectoria",
+        "Mantén candidaturas y objetivos en un lugar."
+      ],
+      [
+        "03",
+        "Avanza con confianza",
+        "Accede a tu espacio desde tus dispositivos."
+      ]
+    ],
+    "step": "Paso",
+    "footer": "Una cuenta, una trayectoria. Continúa donde lo dejaste."
+  },
+  "sw": {
+    "kicker": "JOBLY · YOUR CAREER OS",
+    "sideTitle": "Sura inayofuata ya taaluma yako inaanza hapa.",
+    "sideDescription": "Fursa, maombi na maendeleo katika sehemu moja.",
+    "points": [
+      [
+        "01",
+        "Chunguza fursa",
+        "Gundua njia zinazolingana na wasifu wako."
+      ],
+      [
+        "02",
+        "Jenga safari yako",
+        "Hifadhi maombi na malengo sehemu moja."
+      ],
+      [
+        "03",
+        "Songa mbele kwa kujiamini",
+        "Fikia nafasi yako kwenye vifaa vyako."
+      ]
+    ],
+    "step": "Hatua",
+    "footer": "Akaunti moja, safari moja. Endelea ulipoishia."
+  }
+} as const;
