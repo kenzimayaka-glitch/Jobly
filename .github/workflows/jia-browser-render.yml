@@ -40,14 +40,16 @@ jobs:
           mkdir -p app/jia-ci-preview "$RUNNER_TEMP/jia-render"
           cat > app/jia-ci-preview/page.tsx <<'TSX'
           "use client";
-          import {useState} from "react";
+          import {useEffect,useState} from "react";
           import JiaConversationSurface from "@/components/jia/JiaConversationSurface";
           export default function Preview(){
             const [open,setOpen]=useState(false);
+            const [hydrated,setHydrated]=useState(false);
+            useEffect(()=>setHydrated(true),[]);
             const [input,setInput]=useState("");
             const noop=()=>{};
             const asyncNoop=async()=>{};
-            return <main><button onClick={()=>setOpen(true)}>Ouvrir J’IA (fixture synthétique)</button>
+            return <main><button disabled={!hydrated} onClick={()=>setOpen(true)}>Ouvrir J’IA (fixture synthétique)</button>
             <JiaConversationSurface open={open} ecosystem="TALENT" messages={[
               {id:"u",role:"user",text:"Aide-moi à préparer ma recherche d’emploi.",createdAt:1796810400000},
               {id:"a",role:"assistant",text:"On avance ensemble. Commençons par ton objectif professionnel et les compétences que tu souhaites valoriser.",createdAt:1796810460000}
@@ -61,7 +63,9 @@ jobs:
           trap 'rm -rf app/jia-ci-preview; if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
           pnpm exec next dev --hostname 127.0.0.1 --port 3219 > "$RUNNER_TEMP/jia-render-server.log" 2>&1 &
           pid=$!
-          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:3219/jia-ci-preview >/dev/null; then break; fi; sleep 2; done
+          ready=0
+          for i in $(seq 1 90); do if curl -fsS http://127.0.0.1:3219/jia-ci-preview >/dev/null; then ready=1; break; fi; sleep 2; done
+          if [ "$ready" != 1 ]; then echo "Synthetic preview failed to start"; exit 1; fi
           cat > "$RUNNER_TEMP/jia-browser/render.mjs" <<'JS'
           import {chromium} from "playwright";
           import assert from "node:assert/strict";
@@ -73,11 +77,13 @@ jobs:
               await ctx.addInitScript(()=>{localStorage.setItem("jobly-display-language","fr");localStorage.setItem("jobly-lang","fr");});
               await ctx.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
               const page=await ctx.newPage();
+              const errors=[];
+              page.on("pageerror",error=>{errors.push(error.name+": "+error.message); console.error("Synthetic page error:",error.name,error.message);});
               await page.goto(base+"/jia-ci-preview",{waitUntil:"domcontentloaded"});
               const opener=page.getByRole("button",{name:"Ouvrir J’IA (fixture synthétique)"});
-              await opener.click();
+              await opener.click({timeout:60000});
               const dialog=page.getByRole("dialog",{name:"Conversation J’IA 360"});
-              await dialog.waitFor();
+              await dialog.waitFor({timeout:30000}).catch(error=>{console.error("Synthetic dialog missing; page errors:",errors.length);throw error;});
               const composer=dialog.getByRole("textbox",{name:"Message à J’IA"});
               await composer.fill("Brouillon de test");
               await composer.press("Enter");
@@ -86,6 +92,7 @@ jobs:
               await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-conversation.png",animations:"disabled"});
               await dialog.getByRole("button",{name:"Scène",exact:true}).click();
               await dialog.screenshot({path:process.env.RUNNER_TEMP+"/jia-render/"+name+"-stage.png",animations:"disabled"});
+              assert.equal(errors.length,0,"Synthetic browser JS errors");
               await page.keyboard.press("Escape");
               await dialog.waitFor({state:"hidden"});
               assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
