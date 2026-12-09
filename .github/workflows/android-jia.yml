@@ -59,6 +59,7 @@ jobs:
 
   android-debug-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -73,8 +74,24 @@ jobs:
           gradle-version: "8.13"
       - name: Install Android SDK 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - name: Assemble debug APK
-        run: gradle -p apps/android :app:assembleDebug --stacktrace
+      - name: Assemble debug APK (bounded Maven throttling recovery)
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/jobly-gradle-assemble.log"
+          for attempt in 1 2 3; do
+            set +e
+            gradle -p apps/android --no-daemon --console=plain --max-workers=2 :app:assembleDebug --stacktrace 2>&1 | tee "$log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|HTTP[^[:digit:]]+429|429 Too Many Requests' "$log"; then
+              exit "$rc"
+            fi
+            echo "::warning::Dependency server throttling; retrying without refreshing existing dependency cache."
+            sleep $((attempt * 45))
+          done
+          exit 1
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
