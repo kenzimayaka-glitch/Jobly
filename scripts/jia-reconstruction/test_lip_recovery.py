@@ -1,8 +1,15 @@
 import unittest,json
 import numpy as np
-from lip_recovery import recover_closure,gap_stats
+from lip_recovery import recover_closure,gap_stats,gap_improves
 from morph_geometry import AreaGuard,MARGIN
 class LipRecoveryTests(unittest.TestCase):
+    def test_worst_gap_cannot_be_hidden_by_average(self):
+        baseline={"rms":.02,"max":.03}
+        self.assertFalse(gap_improves({"rms":.019,"max":.031},baseline))
+        self.assertFalse(gap_improves({"rms":.021,"max":.029},baseline))
+        self.assertTrue(gap_improves({"rms":.02,"max":.029},baseline))
+        self.assertTrue(gap_improves({"rms":.019,"max":.03},baseline))
+        self.assertFalse(gap_improves(baseline,baseline))
     def fixture(self):
         # Two lip strips, no faces across the aperture. Actual facial graph is
         # much more complex; this tests invariants, not likeness.

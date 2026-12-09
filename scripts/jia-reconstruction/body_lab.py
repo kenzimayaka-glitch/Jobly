@@ -79,5 +79,34 @@ rig.select_set(True)
 for o in parts.values():o.select_set(True)
 bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=str(out/"jia-body-lab.glb"),export_format="GLB",use_selection=True)
-report={"status":"UNQUALIFIED_LEGACY_BODY_LAB","sourceParts":len(parts),"jointCount":len(rig.data.bones),"inventory":inventory,"motionIsolation":motions,"faceSubstitution":False,"fingerRig":False,"appearanceQualified":False,"visualReview":False,"releaseReady":False}
+# Independent round trip on the actual serialized GLB, not the pre-export rig.
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(out/"jia-body-lab.glb"))
+rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+if len(rigs)!=1:raise ValueError("Unexpected reimport armature count")
+rig=rigs[0]
+if len(rig.data.bones)!=7:raise ValueError("Missing exported joints")
+parts={}
+for n in required:
+    o=bpy.data.objects.get("LAB_"+n)
+    if o is None or o.type!="MESH":raise ValueError("Missing exported mesh "+n)
+    if not any(m.type=="ARMATURE" and m.object==rig for m in o.modifiers):raise ValueError("Missing exported skin "+n)
+    group=o.vertex_groups.get(assignment[n])
+    if group is None or any(not any(w.group==group.index and w.weight>.99 for w in vertex.groups) for vertex in o.data.vertices):raise ValueError("Missing exported rigid weights "+n)
+    parts[n]=o
+before={n:evaluated(o) for n,o in parts.items()}
+roundtrip={}
+for side in ("L","R"):
+    opposite="Hand"+("R" if side=="L" else "L")
+    hand="Hand"+side
+    for role in ("SHOULDER","ELBOW","LAB_HAND"):
+        bone=rig.pose.bones["JIA_"+role+"_"+side]
+        bone.rotation_mode="XYZ";bone.rotation_euler.x=math.radians(30)
+        bpy.context.view_layer.update()
+        change=float(np.max(np.linalg.norm(evaluated(parts[hand])-before[hand],axis=1)))
+        drift=float(np.max(np.linalg.norm(evaluated(parts[opposite])-before[opposite],axis=1)))
+        if not np.isfinite([change,drift]).all() or change<=1e-3 or drift>1e-6:raise ValueError("Exported rig isolation failure "+role+side)
+        roundtrip[role+"_"+side]={"handMoves":True,"oppositeHandFixed":True}
+        bone.rotation_euler.x=0.;bpy.context.view_layer.update()
+report={"roundtripSkinVerified":True,"roundtripMotion":roundtrip,"status":"UNQUALIFIED_LEGACY_BODY_LAB","sourceParts":len(parts),"jointCount":len(rig.data.bones),"inventory":inventory,"motionIsolation":motions,"faceSubstitution":False,"fingerRig":False,"appearanceQualified":False,"visualReview":False,"releaseReady":False}
 print("JIA_BODY_LAB "+json.dumps(report,allow_nan=False))

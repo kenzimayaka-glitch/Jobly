@@ -12,6 +12,13 @@ def gap_stats(vertices,pairs=PAIRS):
     gaps=np.array([np.linalg.norm(vertices[a]-vertices[b]) for a,b in pairs])
     return {"rms":float(np.sqrt(np.mean(gaps*gaps))),"max":float(gaps.max()),"min":float(gaps.min())}
 
+def gap_improves(candidate, baseline, eps=1e-8):
+    """Pareto guard: never worsen worst gap or RMS; improve at least one."""
+    return (candidate["rms"] <= baseline["rms"]+eps and
+            candidate["max"] <= baseline["max"]+eps and
+            (candidate["rms"] < baseline["rms"]-eps or
+             candidate["max"] < baseline["max"]-eps))
+
 def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     v=np.asarray(vertices,dtype=float)
     guard=AreaGuard(v,faces);g=graph(v,faces)
@@ -19,7 +26,7 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
     j=result["jawOpen"];original=result["mouthClose"].copy()
     opened=v+j
     start=gap_stats(opened+original,pairs)
-    best=original.copy();best_gap=start["rms"];accepted=0
+    best=original.copy();best_gap=start;accepted=0
     # Keep exact previously approved safety domain, including all combinations.
     def feasible(candidate):
         if not np.isfinite(candidate).all() or np.max(np.linalg.norm(candidate,axis=1))>.20+1e-12:return False
@@ -37,8 +44,8 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
         nonlocal best,best_gap,accepted
         for weight in (1.,.5,.25,.125,.0625,.03125,.015625,.0078125):
             candidate=best+direction*weight
-            gap=gap_stats(opened+candidate,pairs)["rms"]
-            if gap>=best_gap-1e-8:continue
+            gap=gap_stats(opened+candidate,pairs)
+            if not gap_improves(gap,best_gap):continue
             if feasible(candidate):
                 best=candidate;best_gap=gap;accepted+=1;return True
         return False
@@ -58,7 +65,7 @@ def recover_closure(vertices,faces,morphs,pairs=PAIRS,pins=PINS):
         if not changed:break
     result["mouthClose"]=best
     after=gap_stats(opened+best,pairs)
-    if not feasible(best) or after["rms"]>start["rms"]+1e-9:raise ValueError("Closure recovery regressed")
+    if not feasible(best) or (after["rms"]>start["rms"]+1e-7 or after["max"]>start["max"]+1e-7):raise ValueError("Closure recovery regressed")
     open_gap=gap_stats(opened,pairs)
     # Functional metric, not the magnitude of the displacement field.
     return result,{"method":"stabilized_jaw_pair_contact_search","pairs":len(pairs),"neutralGap":gap_stats(v,pairs),"openGap":open_gap,"beforeRecovery":start,"afterRecovery":after,"relativeGapReduction":float(1-after["rms"]/max(start["rms"],1e-12)),"acceptedSteps":accepted,"maxDisplacement":float(np.max(np.linalg.norm(best,axis=1))),"rmsDisplacementChange":float(np.linalg.norm(best)/max(np.linalg.norm(original),1e-12)),"speechMinProjectedAreaRatio":float(np.min(guard.speech_min(result))),"contactTolerance":.005,"contactWithinTolerance":bool(after["max"]<=.005),"visualReview":False}

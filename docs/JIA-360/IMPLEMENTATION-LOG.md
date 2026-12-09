@@ -1,3 +1,13 @@
+# A04 — contre-audit des critères résiduels et qualification aller-retour — 09/12/2026
+
+Base 5568c006 : reconstruction run 48228096668, job 148044749717 SUCCESS, 34/34 tests, 13 morphes, 17 rendus, 96 photos/20 vidéos, 2543/2596 images exploitables. Gap RMS joint 0,02067603 -> 0,01885972 ; maximum 0,02788796 -> 0,02543276, contact toujours hors seuil 0,005. Marge visèmes 0,1003381. Laboratoire buste : 8 pièces, 7 joints, mouvement isolé des deux mains avant export. Aucun doigt articulé, aucune apparence qualifiée. 5/7 campagnes SUCCESS, 2 en cours au relevé.
+
+Correction : l'objectif labial protège désormais simultanément RMS et pire écart, grille de mandibule plus fine sans réduire la limite d'ouverture 85 % ni marge géométrique 0,10. Test de non-régression multi-critère. Buste : réimport du GLB réellement exporté dans scène vierge, contrôle des 8 meshes, 7 joints, poids rigides et 6 mouvements isolés (épaules, coudes, poignets), échec explicite si perte de skin ou dérive. Aucun changement au visage neutre, morphes observés, références, gate ni production. Résultats du nouveau SHA à vérifier; aucune clôture anticipée.
+
+Jauge : 9/15 passes officiellement clôturées = 60 % global; A04 a des sous-chantiers techniquement avancés, pas 0 % d'implémentation. Restent contact labial, profils authentiques, maillage complet et jonction buste, véritables doigts, PBR et apparences, visèmes réels, revue visuelle et appareil physique. Ne pas présenter la recette technique comme validation artistique. A05 non engagé, aucune autre application touchée.
+
+---
+
 # A04 — bulk de fermeture technique : articulation labiale et récupération du buste existant — 09/12/2026
 
 Base 47492ba4, run 48225886825 job 148037349417 SUCCESS, 33/33 tests, 13 morphes, 17/17 rendus, zéro retournement/quasi-effondrement, marge visèmes export 0,10266634. 7/7 campagnes même SHA SUCCESS. Gap RMS normalisé avant 0,02776854, après 0,02067603 (-25,54%), max 0,02788796 > seuil 0,005, contact non atteint. Relecture export cohérente. Réserve humaine et physique inchangée.
