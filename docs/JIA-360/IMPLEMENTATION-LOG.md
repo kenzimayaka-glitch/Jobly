@@ -1,3 +1,15 @@
+# 09/12/2026 — Check final CI 974f18c4 et continuité A04
+
+Révision de code qualifiée : 974f18c43068657a85dbd114af373b6daa8ebfa6. 7/7 campagnes push SUCCESS : reconstruction 48242581663 (job 148093035452), B1 48242581615 (19/19 jobs SUCCESS, Auth réelle LOT-01/17 compris), B234 48242581576 (13/13), Web 48242581571, Security 48242581578, Identity 48242581549, Africa 48242581651. Aucun runner de cette révision en cours, aucun échec. Le checkpoint documentaire b564128a (Statut.md seul) indiquait B1 encore en cours; ce relevé le supersède. Pas de relance CI nécessaire pour ce checkpoint documentaire.
+
+JIA : 43/43 tests, 96 photos/20 vidéos, 2596 frames/2543 utilisables, 13 morphes et 17 rendus vérifiés. Retopologie expérimentale retenue : suppression des 18 triangles reliant les lèvres, tous les sommets source utilisés, connectivité conservée, zéro arête non-manifold, frontières régulières (36 -> 56 arêtes de bord). Surface subdivisée 1816 sommets. Gap maximal avant 0,02480770165, après 0 en calcul, 3,33200094e-8 au réimport GLB (RMS 2,93070804e-8), seuil 0,005 satisfait. Marge enveloppe visèmes après réimport 0,14404265 (>0,10), ouverture conservée 0,02778579; 13 morphes sans retournement ni quasi-effondrement. Fermeture géométrique sur 9 paires labiales VERT dans le laboratoire, PAS certification artistique, étanchéité anatomique ni absence de collisions. Pas de publication de modèle.
+
+Mains : 202/316 images avec détection, 11 avec deux mains. Ajustement 20 segments par label détecteur, Left 81 train/17 holdout erreur médiane 5,60 %, p90 16,88 %, Right 20 train/3 holdout médiane 4,69 %, p90 13,92 %. Labels non confirmés anatomiquement, faibles sources holdout Right, rig/pointage non qualifiés. Assemblage : 9 meshes, 8 joints, 13 morphes conservés, isolation bras-visage et tête-corps, tête mobile. Proximité bas visage/torse médiane 0,47910, max 0,52337 en largeur d'épaules; raccord anatomique non validé.
+
+Reste A04 : rig anatomique des mains et pointage, raccord du cou et proportions, PBR et apparences, véritable fournisseur de visèmes temporels, revue visuelle (dont lèvres et contours) et appareil physique. Fermer uniquement le sous-contrôle numérique des lèvres. A04 non clôturée; 9/15 passes exécutées, A05 non engagée; gate releaseReady=false. Aucun déploiement, aucune autre application modifiée. Prochaine priorité : rig mains, raccord anatomique, apparences, fournisseur vocal et qualification réelle en bulk sur les acquis; éviter toute régression de la fermeture géométrique.
+
+---
+
 # A04 — reprise corrections jaunes : ouverture labiale et références anatomiques — 09/12/2026
 
 Base 604d0ade : 7/7 SUCCESS, reconstruction 48236087277 job 148071416070, 40 tests, 13 morphes, 17 rendus, 8/8 UV et matériaux, 9 meshes et 8 joints sur squelette commun, transformation et morphes conservés, isolation bras-visage et mobilité tête validées. Un mesh non lié au squelette à chaque import expliquait le rouge précédent. 202/316 images avec main détectée dont 11 avec deux mains. Gap RMS 0,01835750, max 0,02480770, seuil 0,005 non atteint. 9 arêtes appariées, 17 transversales, 18 triangles mixtes sur ouverture.
