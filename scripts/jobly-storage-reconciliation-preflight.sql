@@ -30,3 +30,17 @@ ORDER BY t.id;
 -- Before configuring private photos, qualify the paired Identity V2/consent
 -- routes, object policies, signed URLs, upload and access denial in an isolated preview.
 -- Existing object compatibility alone is NOT proof future permitted uploads are safe.
+
+-- Verify legacy references against the owner-bound CV route without exposing paths.
+-- A missing/invalid reference blocks promotion; never rewrite or delete user files here.
+SELECT count(*) FILTER (WHERE u."cvOriginalStoragePath" IS NOT NULL)::int AS referenced,
+ count(*) FILTER (WHERE u."cvOriginalStoragePath" IS NOT NULL AND (
+   coalesce(u."authUserId"::text,'')=''
+   OR left(u."cvOriginalStoragePath",length(u."authUserId"::text)+1)<>u."authUserId"::text||'/'
+   OR substring(u."cvOriginalStoragePath" from length(u."authUserId"::text)+2)
+      !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]pdf$'
+ ))::int AS invalid_path,
+ count(*) FILTER (WHERE u."cvOriginalStoragePath" IS NOT NULL AND NOT EXISTS (
+   SELECT 1 FROM storage.objects o WHERE o.bucket_id='talent-cvs' AND o.name=u."cvOriginalStoragePath"
+ ))::int AS missing_object
+FROM public."User" u;
