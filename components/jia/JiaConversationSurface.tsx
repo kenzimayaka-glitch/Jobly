@@ -33,7 +33,9 @@ import JiaAvatarExperience from "@/components/jia/JiaAvatarExperience";
 import type {TimedSpeech} from "@/lib/jia/timedVoicePlayer";
 import JiaLanguageSelector,{type LanguageMode} from "./JiaLanguageSelector";
 import JiaDictation from "./JiaDictation";
-import type {AfricanLanguage} from "@/lib/i18n/africaLanguages";
+import {isCoreLanguage,type AfricanLanguage} from "@/lib/i18n/africaLanguages";
+import {useI18n} from "@/lib/i18n";
+import {JIA_CONVERSATION_COPY,JIA_READ_ONLY_SUGGESTIONS,type ConversationCopy} from "@/lib/i18n/jiaConversationCopy";
 import {
   JIA_CONVERSATION_LAYOUT_VARIATIONS,
   JIA_MESSAGE_ENTRANCES,
@@ -121,9 +123,9 @@ function roleFromEcosystem(ecosystem: JiaEcosystem): JiaExperienceRole {
   return "TALENT";
 }
 
-function timeLabel(timestamp: number) {
+function timeLabel(timestamp: number,locale:string) {
   try {
-    return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(timestamp);
+    return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(timestamp);
   } catch {
     return "";
   }
@@ -146,31 +148,31 @@ function layoutSurface(layout: JiaPresentationMode) {
   }
 }
 
-function layoutGuide(layout: JiaPresentationMode) {
+function layoutGuide(layout: JiaPresentationMode,copy:ConversationCopy) {
   switch (layout) {
     case "gallery":
       return {
-        eyebrow: "GALERIE DE CONVERSATION",
-        title: "Découvrir et comparer",
-        description: "Les messages prennent la forme de cartes aérées, faciles à parcourir.",
+        eyebrow: copy.galleryEyebrow,
+        title: copy.galleryTitle,
+        description: copy.galleryDesc,
       };
     case "workspace":
       return {
-        eyebrow: "ESPACE DE TRAVAIL",
-        title: "Construire ensemble",
-        description: "Un cadre plus structuré pour avancer sur tes documents et tes décisions.",
+        eyebrow: copy.workspaceEyebrow,
+        title: copy.workspaceTitle,
+        description: copy.workspaceDesc,
       };
     case "explorer":
       return {
-        eyebrow: "EXPLORATION",
-        title: "Ouvrir le champ des possibles",
-        description: "Une présentation plus ample pour parcourir les idées et les pistes évoquées.",
+        eyebrow: copy.explorerEyebrow,
+        title: copy.explorerTitle,
+        description: copy.explorerDesc,
       };
     case "interactive":
       return {
-        eyebrow: "MODE INTERACTIF",
-        title: "Avancer étape par étape",
-        description: "Une composition pensée pour mettre les questions et les choix en évidence.",
+        eyebrow: copy.interactiveEyebrow,
+        title: copy.interactiveTitle,
+        description: copy.interactiveDesc,
       };
     default:
       return null;
@@ -203,6 +205,10 @@ export default function JiaConversationSurface(props: Props) {
     onSaveProfile, onUploadCv, onUpdateWorkspace,
     hasMoreMessages, loadingOlderMessages, onLoadOlderMessages,
   } = props;
+  const {displayLanguage,locale}=useI18n();
+  const copy=JIA_CONVERSATION_COPY[displayLanguage];
+  const readOnlyLanguage=props.languageSettings?.mode==="translation"||!!props.languageSettings&&!["fr","en"].includes(props.languageSettings.value);
+  const suggestionLanguage=props.languageSettings&&isCoreLanguage(props.languageSettings.value)?props.languageSettings.value:displayLanguage;
   const reducedMotion = useReducedMotion();
   const visualTransition = reducedMotion ? "transition-none" : "transition-all duration-500 ease-out";
   const [selectedLayout, setSelectedLayout] = useState<"auto" | JiaPresentationMode>("auto");
@@ -325,7 +331,7 @@ export default function JiaConversationSurface(props: Props) {
     layoutHistory.current = [...layoutHistory.current, next].slice(-12);
     setAutoLayout(next);
   }, [intent, lastUserMessage, layoutRefresh, role, selectedLayout]);
-  const suggestions = ecosystem === "ADMIN"
+  const suggestions = readOnlyLanguage||suggestionLanguage!=="fr" ? JIA_READ_ONLY_SUGGESTIONS[suggestionLanguage] : ecosystem === "ADMIN"
     ? ["Donne-moi une vue d'ensemble de la plateforme", "Quels indicateurs et alertes sont à surveiller ?", "Prépare un rapport de synthèse"]
     : ecosystem === "RECRUITER"
       ? ["Trouve des candidats pertinents", "Montre mes offres publiées", "Résume les candidatures reçues"]
@@ -333,14 +339,14 @@ export default function JiaConversationSurface(props: Props) {
         ? ["Montre mes affectations Mobility", "Consulte mes commissions", "Prépare un rapport Mobility"]
         : ["Trouve des offres adaptées à mon profil", "Aide-moi à améliorer mon CV", "Prépare ma candidature"];
   const statusText = status === "checking"
-    ? "Connexion en cours"
+    ? copy.checking
     : status === "error"
-      ? "Connexion à vérifier"
+      ? copy.error
       : status === "ready"
-        ? "Connectée à Jobly"
+        ? copy.ready
         : voiceMode
-          ? listening ? "Écoute active" : "Mode vocal"
-          : "À ton écoute";
+          ? listening ? copy.listening : copy.voice
+          : copy.idle;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -378,7 +384,7 @@ export default function JiaConversationSurface(props: Props) {
         <motion.section
           role="dialog"
           aria-modal="true"
-          aria-label="Conversation J’IA 360"
+          aria-label={copy.dialog} lang={displayLanguage} dir={displayLanguage==="ar"?"rtl":"ltr"}
           initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.99 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.99 }}
@@ -408,10 +414,10 @@ export default function JiaConversationSurface(props: Props) {
               </div>
               {voiceMode && (
                 <div className={`hidden rounded-full px-2.5 py-1 text-[10px] font-bold sm:block ${layout === "stage" ? "bg-white/10 text-white" : "bg-[#EDF5FF] text-[#1264EB]"}`}>
-                  <Mic size={12} className="mr-1 inline" /> {listening ? "Micro actif" : "Voix"}
+                  <Mic size={12} className="mr-1 inline" /> {listening ? copy.mic : copy.voice}
                 </div>
               )}
-              <button type="button" onClick={onClose} aria-label="Fermer la conversation" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1264EB] ${layout === "stage" ? "text-white hover:bg-white/10" : "text-[#5E6E82] hover:bg-[#F0F4F9]"}`}>
+              <button type="button" onClick={onClose} aria-label={copy.close} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1264EB] ${layout === "stage" ? "text-white hover:bg-white/10" : "text-[#5E6E82] hover:bg-[#F0F4F9]"}`}>
                 <X size={19} />
               </button>
             </div>
@@ -423,8 +429,8 @@ export default function JiaConversationSurface(props: Props) {
                   <JiaPresenceMark size="lg" speaking={speaking} listening={listening} />
                 </div>
                 <div className="relative min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#FFD21A]">J’IA prend la parole</p>
-                  <p className="mt-0.5 text-[12px] leading-5 text-white/85">Je présente les informations sans interrompre le fil de notre échange.</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#FFD21A]">{copy.speak}</p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-white/85">{copy.stageDesc}</p>
                 </div>
                 <div className="ml-auto shrink-0"><JiaAvatarExperience speaking={speaking} listening={listening} speech={props.speech}/></div>
               </div>
@@ -433,20 +439,20 @@ export default function JiaConversationSurface(props: Props) {
           {props.languageSettings&&<JiaLanguageSelector {...props.languageSettings} disabled={busy}/>}
           {props.languageSettings&&(props.languageSettings.mode==="translation"||!["fr","en"].includes(props.languageSettings.value))&&<JiaDictation key={props.languageSettings.value+props.languageSettings.mode} language={props.languageSettings.value} disabled={busy} onText={onInputChange}/>}
 
-          <nav aria-label="Présentation de la conversation" className={`shrink-0 border-y px-3 py-2 ${layout === "stage" ? "border-white/10 bg-[#0B2452]" : "border-[#E9EEF5] bg-white"}`}>
+          <nav aria-label={copy.nav} className={`shrink-0 border-y px-3 py-2 ${layout === "stage" ? "border-white/10 bg-[#0B2452]" : "border-[#E9EEF5] bg-white"}`}>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button type="button" aria-pressed={selectedLayout === "auto"} onClick={() => { setSelectedLayout("auto"); setLayoutRefresh((value) => value + 1); }}
                 className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-extrabold transition ${selectedLayout === "auto" ? "bg-[#FFD21A] text-[#10233F]" : layout === "stage" ? "bg-white/10 text-white/80" : "bg-[#F1F5FA] text-[#66768B]"}`}>
-                <Sparkles size={13} /> Auto
+                <Sparkles size={13} /> {copy.auto}
               </button>
               <button
                 type="button"
                 onClick={() => { setSelectedLayout("auto"); setLayoutRefresh((value) => value + 1); }}
-                title="Nouvelle composition"
-                aria-label="Nouvelle composition"
+                title={copy.compose}
+                aria-label={copy.compose}
                 className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1264EB] ${layout === "stage" ? "border-white/15 bg-white/10 text-white/80 hover:bg-white/15" : "border-[#DCE6F2] bg-white text-[#52637A] hover:border-[#1264EB]/40 hover:text-[#1264EB]"}`}
               >
-                <Shuffle size={13} /> Nouvelle composition
+                <Shuffle size={13} /> {copy.compose}
               </button>
               {MODES.map((mode) => {
                 const Icon = mode.icon;
@@ -454,7 +460,7 @@ export default function JiaConversationSurface(props: Props) {
                 return (
                   <button key={mode.id} type="button" aria-pressed={active} onClick={() => setSelectedLayout(mode.id)}
                     className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1264EB] ${active ? "bg-[#1264EB] text-white shadow-sm" : layout === "stage" ? "bg-white/10 text-white/80 hover:bg-white/15" : "bg-[#F1F5FA] text-[#52637A] hover:bg-[#E8EEF7]"}`}>
-                    <Icon size={13} /> {mode.label}
+                    <Icon size={13} /> {copy[mode.id]}
                   </button>
                 );
               })}
@@ -490,16 +496,16 @@ export default function JiaConversationSurface(props: Props) {
             )}
 
             <div className={`relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 ${layout === "stage" ? "scrollbar-thin" : ""}`} role="log" aria-live="polite" aria-relevant="additions text">
-              {layoutGuide(layout) && (
+              {layoutGuide(layout,copy) && (
                 <div className={`mx-auto w-full max-w-2xl overflow-hidden rounded-[22px] border px-4 py-3.5 sm:px-5 ${layout === "gallery" ? "border-[#E9DFB3] bg-white shadow-[0_14px_32px_rgba(16,43,85,.06)]" : layout === "workspace" ? "border-[#DDE7F4] bg-white shadow-[0_12px_28px_rgba(16,43,85,.05)]" : layout === "explorer" ? "border-[#CFE0F7] bg-gradient-to-br from-white to-[#EAF3FF]" : "border-[#F0DFA0] bg-gradient-to-br from-white to-[#FFF8D8]"}`}>
                   <div className="flex items-center gap-2">
                     <span className={`h-2 w-2 rounded-full ${layout === "interactive" ? "bg-[#F28C28]" : "bg-[#1264EB]"}`} />
                     <p className={`text-[9px] font-extrabold uppercase tracking-[.16em] ${layout === "interactive" ? "text-[#9B6500]" : "text-[#52709A]"}`}>
-                      {layoutGuide(layout)?.eyebrow}
+                      {layoutGuide(layout,copy)?.eyebrow}
                     </p>
                   </div>
-                  <p className="mt-1.5 text-[16px] font-extrabold tracking-[-.025em] text-[#10233F] sm:text-[18px]">{layoutGuide(layout)?.title}</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#6B7C92]">{layoutGuide(layout)?.description}</p>
+                  <p className="mt-1.5 text-[16px] font-extrabold tracking-[-.025em] text-[#10233F] sm:text-[18px]">{layoutGuide(layout,copy)?.title}</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#6B7C92]">{layoutGuide(layout,copy)?.description}</p>
                 </div>
               )}
               {hasMoreMessages && (
@@ -510,7 +516,7 @@ export default function JiaConversationSurface(props: Props) {
                     disabled={loadingOlderMessages}
                     className="min-h-11 rounded-full border border-[#DCE6F2] bg-white px-4 py-2 text-[10px] font-extrabold text-[#31547F] shadow-sm disabled:opacity-50"
                   >
-                    {loadingOlderMessages ? "Chargement de l’historique…" : "Charger les messages précédents"}
+                    {loadingOlderMessages ? copy.historyLoading : copy.history}
                   </button>
                 </div>
               )}
@@ -521,12 +527,12 @@ export default function JiaConversationSurface(props: Props) {
                       <Sparkles size={21} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-[.15em] text-[#D29C00]">Ton espace J’IA</p>
-                      <h2 className="text-[23px] font-extrabold leading-tight tracking-[-.04em] sm:text-[28px]">On avance ensemble.</h2>
+                      <p className="text-[11px] font-extrabold uppercase tracking-[.15em] text-[#D29C00]">{copy.emptyTitle}</p>
+                      <h2 className="text-[23px] font-extrabold leading-tight tracking-[-.04em] sm:text-[28px]">{copy.emptyHeading}</h2>
                     </div>
                   </div>
                   <p className={`max-w-lg text-[13px] leading-6 ${layout === "stage" ? "text-white/75" : "text-[#65758B]"}`}>
-                    Décris ce que tu veux accomplir. Je peux t’aider à explorer les possibilités Jobly et préparer la prochaine étape avec toi.
+                    {copy.emptyBody}
                   </p>
                   <div className="mt-6 grid gap-2 sm:grid-cols-2">
                     {suggestions.map((suggestion, index) => (
@@ -576,7 +582,7 @@ export default function JiaConversationSurface(props: Props) {
                             <p dir="auto" className="whitespace-pre-wrap break-words">{message.text}</p>
                             {message.sources && message.sources.length > 0 && (
                               <div className={`mt-3 border-t pt-2.5 ${layout === "stage" && !mine ? "border-white/15" : "border-[#DCE5F0]"}`}>
-                                <p className={`mb-1.5 text-[9px] font-extrabold uppercase tracking-[.14em] ${layout === "stage" && !mine ? "text-[#FFD21A]" : "text-[#6B7C92]"}`}>Sources consultées</p>
+                                <p className={`mb-1.5 text-[9px] font-extrabold uppercase tracking-[.14em] ${layout === "stage" && !mine ? "text-[#FFD21A]" : "text-[#6B7C92]"}`}>{copy.sources}</p>
                                 {message.sources.map((source) => (
                                   <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
                                     className={`block truncate py-1 text-[11px] font-bold underline underline-offset-2 ${layout === "stage" && !mine ? "text-white" : mine ? "text-white" : "text-[#1264EB]"}`}>
@@ -602,7 +608,7 @@ export default function JiaConversationSurface(props: Props) {
                           </div>
                           <details className="mt-1 max-w-full text-[10px]">
                             <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 font-bold text-[#718198] hover:bg-black/[.04]">
-                              Réagir {messageReactions[message.id]?.length ? "· " + messageReactions[message.id].length : ""}
+                              {copy.react} {messageReactions[message.id]?.length ? "· " + messageReactions[message.id].length : ""}
                             </summary>
                             {messageReactions[message.id]?.length > 0 && (
                               <div className="my-1 flex flex-wrap gap-1">
@@ -612,7 +618,7 @@ export default function JiaConversationSurface(props: Props) {
                             <div className="my-2 grid max-w-[min(340px,82vw)] grid-cols-5 gap-1 rounded-2xl border border-[#DCE6F2] bg-white p-2 shadow-lg sm:grid-cols-10">
                               {JIA_STICKER_REACTIONS.map((sticker) => {
                                 const active = (messageReactions[message.id] || []).includes(sticker.emoji);
-                                return <button key={sticker.id} type="button" title={sticker.label} aria-label={sticker.label} aria-pressed={active}
+                                return <button key={sticker.id} type="button" title={copy.react+" "+sticker.emoji} aria-label={copy.react+" "+sticker.emoji} aria-pressed={active}
                                   onClick={() => toggleReaction(message.id, sticker.emoji)}
                                   className={`grid h-9 w-9 place-items-center rounded-xl text-[18px] transition ${active ? "bg-[#FFF2B3] ring-1 ring-[#E8C54C]" : "hover:bg-[#F1F5FA]"}`}>
                                   {sticker.emoji}
@@ -621,14 +627,14 @@ export default function JiaConversationSurface(props: Props) {
                             </div>
                           </details>
                           <span className={`mt-1 px-1 text-[9px] font-semibold ${layout === "stage" ? "text-white/45" : "text-[#98A5B6]"}`}>
-                            {timeLabel(message.createdAt)}
+                            {timeLabel(message.createdAt,locale)}
                           </span>
                         </div>
                       </motion.article>
                     );
                   })}
                   {busy && (
-                    <div className="flex items-end gap-2.5" role="status" aria-label="J’IA prépare une réponse">
+                    <div className="flex items-end gap-2.5" role="status" aria-label={copy.thinking}>
                       <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[#E2EAF4] bg-[#FFF7D7]">
                         <JiaPresenceMark size="sm" speaking />
                       </div>
@@ -647,13 +653,13 @@ export default function JiaConversationSurface(props: Props) {
                 <div className="flex items-start gap-2.5">
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFF3B5] text-[#7A5C00]"><ShieldCheck size={17}/></div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-extrabold text-[#10233F]">J’IA attend ton autorisation</p>
+                    <p className="text-[12px] font-extrabold text-[#10233F]">{copy.permission}</p>
                     <p className="mt-1 break-words text-[11px] leading-5 text-[#64748B]">{pendingAction.message}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" onClick={onConfirmAction} disabled={busy} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#1264EB] px-4 text-[11px] font-extrabold text-white hover:bg-[#0C53C7] disabled:opacity-50">
-                        <Check size={14}/> Autoriser
+                        <Check size={14}/> {copy.allow}
                       </button>
-                      <button type="button" onClick={onCancelAction} disabled={busy} className="min-h-11 rounded-xl border border-[#DCE5F0] px-4 text-[11px] font-extrabold text-[#52637A] hover:bg-[#F6F8FB]">Annuler</button>
+                      <button type="button" onClick={onCancelAction} disabled={busy} className="min-h-11 rounded-xl border border-[#DCE5F0] px-4 text-[11px] font-extrabold text-[#52637A] hover:bg-[#F6F8FB]">{copy.cancel}</button>
                     </div>
                   </div>
                 </div>
@@ -662,10 +668,10 @@ export default function JiaConversationSurface(props: Props) {
 
             <footer className={`relative shrink-0 border-t px-3 pb-3 pt-2.5 sm:px-6 sm:pb-4 ${layout === "stage" ? "border-white/10 bg-[#0B2452]" : "border-[#E8EDF4] bg-white"}`}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className={`hidden text-[9px] font-bold sm:block ${layout === "stage" ? "text-white/55" : "text-[#8290A2]"}`}>Entrée pour envoyer · Maj + Entrée pour une ligne</div>
+                <div className={`hidden text-[9px] font-bold sm:block ${layout === "stage" ? "text-white/55" : "text-[#8290A2]"}`}>{copy.keyboard}</div>
                 <button type="button" onClick={() => setShowShortcuts((value) => !value)} aria-expanded={showShortcuts}
                   className={`inline-flex min-h-11 items-center gap-1 text-[10px] font-extrabold ${layout === "stage" ? "text-[#FFD21A]" : "text-[#1264EB]"}`}>
-                  Raccourcis Jobly <ChevronDown size={12} className={showShortcuts ? "rotate-180" : ""}/>
+                  {copy.shortcuts} <ChevronDown size={12} className={showShortcuts ? "rotate-180" : ""}/>
                 </button>
               </div>
               {showShortcuts && (
@@ -686,24 +692,24 @@ export default function JiaConversationSurface(props: Props) {
                   onKeyDown={onComposerKeyDown}
                   rows={1}
                   maxLength={9000}
-                  placeholder={ecosystem === "RECRUITER" ? "Que souhaites-tu faire pour ton recrutement ?" : ecosystem === "PARTNER" ? "Comment puis-je t’accompagner ?" : "Écris à J’IA…"}
-                  aria-label="Message à J’IA"
+                  placeholder={ecosystem === "RECRUITER" ? copy.recruiterInput : ecosystem === "PARTNER" ? copy.partnerInput : copy.input}
+                  aria-label={copy.message}
                   disabled={busy}
                   className={`max-h-32 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-[13px] leading-5 outline-none placeholder:text-[#9AA7B6] disabled:opacity-60 sm:resize-y ${layout === "stage" ? "text-white" : "text-[#10233F]"}`}
                 />
                 {props.onEnableVoice && !voiceMode && (
-                  <button type="button" onClick={props.onEnableVoice} aria-label="Activer le mode vocal" title="Mode vocal"
+                  <button type="button" onClick={props.onEnableVoice} aria-label={copy.enableVoice} title={copy.voice}
                     className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${layout === "stage" ? "text-white/75 hover:bg-white/10" : "text-[#687A91] hover:bg-[#EAF0F8]"}`}>
                     <Mic size={18}/>
                   </button>
                 )}
-                <button type="submit" disabled={busy || !inputValue.trim()} aria-label="Envoyer le message"
+                <button type="submit" disabled={busy || !inputValue.trim()} aria-label={copy.send}
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFD21A] text-[#10233F] shadow-sm transition hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1264EB] disabled:opacity-40">
                   {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#10233F]/25 border-t-[#10233F]"/> : <ArrowUp size={19} strokeWidth={2.8}/>}
                 </button>
               </form>
               <div className={`mt-2 flex items-center justify-center gap-1 text-[9px] font-medium ${layout === "stage" ? "text-white/40" : "text-[#A0ACBA]"}`}>
-                <ShieldCheck size={10}/> Tes actions restent soumises à tes droits et confirmations.
+                <ShieldCheck size={10}/> {copy.rights}
               </div>
             </footer>
           </div>

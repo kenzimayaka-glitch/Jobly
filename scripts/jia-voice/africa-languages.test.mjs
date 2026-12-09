@@ -48,3 +48,11 @@ test("entry copy covers the six active languages before login",()=>{
  for(const [l,pack] of Object.entries(ENTRY_PACKS)){assert.deepEqual(Object.keys(pack).sort(),keys);assert.equal(ENTRY_HEADLINES[l].length,25);assert.equal(ENTRY_BENEFITS[l].length,4);assert.equal(ENTRY_SHELL[l].points.length,3);assert.deepEqual(Object.keys(ENTRY_UI[l]).sort(),Object.keys(ENTRY_UI.fr).sort());assert.ok(Object.values(pack).every(v=>v.trim()));}
  assert.match(page,/CORE_LANGUAGES\.map/);assert.match(page,/translations\[displayLanguage\]/);
 });
+
+import {JIA_CONVERSATION_COPY,JIA_READ_ONLY_SUGGESTIONS} from "../../lib/i18n/jiaConversationCopy.ts";
+test("conversation controls have six-language parity and preserve explicit submission",()=>{
+ const keys=Object.keys(JIA_CONVERSATION_COPY.fr).sort();
+ for(const l of CORE_LANGUAGES){assert.deepEqual(Object.keys(JIA_CONVERSATION_COPY[l]).sort(),keys);assert.ok(Object.values(JIA_CONVERSATION_COPY[l]).every(v=>v.trim()));assert.equal(JIA_READ_ONLY_SUGGESTIONS[l].length,3);}
+ const s=readFileSync("components/jia/JiaConversationSurface.tsx","utf8");
+ assert.match(s,/aria-label=\{copy.send\}/);assert.match(s,/onClick=\{\(\) => onInputChange\(suggestion\)\}/);assert.match(s,/dir=\{displayLanguage==="ar"\?"rtl":"ltr"\}/);
+});
