@@ -1,3 +1,11 @@
+# 09/12/2026 — Déploiement preview de la dernière révision
+
+Mandat utilisateur de déploiement. Vercel a accepté la création du deployment dpl_Et79tuuBgMKftwbawpFELE8Y16Dj, URL https://jobly-c0651-3r75q1ot6-portfolio-5555.vercel.app, SHA exact f64566231864f7436447bcf0c3f6877585289ba7 confirmé par les métadonnées Vercel, ref de configuration e2e/recette, target preview, BUILDING au relevé. Aucune modification des branches (e2e/recette divergente), ni de variables ni de domaine. SSO protection projet all_except_custom_domains ; overrides de DB/Auth spécifiques à e2e/recette présents, isolation effective du runtime et services externes à confirmer avant recette mutatrice. Ne pas considérer comme READY ou PROD. PROD reste dpl_6Y76jPe7goU8s8bUDJRp8euJAkKM SHA c5fd570a89260111b8b912c5efce3bc435f6df76.
+
+Preuves nouvelles : restauration synthétique 48351245563 1/1 SUCCESS, B1 48348546572 19/19, B234 48349438473 13/13, build 48351245603 4/4. La restauration réelle PROD, schéma durable, validation physique/voix/Ultra ne sont pas attestés. Pas de promotion ni de mutation PROD. Relever READY/ERROR et vérifier raccordement exact avant toute recette réelle.
+
+---
+
 # 09/12/2026 — correction du déclenchement de la recette restauration
 
 Premier run 48351006731 FAILURE avant création de job (workflow non accepté). Cause probable : contexte job.services utilisé dans env au niveau job, déplacé au niveau step autorisé. Correctif 9f16cefa, assertions et isolation inchangées. Relevé des runs du correctif : [{"id":48351245712,"n":"JOBLY Identity V2 — flag-on UI isolation","s":"in_progress","c":null},{"id":48351245563,"n":"JOBLY — isolated backup restore rehearsal","s":"in_progress","c":null},{"id":48351245755,"n":"JOBLY B1 — qualification parallèle","s":"pending","c":null},{"id":48351245554,"n":"Verify Africa source registry","s":"in_progress","c":null},{"id":48351245856,"n":"Jobly Security Core — isolated migration tests","s":"in_progress","c":null},{"id":48351245603,"n":"Jobly CI — Typecheck & Build","s":"pending","c":null}]. Aucun PASS de restauration déclaré sans preuve. Garde backup PROD maintenue.
