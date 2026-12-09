@@ -1,9 +1,10 @@
 import test from "node:test";import assert from "node:assert/strict";import {synthesizeTimedVoice} from "../../lib/jia/serverTimedVoice.ts";import {createTimedVoicePlayer} from "../../lib/jia/timedVoicePlayer.ts";import {visemeAt,neutralViseme} from "../../lib/jia/ultraVisemes.ts";
+import {JIA_VOICE_PROFILES,selectJiaDeviceVoice} from "../../lib/jia/voiceProfiles.ts";
 const binary=process.env.JIA_TIMED_VOICE_BINARY;
 test("actual provider produces WAV and matching FR/EN events",async()=>{
  for(const [lang,text] of [["fr","Papa, maman, bonjour."],["en","Bob, mum, welcome."]]){
   const p=await synthesizeTimedVoice(binary,text,lang);const wav=Buffer.from(p.audioBase64,"base64");
-  assert.equal(wav.toString("ascii",0,4),"RIFF");assert.ok(p.durationMs>100);assert.ok(p.events.some(e=>["m","b","p"].includes(e.phoneme)));assert.ok(p.events.every(e=>e.atMs<=p.durationMs+20));
+  assert.equal(p.profileId,JIA_VOICE_PROFILES[lang].id);assert.equal(wav.toString("ascii",0,4),"RIFF");assert.ok(p.durationMs>100);assert.ok(p.events.some(e=>["m","b","p"].includes(e.phoneme)));assert.ok(p.events.every(e=>e.atMs<=p.durationMs+20));
  }
  await assert.rejects(synthesizeTimedVoice(binary,"a".repeat(2049),"fr"));
 });
@@ -19,4 +20,16 @@ test("real provider track uses playback clock and stops cleanly",async()=>{
 test("fallback has no fabricated track; stale response cannot restart audio",async()=>{
  const a=harness(async()=>{throw Error("unavailable")});await a.player.speak("hello","en");assert.equal(a.log.at(-1),"fallback");assert.equal(a.log.at(-2).t,undefined);
  let resolve;const b=harness(()=>new Promise(r=>resolve=r));const pending=b.player.speak("hello","en");b.player.stop();resolve(await synthesizeTimedVoice(binary,"hello","en"));await pending;assert.equal(b.port,undefined);assert.equal(b.log.at(-1).s,false);
+});
+
+test("two stable female profiles and locale-safe device fallback",()=>{
+ assert.notEqual(JIA_VOICE_PROFILES.fr.id,JIA_VOICE_PROFILES.en.id);
+ assert.equal(JIA_VOICE_PROFILES.fr.engine,"fr+f3");assert.equal(JIA_VOICE_PROFILES.en.engine,"en-us+f3");
+ const voices=[{name:"Thomas",lang:"fr-FR",localService:true,default:true},{name:"Audrey",lang:"fr-FR",localService:true},{name:"Samantha",lang:"en-US",localService:true},{name:"Jenny",lang:"en-US",localService:false}];
+ assert.equal(selectJiaDeviceVoice(voices,"fr").name,"Audrey");assert.equal(selectJiaDeviceVoice(voices,"en").name,"Samantha");
+ assert.equal(selectJiaDeviceVoice(voices.slice(3),"en"),undefined);assert.equal(selectJiaDeviceVoice(voices.slice(2),"fr"),undefined);
+});
+test("reject mismatched voice profile before opening audio",async()=>{
+ const p=await synthesizeTimedVoice(binary,"Bonjour, maman.","fr");const h=harness(async()=>p);
+ await h.player.speak("Hello","en");assert.equal(h.port,undefined);assert.equal(h.log.at(-1),"fallback");
 });

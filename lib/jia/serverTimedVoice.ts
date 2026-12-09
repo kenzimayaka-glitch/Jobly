@@ -1,7 +1,8 @@
 import {spawn} from "node:child_process";
 import {isAbsolute} from "node:path";
 import {phonemeTrack,type PhonemeEvent} from "./phonemeTrack";
-export type TimedVoicePayload={audioBase64:string;durationMs:number;events:PhonemeEvent[]};
+import {JIA_VOICE_PROFILES} from "./voiceProfiles";
+export type TimedVoicePayload={audioBase64:string;durationMs:number;events:PhonemeEvent[];profileId:string};
 export async function synthesizeTimedVoice(binary:string,text:string,lang:"fr"|"en",signal?:AbortSignal):Promise<TimedVoicePayload>{
  if(!isAbsolute(binary)||!text.trim()||Buffer.byteLength(text,"utf8")>2048||text.includes("\0")||!["fr","en"].includes(lang)||signal?.aborted)throw Error("Voice unavailable");
  return new Promise((resolve,reject)=>{
@@ -20,9 +21,13 @@ export async function synthesizeTimedVoice(binary:string,text:string,lang:"fr"|"
     if(wav.length<46||wav.toString("ascii",0,4)!=="RIFF"||wav.toString("ascii",8,16)!=="WAVEfmt "||wav.toString("ascii",36,40)!=="data"||wav.readUInt32LE(4)!==wav.length-8||wav.readUInt32LE(16)!==16||wav.readUInt16LE(20)!==1||wav.readUInt16LE(22)!==1||wav.readUInt16LE(34)!==16||wav.readUInt32LE(40)!==wav.length-44)throw Error();
     const rate=wav.readUInt32LE(24),durationMs=(wav.length-44)/2/rate*1000;
     if(rate<8000||rate>48000||durationMs<=0||durationMs>30000||wav.readUInt32LE(28)!==rate*2||wav.readUInt16LE(32)!==2)throw Error();
-    const events=Buffer.concat(track).toString("utf8").split("\n").filter(l=>l.startsWith("P\t")).map(l=>{const [,t,p]=l.split("\t");return {atMs:Number(t),phoneme:p??""};});
+    const lines=Buffer.concat(track).toString("utf8").split("\n");
+    const profiles=lines.filter(l=>l.startsWith("V\t"));
+    const profileId=JIA_VOICE_PROFILES[lang].id;
+    if(profiles.length!==1||profiles[0]!=="V\t"+profileId)throw Error();
+    const events=lines.filter(l=>l.startsWith("P\t")).map(l=>{const [,t,p]=l.split("\t");return {atMs:Number(t),phoneme:p??""};});
     if(events.length<2||!phonemeTrack(events,durationMs).length)throw Error();
-    settled=true;clearTimeout(timer);resolve({audioBase64:wav.toString("base64"),durationMs,events});
+    settled=true;clearTimeout(timer);resolve({audioBase64:wav.toString("base64"),durationMs,events,profileId});
    }catch{fail();}
   });
   child.stdin.end(text,"utf8");

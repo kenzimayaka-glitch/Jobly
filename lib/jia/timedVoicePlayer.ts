@@ -1,7 +1,8 @@
 import {phonemeTrack,type PhonemeEvent} from "./phonemeTrack";
 import type {VisemeCue} from "./ultraVisemes";
+import {JIA_VOICE_PROFILES} from "./voiceProfiles";
 export type TimedSpeech={cues:readonly VisemeCue[];audioMs:()=>number};
-type Payload={audioBase64:string;durationMs:number;events:PhonemeEvent[]};
+type Payload={audioBase64:string;durationMs:number;events:PhonemeEvent[];profileId:string};
 export type VoicePort={currentTime:number;paused:boolean;ended:boolean;onended:(()=>void)|null;onerror:(()=>void)|null;play:()=>Promise<void>;pause:()=>void;dispose:()=>void};
 type Options={load:(text:string,lang:"fr"|"en",signal:AbortSignal)=>Promise<Payload>;open:(base64:string)=>VoicePort;fallback:(text:string,lang:"fr"|"en",end:()=>void)=>void;cancelFallback:()=>void;state:(speaking:boolean,track?:TimedSpeech)=>void};
 export function createTimedVoicePlayer(options:Options){
@@ -16,7 +17,7 @@ export function createTimedVoicePlayer(options:Options){
   try{
    const payload=await options.load(text,lang,controller.signal);
    if(id!==generation)return;
-   if(!payload||typeof payload.audioBase64!=="string"||payload.audioBase64.length>4_000_000||!Number.isFinite(payload.durationMs)||payload.durationMs>30000||!Array.isArray(payload.events))throw Error("Invalid voice");
+   if(!payload||payload.profileId!==JIA_VOICE_PROFILES[lang].id||typeof payload.audioBase64!=="string"||payload.audioBase64.length>4_000_000||!Number.isFinite(payload.durationMs)||payload.durationMs>30000||!Array.isArray(payload.events))throw Error("Invalid voice");
    const cues=phonemeTrack(payload.events,payload.durationMs);if(!cues.length)throw Error("Missing timing");
    const p=options.open(payload.audioBase64);port=p;
    p.onended=end;p.onerror=end;

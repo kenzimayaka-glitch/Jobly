@@ -34,7 +34,13 @@ int main(int argc,char **argv){
  int rate=espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS,0,NULL,espeakINITIALIZE_PHONEME_EVENTS|espeakINITIALIZE_DONT_EXIT);
  if(rate<=0||rate>48000)return 4;
  espeak_SetSynthCallback(callback);
- if(espeak_SetVoiceByName(argv[1])!=EE_OK)return 5;
+ /* Stable female variants in the two languages; no automatic male fallback. */
+ const int fr=!strcmp(argv[1],"fr");
+ const char *voice=fr?"fr+f3":"en-us+f3";
+ const char *profile=fr?"jia-fr-female-v1":"jia-en-female-v1";
+ if(espeak_SetVoiceByName(voice)!=EE_OK)return 5;
+ if(espeak_SetParameter(espeakRATE,155,0)!=EE_OK||espeak_SetParameter(espeakPITCH,53,0)!=EE_OK||espeak_SetParameter(espeakRANGE,55,0)!=EE_OK)return 9;
+ fprintf(stderr,"V\t%s\n",profile);
  if(espeak_Synth(text,len+1,0,POS_CHARACTER,0,espeakCHARS_UTF8,NULL,NULL)!=EE_OK)return 6;
  if(espeak_Synchronize()!=EE_OK||overflow||!count||count>(size_t)rate*30)return 7;
  fwrite("RIFF",1,4,stdout);u32(36+(uint32_t)count*2);fwrite("WAVEfmt ",1,8,stdout);u32(16);u16(1);u16(1);u32(rate);u32(rate*2);u16(2);u16(16);fwrite("data",1,4,stdout);u32((uint32_t)count*2);

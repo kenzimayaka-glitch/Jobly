@@ -37,6 +37,7 @@ import JiaConversationSurface, { type JiaConversationMessage } from "@/component
 import JiaPresenceMark from "./JiaPresenceMark";
 import JiaFloatingUltra from "./jia/JiaFloatingUltra";
 import {createTimedVoicePlayer,openBrowserVoice,type TimedSpeech} from "@/lib/jia/timedVoicePlayer";
+import {JIA_VOICE_PROFILES,selectJiaDeviceVoice} from "@/lib/jia/voiceProfiles";
 import {useJiaGuide} from "./jia/useJiaGuide";
 import {autonomyGuide,GUIDE_FADE_MS} from "@/lib/jia/guidePlacement";
 import {
@@ -331,9 +332,13 @@ function speak(text: string, lang: "fr" | "en", onEnd?: () => void) {
   if (typeof window === "undefined" || !window.speechSynthesis || !text) { onEnd?.(); return; }
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === "en" ? "en-US" : "fr-FR";
-  u.rate = 0.94;
-  u.pitch = 1.04;
+  const profile=JIA_VOICE_PROFILES[lang];
+  const voice=selectJiaDeviceVoice(window.speechSynthesis.getVoices(),lang);
+  // Prefer a matching local female voice. If none is listed, leave the
+  // conversation readable rather than selecting a remote or wrong-language voice.
+  if(!voice){onEnd?.();return;}
+  u.voice=voice;u.lang=voice.lang;
+  u.rate=profile.rate;u.pitch=profile.browserPitch;
   u.onend = () => onEnd?.();
   u.onerror = () => onEnd?.();
   window.speechSynthesis.speak(u);
@@ -461,7 +466,7 @@ export default function JiaPresence() {
     }
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
     if (!opts?.sticky) bubbleTimer.current = window.setTimeout(() => setBubble(null), 12_000);
-    if (opts?.speak !== false && modeRef.current === "voice") {
+    if (opts?.speak !== false && modeRef.current === "voice" && enabledRef.current) {
       playVoice(text,langRef.current);
     }
   }, [playVoice]);
@@ -1544,6 +1549,8 @@ export default function JiaPresence() {
 
   useEffect(() => () => { if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current); }, []);
   useEffect(()=>()=>stopVoice(),[stopVoice]);
+  // A language switch invalidates the old audio and its phoneme track.
+  useEffect(()=>{stopVoice();},[lang,stopVoice]);
   useEffect(() => { if (!speaking) return; const id = window.setTimeout(stopVoice, 30_000); return () => window.clearTimeout(id); }, [speaking,stopVoice]);
   useEffect(()=>{if(prefs.mode!=="voice"||!prefs.enabled)stopVoice();},[prefs.mode,prefs.enabled,stopVoice]);
 
