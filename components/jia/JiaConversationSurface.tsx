@@ -220,6 +220,7 @@ export default function JiaConversationSurface(props: Props) {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [messageReactions, setMessageReactions] = useState<Record<string, string[]>>({});
   const bottomAnchor = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const updateViewport = () => {
@@ -250,10 +251,39 @@ export default function JiaConversationSurface(props: Props) {
 
   useEffect(() => {
     if (!open) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      dialog.focus({ preventScroll: true });
+    }
+    return () => {
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const stops = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
+      const first = stops[0], last = stops[stops.length - 1];
+      const current = document.activeElement;
+      if (!first || !last) { event.preventDefault(); dialog.focus(); return; }
+      if (!dialog.contains(current) || current === dialog) {
+        event.preventDefault(); (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && current === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault(); first.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -350,13 +380,13 @@ export default function JiaConversationSurface(props: Props) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit();
+    if (!busy && inputValue.trim()) onSubmit();
   }
 
   function onComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      onSubmit();
+      if (!busy && inputValue.trim()) onSubmit();
     }
   }
 
@@ -382,6 +412,8 @@ export default function JiaConversationSurface(props: Props) {
         }}
       >
         <motion.section
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={copy.dialog} lang={displayLanguage} dir={displayLanguage==="ar"?"rtl":"ltr"}
