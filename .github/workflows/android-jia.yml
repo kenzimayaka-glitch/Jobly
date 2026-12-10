@@ -92,11 +92,33 @@ jobs:
             sleep $((attempt * 45))
           done
           exit 1
+      - name: Verify APK signature and record device-test provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=apps/android/app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/jobly-apk-badging.txt"
+          grep -F "package: name='com.jobly.android'" "$RUNNER_TEMP/jobly-apk-badging.txt"
+          grep -F "sdkVersion:'24'" "$RUNNER_TEMP/jobly-apk-badging.txt"
+          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/jobly-apk-badging.txt"
+          mkdir -p "$RUNNER_TEMP/jobly-android-provenance"
+          sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          printf '%s  app-debug.apk\n' "$sha" > "$RUNNER_TEMP/jobly-android-provenance/SHA256SUMS"
+          printf 'commit=%s\npackage=com.jobly.android\nvariant=debug\nconfigured_default_host=https://jobly-c0651.vercel.app\nphysical_device_test=NOT_EXECUTED\nrelease_signature=NOT_EXECUTED\n' "$GITHUB_SHA" > "$RUNNER_TEMP/jobly-android-provenance/qualification.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: jobly-android-debug-apk
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Android provenance (no device data)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-android-debug-provenance
+          path: ${{ runner.temp }}/jobly-android-provenance/
           if-no-files-found: error
           retention-days: 14
 
