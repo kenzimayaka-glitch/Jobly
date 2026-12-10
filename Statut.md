@@ -1,3 +1,11 @@
+# 10/12/2026 — Mandat accordé : checkpoint B2.3 activation et footer
+
+- B2.2 run 48591008982 et B3.1/B7.2 run 48591250421 : vérifiés SUCCESS 3/3 chacun (privacy, APK debug, instrumentation). Run 48591555903 : privacy et APK SUCCESS, émulateur encore en cours au relevé. Qualification technique seule, pas de parcours IAM réel hébergé.
+- Code cd560075 (activation native, trois champs, 6 vs 6–10 chiffres, grant en mémoire, confirmation serveur), campagne 48592416137 en cours. Code 4af17323 (footer partagé et test Compose activation sur gateway simulée), dernière campagne [48592601594](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48592601594) : [{"name":"android-emulator-smoke","id":149316351758,"status":"in_progress","conclusion":null},{"name":"privacy-tests","id":149316352516,"status":"completed","conclusion":"success"},{"name":"android-debug-build","id":149316352608,"status":"in_progress","conclusion":null}].
+- Aucun changement prompt maître, API, règles IAM, secrets ni production ; aucun contre-auditeur indépendant mobilisé. Compteur strict 4/117 codées, 3 partielles, 110 non migrées. Footer légal sur login dans scroll, exigence permanence à finir. Français seulement pour les trois flux natifs opt-in, autres langues et parcours Web préservés. Environnement isolé, test réel d'activation/OTP, invitation mail et inscription/onboarding restent ouverts. Priorité suivante : vérifier CI exacte, corriger si besoin, continuer inscription/OTP/onboarding et isolation sans modifier les secrets de production.
+
+---
+
 # 10/12/2026 — B2.3 activation native selon prompt maître
 
 - Reprise 05dd0e9a. Au relevé : 48591008982 et 48591250421 privacy + APK SUCCESS, émulateurs en cours ; 48591555903 privacy SUCCESS, APK/émulateur en cours. Pas de confusion avec 48587828567 (3/3).
