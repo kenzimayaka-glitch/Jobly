@@ -19,7 +19,7 @@ val joblyHost = URI(joblyBaseUrl).let { uri ->
 val welcomePortraitAssets = layout.buildDirectory.dir("generated/joblyWelcomeAssets")
 val syncWelcomePortraitAssets by tasks.registering(Sync::class) {
     from(layout.projectDirectory.dir("../../../public/jia/outfits")) {
-        include("blue/*.webp", "white/*.webp", "yellow/*.webp")
+        include("blue/torso.webp", "blue/scarf.webp", "blue/arm_L.webp", "blue/arm_R.webp", "blue/hand_L.webp", "blue/hand_R.webp", "blue/head.webp", "blue/hair.webp", "blue/glasses.webp", "blue/eyebrows.webp", "blue/eye_L.webp", "blue/eye_R.webp", "blue/mouth.webp", "white/torso.webp", "white/arm_L.webp", "white/arm_R.webp", "white/hand_L.webp", "white/hand_R.webp", "white/head.webp", "white/hair.webp", "white/glasses.webp", "white/eyebrows.webp", "white/eye_L.webp", "white/eye_R.webp", "white/mouth.webp", "yellow/torso.webp", "yellow/head.webp", "yellow/hair.webp", "yellow/glasses.webp", "yellow/eyebrows.webp", "yellow/eye_L.webp", "yellow/eye_R.webp", "yellow/mouth.webp")
         into("jia/outfits")
     }
     into(welcomePortraitAssets)

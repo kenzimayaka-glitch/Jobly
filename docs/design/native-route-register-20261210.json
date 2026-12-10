@@ -756,8 +756,8 @@
       "blob": "092bbbc2ce02fadc896143b32244851255d275a0",
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_LOGIN_AND_SIGNUP_OTP_PENDING_INTEGRATION",
-      "roleApiActions": "Public entry/login via existing username login and session manager; signup details and provider OTP request/verify/resend; confirmed matching email before setup; username check/suggest, complete-signup, password update and optional photo with consent; Google, recovery, journey, J’IA and ecosystem; Android opt-in FR partial, identity completion still Web. Offline no auth success.; V2 native identity after verified email, fixed JB prefix and optional photo via existing Web flow; same finalization function, no token bridge.",
-      "proof": "NativeLoginScreen.kt, NativeSignupDetailsScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx; baseline 30ac9ade 4/4 CI; d44ba81a pending exact qualification, hosted E2E pending; dedc2090 native identity/consent code, exact CI and hosted positive completion pending."
+      "roleApiActions": "Public entry/login via existing username login and session manager; signup details and provider OTP request/verify/resend; confirmed matching email before setup; username check/suggest, complete-signup, password update and optional photo with consent; Google, recovery, journey, J’IA and ecosystem; Android opt-in FR partial, identity completion still Web. Offline no auth success.; V2 native identity after verified email, fixed JB prefix and optional photo via existing Web flow; same finalization function, no token bridge.; native J’IA welcome for six supported locales, local official portrait assets, explicit continue/back, web fallback retained.",
+      "proof": "NativeLoginScreen.kt, NativeSignupDetailsScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx; baseline 30ac9ade 4/4 CI; d44ba81a pending exact qualification, hosted E2E pending; dedc2090 native identity/consent code, exact CI and hosted positive completion pending.; B2.6 6e441f2f CI 4/4 SUCCESS; B2.7 7b38a6e6 code published, CI pending; no hosted/visual proof."
     },
     {
       "route": "/partner/kyc",
