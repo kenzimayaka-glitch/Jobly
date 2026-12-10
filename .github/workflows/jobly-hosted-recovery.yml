@@ -1,0 +1,33 @@
+name: JOBLY hosted — recover exact aborted E2E fixtures
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: [".github/workflows/jobly-hosted-recovery.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+      NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --check e2e/hosted-aborted-cleanup.mjs
+      - name: Recover only previously verified synthetic fixtures
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: node e2e/hosted-aborted-cleanup.mjs
