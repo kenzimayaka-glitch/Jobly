@@ -1,3 +1,31 @@
+# 10/12/2026 — 13h45 Douala — Résultats finaux de la campagne hébergée F01–F03
+
+Ce relevé remplace les états « en cours » du checkpoint hébergé précédent. Qualification CI de la révision applicative 27b2fc0f toujours 39/39 SUCCESS (157/157 assertions runtime B234). Nouvelle révision de recette/CI 8029eff3372d21627708f4ce0436d37a2c302cf4 : cinq campagnes transversales toutes terminées, 26/26 jobs SUCCESS (B1 48544683903 19/19; build 48544684170 4/4; Identity V2 48544683924 1/1; Afrique 48544683964 1/1; Security 48544684031 1/1). Ces résultats ne sont pas additionnés au précédent 39/39 pour un score métier.
+
+## Résultats hébergés exacts
+
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48544684043 : 1/4 SUCCESS, 3/4 FAILURE, terminé. B2 job 149145568702, B3 job 149145569263, B4 job 149145569099 : syntaxe/dépendances et préparation réussies, échec commun à l'étape « Check actual application gate (no fixtures before protection access) ». Logs 12:23:02–12:23:15 UTC : « BLOCKED: exact hosted application gate not reached », exit 1. L'étape « Execute hosted qualification (E2E only) » a été SKIPPED dans les trois jobs; aucun fixture créé par ces runners, aucune assertion métier positive exécutée, aucun défaut fonctionnel nouveau établi. Le log ne donne ni statut HTTP ni type de réponse effectivement reçus à chaque tentative, ni présence du secret CI. Ne pas présenter l'hypothèse protection Vercel/secret absent ou invalide comme cause racine démontrée. Le candidat était READY et 12/12 contrôles HTTP antérieurs via accès Vercel authentifié plateforme conformes; ce chemin est distinct de celui du runner GitHub.
+
+## Android Preview — nouvel acquis
+
+Job 149145569240 SUCCESS, BUILD SUCCESSFUL en 2m09, vérification apksigner réussie. APK compilé depuis 27b2fc0f avec -PjoblyBaseUrl=https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app, archive contenant app-debug.apk, SHA256SUMS et qualification.txt. Artefact [16405547157](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48544684043/artifacts/16405547157), 23 846 413 octets, digest archive sha256:7d6b637bffad47d49af50431dffffeada269acea35da3f9b620b3691383b2dd4, expire le 17/12/2026 à 12:24:09 UTC. Signature debug seulement, aucun secret de contournement embarqué. Le build cible la preview, mais ne démontre pas l'accès effectif depuis téléphone, l'installation physique, ni la migration native intégrale; physical=NOT_EXECUTED, release=NOT_EXECUTED. La protection Vercel peut encore nécessiter une authentification plateforme dans l'APK.
+
+## Registre de reprise actualisé
+
+| Lot | Acquis | Réserve |
+|---|---|---|
+| F01 Photos/Institution | VERT laboratoire et 12/12 smoke HTTP antérieurs | ROUGE infrastructure de recette hébergée (B2/B4), parcours positif non exécuté; statut métier JAUNE |
+| F02 OTP/notifications | VERT défaut OTP 8 chiffres, in-app, 68/68 B2 laboratoire | ROUGE même préflight, activation désactivée sur preview et livraison externe non prouvée; statut métier JAUNE |
+| F03 Android | VERT APK debug exact preview, signature vérifiée, artefact disponible | JAUNE téléphone réel, accès preview, permissions et release |
+| F03 voix | VERT moteur laboratoire FR/EN 49/49 B3 et 7/7 dédiés | ROUGE même préflight B3, binaire cible absent du dernier inventaire; POST hébergé non exécuté |
+| F03 Ultra | VERT reconstruction 65/65, page assistant 200 antérieure | JAUNE asset final et approbation esthétique/physique, releaseReady=false |
+| F03-NATIVE | Socle hybride existant | NON ENGAGÉ migration native des pages métier |
+| F04 | Non engagé | Qualification cible et mandat de promotion requis |
+
+Priorité unique de reprise recommandée : diagnostiquer la liaison GitHub runner -> preview avant toute relance métier. Ajouter diagnostic strictement non sensible (présence booléenne du credential d'automatisation, statut HTTP, type MIME, classe d'erreur/timeout, nombre de tentatives; jamais jeton, URL de partage, corps ou cookies). Vérifier le mécanisme d'accès autorisé existant, utiliser credential CI protégé et limité à la recette si disponible, sans désactiver les protections ni exposer un secret; obtenir l'autorisation nécessaire si changement de contrôle d'accès requis. Ensuite relancer uniquement les 3 jobs échoués ou campagne corrigée, vérifier identité du fixture E2E avant mutation et cleanup. Activer les flags uniquement sur preview après vérification des dépendances et autorisation, qualifier livraison sur destinataire de test autorisé, provisionner moteur vocal compatible et revoir Ultra en privé. Aucun changement applicatif, de configuration, de visibilité, de production ni nouveau fournisseur payant engagé lors de ce contrôle. Pas de relance demandée dans cette passe; checkpoint documentaire [skip ci].
+
+---
+
 # 10/12/2026 — BULK FINAL F01–F03 : recette hébergée, candidat exact et nouveau registre
 
 Mandat : qualifier la version hébergée, sans promotion PROD ni faux vert. B1 48541348996 désormais 19/19 SUCCESS sur 27b2fc0f. Six workflows de cette révision = 39/39 jobs SUCCESS; B234 157/157 assertions runtime (68+49+40). Candidat exact déployé par API Vercel sur configuration e2e/recette, sans réécrire la branche (divergente 376/964 commits au compare), target preview/null, ID dpl_GLDENozdhaqHHdSy5hHjCaS57xTs, SHA 27b2fc0f168bdf33dabdad14d0b73958552bb54b, READY, URL https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app. Les paramètres E2E spécifiques existants sont associés à e2e/recette; la recette positive vérifie l'identité exacte du fixture E2E avant toute mutation hébergée. Aucun secret affiché, aucun changement de protection ni de paramètres PROD.
