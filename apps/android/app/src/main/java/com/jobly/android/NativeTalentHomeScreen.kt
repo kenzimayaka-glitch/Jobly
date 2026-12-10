@@ -1,0 +1,139 @@
+package com.jobly.android
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+// Presentation-only contract. The future authenticated adapter must supply owner-bound
+// data and a memory-only bitmap whose RGB comes from the source photo. No network,
+// local storage, role grant or segmentation is performed by this screen.
+internal data class NativeTalentOffer(val id:String,val source:String,val title:String,val company:String?,val location:String?,val match:Int?)
+internal data class NativeTalentHomeData(
+    val firstName:String="",val offers:Int?=null,val applications:Int?=null,val completion:Int?=null,
+    val recommendations:List<NativeTalentOffer>?=null,val portrait:ImageBitmap?=null,
+    val cutout:Boolean=false,val welcomeBonus:String?=null,val loading:Boolean=false
+)
+internal object NativeTalentHomeContract {
+    val routes=setOf("/jobs","/candidatures","/career-os","/ai/companion","/talent/cvs","/ai/learning",
+        "/career-gps","/career-gap","/opportunity-radar","/jobly-id","/market-intelligence","/communities",
+        "/campus","/events","/talent/profile","/talent/settings","/settings","/notifications","/support","/jobs?focus=match")
+    fun accepts(route:String):Boolean = route in routes
+    fun offerRoute(offer:NativeTalentOffer):String? =
+        if(offer.id.matches(Regex("[A-Za-z0-9_-]{1,160}")) && offer.source in setOf("discovery","recruiter"))
+            "/jobs/"+offer.id+"?source="+offer.source else null
+    fun count(value:Int?):String = value?.takeIf{it>=0}?.toString() ?: "—"
+    fun percent(value:Int?):String = value?.takeIf{it in 0..100}?.let{"$it%"} ?: "—"
+}
+@Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
+    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier){
+    val en=lang=="en"
+    fun copy(fr:String,english:String)=if(en)english else fr
+    val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
+    var menu by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
+        copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support")
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text("JOBLY",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+            Box{
+                TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
+                    .semantics { contentDescription=copy("Autres options","More options") }) { Text("•••") }
+                DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                    account.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={menu=false;navigate(route)})}
+                }
+            }
+        }
+        if(data.loading){LinearProgressIndicator(Modifier.fillMaxWidth());Text(copy("Chargement…","Loading…"));return@Column}
+        // Physical right position even in RTL. Fixed optical depth: no scroll offset,
+        // graphics-layer translation, sensor input, animation loop or portrait retouch.
+        Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFF081B33),contentColor=Color.White){
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
+                Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        Text(copy("Bonjour","Welcome")+if(data.firstName.isBlank()) " !" else ", "+data.firstName+" !",
+                            style=MaterialTheme.typography.labelLarge,color=Color(0xFFFFD600))
+                        Text(copy("Votre carrière mérite un vrai copilote.","Your career deserves a real copilot."),
+                            Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
+                        Button(onClick={navigate("/ai/companion")},modifier=Modifier.heightIn(min=48.dp),
+                            colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFD600),contentColor=Color(0xFF111827))){
+                            Text(copy("Parler à J’IA","Talk to J’IA"))
+                        }
+                    }
+                    Box(Modifier.weight(1f).heightIn(min=180.dp),contentAlignment=Alignment.BottomEnd){
+                        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(168.dp)
+                            .background(Brush.radialGradient(listOf(Color(0xFF173B70),Color(0xFF081B33))),RoundedCornerShape(28.dp)))
+                        Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.85f).height(150.dp)
+                            .background(Color(0x33173B70),RoundedCornerShape(24.dp))
+                            .border(1.dp,Color(0x6676CBFF),RoundedCornerShape(24.dp)))
+                        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(.74f).height(132.dp)
+                            .border(1.dp,Color(0x66FFD600),RoundedCornerShape(24.dp)))
+                        data.portrait?.let { bitmap -> Image(bitmap,copy("Votre portrait de profil","Your profile portrait"),
+                            Modifier.fillMaxWidth().height(210.dp),contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd) }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(query,{query=it.take(200)},Modifier.weight(1f),singleLine=true,
+                label={Text(copy("Rechercher une offre","Search jobs"))})
+            Button(onClick={onSearch(query.trim())},modifier=Modifier.heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
+        }
+        data.welcomeBonus?.let{message->
+            Card{Column(Modifier.padding(16.dp)){
+                Text(message)
+                TextButton(onClick={navigate("/talent/settings")}){Text(copy("Voir mes crédits","See my credits"))}
+                TextButton(onClick=onDismissBonus){Text(copy("Fermer","Dismiss"))}
+            }}
+        }
+        val stats=listOf(Triple(copy("Offres disponibles","Available jobs"),NativeTalentHomeContract.count(data.offers),"/jobs"),
+            Triple(copy("Candidatures envoyées","Applications sent"),NativeTalentHomeContract.count(data.applications),"/candidatures"),
+            Triple(copy("Profil professionnel","Professional profile"),NativeTalentHomeContract.percent(data.completion),"/career-os"))
+        stats.forEach{(label,value,route)->Card(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=64.dp)){
+            Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(label,Modifier.weight(1f));Text(value,style=MaterialTheme.typography.titleLarge)
+                if(value=="—")Text(" "+copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
+            }
+        }}
+        Text(copy("Offres recommandées","Recommended jobs"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
+        when{
+            data.recommendations==null -> Text(copy("Recommandations indisponibles","Recommendations unavailable"))
+            data.recommendations.isEmpty() -> Text(copy("Aucune recommandation disponible","No recommendations available"))
+            else -> data.recommendations.take(3).forEach{offer->
+                val route=NativeTalentHomeContract.offerRoute(offer)
+                Card(onClick={route?.let(onNavigate)},enabled=route!=null,modifier=Modifier.fillMaxWidth()){
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Text(offer.title,style=MaterialTheme.typography.titleMedium)
+                        Text(listOfNotNull(offer.company,offer.location).joinToString(" · ").ifBlank{copy("Détails dans l’offre","Details in listing")})
+                        Text(NativeTalentHomeContract.percent(offer.match))
+                    }
+                }
+            }
+        }
+        OutlinedButton(onClick={navigate("/jobs?focus=match")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Voir les offres","See jobs"))}
+        val links=listOf(copy("Mon CV","My CV") to "/talent/cvs",copy("Formations","Learning") to "/ai/learning",
+            "Career Intelligence" to "/career-os","GPS" to "/career-gps","Gap" to "/career-gap","Radar" to "/opportunity-radar",
+            "JOBLY ID" to "/jobly-id","Market Intelligence" to "/market-intelligence",copy("Communautés","Communities") to "/communities",
+            "Campus" to "/campus",copy("Événements","Events") to "/events")
+        links.forEach{(label,route)->OutlinedButton(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label)}}
+    }
+}
