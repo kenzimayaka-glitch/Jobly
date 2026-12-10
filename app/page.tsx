@@ -877,10 +877,19 @@ export default function Home() {
           }
           const selected=COUNTRIES.find(c=>c.code===d.country);
           if(!selected){send("identity-error");return;}
+          let nativePhoto:File|null=null;
+          try {
+            if(data.photoJpeg!==undefined){
+              if(typeof data.photoJpeg!=="string"||data.photoJpeg.length>699052||!data.photoJpeg.length||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data.photoJpeg))throw Error("invalid photo");
+              const binary=atob(data.photoJpeg);
+              if(binary.length<4||binary.length>512*1024||binary.charCodeAt(0)!==255||binary.charCodeAt(1)!==216||binary.charCodeAt(binary.length-2)!==255||binary.charCodeAt(binary.length-1)!==217)throw Error("invalid JPEG");
+              nativePhoto=new File([Uint8Array.from(binary,ch=>ch.charCodeAt(0))],"profile.jpg",{type:"image/jpeg"});
+            }
+          }catch{send("identity-error");return;}
           const raw=d.phone.replace(/\D/g,"");
           const digits=raw.length>1&&raw.startsWith("0")?raw.slice(1):raw;
           void finishSignup({firstName:d.firstName,lastName:d.lastName,email:nativeDetailsEmail.current,phone:selected.dialCode+digits,
-            country:d.country,username:data.identifier,password:data.password,passwordConfirmation:data.confirmation,privacyAccepted:true,photo:null},
+            country:d.country,username:data.identifier,password:data.password,passwordConfirmation:data.confirmation,privacyAccepted:true,photo:nativePhoto},
             ()=>send("identity-error"),()=>send("finished"),true);
           return;
         }

@@ -13,14 +13,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 // Not a data class: never render a secret in a generated toString().
-internal class NativeSignupIdentityInput(val identifier:String,val password:String,val confirmation:String,val privacyAccepted:Boolean)
+internal class NativeSignupIdentityInput(val identifier:String,val password:String,val confirmation:String,val privacyAccepted:Boolean,val photoJpeg:ByteArray?=null)
 internal object NativeSignupIdentityContract {
     fun valid(input:NativeSignupIdentityInput):Boolean =
         NativeActivationContract.canonical(input.identifier) != null &&
             Character.codePointCount(input.password,0,input.password.length) in 8..64 &&
             input.password.toByteArray(Charsets.UTF_8).size <= 72 &&
             input.password.any { !it.isWhitespace() } &&
-            input.password == input.confirmation && input.privacyAccepted
+            input.password == input.confirmation && input.privacyAccepted && NativeProfilePhoto.valid(input.photoJpeg)
 }
 @Composable internal fun NativeSignupIdentityContent(nonce:String,suggestion:String,busy:Boolean,error:String,
     onSubmit:(NativeSignupIdentityInput)->Unit,onWeb:()->Unit) {
@@ -30,7 +30,9 @@ internal object NativeSignupIdentityContract {
     var confirmation by remember(nonce) { mutableStateOf("") }
     var consent by remember(nonce) { mutableStateOf(false) }
     LaunchedEffect(suggestion) { if(!edited && suggestion.isNotBlank()) identifier=suggestion }
-    val input=NativeSignupIdentityInput(identifier,password,confirmation,consent)
+    var photo by remember(nonce) { mutableStateOf<ByteArray?>(null) }
+    var photoWorking by remember(nonce) { mutableStateOf(false) }
+    val input=NativeSignupIdentityInput(identifier,password,confirmation,consent,photo)
     Text("Créez votre accès JOBLY",style=MaterialTheme.typography.headlineSmall)
     Text("Votre adresse e-mail a été vérifiée. Choisissez vos accès.")
     OutlinedTextField(identifier.removePrefix("JB-"),{identifier="JB-"+it.filterNot { ch->ch.isWhitespace() }.take(37);edited=true},
@@ -45,9 +47,10 @@ internal object NativeSignupIdentityContract {
         Text("J’accepte les conditions d’utilisation et la politique de confidentialité.")
     }
     if(error.isNotBlank())Text(error,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=MaterialTheme.colorScheme.error)
-    Button(onClick={onSubmit(input)},enabled=!busy&&NativeSignupIdentityContract.valid(input),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+    NativeProfilePhotoPicker(nonce,photo,busy,{photo=it},{photoWorking=it})
+    Button(onClick={onSubmit(input)},enabled=!busy&&!photoWorking&&NativeSignupIdentityContract.valid(input),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
         Text(if(busy)"Création en cours…" else "Créer mon compte")
     }
-    Text("Vous pouvez ajouter une photo maintenant via les autres options, ou plus tard dans votre profil.",style=MaterialTheme.typography.bodySmall)
+    Text("La photo est facultative et privée par défaut. Vous pouvez aussi l’ajouter plus tard.",style=MaterialTheme.typography.bodySmall)
     TextButton(onClick=onWeb,enabled=!busy,modifier=Modifier.heightIn(min=48.dp)) { Text("Autres options et photo de profil") }
 }

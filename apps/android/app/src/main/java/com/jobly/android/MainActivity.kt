@@ -1134,6 +1134,7 @@ class MainActivity : ComponentActivity() {
             val payload = JSONObject().put("type","finish").put("nonce",channel.nonce)
                 .put("identifier",input.identifier).put("password",input.password).put("confirmation",input.confirmation)
                 .put("privacyAccepted",input.privacyAccepted)
+            input.photoJpeg?.let { payload.put("photoJpeg", android.util.Base64.encodeToString(it,android.util.Base64.NO_WRAP)) }
             channel.reply.postMessage(payload.toString())
         }.onFailure { nativeSignupDetails = state.copy(error = "Connexion indisponible. Réessayez.") }
     }
