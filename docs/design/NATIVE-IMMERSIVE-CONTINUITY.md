@@ -1,3 +1,10 @@
+# 10/12/2026 — B2.3 QA et footer juridique partagé
+
+- Après cd560075 : footer NativeKycFooter réutilise textes intégraux des deux pages légales déjà natives, conditions et confidentialité dans dialogue sans quitter formulaire, année réelle, boutons accessibles. Raccordement login/recovery/activation ; sur login encore dans scroll, donc exigence footer permanent tous écrans non close. Aucun nouveau contenu juridique ni suppression de réserves.
+- Test Compose NativeActivationFlowTest : simulation gateway, code 6 puis setup exactement 3 clés, configuration ne vaut pas activation, e-mail 8 chiffres dans plage 6–10, confirmation seulement activated=true. Pas un test fournisseur réel. Nouveau SHA CI à relever.
+
+---
+
 # 10/12/2026 — B2.3 activation native selon prompt maître
 
 - Reprise 05dd0e9a. Au relevé : 48591008982 et 48591250421 privacy + APK SUCCESS, émulateurs en cours ; 48591555903 privacy SUCCESS, APK/émulateur en cours. Pas de confusion avec 48587828567 (3/3).

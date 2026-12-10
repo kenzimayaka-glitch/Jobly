@@ -224,7 +224,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     }
                 }
             }
-            Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA", Modifier.align(Alignment.CenterHorizontally).padding(8.dp), style = MaterialTheme.typography.bodySmall)
+            NativeKycFooter(enabled = !busy)
         }
     }
 }

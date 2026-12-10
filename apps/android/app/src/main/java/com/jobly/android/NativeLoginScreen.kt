@@ -80,8 +80,7 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
                     Text("Autres options de connexion")
                 }
-                Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA",
-                    style = MaterialTheme.typography.bodySmall)
+                NativeKycFooter(enabled = !state.busy)
             }
         }
     }
