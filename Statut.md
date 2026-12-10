@@ -1,3 +1,28 @@
+## Actualisation fonctionnelle — 10/12/2026
+
+Périmètre du candidat Web déployé : f64566231864f7436447bcf0c3f6877585289ba7, preview Vercel READY dpl_Et79tuuBgMKftwbawpFELE8Y16Dj. Ce checkpoint distingue les exigences métier, les corrections effectivement livrées et les preuves de qualification; il ne remplace pas les spécifications historiques.
+
+| Fonctionnalité / exigence | Dernière correction ou règle | Qualification |
+|---|---|---|
+| Identity V2 / activation / récupération | Registre alias unique, codes/états d'activation, contrôle de session et 185 politiques restrictives après ajout table rate-limit; RPC service-only; migration réelle PROD | SQL et CI verts, OTP et activation natifs réels restent à tester |
+| Recrutement Afrique | Distribution LOCAL/COUNTRIES/AFRICA et codes pays, 54 pays référencés, colonnes et index installés PROD | Parité SQL verte; données offres indépendantes |
+| Préférences utilisateur | Notifications in-app configurables, conservation historique | Colonnes alignées; livraison réelle non attestée |
+| CV Studio | Sections expérience/formation, PDF original 3 Mio, bucket privé, chemin propriétaire UUID.pdf, URL signée 60 s, refus de suppression non confirmée | B5 9/9; références historiques valides; GET anonyme preview 401 |
+| Partage CV | Échéance par défaut 30 jours; un ancien lien de test PROD expiré selon cette règle; aucun lien sans échéance | SQL vert |
+| Événements | Six MIME et 10 Mio, vérification contenu, bucket privé, URL signée | Contrat B5 vert; configuration bucket PROD encore différente |
+| Photos | Visibilité PRIVATE par défaut dans le schéma, consentement exigé pour PUBLIC, bucket privé 5 Mio créé PROD | Schéma vert; route historique upload public et migration/consentement réels encore ouverts |
+| Mobility / recrutement exports | Buckets privés présents, limites cibles 10/50 Mio, formats E2E référencés | Métadonnées précontrôlées; contrats upload et réglages PROD encore à qualifier |
+| J’IA 360 | Focus modal clavier, Escape/restauration du focus, saisie vide/occupée bloquée, six packs d'affichage statiques (FR EN AR PT ES SW), scène mobile adaptée, statut réel de parole | Rendu Chromium 48348423272 vert, artefact 16306577143; contenu dynamique non traduit exhaustivement |
+| J’IA voix / Ultra | Intégration voix et contrôles techniques verts, 3D candidate protégée, pas d'activation sans asset/hash et revue | Voix hôte cible, modèle Ultra final et revue audiovisuelle réelle encore jaunes |
+| Web / PWA / Android | Build, émulateur, confidentialité Android 3/3; parcours Web B1/B234/B5 verts sur révisions qualifiées | Téléphone physique / APK exact hébergé non attesté |
+| Exploitation | Sauvegarde réelle levée pour comptes de test par arbitrage propriétaire; restauration synthétique 1/1 | Dérogation et non preuve de sauvegarde; à rétablir avant données commerciales |
+
+Postcontrôle 10/12 : script 62aa12ff exécuté sur E2E/PROD, 184 tables, 2164 colonnes, 759 contraintes, 596 index, 404 politiques, 84 RPC, 1416 permissions effectives, 54 pays et 15 langues identiques (5676 éléments comparés, zéro écart dans ces catégories). Huit buckets présents de chaque côté, quatre configurations divergentes; JobSource E2E 0, PROD 3, différence volontaire de données. 9 migrations permanentes déjà appliquées (6 PROD, 3 E2E). Ne pas copier les comptes, offres et objets de recettes. La preview répond HTTP 200 accueil, stats, espace CV; GET CV sans session 401; média absent 404; GET route upload photo 405. Stats preview 5 offres/2 talents, E2E 5/2, PROD 996/3 au relevé : cohérence de la route, pas preuve complète de l'isolation des intégrations. Advisor sécurité : aucun ERROR retourné, warnings pg_net dans public et protection mots de passe compromis désactivée; INFO PROD deux tables de recovery avec RLS sans politique, à conserver fermées. Pas de changement des secrets ni promotion.
+
+**Verdict : parité SQL verte, qualification HTTP lecture seule verte, GO LIVE commercial non certifié.** Restent les quatre réglages Storage via API officielle (script ea45f9ae non exécuté faute d'accès serveur), consentement et confidentialité des photos sur les parcours réels, qualification native OTP/notifications, institution, appareil physique, voix hôte cible et Ultra. Un GO LIVE Web minimal peut différer Ultra/voix et Android commercial sous réserve d'arbitrage explicite, sans prétendre ces fonctionnalités disponibles. Ne pas confondre ce checkpoint avec une recette intégrale.
+
+---
+
 # 10/12/2026 — Réconciliation SQL E2E/PROD appliquée définitivement
 
 Arbitrage explicite propriétaire : tous les utilisateurs actuels sont des utilisateurs de test ; dérogation à la garde backup/restauration réelle avant migration. VERT par acceptation du risque, pas par preuve de sauvegarde. Ne pas généraliser cette dérogation aux futures données commerciales. Aucun compte ou fichier supprimé, aucune donnée de test transférée entre projets.
