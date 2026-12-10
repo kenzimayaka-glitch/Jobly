@@ -21,6 +21,7 @@ import {
 import { setRememberMe, getSupabaseClient } from "../lib/supabase";
 import { assertPasswordNotPwned } from "../lib/pwnedPasswords";
 import { JOBLY_IDENTITY_V2 } from "../lib/identity-v2";
+import { readSignupDraft, readPendingSignupDraft, writeSignupDraft, clearSignupDraft } from "../lib/signup-draft";
 import JoblyLogo from "../components/JoblyLogo";
 import AuthExperienceShell from "../components/AuthExperienceShell";
 import JiaFirstWelcome from "../components/jia/JiaFirstWelcome";
@@ -486,6 +487,7 @@ export default function Home() {
   const [nativeDetailsAvailable, setNativeDetailsAvailable] = useState(false);
   const nativeDetailsNonce = useRef<string | null>(null);
   const signupRequestInFlight = useRef(false);
+  const signupFinishInFlight = useRef(false);
   const nativeDetailsEmail = useRef("");
   const nativeDetailsVerified = useRef(false);
   const nativeOtpNonce = useRef<string | null>(null);
@@ -585,11 +587,11 @@ export default function Home() {
       const state = window.history.state as { jobly?: boolean; screen?: Screen } | null;
       const restored = state?.jobly ? state.screen : undefined;
       if (!restored || restored === "welcome") return;
-      const restoreDraft = () => {
+      const restoreDraft = (verifiedEmail?: string) => {
         try {
-          const raw = window.localStorage.getItem("jobly-signup-draft");
-          if (!raw) return;
-          const d = JSON.parse(raw);
+          const d = verifiedEmail ? readSignupDraft(verifiedEmail) : readPendingSignupDraft();
+          if (!d) return;
+          if (!verifiedEmail) setEmail(d.email);
           if (d.firstName) setFirstName(d.firstName);
           if (d.lastName) setLastName(d.lastName);
           const restoredCountry=COUNTRIES.find(c=>c.code===d.country);
@@ -599,7 +601,7 @@ export default function Home() {
       };
       const SAFE_SCREENS: Screen[] = ["login", "signup", "forgot", "reset-sent"];
       if (SAFE_SCREENS.includes(restored)) {
-        restoreDraft();
+        if (restored === "signup") restoreDraft();
         setScreen(restored);
         return;
       }
@@ -608,7 +610,7 @@ export default function Home() {
           const { data } = await getSupabaseClient().auth.getSession();
           if (data.session?.user?.email) {
             setEmail(data.session.user.email);
-            restoreDraft();
+            restoreDraft(data.session.user.email);
             setScreen("signup-password");
           } else {
             setScreen("login");
@@ -824,7 +826,7 @@ export default function Home() {
     if (!selected || !(selected.code==="CM" ? /^6\d{8}$/.test(digits) : digits.length>=6&&digits.length<=15)) return fail("Entre un numéro de téléphone valide.");
     signupRequestInFlight.current = true; setBusy(true); setMessage("");
     try {
-      try { window.localStorage.setItem("jobly-signup-draft", JSON.stringify({ firstName: details.firstName.trim(), lastName: details.lastName.trim(), phone: selected.dialCode+digits, country: selected.code })); } catch {}
+      writeSignupDraft({ firstName: details.firstName.trim(), lastName: details.lastName.trim(), phone: selected.dialCode+digits, country: selected.code, email: details.email });
       await requestEmailOtp(details.email);
       setFirstName(details.firstName);setLastName(details.lastName);setPhone(details.phone);setCountry(selected);setEmail(details.email);
       if (onAccepted) onAccepted(details.email); else goTo("signup-otp");
@@ -847,6 +849,13 @@ export default function Home() {
         if(data.type==="cancel"||data.type==="continue"){
           if(nativeDetailsVerified.current)goTo("signup-password");
           else if(nativeDetailsEmail.current)goTo("signup-otp");
+          else if(data.type==="cancel"){
+            const v=data.details;
+            if(v&&["firstName","lastName","phone","country","email"].every(k=>typeof v[k]==="string")&&v.firstName.length<=120&&v.lastName.length<=120&&v.phone.length<=15&&v.email.length<=254){
+              const selected=COUNTRIES.find(c=>c.code===v.country);
+              if(selected){setFirstName(v.firstName);setLastName(v.lastName);setPhone(v.phone.replace(/\D/g,""));setCountry(selected);setEmail(v.email);}
+            }
+          }
           nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;return;
         }
         if(data.type==="submit"&&!nativeDetailsEmail.current){
@@ -949,12 +958,14 @@ export default function Home() {
     setPhoto(file); setPreview(URL.createObjectURL(file)); setCropSource("");
   }
   async function finishSignup() {
+    if (signupFinishInFlight.current) return;
     // Verrouille immédiatement le bouton pour éviter les doubles soumissions
     // et valide localement les trois prérequis avant tout appel réseau.
     if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
     if (passwordError) return setMessage(passwordError);
     if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage(ui.passwordMismatch);
     if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");
+    signupFinishInFlight.current = true;
     setBusy(true); setMessage("");
     try {
       // La vérification d'unicité est toujours refaite au moment critique :
@@ -982,9 +993,10 @@ export default function Home() {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.message || "La photo n'a pas pu être enregistrée.");
       }
+      clearSignupDraft(email);
       setJourneyIndex(0);
       goTo("journey");
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible de finaliser le compte."); } finally { setBusy(false); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible de finaliser le compte."); } finally { signupFinishInFlight.current = false; setBusy(false); }
   }
   async function forgot() { if (!email.includes("@")) return setMessage("Entre l'adresse e-mail associée à ton compte."); setBusy(true); setMessage(""); try { await requestPasswordReset(email); goTo("reset-sent"); } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail de récupération."); } finally { setBusy(false); } }
 

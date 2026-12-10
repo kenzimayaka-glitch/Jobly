@@ -31,4 +31,17 @@ class NativeSignupDetailsFlowTest {
         assertTrue(NativeSignupDetailsContract.validPhone("FR","612345678"))
         assertFalse(NativeSignupDetailsContract.validEmail("invalid"))
     }
+    @Test fun cancelReturnsEditedDraftWithoutSubmitting() {
+        var returned: NativeSignupDetailsInput? = null
+        var submitted = false
+        compose.setContent { AlphaDesignTheme("light") {
+            NativeSignupDetailsScreen(NativeSignupDetailsState("cancel-nonce","CM",initial=NativeSignupDetailsInput("Test","Profil","","CM","test@example.invalid")),false,{submitted=true},{},onDraftClose={returned=it})
+        } }
+        compose.onNode(hasText("Téléphone") and hasSetTextAction()).performScrollTo().performTextReplacement("0612345678")
+        compose.onNodeWithText("Autres options d’inscription").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertFalse(submitted)
+            assertEquals(NativeSignupDetailsInput("Test","Profil","0612345678","CM","test@example.invalid"),returned)
+        }
+    }
 }

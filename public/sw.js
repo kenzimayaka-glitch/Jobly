@@ -1,4 +1,4 @@
-const CACHE = "jobly-pwa-v4";
+const CACHE = "jobly-pwa-v5";
 const APP_SHELL = [
   "/",
   "/offline",
@@ -7,10 +7,27 @@ const APP_SHELL = [
   "/hero-jobly-community.webp"
 ];
 
+// Only deployment assets and explicitly public shell resources may enter the
+// shared CacheStorage. Never cache arbitrary image URLs or authenticated HTML.
+function publicAsset(url) {
+  return url.origin === self.location.origin && !url.search &&
+    (url.pathname.startsWith("/_next/static/") || APP_SHELL.includes(url.pathname));
+}
+function cacheable(response) {
+  return response.ok && response.type === "basic" &&
+    !/private|no-store/i.test(response.headers.get("Cache-Control") || "") &&
+    !response.headers.has("Set-Cookie") && !/cookie|authorization/i.test(response.headers.get("Vary") || "");
+}
+async function precachePublic(cache, path) {
+  const url = new URL(path, self.location.origin);
+  if (!publicAsset(url)) return;
+  const response = await fetch(url.href, {cache:"reload",credentials:"omit"});
+  if (cacheable(response)) await cache.put(url.pathname, response);
+}
 async function precacheOfflineWorkspace(cache) {
   try {
-    const response = await fetch("/offline", { cache: "reload", credentials: "same-origin" });
-    if (!response.ok) return;
+    const response = await fetch("/offline", { cache: "reload", credentials: "omit" });
+    if (!cacheable(response)) return;
     const copy = response.clone();
     await cache.put("/offline", copy);
     const html = await response.text();
@@ -22,14 +39,14 @@ async function precacheOfflineWorkspace(cache) {
         if (url.origin === self.location.origin) assets.add(url.href);
       } catch {}
     }
-    await Promise.all([...assets].map((asset) => cache.add(asset).catch(() => undefined)));
+    await Promise.all([...assets].map((asset) => precachePublic(cache,asset).catch(() => undefined)));
   } catch {}
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(APP_SHELL.map((path) => cache.add(path).catch(() => undefined)));
+    await Promise.all(APP_SHELL.map((path) => precachePublic(cache,path).catch(() => undefined)));
     await precacheOfflineWorkspace(cache);
   })());
   self.skipWaiting();
@@ -66,14 +83,16 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
-      if (url.pathname === "/offline") {
-        const cached = await caches.match("/offline");
+      if (url.pathname === "/offline" && !url.search) {
+        const cached = await (await caches.open(CACHE)).match("/offline");
         if (cached) return cached;
         try {
-          const response = await fetch(request);
-          if (response.ok) {
+          // Request the public shell without credentials; private data is loaded
+          // separately by the owner-bound offline workspace.
+          const response = await fetch("/offline", {credentials:"omit",cache:"no-store"});
+          if (cacheable(response)) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put("/offline", copy));
+            await (await caches.open(CACHE)).put("/offline", copy);
           }
           return response;
         } catch {
@@ -85,10 +104,8 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch(request);
         // Only the public homepage is stored as a navigable HTML document.
         // Never cache a private dashboard/profile route under the root key.
-        if (url.pathname === "/" && response.ok && response.type === "basic" && !url.search && !/private|no-store/i.test(response.headers.get("Cache-Control")||"")) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put("/", copy));
-        }
+        // Do not cache a credential-bearing navigation. The root shell is
+        // populated only by anonymous precachePublic().
         return response;
       } catch {
         return Response.redirect(new URL("/offline", self.location.origin).href, 302);
@@ -97,29 +114,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const staticAsset =
-    request.destination === "image" ||
-    request.destination === "font" ||
-    request.destination === "style" ||
-    request.destination === "script" ||
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname === "/manifest.webmanifest";
-
-  if (!staticAsset) return;
+  if (!publicAsset(url) || url.pathname === "/" || url.pathname === "/offline") return;
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok && response.type === "basic" && !url.search && !/private|no-store/i.test(response.headers.get("Cache-Control")||"")) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request, {credentials:"omit"});
+        if (cacheable(response)) await cache.put(request, response.clone());
+        return response;
+      } catch { return Response.error(); }
     })()
   );
 });

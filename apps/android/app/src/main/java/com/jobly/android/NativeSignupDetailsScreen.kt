@@ -283,7 +283,8 @@ internal object NativeSignupDetailsContract {
 internal data class NativeSignupDetailsState(val nonce: String, val country: String = "CM", val busy: Boolean = false, val error: String = "", val otp: NativeSignupOtpState? = null, val initial: NativeSignupDetailsInput? = null)
 internal data class NativeSignupDetailsInput(val firstName: String, val lastName: String, val phone: String, val country: String, val email: String)
 @Composable internal fun NativeSignupDetailsScreen(state: NativeSignupDetailsState, motion: Boolean, onSubmit: (NativeSignupDetailsInput) -> Unit, onClose: () -> Unit,
-    onVerify: (String) -> Unit = {}, onResend: () -> Unit = {}, onContinue: () -> Unit = {}) {
+    onVerify: (String) -> Unit = {}, onResend: () -> Unit = {}, onContinue: () -> Unit = {},
+    onDraftClose: (NativeSignupDetailsInput) -> Unit = { onClose() }) {
     var firstName by remember(state.nonce) { mutableStateOf(state.initial?.firstName.orEmpty()) }
     var lastName by remember(state.nonce) { mutableStateOf(state.initial?.lastName.orEmpty()) }
     var phone by remember(state.nonce) { mutableStateOf(state.initial?.phone.orEmpty()) }
@@ -296,7 +297,8 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
     val formScroll = rememberScrollState()
     LaunchedEffect(otp != null, otp?.verified) { formScroll.scrollTo(0) }
     val busy = state.busy || otp?.busy == true
-    BackHandler { if (!busy) { if (otp?.verified == true) onContinue() else onClose() } }
+    fun currentDraft() = NativeSignupDetailsInput(firstName,lastName,phone,country,email)
+    BackHandler { if (!busy) { if (otp?.verified == true) onContinue() else if (otp == null) onDraftClose(currentDraft()) else onClose() } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -320,7 +322,7 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
                         Button(onClick = { onSubmit(NativeSignupDetailsInput(firstName.trim(),lastName.trim(),phone,country,email.trim())) },
                             enabled = !state.busy && firstName.isNotBlank() && lastName.isNotBlank() && NativeSignupDetailsContract.validPhone(country,phone) && NativeSignupDetailsContract.validEmail(email),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (state.busy) "Envoi du code…" else "Continuer") }
-                        TextButton(onClick = onClose, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options d’inscription") }
+                        TextButton(onClick = { onDraftClose(currentDraft()) }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options d’inscription") }
                         }
                     }
                 }

@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { closeNativeSignupDetails(true) }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { closeNativeSignupDetails(true) }, { closeNativeSignupDetails(draft = it) }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1015,10 +1015,21 @@ class MainActivity : ComponentActivity() {
             channel.reply.postMessage(payload.toString())
         }.onFailure { nativeSignupDetails = state.copy(otp = otp.copy(message = "Connexion indisponible. Réessayez.")) }
     }
-    private fun closeNativeSignupDetails(advance: Boolean = false) {
+    private fun closeNativeSignupDetails(advance: Boolean = false, draft: NativeSignupDetailsInput? = null) {
         val state = nativeSignupDetails ?: return
         if (state.busy || state.otp?.busy == true || (advance && state.otp?.verified != true)) return
-        nativeSignupDetailsChannel?.let { channel -> runCatching { channel.reply.postMessage(JSONObject().put("type",if (advance) "continue" else "cancel").put("nonce",channel.nonce).toString()) } }
+        val channel = nativeSignupDetailsChannel
+        if (channel == null || channel.nonce != state.nonce || channel.url != webView.url) { clearNativeSignupDetails(); return }
+        val payload = JSONObject().put("type",if (advance) "continue" else "cancel").put("nonce",channel.nonce)
+        if (!advance && state.otp == null && draft != null && draft.country in NativeSignupDetailsContract.countries) {
+            payload.put("details", JSONObject().put("firstName",draft.firstName.take(120)).put("lastName",draft.lastName.take(120))
+                .put("phone",draft.phone.filter { it in '0'..'9' }.take(15)).put("country",draft.country).put("email",draft.email.take(254)))
+        }
+        if (runCatching { channel.reply.postMessage(payload.toString()) }.isFailure) {
+            nativeSignupDetails = if (state.otp == null) state.copy(error = "Connexion indisponible. Réessayez.")
+                else state.copy(otp = state.otp.copy(message = "Connexion indisponible. Réessayez."))
+            return
+        }
         clearNativeSignupDetails()
     }
     private fun clearNativeSignupDetails() {

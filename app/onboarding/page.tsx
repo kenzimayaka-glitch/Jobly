@@ -8,7 +8,7 @@ import { completeSignupProfile, checkUsernameAvailable, validatePassword, sugges
 import { assertPasswordNotPwned } from "../../lib/pwnedPasswords";
 import { JOBLY_IDENTITY_V2 } from "../../lib/identity-v2";
 
-const DRAFT_KEY = "jobly-signup-draft";
+import { readSignupDraft, clearSignupDraft } from "../../lib/signup-draft";
 
 type Draft = { firstName: string; lastName: string; phone: string; country: string };
 type CropState = { scale: number; x: number; y: number };
@@ -185,8 +185,8 @@ export default function OnboardingPage() {
         });
       } else {
         try {
-          const raw = window.localStorage.getItem(DRAFT_KEY);
-          if (raw) setDraft({ ...{ firstName: "", lastName: "", phone: "", country: "CM" }, ...JSON.parse(raw) });
+          const pending = readSignupDraft(data.session.user.email || "");
+          if (pending) setDraft({firstName:pending.firstName,lastName:pending.lastName,phone:pending.phone,country:pending.country});
         } catch {}
       }
       setUsername(typeof metadata.username === "string" ? metadata.username : "");
@@ -234,27 +234,21 @@ export default function OnboardingPage() {
     setPhoto(file); setPreview(URL.createObjectURL(file)); setCropSource("");
   }
 
+  const finishInFlight = useRef(false);
   async function submit() {
+    if (finishInFlight.current) return;
     if (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim() || !draft.country) return setMessage("Les informations d'inscription sont introuvables. Reviens à l'inscription et réessaie.");
     if (!username.trim() || username.trim().length > 40) return setMessage("Choisis un username de 1 à 40 caractères.");
     if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage("Les mots de passe ne correspondent pas.");
     if (!email) return setMessage("Adresse e-mail vérifiée introuvable.");
-    if (usernameStatus === "taken") return setMessage("Username indisponible");
-    if (usernameStatus !== "available") {
-      // API check may have failed — retry once before blocking
-      try {
-        const ok = await checkUsernameAvailable(username.trim());
-        if (!ok) return setMessage("Username indisponible. Choisis-en un autre.");
-      } catch {
-        return setMessage("Impossible de vérifier le username. Vérifie ta connexion et réessaie.");
-      }
-    }
     const passwordError = validatePassword(password);
     if (passwordError) return setMessage(passwordError);
     if (!privacyAccepted) return setMessage("Tu dois accepter les conditions et la politique de confidentialité.");
 
+    finishInFlight.current = true;
     setBusy(true); setMessage("");
     try {
+      if (!await checkUsernameAvailable(username.trim())) return setMessage("Identifiant indisponible. Choisis-en un autre.");
       const supabase = getSupabaseClient();
       // Bloque les mots de passe déjà compromis avant toute écriture du profil.
       // La requête HIBP n'est faite qu'à la validation, jamais pendant la saisie.
@@ -273,20 +267,21 @@ export default function OnboardingPage() {
       if (updateError) throw updateError;
       if (photo) {
         const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData.session) {
+        if (!sessionData.session) throw new Error("Ta session n'est plus active. Reconnecte-toi puis réessaie.");
+        {
           const form = new FormData(); form.append("photo", photo);
           const response = await fetch("/api/auth/profile-photo", { method: "POST", headers: { Authorization: `Bearer ${sessionData.session.access_token}` }, body: form });
           const body = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(body.message || "La photo n'a pas pu être enregistrée.");
         }
       }
-      try { window.localStorage.removeItem(DRAFT_KEY); } catch {}
+      clearSignupDraft(email);
       // Après l'identité créée : parcours "Journey" (5 pages) puis animation
       // J'IA, tous deux déjà présents sur la page d'accueil (app/page.tsx),
       // avant l'arrivée sur le choix d'écosystème.
       router.replace(`/?screen=journey&u=${encodeURIComponent(username.trim())}`);
     } catch (err) { setMessage(err instanceof Error ? err.message : "Impossible de finaliser ton profil."); }
-    finally { setBusy(false); }
+    finally { finishInFlight.current = false; setBusy(false); }
   }
 
   return (

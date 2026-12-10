@@ -32,7 +32,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {},
     nativeSignupOtp: NativeSignupOtpState? = null, onSignupVerify: (String) -> Unit = {}, onSignupResend: () -> Unit = {},
     onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {},
-    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}) {
+    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
@@ -93,7 +93,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (nativeRecovery != null) NativeRecoveryScreen(nativeRecovery, motion, onRecoveryClose, onRecoveryLogin)
             if (nativeActivation != null) NativeActivationScreen(nativeActivation, motion, onActivationClose, onActivationLogin)
             if (nativeSignupOtp != null) NativeSignupOtpScreen(nativeSignupOtp, motion, onSignupVerify, onSignupResend, onSignupContinue, onSignupClose)
-            if (nativeSignupDetails != null) NativeSignupDetailsScreen(nativeSignupDetails, motion, onSignupDetails, onSignupDetailsClose, onDetailsVerify, onDetailsResend, onDetailsContinue)
+            if (nativeSignupDetails != null) NativeSignupDetailsScreen(nativeSignupDetails, motion, onSignupDetails, onSignupDetailsClose, onDetailsVerify, onDetailsResend, onDetailsContinue, onDetailsDraftClose)
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }
