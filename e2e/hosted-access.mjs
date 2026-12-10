@@ -1,7 +1,7 @@
 // Short-lived GitHub workload identity, preview only. No static credentials.
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
-export const preview="https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app";
+export const preview="https://jobly-c0651-4l80z0mxr-portfolio-5555.vercel.app";
 const audience="https://vercel.com/portfolio-5555/jobly-hosted-e2e";
 const branch="refs/heads/fix/jobly-b1-freshness-20261201";
 const repo="kenzimayaka-glitch/Jobly";
@@ -34,7 +34,7 @@ export async function hostedHeaders(){
 export async function preflight(){
  assert.equal(process.env.E2E_BASE_URL,preview);
  console.log("HOSTED_ACCESS "+JSON.stringify({mode:"OIDC",credentialAvailable:Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL&&process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN),legacySecretPresent:Boolean(process.env.VERCEL_AUTOMATION_BYPASS_SECRET)}));
- for(let i=1;i<=3;i++){
+ for(let i=1;i<=24;i++){
   try{
    const headers=await hostedHeaders();
    const r=await fetch(preview+"/api/auth/profile-photo",{headers,redirect:"manual",signal:AbortSignal.timeout(15000)});
@@ -46,7 +46,7 @@ export async function preflight(){
    if(exact){console.log("APPLICATION_AUTH_GATE_OK");return;}
    if([401,403,404].includes(r.status)||r.status>=300&&r.status<400)break;
   }catch(e){console.log("HOSTED_PREFLIGHT "+JSON.stringify({attempt:i,errorClass:e?.name==="TimeoutError"?"timeout":e?.code==="ERR_ASSERTION"?"identity_or_response_contract":"network_or_issuance"}));}
-  if(i<3)await new Promise(resolve=>setTimeout(resolve,2000));
+  if(i<24)await new Promise(resolve=>setTimeout(resolve,10000));
  }
  throw Error("Exact hosted application gate not reached using scoped OIDC");
 }
