@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { calculateATSScore } from "../../../../../lib/atsService";
 import { getGmailAccessToken, RecruiterGmailAccessError } from "../../../../../lib/gmailServer";
 import { newId } from "../../../../../lib/server-auth";
+import { extractRecruiterPdfText } from "../../../../../lib/recruiter-pdf";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -44,9 +45,7 @@ export async function POST(req: NextRequest) {
       } else pdfBytes = b64urlToBuffer(pdf.body.data);
       if(pdfBytes.length>12*1024*1024||pdfBytes.subarray(0,5).toString("ascii")!=="%PDF-"){skipped++;continue;}
       // Load the native PDF parser only after authorization and a validated PDF.
-      const { PDFParse } = await import("pdf-parse");
-      const parser = new PDFParse({ data: pdfBytes }); const parsed = await parser.getText().finally(()=>parser.destroy());
-      const cvText = String(parsed.text || "").replace(/\u0000/g, " ").trim(); if (cvText.length < 80) { skipped++; continue; }
+      const cvText = await extractRecruiterPdfText(pdfBytes); if (cvText.length < 80) { skipped++; continue; }
 
       const job = jobs.find((j: any) => subject.toLowerCase().includes(String(j.title || "").toLowerCase())) || jobs.find((j: any) => cvText.toLowerCase().includes(String(j.title || "").toLowerCase()));
       const score = job ? calculateATSScore(cvText, `${job.title}\n${job.description}`).score : null;
