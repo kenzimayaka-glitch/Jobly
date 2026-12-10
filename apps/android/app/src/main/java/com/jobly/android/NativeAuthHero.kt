@@ -1,0 +1,100 @@
+package com.jobly.android
+
+import android.os.SystemClock
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+
+internal data class NativeAuthFrame(val scene: Int, val phrase: Int?, val alpha: Float)
+internal object NativeAuthTimeline {
+    const val CYCLE_MS = 35000L
+    fun frame(elapsedMs: Long, motion: Boolean): NativeAuthFrame {
+        if (!motion) return NativeAuthFrame(0, 0, 1f)
+        val t = Math.floorMod(elapsedMs, CYCLE_MS)
+        val scene = (t / 5000L).toInt()
+        val slot = (t / 2500L).toInt()
+        val phase = t % 2500L
+        // 300ms clear zone after every slot boundary; 350ms fades within the slot.
+        val alpha = when {
+            phase < 300L -> 0f
+            phase < 650L -> (phase - 300L) / 350f
+            phase < 2150L -> 1f
+            else -> (2500L - phase) / 350f
+        }.coerceIn(0f, 1f)
+        return NativeAuthFrame(scene, if(alpha > 0f) slot else null, alpha)
+    }
+}
+private val approvedScenes = listOf(
+    R.drawable.career_scene_search, null, R.drawable.career_scene_interview,
+    R.drawable.career_scene_acceptance, R.drawable.career_scene_contract,
+    R.drawable.career_scene_congrats, R.drawable.career_scene_growth
+)
+private val phrases = listOf(
+    "trouvez l'opportunité à la hauteur de vos ambitions.", "découvrez les talents qui construiront votre avenir.",
+    "votre avenir vous donne rendez-vous.", "invitez les talents qui font la différence.",
+    "révélez tout votre potentiel.", "rencontrez les compétences dont vous avez besoin.",
+    "vos compétences ouvrent de nouvelles portes.", "choisissez les talents qui feront votre réussite.",
+    "donnez vie à vos ambitions.", "construisez des collaborations durables.",
+    "savourez votre réussite, vous l'avez méritée.", "célébrez l'arrivée de vos nouveaux talents.",
+    "continuez à grandir et à vous surpasser.", "accompagnez l'évolution de vos talents."
+)
+
+// The invitation scene deliberately has a neutral backdrop until the approved email photo exists.
+// No credential, role or account data is collected by this visual component.
+@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier) {
+    val owner = LocalLifecycleOwner.current
+    var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, _ -> resumed = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    var elapsed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(resumed, motion) {
+        if (!resumed || !motion) return@LaunchedEffect
+        val start = SystemClock.elapsedRealtime() - elapsed
+        while (true) { elapsed = (SystemClock.elapsedRealtime() - start) % NativeAuthTimeline.CYCLE_MS; delay(50) }
+    }
+    val frame = NativeAuthTimeline.frame(elapsed, motion)
+    Box(modifier.fillMaxWidth().heightIn(min = 230.dp).background(AlphaDesign.DarkSurface)) {
+        Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
+            Box(Modifier.fillMaxWidth().height(240.dp).background(AlphaDesign.DarkSurface)) {
+                approvedScenes[scene]?.let { drawable ->
+                    Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Fit,
+                        alpha = 0.95f, modifier = Modifier.fillMaxSize())
+                }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color.Transparent, Color(0xE6081B33)))))
+            }
+        }
+        Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier.align(Alignment.TopStart).padding(14.dp).width(110.dp).height(36.dp))
+        frame.phrase?.let { index ->
+            val talent = index % 2 == 0
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(color = if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF))) {
+                    append(if(talent) "Chers talents, " else "Chers recruteurs, ")
+                }
+                withStyle(SpanStyle(color = Color.White)) { append(phrases[index]) }
+            }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}

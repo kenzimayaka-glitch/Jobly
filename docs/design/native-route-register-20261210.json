@@ -2180,5 +2180,11 @@
       "gitBlob": "9d20326a5a4f2ac9b9b4ee6f4b9e91df201c0462",
       "usage": "APPROVED_REFERENCE"
     }
-  ]
+  ],
+  "nativeUiComponents": {
+    "primaryNav": "CODED_PENDING_QUALIFICATION",
+    "authHero": "DEBUG_VISUAL_LAB_CODED_PENDING_QUALIFICATION",
+    "missingInvitationPhoto": true,
+    "authBusinessRoutes": "WEB_FALLBACK_NOT_MIGRATED"
+  }
 }

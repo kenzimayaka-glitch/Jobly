@@ -4,7 +4,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +40,9 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                 }
             }
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                if (!wide && state != null && !keyboardVisible && AlphaRoutes.secondaryTabs(state.role).isNotEmpty()) {
+                    key(state.role) { AlphaSecondaryMenu(state, select) }
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (wide && state != null && !keyboardVisible) {
                         AlphaNavDisplay(state, Modifier.width(if(fontScale > 1.3f) 112.dp else 96.dp).fillMaxHeight(), true, motion, select, onBack)
@@ -50,7 +55,11 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     }, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 if (!wide && state != null && !keyboardVisible) {
-                    AlphaNavDisplay(state, Modifier.fillMaxWidth().height(navHeight), false, motion, select, onBack)
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 3.dp) {
+                        AlphaNavDisplay(state, Modifier.fillMaxWidth().height(navHeight), false, motion, select, onBack)
+                    }
                 }
             }
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
@@ -75,12 +84,32 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                 }
             } else NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0)) {
-                tabs.forEach { tab ->
+                AlphaRoutes.primaryTabs(state.role).forEach { tab ->
                     NavigationBarItem(selected = state.tab == tab.root, onClick = { onSelect(tab.root) },
                         icon = { AlphaTabIcon(tab.root) }, label = { AlphaTabLabel(tab,state.lang) }, alwaysShowLabel = true)
                 }
             }
         } })
+}
+@Composable private fun AlphaSecondaryMenu(state: AlphaNavSnapshot, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val secondary = AlphaRoutes.secondaryTabs(state.role)
+    val selected = secondary.firstOrNull { it.root == state.tab }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("☰")
+            Spacer(Modifier.width(8.dp))
+            Text(selected?.let { if (state.lang == "en") it.en else it.fr }
+                ?: if (state.lang == "en") "More" else "Autres espaces")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            secondary.forEach { tab ->
+                DropdownMenuItem(text = { AlphaTabLabel(tab, state.lang) },
+                    leadingIcon = { AlphaTabIcon(tab.root) },
+                    onClick = { expanded = false; onSelect(tab.root) })
+            }
+        }
+    }
 }
 @Composable private fun AlphaTabLabel(tab: AlphaTab, lang: String) {
     Text(if (lang == "en") tab.en else tab.fr, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)

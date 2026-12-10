@@ -20,6 +20,20 @@ internal object AlphaRoutes {
         "mobility-HOUSING" to listOf(AlphaTab("/bons-plans/mobility/partner/dashboard", "Accueil", "Home", "•"), AlphaTab("/bons-plans/mobility/partner/demandes", "Demandes", "Requests", "•"), AlphaTab("/bons-plans/mobility/partner/logements", "Logements", "Housing", "•"), AlphaTab("/bons-plans/mobility/partner/rapports", "Rapports", "Reports", "•")),
         "mobility-TRANSPORT" to listOf(AlphaTab("/bons-plans/mobility/partner/dashboard", "Accueil", "Home", "•"), AlphaTab("/bons-plans/mobility/partner/trajets", "Trajets", "Trips", "•"), AlphaTab("/bons-plans/mobility/partner/validations", "Validations", "Approvals", "•"), AlphaTab("/bons-plans/mobility/partner/rapports", "Rapports", "Reports", "•"))
     )
+    // Four primary destinations at most. The unchanged server-authorized registry
+    // remains complete; overflow is presentation only and never grants access.
+    fun primaryTabs(role: String): List<AlphaTab> {
+        val all = tabs[role].orEmpty()
+        val secondary = when (role) {
+            "talent" -> "/ai/companion"
+            "recruiter" -> "/recruiter/ats"
+            "admin" -> "/admin/analytics"
+            else -> null
+        }
+        return all.filterNot { it.root == secondary }.take(4)
+    }
+    fun secondaryTabs(role: String): List<AlphaTab> =
+        tabs[role].orEmpty().filterNot { it in primaryTabs(role) }
     private val children: Map<String, Map<String, String>> = mapOf(
         "talent" to mapOf("/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
         "recruiter" to mapOf("/recruiter/applications360" to "/recruiter/candidatures", "/recruiter/jobs/[id]" to "/recruiter/jobs", "/recruiter/jobs/new" to "/recruiter/jobs", "/recruiter/listings" to "/recruiter/jobs", "/recruiter/talents/profile" to "/recruiter/talents"),
