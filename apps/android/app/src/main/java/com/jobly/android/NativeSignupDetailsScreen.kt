@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -295,6 +298,7 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
     val countries = remember { NativeSignupDetailsContract.countries.entries.sortedBy { Locale("",it.key).getDisplayCountry(Locale.FRENCH) } }
     val otp = state.otp
     val formScroll = rememberScrollState()
+    val focusManager=LocalFocusManager.current
     LaunchedEffect(otp != null, otp?.verified, state.identity) { formScroll.scrollTo(0) }
     val busy = state.busy || otp?.busy == true
     fun currentDraft() = NativeSignupDetailsInput(firstName,lastName,phone,country,email)
@@ -303,9 +307,9 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val compact = maxHeight < 420.dp
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().verticalScroll(formScroll)) {
                     NativeAuthHero(motion, compact = compact)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (state.identity && otp?.verified == true && state.identityEnabled) {
                             NativeSignupIdentityContent(state.nonce,state.identitySuggestion,state.busy,state.error,onIdentitySubmit,onClose)
                         } else if (otp != null) {
@@ -319,9 +323,9 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
                             Text(Locale("",country).getDisplayCountry(Locale.FRENCH) + " (" + NativeSignupDetailsContract.countries.getValue(country) + ")")
                         }
                         OutlinedTextField(phone, { phone = it.filter { ch -> ch in '0'..'9' }.take(15) }, Modifier.fillMaxWidth(), label = { Text("Téléphone") }, enabled = !state.busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                        OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), label = { Text("Adresse e-mail") }, enabled = !state.busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), label = { Text("Adresse e-mail") }, enabled = !state.busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email,imeAction=ImeAction.Done),keyboardActions=KeyboardActions(onDone={focusManager.clearFocus()}))
                         if (state.error.isNotBlank()) Text(state.error, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        Button(onClick = { onSubmit(NativeSignupDetailsInput(firstName.trim(),lastName.trim(),phone,country,email.trim())) },
+                        Button(onClick = { focusManager.clearFocus(); onSubmit(NativeSignupDetailsInput(firstName.trim(),lastName.trim(),phone,country,email.trim())) },
                             enabled = !state.busy && firstName.isNotBlank() && lastName.isNotBlank() && NativeSignupDetailsContract.validPhone(country,phone) && NativeSignupDetailsContract.validEmail(email),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (state.busy) "Envoi du code…" else "Continuer") }
                         TextButton(onClick = { onDraftClose(currentDraft()) }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options d’inscription") }

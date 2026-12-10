@@ -34,7 +34,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {},
     nativeSignupOtp: NativeSignupOtpState? = null, onSignupVerify: (String) -> Unit = {}, onSignupResend: () -> Unit = {},
     onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {},
-    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}, nativeJiaWelcome: String? = null, onJiaContinue: () -> Unit = {}, onJiaBack: () -> Unit = {}, nativeEcosystem: Boolean? = null, onEcosystemAction: (String) -> Unit = {}, nativeTalentHome: NativeTalentHomeData? = null, nativeTalentLang: String = "fr", onTalentNavigate: (String) -> Unit = {}, onTalentSearch: (String) -> Unit = {}, onTalentDismissBonus: () -> Unit = {}, onTalentClose: () -> Unit = {}) {
+    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}, nativeJiaWelcome: String? = null, onJiaContinue: () -> Unit = {}, onJiaBack: () -> Unit = {}, nativeEcosystem: Boolean? = null, onEcosystemAction: (String) -> Unit = {}, nativeTalentHome: NativeTalentHomeData? = null, nativeTalentLang: String = "fr", onTalentNavigate: (String) -> Unit = {}, onTalentSearch: (String) -> Unit = {}, onTalentDismissBonus: () -> Unit = {}, onTalentClose: () -> Unit = {}, onTalentAdmin: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
@@ -100,7 +100,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (nativeEcosystem != null) NativeEcosystemScreen(nativeEcosystem,onEcosystemAction)
             if (nativeTalentHome != null) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
                 NativeTalentHomeScreen(nativeTalentHome,nativeTalentLang,onTalentNavigate,onTalentSearch,onTalentDismissBonus,
-                    Modifier.safeDrawingPadding(),onClose=onTalentClose,motion=motion)
+                    Modifier.safeDrawingPadding(),onClose=onTalentClose,motion=motion,onAdmin=onTalentAdmin)
             }
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)

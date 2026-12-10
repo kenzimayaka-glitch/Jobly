@@ -9,7 +9,7 @@ import {ALPHA_DRAWER,ALPHA_ACCOUNT,alphaLabel} from "@/lib/alpha-navigation";
 import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
 import {TALENT_NAV,RECRUITER_NAV,PARTNER_NAV} from "./BottomNav";
 import { useI18n } from "@/lib/i18n";
-import { getSupabaseClient } from "@/lib/supabase";
+import {canOpenAdmin,openAdminContext} from "@/lib/admin-context-client";
 
 type Role = "talent" | "recruiter" | "partner";
 
@@ -69,26 +69,14 @@ export default function PageHeader({
     setCanSwitchAdmin(false);
     if (pathname.startsWith("/admin")) return () => { alive = false; };
     (async () => {
-      const session = await getSupabaseClient().auth.getSession();
-      const token = session.data.session?.access_token;
-      if (!token) return;
-      const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-      const body = await response.json().catch(() => ({}));
-      if (alive && response.ok) setCanSwitchAdmin(Boolean(body.capabilities?.canSwitchAdmin));
+      const allowed=await canOpenAdmin();
+      if(alive)setCanSwitchAdmin(allowed);
     })().catch(() => {});
     return () => { alive = false; };
   }, [pathname]);
 
   async function switchToAdmin() {
-    const session = await getSupabaseClient().auth.getSession();
-    const token = session.data.session?.access_token;
-    if (!token) return;
-    const response = await fetch("/api/admin/context", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "ADMIN" }),
-    });
-    if (response.ok) router.push("/admin");
+    if(await openAdminContext().catch(()=>false))router.push("/admin");
   }
 
   return (

@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1001,17 +1001,19 @@ class MainActivity : ComponentActivity() {
                             nativeTalentOwner=owner
                             nativeTalentLang=if(body.optString("lang")=="en") "en" else "fr"
                             nativeTalentChannel=NativeLoginChannel(nonce,url,replyProxy)
-                            nativeTalentHome=snapshot.copy(allowMotion=body.optBoolean("allowMotion",false))
+                            nativeTalentHome=snapshot.copy(allowMotion=body.optBoolean("allowMotion",false),canSwitchAdmin=body.optBoolean("canSwitchAdmin",false))
                             root.visibility=View.INVISIBLE
                             alphaOpening=false
+                            runCatching{replyProxy.postMessage(JSONObject().put("nonce",nonce).put("action","ready").put("value","").toString())}
                         }
                         "portrait" -> {
                             if(nativeTalentChannel?.nonce!=nonce || nativeTalentOwner!=owner)return
                             val previous=nativeTalentHome ?: return
-                            if(previous.portrait!=null)return
+                            val cutout=body.optBoolean("cutout",false)
+                            if(previous.cutout || (previous.portrait!=null && !cutout))return
                             val encoded=body.optString("png")
                             val image=NativeTalentPortrait.decode(encoded) ?: return
-                            nativeTalentHome=previous.copy(portrait=image,cutout=body.optBoolean("cutout",false))
+                            nativeTalentHome=previous.copy(portrait=image,cutout=cutout)
                         }
                         "close" -> if(nativeTalentChannel?.nonce==nonce && nativeTalentOwner==owner)clearNativeTalent()
                     }
@@ -1026,16 +1028,19 @@ class MainActivity : ComponentActivity() {
             "navigate" -> NativeTalentHomeContract.accepts(value) ||
                 data.recommendations.orEmpty().any{NativeTalentHomeContract.offerRoute(it)==value}
             "search" -> value.length<=200 && value.none{it.isISOControl()}
+            "admin" -> data.canSwitchAdmin && value.isEmpty()
             "dismissBonus","web" -> value.isEmpty()
             else -> false
         }
         if(!valid)return
         if(action=="dismissBonus")nativeTalentHome=data.copy(welcomeBonus=null)
-        else clearNativeTalent()
+        else clearNativeTalent(notify=false)
         runCatching{channel.reply.postMessage(JSONObject().put("nonce",channel.nonce).put("action",action).put("value",value).toString())}
     }
-    private fun clearNativeTalent(){
+    private fun clearNativeTalent(notify:Boolean=true){
         if(nativeTalentHome==null)return
+        val channel=nativeTalentChannel
+        if(notify && channel!=null)runCatching{channel.reply.postMessage(JSONObject().put("nonce",channel.nonce).put("action","closed").put("value","").toString())}
         nativeTalentHome=null;nativeTalentOwner=null;nativeTalentChannel=null
         if(::root.isInitialized)root.visibility=View.VISIBLE
     }

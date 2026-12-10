@@ -8,6 +8,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Rule
@@ -24,7 +27,8 @@ class NativeSignupDetailsFlowTest {
         } }
         compose.onNodeWithText("Continuer",substring=false).performScrollTo().assertIsNotEnabled()
         compose.onNode(hasText("Téléphone") and hasSetTextAction()).performScrollTo().performTextReplacement("0612345678")
-        compose.onNodeWithText("Continuer",substring=false).performScrollTo().performClick()
+        compose.onNode(hasText("Adresse e-mail") and hasSetTextAction()).performScrollTo().performClick().performImeAction()
+        compose.onNodeWithText("Continuer",substring=false).performScrollTo().assertIsEnabled().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(NativeSignupDetailsInput("Test","Profil","0612345678","CM","test@example.invalid"),submitted) }
         assertEquals("612345678",NativeSignupDetailsContract.nationalDigits("0612345678"))
         assertFalse(NativeSignupDetailsContract.validPhone("CM","123456789"))

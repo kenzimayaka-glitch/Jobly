@@ -35,12 +35,12 @@ internal data class NativeTalentOffer(val id:String,val source:String,val title:
 internal data class NativeTalentHomeData(
     val firstName:String="",val offers:Int?=null,val applications:Int?=null,val completion:Int?=null,
     val recommendations:List<NativeTalentOffer>?=null,val portrait:ImageBitmap?=null,
-    val cutout:Boolean=false,val welcomeBonus:String?=null,val loading:Boolean=false,val allowMotion:Boolean=true
+    val cutout:Boolean=false,val welcomeBonus:String?=null,val loading:Boolean=false,val allowMotion:Boolean=true,val canSwitchAdmin:Boolean=false
 )
 internal object NativeTalentHomeContract {
     val routes=setOf("/jobs","/candidatures","/career-os","/ai/companion","/talent/cvs","/ai/learning",
         "/career-gps","/career-gap","/opportunity-radar","/jobly-id","/market-intelligence","/communities",
-        "/campus","/events","/talent/profile","/talent/settings","/settings","/notifications","/support","/jobs?focus=match","/ecosystem?mode=switcher")
+        "/campus","/events","/talent/profile","/talent/settings","/settings","/notifications","/support","/jobs?focus=match","/ecosystem?mode=switcher","/bons-plans","/abonnement","/offline")
     fun accepts(route:String):Boolean = route in routes
     fun offerRoute(offer:NativeTalentOffer):String? =
         if(offer.id.matches(Regex("[A-Za-z0-9_-]{1,160}")) && offer.source in setOf("discovery","recruiter"))
@@ -49,11 +49,12 @@ internal object NativeTalentHomeContract {
     fun percent(value:Int?):String = value?.takeIf{it in 0..100}?.let{"$it%"} ?: "—"
 }
 @Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
-    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true){
+    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true,onAdmin:()->Unit={}){
     val en=lang=="en"
     fun copy(fr:String,english:String)=if(en)english else fr
     val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
     var menu by remember { mutableStateOf(false) }
+    var drawer by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
         copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
@@ -65,6 +66,17 @@ internal object NativeTalentHomeContract {
     LaunchedEffect(data.portrait,canMove){if(canMove&&data.portrait!=null&&reveal.value<1f)reveal.animateTo(1f,tween(950))else reveal.snapTo(1f)}
     Column(modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Box{
+                TextButton(onClick={drawer=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
+                    .semantics{contentDescription=copy("Ouvrir la navigation","Open navigation")}){Text("☰")}
+                DropdownMenu(expanded=drawer,onDismissRequest={drawer=false}){
+                    val destinations=listOf(copy("Bons plans","Good deals") to "/bons-plans",copy("Communauté","Community") to "/communities",
+                        "Campus" to "/campus",copy("Événements","Events") to "/events",copy("Marché de l’emploi","Labour market") to "/market-intelligence",
+                        copy("Mon abonnement","Subscription") to "/abonnement",copy("Notifications","Notifications") to "/notifications",
+                        copy("Aide et assistance","Help and support") to "/support",copy("Hors connexion","Offline") to "/offline")
+                    destinations.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={drawer=false;navigate(route)})}
+                }
+            }
             Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.width(112.dp).height(40.dp))
             Spacer(Modifier.weight(1f))
             Box{
@@ -72,6 +84,7 @@ internal object NativeTalentHomeContract {
                     .semantics { contentDescription=copy("Autres options","More options") }) { Text("•••") }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                     account.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={menu=false;navigate(route)})}
+                    if(data.canSwitchAdmin)DropdownMenuItem(text={Text("ADMIN ↗")},onClick={menu=false;onAdmin()})
                 }
             }
         }
