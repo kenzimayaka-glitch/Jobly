@@ -2,6 +2,7 @@
 
 import Image, { StaticImageData } from "next/image";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import talentImage from "../assets/ecosystem/talent-20.jpg";
 import recruiterImage from "../assets/ecosystem/recruiter-40.jpg";
@@ -69,6 +70,29 @@ export default function EcosystemSelector({ onGuide, showBonPlan: _showBonPlan }
     try { window.localStorage.setItem("jobly:last-ecosystem", eco.id); } catch {}
     router.push(eco.href);
   }
+
+  // Presentation-only handshake: reuse the existing Web destination and preference.
+  useEffect(()=>{
+    const bridge=(window as unknown as {joblyNativeEcosystem?:{postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeEcosystem;
+    if(!bridge||typeof bridge.postMessage!=="function"||typeof crypto.randomUUID!=="function"||
+      window.top!==window||location.pathname!=="/ecosystem"||!["","?mode=switcher"].includes(location.search)||location.hash)return;
+    const nonce=crypto.randomUUID();
+    let active=true,used=false;
+    bridge.onmessage=(event)=>{
+      if(!active||used)return;
+      try{
+        const data=JSON.parse(String(event.data));
+        if(data.nonce!==nonce)return;
+        const eco=ECOSYSTEMS.find(e=>e.id===data.action);
+        if(eco){used=true;select(eco);}
+        else if(data.action==="institution"){used=true;router.push("/institution");}
+        else if(data.action==="web"){used=true;}
+      }catch{}
+    };
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce}));}catch{}
+    return()=>{active=false;bridge.onmessage=null;try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[router]);
 
   return (
     <div>

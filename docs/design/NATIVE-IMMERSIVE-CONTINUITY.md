@@ -1,3 +1,10 @@
+# 10/12/2026 — B3.2 : sélection native des univers
+- 8861171f [Android 48645382306](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48645382306) 3/3 SUCCESS (APK, privacy, instrumentation) ; Web non retourné. Gate exhaustivité J’IA qualifié techniquement, aucun GLB Ultra approuvé.
+- Nouveau NativeEcosystemScreen Compose : Talent/Recruiter/Partner, trois photos officielles exactes embarquées, Institution partenaire, version switcher, mise en page 1 colonne ou 3 à partir de 720dp, texte FR, défilement, choix unique, autres options Web. Bridge UI seul : origine, frame principale, route exacte, nonce, message borné, actions allowlist ; aucune donnée personnelle ni permission. Web réutilise select(eco), mémorisation jobly:last-ecosystem et destinations inchangées. Navigation ferme overlay. Header et i18n restent à migrer ; Bon Plans flag existant non raccordé.
+- Recettes statiques et Compose ajoutées. Registre 23/117 cartographies initiales ; 4 routes intégrales codées, 4 partielles, 109 restantes. /ecosystem partielle ; CI exacte et E2E hébergé requis.
+- A04 : 13/96 photos, 11 tenues, 7 coiffures, 11 accessoires, 12 combinaisons observées, 103 références non classifiées ; 0 look Ultra qualifié. B2 photo native, Google, KYC ouverts. Prompt v1.2 intact ; pas de PROD/API/DB/IAM/secrets modifiés.
+---
+
 # 10/12/2026 — A04 couverture vestiaire raccordée à la recette de livraison
 - 9664206f : [48630676150](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48630676150) 3/3 SUCCESS (privacy, APK, instrumentation) ; pas de campagne Web associée retournée. Contrat navigation élargie validé par cette campagne.
 - Revue directe WA9933, WA9730, WA9823 : blouson jaune/noir, veste jaune/haut blanc, veste noire mate/haut jaune, longues tresses blondes, carré bouclé cuivré, bandeaux rouge noué et blanc croisé. Catalogue 13/96 photos, 11 tenues, 7 coiffures, 11 accessoires, 12 combinaisons observées, 103 références uniques en attente (83 photos et 20 vidéos). Pas de génération ni intégration 3D.

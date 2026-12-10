@@ -64,6 +64,8 @@ class MainActivity : ComponentActivity() {
     private var nativeSignupDetailsChannel: NativeLoginChannel? = null
     private var nativeJiaWelcome by mutableStateOf<String?>(null)
     private var nativeJiaWelcomeChannel: NativeLoginChannel? = null
+    private var nativeEcosystem by mutableStateOf<Boolean?>(null)
+    private var nativeEcosystemChannel: NativeLoginChannel? = null
     private var nativeLoginChannel: NativeLoginChannel? = null
     private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
@@ -113,12 +115,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativeEcosystem != null -> finishNativeEcosystem("web")
                     nativeJiaWelcome != null -> finishNativeJiaWelcome("back")
                     nativeSignupDetails != null -> Unit // Compose owns details back handling.
                     nativeSignupOtp != null -> Unit // Compose handles verified/active OTP back.
@@ -173,6 +176,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         alphaOpening = false
+        clearNativeEcosystem()
         nativePublicRoute = null
         val deepLink = acceptedJoblyLink(intent)
         if (deepLink != null) {
@@ -408,6 +412,7 @@ class MainActivity : ComponentActivity() {
                 installNativeSignupOtpBridge(this)
                 installNativeSignupDetailsBridge(this)
                 installNativeJiaWelcomeBridge(this)
+                installNativeEcosystemBridge(this)
                 bridgeAvailable = true
             } else {
                 bridgeAvailable = false
@@ -448,6 +453,7 @@ class MainActivity : ComponentActivity() {
                     clearNativeSignupOtp()
                     clearNativeSignupDetails()
                     clearNativeJiaWelcome()
+                    clearNativeEcosystem()
                     syncNativePublicRoute(url)
                     alphaNavigation.hide()
                     alphaNonce = null
@@ -464,6 +470,7 @@ class MainActivity : ComponentActivity() {
                     if (nativeSignupOtpChannel?.url != url) clearNativeSignupOtp()
                     if (nativeSignupDetailsChannel?.url != url) clearNativeSignupDetails()
                     if (nativeJiaWelcomeChannel?.url != url) clearNativeJiaWelcome()
+                    if (nativeEcosystemChannel?.url != url) clearNativeEcosystem()
                     syncNativePublicRoute(url)
                 }
 
@@ -957,6 +964,49 @@ class MainActivity : ComponentActivity() {
                 }
             })
     }
+    private fun installNativeEcosystemBridge(view: WebView) {
+        WebViewCompat.addWebMessageListener(view, "joblyNativeEcosystem", allowedJoblyOrigins,
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
+                    isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
+                    val origin=baseUri.scheme+"://"+baseUri.authority
+                    val url=view.url.orEmpty()
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || applicationMode || assistantMode ||
+                        !NativeEcosystemContract.accepts(url,origin)) return
+                    val raw=message.data ?: return
+                    if(raw.length>256)return
+                    val body=runCatching { JSONObject(raw) }.getOrNull() ?: return
+                    val nonce=body.optString("nonce")
+                    if(!NativeLoginContract.validNonce(nonce))return
+                    when(body.optString("type")){
+                        "open" -> {
+                            if(nativeEcosystem!=null || nativePublicRoute!=null || nativeJiaWelcome!=null ||
+                                nativeLoginState!=null || nativeRecovery!=null || nativeActivation!=null ||
+                                nativeSignupOtp!=null || nativeSignupDetails!=null)return
+                            nativeEcosystemChannel=NativeLoginChannel(nonce,url,replyProxy)
+                            nativeEcosystem=url.endsWith("?mode=switcher")
+                            root.visibility=View.INVISIBLE
+                            alphaOpening=false
+                        }
+                        "close" -> if(nativeEcosystemChannel?.nonce==nonce && nativeEcosystemChannel?.url==url)clearNativeEcosystem()
+                    }
+                }
+            })
+    }
+    private fun finishNativeEcosystem(action:String){
+        val channel=nativeEcosystemChannel ?: return
+        if(nativeEcosystem==null || channel.url!=webView.url || !NativeEcosystemContract.validAction(action)){
+            clearNativeEcosystem();return
+        }
+        runCatching { channel.reply.postMessage(JSONObject().put("nonce",channel.nonce).put("action",action).toString()) }
+        clearNativeEcosystem()
+    }
+    private fun clearNativeEcosystem(){
+        if(nativeEcosystem==null)return
+        nativeEcosystem=null;nativeEcosystemChannel=null
+        if(::root.isInitialized)root.visibility=View.VISIBLE
+    }
+
     private fun installNativeJiaWelcomeBridge(view: WebView) {
         WebViewCompat.addWebMessageListener(view, "joblyNativeJiaWelcome", allowedJoblyOrigins,
             object : WebViewCompat.WebMessageListener {
