@@ -505,7 +505,15 @@ export const ALPHA_MOBILITY_NATIVE={
     }
   ]
 };
+// Keep root and drawer presentation in sync without granting roles or broadening query rules.
+export const ALPHA_NATIVE_SECONDARY:Partial<Record<AlphaRole,AlphaItem[]>>=Object.fromEntries(
+  (["talent","recruiter","partner","admin","institution"] as const).map(role=>[role,[...ALPHA_DRAWER[role],...ALPHA_ACCOUNT[role]].filter(item=>!item.href.includes("?"))])
+);
+export function alphaPrimary(role:AlphaRole):AlphaItem[]{
+  const overflow=role==="talent"?"/ai/companion":role==="recruiter"?"/recruiter/ats":role==="admin"?"/admin/analytics":null;
+  return ALPHA_TABS[role].filter(item=>item.href!==overflow).slice(0,4);
+}
 export function alphaNativeActive(role:AlphaNativeRole,route:string):string|null{
   if(role==="mobility-FINANCE"||role==="mobility-HOUSING"||role==="mobility-TRANSPORT")return ALPHA_MOBILITY_NATIVE[role].find(t=>t.href===alphaPath(route))?.href??null;
-  return alphaActive(role,route);
+  return alphaActive(role,route)??ALPHA_NATIVE_SECONDARY[role]?.find(item=>item.href===alphaPath(route))?.href??null;
 }

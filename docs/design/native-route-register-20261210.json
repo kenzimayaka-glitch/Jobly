@@ -378,8 +378,8 @@
       "blob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/bon-plans, moderation and interactions/comments existing endpoints with session, source audit; native menu link only.",
+      "proof": "app/bons-plans/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/campus",
@@ -387,8 +387,8 @@
       "blob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing campus listings and institutions via /api/campus/opportunities and /api/campus/institutions, session-aware; source audit only, native menu links to Web.",
+      "proof": "app/campus/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/candidatures/gmail",
@@ -486,8 +486,8 @@
       "blob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing community list/filter through /api/community, optional session; native menu points to existing destination, detail and actions remain Web.",
+      "proof": "app/communities/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/cv",
@@ -567,8 +567,8 @@
       "blob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/events; featured/recommended/all and create/detailed links, original payment semantics retained; native drawer entry, not migrated.",
+      "proof": "app/events/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/events/payment/[paymentId]",
@@ -702,8 +702,8 @@
       "blob": "c68184dc3b60bb462996edc182c0b9f66f061165",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing owner-bound session manager and notification service; mark/read, filtered display, safe destination, refresh and anonymous/offline/error states retained; menu entry only.",
+      "proof": "app/notifications/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/offline",
@@ -810,8 +810,8 @@
       "blob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated GET/PUT /api/partner/profile, payout provider/phone and KYC status, existing destination rights, no native form yet.",
+      "proof": "app/partner/profile/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/partner/referral",
@@ -828,8 +828,8 @@
       "blob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing AccountSettings ecosystem PARTNER, back profile, settings action unchanged, native drawer only.",
+      "proof": "app/partner/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/pass/[code]",
@@ -963,8 +963,8 @@
       "blob": "e2f40b06ca78821d1b3e169a32d8dd199940e160",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated /api/recruiter/profile read/write, existing company profile, source audit; native menu entry only.",
+      "proof": "app/recruiter/profile/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/recruiter/settings",
@@ -972,8 +972,8 @@
       "blob": "9155e056d18edc2b9306e6fc81055f892fef56b2",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "AccountSettings RECRUITER plus authenticated /api/recruiter/ai-bonus, existing settings, native drawer only.",
+      "proof": "app/recruiter/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/recruiter/talents",
@@ -999,8 +999,8 @@
       "blob": "0ce181f07329f43d74f235b802618c3ad9dac34a",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Device sessions, offline bootstrap, account backup and CV export via existing authenticated endpoints; revoke device, no native implementation yet.",
+      "proof": "app/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
     },
     {
       "route": "/shared/analytics/[token]",
@@ -1053,8 +1053,8 @@
       "blob": "e6feba42e1b92aac9d65ba7c097bfa9494a073e8",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing AccountSettings TALENT, back professional profile, native drawer only.",
+      "proof": "app/talent/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
     }
   ],
   "apis": [

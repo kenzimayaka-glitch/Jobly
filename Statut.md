@@ -1,3 +1,12 @@
+# 10/12/2026 — Contre-audit élargi B0/B3/A04, correction CI et parité navigation
+
+- SHA 06a2e01a : [Android 48627559099](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48627559099), APK et émulateur SUCCESS, privacy FAILURE (70/71). [Log 149442328068](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48627559099/job/149442328068) : ERR_MODULE_NOT_FOUND, lib/jia/ultra-appearance-policy.ts importe appearance-rotation sans extension en Node ESM. Correction extension explicite .ts et allowImportingTsExtensions (noEmit déjà vrai), aucun test supprimé ni assoupli. Nouvelle CI requise.
+- B3 : réutilisation ALPHA_DRAWER + ALPHA_ACCOUNT existants (hors query) dans registre natif. 28 entrées rôle/destination supplémentaires, mêmes chemins et libellés FR/EN, aucune autorisation créée ; cible native et handshake Web alignés sur destinations supplémentaires, tiroir défilable téléphone/tablette, rail limité à quatre principales, fallback Alpha Web quatre principales et overflow. Les flux avec query (abonnement RECRUITER, changement univers) restent via les menus Web existants. Les pages sans handshake continuent sur interface Web, pas de nouvelle route Compose déclarée. Rôles mobilité spécialisés inchangés. 
+- B0 : 11 lectures de pages supplémentaires (Campus, communautés, événements, Bons Plans, notifications, profils partenaire/recruteur, réglages par rôle, sécurité/sauvegarde), registre 23/117 cartographies initiales renseignées ; 4 intégrales codées, 3 partielles, 110 non migrées. Test de parité des menus et refus croisés ajouté ; E2E droits/entitlements, reprise process, deep links, langues et vrais contrôles d'accès non certifiés par la navigation.
+- A04 : catalogue visuel 6/96 photos, 5 tenues, 4 coiffures, 5 types d'accessoires observés, 0 look Ultra qualifié ; release-candidate toujours blocked asset=null. Le test corrigé est une preuve d'algorithme synthétique seulement. Les références restantes, assets 3D, rig, revue indépendante et rendu réel demeurent ouverts. 
+- B2 : photo native, Google, image mail, E2E hébergé et enveloppe globale non clôturés. Prompt v1.1 intact. Aucun changement PROD, API, DB, IAM ou secrets. 
+---
+
 # 10/12/2026 — A04 catalogue modulaire / B3 choix d'univers
 
 - Rotation 5 h 9a41ae94 : [Android 48623926212](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48623926212) SUCCESS (workflow exact) ; Web non retourné au relevé, ne pas déclarer 4/4. 

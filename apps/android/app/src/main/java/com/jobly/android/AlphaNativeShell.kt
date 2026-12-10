@@ -3,6 +3,8 @@ package com.jobly.android
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,12 +51,12 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             }
             val drawer = rememberDrawerState(DrawerValue.Closed)
             val scope = rememberCoroutineScope()
-            val drawerAvailable = !wide && state != null && !keyboardVisible && AlphaRoutes.secondaryTabs(state.role).isNotEmpty()
+            val drawerAvailable = state != null && !keyboardVisible && AlphaRoutes.secondaryTabs(state.role).isNotEmpty()
             LaunchedEffect(state?.role, drawerAvailable) { drawer.snapTo(DrawerValue.Closed) }
             ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawerAvailable && drawer.isOpen,
                 drawerContent = {
                     if (drawerAvailable && state != null) ModalDrawerSheet {
-                        Column(Modifier.fillMaxHeight().widthIn(max = 320.dp).padding(16.dp),
+                        Column(Modifier.fillMaxHeight().widthIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(if (state.lang == "en") "More" else "Autres espaces", style = MaterialTheme.typography.titleLarge)
                             AlphaRoutes.secondaryTabs(state.role).forEach { tab ->
@@ -109,7 +111,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
         popTransitionSpec = { if(motion) fadeIn(tween(180)) togetherWith fadeOut(tween(120)) else EnterTransition.None togetherWith ExitTransition.None },
         predictivePopTransitionSpec = { if(motion) fadeIn(tween(180)) togetherWith fadeOut(tween(120)) else EnterTransition.None togetherWith ExitTransition.None },
         entryProvider = { key -> NavEntry(key) {
-            val tabs = AlphaRoutes.tabs.getValue(state.role)
+            val tabs = AlphaRoutes.primaryTabs(state.role)
             if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0,0,0,0)) {
                 tabs.forEach { tab ->
                     NavigationRailItem(selected = state.tab == tab.root, onClick = { onSelect(tab.root) },

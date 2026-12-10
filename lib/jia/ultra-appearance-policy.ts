@@ -1,4 +1,4 @@
-import {JIA_APPEARANCE_INTERVAL_MS} from "./appearance-rotation";
+import {JIA_APPEARANCE_INTERVAL_MS} from "./appearance-rotation.ts";
 // A review reference is never a runtime asset. Only separately qualified
 // combinations with a matching immutable identity and asset digest are eligible.
 export type QualifiedLook = {id:string;outfit:string;hairstyle:string;accessories:readonly string[];status:string;identitySha256:string;assetSha256:string;rigPassed:boolean;visualPassed:boolean;rightsCleared:boolean};

@@ -32,8 +32,17 @@ internal object AlphaRoutes {
         }
         return all.filterNot { it.root == secondary }.take(4)
     }
+    // Derived from ALPHA_DRAWER and ALPHA_ACCOUNT; query-bound destinations stay on Web.
+    private val supplemental = mapOf(
+        "talent" to listOf<AlphaTab>(AlphaTab("/bons-plans", "Bons plans", "Good deals", "•"), AlphaTab("/communities", "Communauté", "Community", "•"), AlphaTab("/campus", "Campus", "Campus", "•"), AlphaTab("/events", "Événements", "Events", "•"), AlphaTab("/market-intelligence", "Marché de l’emploi", "Labour market", "•"), AlphaTab("/abonnement", "Mon abonnement", "Subscription", "•"), AlphaTab("/notifications", "Notifications", "Notifications", "•"), AlphaTab("/support", "Aide et assistance", "Help and support", "•"), AlphaTab("/offline", "Hors connexion", "Offline", "•"), AlphaTab("/talent/settings", "Mon compte", "My account", "•"), AlphaTab("/jobly-id", "JOBLY ID", "JOBLY ID", "•"), AlphaTab("/settings", "Sécurité et sauvegarde", "Security and backup", "•")),
+        "recruiter" to listOf<AlphaTab>(AlphaTab("/offline", "Hors connexion", "Offline", "•"), AlphaTab("/recruiter/mobility", "Mobilité", "Mobility", "•"), AlphaTab("/recruiter/profile", "Profil entreprise", "Company profile", "•"), AlphaTab("/notifications", "Notifications", "Notifications", "•"), AlphaTab("/support", "Aide et assistance", "Help and support", "•"), AlphaTab("/recruiter/settings", "Mon compte", "My account", "•"), AlphaTab("/settings", "Sécurité et sauvegarde", "Security and backup", "•")),
+        "partner" to listOf<AlphaTab>(AlphaTab("/partner/profile", "Profil partenaire", "Partner profile", "•"), AlphaTab("/notifications", "Notifications", "Notifications", "•"), AlphaTab("/support", "Aide et assistance", "Help and support", "•"), AlphaTab("/partner/settings", "Mon compte", "My account", "•"), AlphaTab("/partner/kyc", "Vérification KYC", "KYC verification", "•"), AlphaTab("/settings", "Sécurité et sauvegarde", "Security and backup", "•")),
+        "admin" to listOf<AlphaTab>(AlphaTab("/admin/community", "Communauté", "Community", "•"), AlphaTab("/admin/support", "Support", "Support", "•"), AlphaTab("/admin/jia", "J’IA", "J’IA", "•")),
+        "institution" to listOf<AlphaTab>()
+    )
     fun secondaryTabs(role: String): List<AlphaTab> =
-        tabs[role].orEmpty().filterNot { it in primaryTabs(role) }
+        (tabs[role].orEmpty().filterNot { it in primaryTabs(role) } + supplemental[role].orEmpty()).distinctBy { it.root }
+    fun destinations(role:String):List<AlphaTab> = primaryTabs(role)+secondaryTabs(role)
     private val children: Map<String, Map<String, String>> = mapOf(
         "talent" to mapOf("/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
         "recruiter" to mapOf("/recruiter/applications360" to "/recruiter/candidatures", "/recruiter/jobs/[id]" to "/recruiter/jobs", "/recruiter/jobs/new" to "/recruiter/jobs", "/recruiter/listings" to "/recruiter/jobs", "/recruiter/talents/profile" to "/recruiter/talents"),
@@ -59,7 +68,7 @@ internal object AlphaRoutes {
     fun tab(role: String, route: String): String? {
         if (!safeRoute(route)) return null
         val p = path(route)
-        tabs[role]?.firstOrNull { it.root == p }?.let { return it.root }
+        destinations(role).firstOrNull { it.root == p }?.let { return it.root }
         return children[role]?.entries?.firstOrNull { (pattern, _) ->
             val a = pattern.split('/'); val b = p.split('/')
             a.size == b.size && a.zip(b).all { (x, y) ->
@@ -96,7 +105,7 @@ internal class AlphaNativeNavigation {
     }
     fun target(root: String): String? {
         val s = state ?: return null
-        if (AlphaRoutes.tabs[s.role]?.none { it.root == root } != false) return null
+        if (AlphaRoutes.destinations(s.role).none { it.root == root }) return null
         return stacks[root]?.lastOrNull() ?: root
     }
     fun backTarget(): String? {
