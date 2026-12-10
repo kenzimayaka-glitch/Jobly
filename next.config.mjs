@@ -9,6 +9,7 @@ const nextConfig = {
   // ExcelJS uses Node ZIP streams; do not bundle optional S3 adapters.
   serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "exceljs"],
   outputFileTracingIncludes: {
+    "/api/jia/timed-voice": ["./runtime/jia-voice/**/*"],
     "/api/jia/extension/download": ["./apps/jia-chrome-extension/**/*"],
   },
   async headers() {
