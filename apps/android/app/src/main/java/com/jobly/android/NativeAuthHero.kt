@@ -89,10 +89,10 @@ private val phrases = listOf(
         frame.phrase?.let { index ->
             val talent = index % 2 == 0
             Text(buildAnnotatedString {
-                withStyle(SpanStyle(color = if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF))) {
+                withStyle(SpanStyle(color = (if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF)).copy(alpha = frame.alpha))) {
                     append(if(talent) "Chers talents, " else "Chers recruteurs, ")
                 }
-                withStyle(SpanStyle(color = Color.White)) { append(phrases[index]) }
+                withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(phrases[index]) }
             }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
         }
