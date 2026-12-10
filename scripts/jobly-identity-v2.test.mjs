@@ -25,3 +25,12 @@ test("identifier matching treats SQL wildcard characters literally",()=>{
  assert.equal(literalIdentityPattern("A%B_C"),"A\\%B\\_C");
  assert.equal(literalIdentityPattern("A\\B"),"A\\\\B");
 });
+
+import {isProviderEmailOtp,isRecoveryCode,EMAIL_OTP_MIN_LENGTH,EMAIL_OTP_MAX_LENGTH} from "../lib/recovery-policy.ts";
+import {isActivationCode} from "../lib/managed-activation-policy.ts";
+test("provider email OTP contract is distinct from six-digit managed temporary code",()=>{
+ assert.equal(EMAIL_OTP_MIN_LENGTH,6);assert.equal(EMAIL_OTP_MAX_LENGTH,10);
+ for(const value of ["012345","0123456","01234567","012345678","0123456789"]){assert.equal(isProviderEmailOtp(value),true);assert.equal(isRecoveryCode(value),true);}
+ for(const value of [null,undefined,123456,"12345","01234567890","12345x"," 123456","123456 ","123456\n","１２３４５６"]){assert.equal(isProviderEmailOtp(value),false);assert.equal(isRecoveryCode(value),false);}
+ assert.equal(isActivationCode("012345"),true);assert.equal(isActivationCode("01234567"),false);assert.equal(isActivationCode("0123456789"),false);
+});
