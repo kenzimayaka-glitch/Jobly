@@ -46,3 +46,30 @@ test("original CV upload and read require private storage and owner-bound canoni
   assert.equal(owns(owner+"/"+file,owner),true);
   for(const bad of ["other/"+file,owner+"/../"+file,owner+"/"+file+"/x",owner+"/x.pdf",null,owner+"/"+file+".exe"]) assert.equal(owns(bad,owner),false);
 });
+
+test("photo privacy requires owner-bound path and explicit current consent",async()=>{
+ const {photoLocation,publicPhotoUrl,publicPhotoAllowed,ownerPhotoUrls}=await import("../lib/profile-photo-privacy.ts");
+ const id="synthetic-user",owner="11111111-1111-1111-1111-111111111111",path=owner+"/22222222-2222-2222-2222-222222222222.jpg";
+ const base={id,authUserId:owner,profilePhotoStoragePath:path,profilePhotoVisibility:"PRIVATE",profilePhotoConsentAt:null,profilePhotoUrl:null};
+ assert.equal(photoLocation(path,owner).bucket,"profile-photos-private");
+ for(const invalid of ["other/"+path,owner+"/../secret.jpg",owner+"/evil.svg",owner+"/x.jpg","legacy:"+owner+"/../secret",null])assert.equal(photoLocation(invalid,owner),null);
+ assert.equal(photoLocation("legacy:"+owner+"/archived_test",owner).bucket,"profile-photos");
+ assert.equal(publicPhotoAllowed(base),false);
+ const published={...base,profilePhotoVisibility:"PUBLIC",profilePhotoConsentAt:"2026-12-10T00:00:00Z",profilePhotoUrl:publicPhotoUrl(id)};
+ assert.equal(publicPhotoAllowed(published),true);
+ assert.equal(publicPhotoAllowed({...published,profilePhotoConsentAt:null}),false);
+ assert.equal(publicPhotoAllowed({...published,profilePhotoVisibility:"PRIVATE"}),false);
+ assert.equal(publicPhotoAllowed({...published,profilePhotoStoragePath:"legacy:"+owner+"/archived_test"}),false);
+ assert.equal(publicPhotoAllowed({...published,profilePhotoUrl:"https://example.test/raw"}),false);
+ assert.equal(publicPhotoUrl("../other"),null);
+ const calls=[];
+ const db={storage:{getBucket:async()=>({data:{public:false}}),from:bucket=>({createSignedUrl:async(p,ttl)=>{calls.push({bucket,p,ttl});return {data:{signedUrl:"signed"}}}})}};
+ const urls=await ownerPhotoUrls(db,base);assert.equal(urls.visibility,"PRIVATE");assert.equal(urls.url,"signed");
+ assert.deepEqual(calls.map(x=>x.ttl),[60,60]);
+ await assert.rejects(()=>ownerPhotoUrls({storage:{getBucket:async()=>({data:{public:true}})}},base),/private/);
+ const route=readFileSync(new URL("../app/api/auth/profile-photo/route.ts",import.meta.url),"utf8");
+ assert.match(route,/body\.consent!==true/);
+ assert.match(route,/profilePhotoVisibility:"PRIVATE",profilePhotoConsentAt:null/);
+ assert.match(route,/!latest\|\|!publicPhotoAllowed\(latest\)/);
+ assert.doesNotMatch(route,/getPublicUrl\(|public:\s*true/);
+});
