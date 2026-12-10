@@ -11,7 +11,7 @@ export function photoLocation(value:unknown,owner:unknown) {
  if(!path.startsWith(owner+"/")||path.length>512)return null;
  const tail=path.slice(owner.length+1);
  if(legacy){
-  if(!/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(tail)||tail.split("/").some(x=>x==="."||x==="..")||!/\.(?:jpe?g|png|webp)$/i.test(tail))return null;
+  if(!/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(tail)||tail.split("/").some(x=>x==="."||x===".."))return null;
  }else if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i.test(tail))return null;
  return {bucket:legacy?LEGACY_PHOTO_BUCKET:PRIVATE_PHOTO_BUCKET,path,legacy};
 }
