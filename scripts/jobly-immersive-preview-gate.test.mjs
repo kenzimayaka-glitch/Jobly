@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {verifyImmersivePreview,IMMERSIVE_BRANCH,E2E_REF,E2E_URL} from "./jobly-immersive-preview-gate.mjs";
+const jwt=(ref,role)=>"eyJhbGciOiJIUzI1NiJ9."+Buffer.from(JSON.stringify({ref,role})).toString("base64url")+".fixture";
+const fixture={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:IMMERSIVE_BRANCH,VERCEL_GIT_COMMIT_SHA:"a".repeat(40),JOBLY_IMMERSIVE_E2E:"1",NEXT_PUBLIC_SUPABASE_URL:E2E_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_fixture",NEXT_PUBLIC_SUPABASE_ANON_KEY:jwt(E2E_REF,"anon"),SUPABASE_SERVICE_ROLE_KEY:jwt(E2E_REF,"service_role"),DATABASE_URL:"postgresql://postgres."+E2E_REF+":fixture@aws-0-eu-west-1.pooler.supabase.com:6543/postgres",DIRECT_URL:"postgresql://postgres:fixture@db."+E2E_REF+".supabase.co:5432/postgres"};
+test("unrelated builds unchanged",()=>assert.deepEqual(verifyImmersivePreview({VERCEL_ENV:"production",VERCEL_GIT_COMMIT_REF:"main"}),{required:false,issues:[]}));
+test("exact isolated configuration passes preflight only",()=>assert.deepEqual(verifyImmersivePreview(fixture),{required:true,issues:[]}));
+test("missing attestation and production target fail closed",()=>{assert.ok(verifyImmersivePreview({...fixture,JOBLY_IMMERSIVE_E2E:""}).issues.includes("branch-isolation-attestation"));assert.ok(verifyImmersivePreview({...fixture,VERCEL_ENV:"production"}).issues.includes("preview-only"));});
+test("wrong URL, key or database cannot silently pass",()=>{const r=verifyImmersivePreview({...fixture,NEXT_PUBLIC_SUPABASE_URL:"https://wrong.supabase.co",SUPABASE_SECRET_KEY:jwt("wrong","service_role"),DATABASE_URL:"postgresql://postgres:wrong@db.wrong.supabase.co:5432/postgres",DIRECT_URL:"postgresql://postgres:wrong@db.wrong.supabase.co:5432/postgres"});for(const issue of ["e2e-supabase-url","server-key-format-or-ref","e2e-database-url","e2e-direct-url"])assert.ok(r.issues.includes(issue));});
+test("explicit isolation outside intended branch fails",()=>assert.ok(verifyImmersivePreview({...fixture,VERCEL_GIT_COMMIT_REF:"e2e/recette"}).issues.includes("exact-branch")));

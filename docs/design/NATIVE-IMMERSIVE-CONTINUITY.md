@@ -1,3 +1,9 @@
+# 11/12/2026 — B4.2 : résolution préparatoire du verrou Vercel
+- 48668337542 entièrement SUCCESS (privacy/APK/émulateur 3/3), 48669138424 privacy SUCCESS et APK/émulateur en cours au relevé.
+- Audit Vercel : variables E2E Supabase et DB réservées à e2e/recette ; variables génériques partagées Production/Preview ; aucun environnement personnalisé. Branche e2e/recette 371d547a divergente de 532bd41b (532 ahead/964 behind). Git auto-déploiement désactivé par vercel.json. Pas de force-push ni de changement production.
+- Préflight bloquant spécifique à la branche immersive ajouté avant build Vercel : environnement Preview, SHA, attestation isolation, URL E2E, format/ref JWT, connexions DB/DIRECT E2E ; test régression sans vrais secrets. Clés opaques requièrent revue mapping. Manuel docs/design/IMMERSIVE-HOSTED-GATE.md. Pas de déploiement déclenché tant que le mapping privé n'est pas confirmé. Aucun accès aux valeurs secrètes, aucune fixture. B4.2 reste ouvert pour preview exacte et qualification hébergée/visuelle.
+---
+
 # 11/12/2026 — Relevé CI de qualification B4.2
 - [Campagne 48667648682](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48667648682) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke SUCCESS.
 - [Campagne 48668337542](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48668337542) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS.

@@ -6,6 +6,8 @@ on:
       - "apps/android/**"
       - "scripts/jobly-alpha-candidate.test.mjs"
       - "scripts/jobly-native-immersive.test.mjs"
+      - "scripts/jobly-immersive-preview-gate*.mjs"
+      - "vercel.json"
       - "docs/design/native-route-register-20261210.json"
       - "scripts/payment-sms-android.test.mjs"
       - "lib/paymentSms/android-bridge.ts"
@@ -33,6 +35,8 @@ on:
       - "apps/android/**"
       - "scripts/jobly-alpha-candidate.test.mjs"
       - "scripts/jobly-native-immersive.test.mjs"
+      - "scripts/jobly-immersive-preview-gate*.mjs"
+      - "vercel.json"
       - "docs/design/native-route-register-20261210.json"
       - "app/jia/android-assist/**"
       - "lib/jia/android-bridge.ts"
@@ -65,7 +69,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --experimental-strip-types --test scripts/android-jia-bridge.test.mjs scripts/payment-sms-android.test.mjs scripts/jobly-native-alpha.test.mjs scripts/jobly-alpha-design.test.mjs scripts/jobly-alpha-motion.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/jobly-alpha-integration.test.mjs scripts/jobly-native-immersive.test.mjs
+      - run: node --experimental-strip-types --test scripts/android-jia-bridge.test.mjs scripts/payment-sms-android.test.mjs scripts/jobly-native-alpha.test.mjs scripts/jobly-alpha-design.test.mjs scripts/jobly-alpha-motion.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/jobly-alpha-integration.test.mjs scripts/jobly-native-immersive.test.mjs scripts/jobly-immersive-preview-gate.test.mjs
 
   android-debug-build:
     runs-on: ubuntu-latest
