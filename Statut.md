@@ -1,3 +1,37 @@
+# CHECKPOINT DESIGN — Refonte immersive JOBLY 360° — 10/12/2026
+
+## Mandat et état de préparation
+- Décisions UI/UX d'authentification figées par le porteur du projet ; refonte intégrale Android natif, Web responsive et PWA envisagée, sans suppression du patrimoine fonctionnel ni régression. Ancien design = référence minoritaire, logo officiel préservé. Le cahier pharmacie transmis est une inspiration de design uniquement, pas un périmètre métier JOBLY.
+- Sept fichiers PNG reçus dans `public/design-images/` sur main, commit [8ef6ba3d](https://github.com/kenzimayaka-glitch/Jobly/commit/8ef6ba3dc446d7ede609ec1bee72729ff6349dd8). Inventaire exact : `Image ChatGPT 10 déc. 2026, 13_36_57-1.png`, `Image ChatGPT 10 déc. 2026, 13_36_58-2.png`, `Image ChatGPT 10 déc. 2026, 13_36_59-3.png`, `Image ChatGPT 10 déc. 2026, 13_37_00-4.png`, `Image ChatGPT 10 déc. 2026, 13_37_01-5.png`, `Image ChatGPT 10 déc. 2026, 13_37_01-6.png`, `Entretien de carrière autour de la croissance.png`. Le commit atteste la présence des fichiers, pas leur décodage, résolution, correspondance visuelle, cadrage ou intégration runtime. Vérifier notamment que l'étape 02 représente une invitation par mail (et non un appel). La septième photo a été générée à partir de la référence du même jeune homme avec son responsable, entretien de progression.
+- Ne pas renommer/supprimer les fichiers existants avant cartographie de leurs références ; prévoir assets optimisés locaux Web/PWA et Android natif, manifest de correspondance explicite et fallbacks.
+
+## Authentification — référence fonctionnelle et graphique obligatoire
+- Enveloppe persistante : photo HD entièrement au-dessus du KYC, englobant logo officiel, en-tête, date, heure, notifications et arrière-plan de la barre de statut Android en edge-to-edge, sans simuler les icônes système. Seuls les composants fonctionnels du KYC changent d'une étape à l'autre ; conserver position et état du formulaire, cycle visuel non réinitialisé. KYC resserré, espaces verticaux 6–8 dp et cibles tactiles au moins 48 dp ; copyright permanent en bas, proposé « © 2026 NAXA » avec année dynamique, respect des insets et du clavier. Défilement autonome du formulaire si nécessaire.
+- Sept photos dans l'ordre recherche, mail d'entretien, entretien, confirmation d'acceptation, signature du contrat, félicitations, suivi de carrière. Même personnage, 5 s/photo, 2 phrases de 2,5 s (talent puis recruteur), cycle 35 s ; transitions photos et textes volontairement décalées, fondus d'entrée/sortie doux. Réglages proposés à qualifier : décalage 300 ms, fondu photo 800 ms, texte 350 ms. Éviter l'affichage d'un message associé à la mauvaise photo au raccord.
+- « Chers talents, » en jaune canari, « Chers recruteurs, » en bleu JOBLY, suite en blanc lisible ; pas de bandeau ni indicateur technique. Position aléatoire contrôlée dans zones libres, sans chevauchement KYC, logo, entête, notifications, visages si possible ; disparition puis apparition ailleurs sans translation traversant l'écran. Opacité de la photo diminuée de 5 points par rapport à référence, sans dégrader le contraste du KYC. Respect réduction des animations et mode clair/sombre, langue et offline. Jamais de verrou temporel, ni obligation de visionnage, ni blocage si média absent.
+- Phrases proposées (talent / recruteur, précédées des interpellations ci-dessus) :
+  1. trouvez l'opportunité à la hauteur de vos ambitions. / découvrez les talents qui construiront votre avenir.
+  2. votre avenir vous donne rendez-vous. / invitez les talents qui font la différence.
+  3. révélez tout votre potentiel. / rencontrez les compétences dont vous avez besoin.
+  4. vos compétences ouvrent de nouvelles portes. / choisissez les talents qui feront votre réussite.
+  5. donnez vie à vos ambitions. / construisez des collaborations durables.
+  6. savourez votre réussite, vous l'avez méritée. / célébrez l'arrivée de vos nouveaux talents.
+  7. continuez à grandir et à vous surpasser. / accompagnez l'évolution de vos talents.
+- Les règles IAM V2 déjà inscrites dans ce registre restent applicables ; aucune refonte graphique ne doit les contourner.
+
+## Design global — direction proposée, à consolider après vidéos
+- Blanc #FFFFFF, jaune canari #FFD600, bleu #0066FF (nuances proposées, contrôler les tokens officiels avant adoption). Secondaires proposés : nuit #081B33, saphir #173B70, cyan #00C2FF, glacier #EAF2FF, vanille #FFF7CC, polaire #F5F7FA, perle #E2E8F0, ardoise #64748B, anthracite #111827. Couleurs sémantiques dédiées, contrastes vérifiés, charte prioritaire sur personnalisation système.
+- Audit intégral routes/pages/permissions/données par profil et univers, puis contre-audit contradictoire. Une destination métier canonique : CV distinct du profil, profil distinct de Partner, Campus distinct d'Event, conserver les raccordements métier sans duplication d'état (Career Journey 360 et Event sources de vérité). Navigation prévisible : barre flottante rétractable 4 destinations principales maximum selon profil, tiroir gauche trois traits pour secondaires, profil pour compte/préférences, trois points droite pour actions contextuelles ; onglets locaux cohérents, rail/tablette, liste-détail, conservation état et scroll. Aléatoire contrôlé réservé aux animations, pas aux destinations.
+- Single Activity/Compose/Navigation 3 à qualifier selon compatibilité réelle ; Material 3, edge-to-edge, Bento fonctionnel, glassmorphism maîtrisé, motion à ressort, transitions partagées, retour prédictif, haptics, scroll animé dans les deux sens, compteurs et graphiques animés, skeleton, thèmes clair/sombre, offline compatible, performance et accessibilité. Aucune référence au développement IA, aucun texte de codage/démonstration/illustration ; J’IA reste une fonctionnalité métier. Réécrire les textes utilisateur, couvrir états vides/erreurs/chargements et toutes langues existantes. Ne pas inventer de fonctionnalité métier ni déclarer vert sans preuve.
+- Pilotage : Distinguished Principal Product Design, Android Architecture & Immersive Experience Engineer ; mobiliser experts architecture, UX information, motion, accessibilité, performance, recrutement, carrière, web/PWA, QA et contre-auditeur indépendant.
+
+## Gates / prochaine étape
+- VERT : mandat graphique documenté ; 7 fichiers reçus sur GitHub (preuve ci-dessus).
+- JAUNE : qualification visuelle des 7 fichiers, mapping et intégration runtime non effectués ; deux vidéos d'inspiration encore attendues, palette secondaire proposée non définitivement validée.
+- NON LANCÉ : audits globaux, contre-audit d'alignement, prompt maître 360°, refonte, tests et déploiement. Attendre les deux vidéos et la validation explicite du porteur du projet avant ces travaux. Aucune modification de code, données, infrastructure, ou publication effectuée par cette passe documentaire.
+
+---
+
 # CHECKPOINT CTO — intégration de livraison JOBLY (03/12/2026)
 
 - Dernier candidat fonctionnel ea096675 : six workflows SUCCESS 45/45 jobs (B1 19, B234 13, B5 8, build 3, Security 1, Africa 1); Android 3/3 dernier run sur 5df38d52, non relancé sur refonte, ne pas additionner à la même SHA. Révisions b6782ce9 et 363a4631 uniquement documentation.
