@@ -1,3 +1,13 @@
+## Addendum de qualification — 10/12/2026
+
+Le cahier directeur reste applicable. Les corrections livrées et attestées à ce jour sont : focus clavier modal, restauration du focus à la fermeture, Escape, protection des soumissions vides/occupées et de la composition IME; six packs de libellés statiques FR/EN/AR/PT/ES/SW pour les blocs offres, candidatures, profils, CV, évaluations, consentement et espaces métier; mode scène responsive et statut réel de prise de parole. Rendu réel Chromium synthétique réussi 48348423272 (artefact 16306577143), pas une recette d'avatar Ultra. Les textes dynamiques et langues partiellement prises en charge ne sont pas réputés intégralement traduits.
+
+Voix FR/EN et intégration technique du moteur qualifiées en laboratoire; JIA_TIMED_VOICE_BINARY non attesté sur hôte cible. Manifeste assets/jia/ultra/runtime-candidate.json : asset:null, sha256:null au relevé; conserver la garde Ultra, aucune substitution du portrait conceptuel à l'asset 3D. Le personnage final, l'écoute et la synchronisation audiovisuelle sur appareil réel restent à valider. La preview Web f6456623 est READY; vérifications HTTP en lecture seule effectuées, pas de preuve du parcours authentifié J’IA hébergé. Android 3/3 sur révision qualifiée en laboratoire, pas de validation physique.
+
+Supabase E2E/PROD : réconciliation SQL appliquée, 184 tables, 2164 signatures de colonnes, 404 politiques, 84 RPC, 1416 permissions effectives identiques; la vue jia_memory_unified conserve la définition, security_invoker et les frontières d'accès après alignement de confidence. Pas d'import des conversations de test. Ne pas réactiver automatiquement les médias privés ni promouvoir PROD sur la seule base du vert laboratoire.
+
+---
+
 # J’IA 360 — Living Adaptive Conversation
 > Cahier directeur produit, UX/UI, architecture et validation  
 > Version : 1.0 — 6 novembre 2026  
