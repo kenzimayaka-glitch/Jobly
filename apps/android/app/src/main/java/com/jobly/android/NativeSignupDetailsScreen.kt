@@ -2,6 +2,8 @@ package com.jobly.android
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -278,27 +280,30 @@ internal object NativeSignupDetailsContract {
     }
     fun validEmail(value: String) = value.length <= 254 && value.trim().matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}"))
 }
-internal data class NativeSignupDetailsState(val nonce: String, val country: String = "CM", val busy: Boolean = false, val error: String = "", val otp: NativeSignupOtpState? = null)
+internal data class NativeSignupDetailsState(val nonce: String, val country: String = "CM", val busy: Boolean = false, val error: String = "", val otp: NativeSignupOtpState? = null, val initial: NativeSignupDetailsInput? = null)
 internal data class NativeSignupDetailsInput(val firstName: String, val lastName: String, val phone: String, val country: String, val email: String)
 @Composable internal fun NativeSignupDetailsScreen(state: NativeSignupDetailsState, motion: Boolean, onSubmit: (NativeSignupDetailsInput) -> Unit, onClose: () -> Unit,
     onVerify: (String) -> Unit = {}, onResend: () -> Unit = {}, onContinue: () -> Unit = {}) {
-    var firstName by remember(state.nonce) { mutableStateOf("") }
-    var lastName by remember(state.nonce) { mutableStateOf("") }
-    var phone by remember(state.nonce) { mutableStateOf("") }
-    var email by remember(state.nonce) { mutableStateOf("") }
+    var firstName by remember(state.nonce) { mutableStateOf(state.initial?.firstName.orEmpty()) }
+    var lastName by remember(state.nonce) { mutableStateOf(state.initial?.lastName.orEmpty()) }
+    var phone by remember(state.nonce) { mutableStateOf(state.initial?.phone.orEmpty()) }
+    var email by remember(state.nonce) { mutableStateOf(state.initial?.email.orEmpty()) }
     var country by remember(state.nonce) { mutableStateOf(state.country.takeIf { it in NativeSignupDetailsContract.countries } ?: "CM") }
     var picker by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val countries = remember { NativeSignupDetailsContract.countries.entries.sortedBy { Locale("",it.key).getDisplayCountry(Locale.FRENCH) } }
     val otp = state.otp
+    val formScroll = rememberScrollState()
+    LaunchedEffect(otp != null, otp?.verified) { formScroll.scrollTo(0) }
     val busy = state.busy || otp?.busy == true
     BackHandler { if (!busy) { if (otp?.verified == true) onContinue() else onClose() } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val compact = maxHeight < 420.dp
                 Column(Modifier.fillMaxSize()) {
-                    NativeAuthHero(motion, compact = maxHeight < 420.dp)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NativeAuthHero(motion, compact = compact)
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (otp != null) {
                             NativeSignupOtpContent(otp, motion, onVerify, onResend, onContinue, onClose)
                         } else {
@@ -326,8 +331,8 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
     if (picker && otp == null) AlertDialog(onDismissRequest = { picker = false }, title = { Text("Choisir le pays") }, text = {
         Column {
             OutlinedTextField(query, { query = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Rechercher") })
-            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                countries.filter { (code,dial) -> (Locale("",code).getDisplayCountry(Locale.FRENCH) + " " + code + " " + dial).contains(query, ignoreCase = true) }.forEach { (code,dial) ->
+            LazyColumn(Modifier.heightIn(max = 300.dp)) {
+                items(countries.filter { (code,dial) -> (Locale("",code).getDisplayCountry(Locale.FRENCH) + " " + code + " " + dial).contains(query, ignoreCase = true) }, key = { it.key }) { (code,dial) ->
                     TextButton(onClick = { country = code; phone = ""; picker = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(Locale("",code).getDisplayCountry(Locale.FRENCH) + " (" + dial + ")") }
                 }
             }

@@ -880,7 +880,7 @@ export default function Home() {
   function openNativeDetails(){
     const bridge=nativeDetailsBridge();if(!bridge||!nativeDetailsAvailable||busy||signupRequestInFlight.current)return;
     const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;
-    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code}));}catch{nativeDetailsNonce.current=null;}
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code,details:{firstName:firstName.slice(0,120),lastName:lastName.slice(0,120),phone:phone.slice(0,15),email:email.slice(0,254)}}));}catch{nativeDetailsNonce.current=null;}
   }
   async function verifySignupOtp() {
     if (otpInFlight.current) return;
