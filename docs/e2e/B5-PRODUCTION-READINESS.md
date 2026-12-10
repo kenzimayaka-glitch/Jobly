@@ -1,3 +1,22 @@
+# 10/12/2026 — F03 voix hébergée VERTE : qualification réelle six langues et nouveau résiduel CI Ultra
+
+Révision applicative f2acf7c5edff71d30a59386396ea2affc018ac3f, deployment dpl_R7BcEMSdiZnjBR9tvF85eBZbYLcf, https://jobly-c0651-29jbimx0q-portfolio-5555.vercel.app, target preview/null, READY vérifié. Correction TS2769 par NODE_ENV explicite validée; build/typecheck job 149211838327 SUCCESS (run 48563439205 sur retarget CI 21eb53ed). Moteur vocal dédié 48563329601 SUCCESS 7/7. B234 48563329692 13/13 SUCCESS sur f2acf7c5; runtime B2 149211262295 68/68 (OTP natif numérique huit chiffres), B3 149211262039 49/49, B4 149211262198 40/40, soit 157/157 et trois cleanupVerified=true.
+
+## Clôture technique voix hébergée
+
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48563438935, job 149211652612 SUCCESS, 53/53 PASS, zéro FAIL, cleanupVerified=true (14:07:52 UTC). Préflight OIDC : dix réponses transitoires 302 sans suivi, tentative 11 à 14:07:04 UTC 401 JSON exact, authentification plateforme réussie avant fixtures. POST /api/jia/timed-voice : anonyme 401 PASS, langue non prise en charge 400 PASS, texte trop long 400 PASS, six requêtes authentifiées FR EN AR PT ES SW HTTP 200 chacune, WAV réel, profil, signal et phonèmes validés. Les cinq échecs vocaux hébergés précédents sont levés; quatre langues supplémentaires qualifiées. Aucun fournisseur externe payant, pas de simulation de réponse vocale. F03 Voix : VERT pour moteur et API hébergée sur candidat exact; écoute humaine et téléphone physique restent des critères distincts non exécutés. Android job skipped intentionnel.
+
+## Campagnes transversales et résiduel
+
+Build 48563439205 3/4 SUCCESS, seul job JIA Ultra — full video decode (no media artifacts) 149211838442 FAILURE. Cause directe attestée : runner Ubuntu 26.04 (resolute), étape command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg), apt ne trouve pas ffmpeg (E: Unable to locate package ffmpeg, exit 100 à 14:05:17 UTC). Aucun décodage exécuté par ce job; aucune régression vidéo/3D démontrée. Prochaine correction proposée : cibler un runner Ubuntu LTS explicite avec ffmpeg/ffprobe vérifiables (p.ex. ubuntu-24.04) et réexécuter les assertions de décodage sans les réduire ni publier les médias privés. Vérifier disponibilité et provenance des dépendances. Résultat antérieur 65/65 de reconstruction reste distinct; approbation humaine et asset Ultra final non attestés.
+B1 48563439617 18/19 SUCCESS, 0 FAIL, autres états [{"id":149217570950,"name":"B1 — matrice intégrée rôles, états, frontières et écrans","status":"in_progress","conclusion":null}]. Identity 48563438871, Security 48563438851, Afrique 48563439022 : 1/1 SUCCESS chacun. Les preuves sont sur révisions identifiées, pas un score global métier.
+
+## Registre de reprise
+
+F01 photos/institution et notifications internes : VERT hébergé sur 27b2fc0f, à requalifier sur nouveau candidat si nécessaire; B2 hébergé précédent 70/71, réserve Gmail « talent denied Gmail token use » non résolue (B2 laboratoire actuel 68/68 ne suffit pas à prouver Gmail hébergé). F02 OTP génération/vérification vert laboratoire, réception externe et activation preview jaunes. F03 Android APK preview précédent vert build, physique et release jaunes. F03 Voix API hébergée VERT 53/53 B3, écoute/physique distincts. F03 Ultra nouvelle réserve CI installation ffmpeg ROUGE, ancienne structure verte, revue/asset final jaunes. F03-NATIVE non engagé, F04 non engagé. Priorité suivante : correction du runner Ultra puis diagnostic Gmail hébergé; pas de refonte des périmètres déjà prouvés. Aucun changement code, relance ou promotion PROD durant ce contrôle. [skip ci]
+
+---
+
 # 10/12/2026 — F03 voix : correction TS2769, relance globale et preview dédiée
 
 Mandat : correction unique du typage ProcessEnv après construction eSpeak NG réussie sur Vercel. Commit applicatif f2acf7c5edff71d30a59386396ea2affc018ac3f : lib/jia/serverTimedVoice.ts, ajout explicite NODE_ENV:process.env.NODE_ENV??"production" dans l'environnement enfant minimal de spawn. PATH, LANG et chemin de données linguistiques conservés; aucune propagation ...process.env, aucun cast contournant le contrôle des types, aucun secret serveur transmis. Auth, validation du corps, quotas, limites de synthèse inchangés. Cause antérieure prouvée TS2769 et erreur secondaire never; ne pas déclarer le build intégral vert avant preuve.
