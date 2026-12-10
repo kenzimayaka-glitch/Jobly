@@ -32,11 +32,11 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {},
     nativeSignupOtp: NativeSignupOtpState? = null, onSignupVerify: (String) -> Unit = {}, onSignupResend: () -> Unit = {},
     onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {},
-    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}) {
+    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}, nativeJiaWelcome: String? = null, onJiaContinue: () -> Unit = {}, onJiaBack: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null && nativeActivation == null && nativeSignupOtp == null && nativeSignupDetails == null) navigation.state else null
+            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null && nativeActivation == null && nativeSignupOtp == null && nativeSignupDetails == null && nativeJiaWelcome == null) navigation.state else null
             val fontScale = LocalDensity.current.fontScale
             val navHeight = if (fontScale > 1.3f) 104.dp else 84.dp
             val haptic = LocalHapticFeedback.current
@@ -94,6 +94,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (nativeActivation != null) NativeActivationScreen(nativeActivation, motion, onActivationClose, onActivationLogin)
             if (nativeSignupOtp != null) NativeSignupOtpScreen(nativeSignupOtp, motion, onSignupVerify, onSignupResend, onSignupContinue, onSignupClose)
             if (nativeSignupDetails != null) NativeSignupDetailsScreen(nativeSignupDetails, motion, onSignupDetails, onSignupDetailsClose, onDetailsVerify, onDetailsResend, onDetailsContinue, onDetailsDraftClose, onIdentitySubmit)
+            if (nativeJiaWelcome != null) NativeJiaWelcomeScreen(nativeJiaWelcome,motion,onJiaContinue,onJiaBack)
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }

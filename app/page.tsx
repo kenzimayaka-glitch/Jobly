@@ -1033,6 +1033,25 @@ export default function Home() {
   }
   async function forgot() { if (!email.includes("@")) return setMessage("Entre l'adresse e-mail associée à ton compte."); setBusy(true); setMessage(""); try { await requestPasswordReset(email); goTo("reset-sent"); } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail de récupération."); } finally { setBusy(false); } }
 
+  useEffect(()=>{
+    if(screen!=="jia-welcome")return;
+    const bridge=(window as unknown as {joblyNativeJiaWelcome?:NativeLoginBridge}).joblyNativeJiaWelcome;
+    if(!bridge||typeof bridge.postMessage!=="function"||typeof window.crypto?.randomUUID!=="function"||window.top!==window||
+      location.pathname!=="/"||!["","?screen=login","?screen=signup"].includes(location.search)||location.hash)return;
+    const nonce=window.crypto.randomUUID();
+    bridge.onmessage=(event)=>{
+      try{
+        const d=JSON.parse(String(event.data));
+        if(d.nonce!==nonce)return;
+        if(d.type==="continue")window.location.assign("/ecosystem");
+        else if(d.type==="back")goTo("journey");
+      }catch{}
+    };
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce,language:displayLanguage}));}catch{}
+    return()=>{bridge.onmessage=null;try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[screen,displayLanguage]);
+
   const isEntry = screen === "welcome" || screen === "login";
   return <main className={`relative isolate flex min-h-[100dvh] w-full flex-col ${isEntry ? "jobly-entry-root" : "overflow-x-hidden bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
     <div className={`relative z-10 flex min-h-0 w-full flex-col gap-0 ${isEntry ? "jobly-entry-flow" : "flex-1"}`}>

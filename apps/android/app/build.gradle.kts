@@ -15,7 +15,18 @@ val joblyHost = URI(joblyBaseUrl).let { uri ->
     uri.host
 }
 
+// Package the existing official portrait layers, not the video clips.
+val welcomePortraitAssets = layout.buildDirectory.dir("generated/joblyWelcomeAssets")
+val syncWelcomePortraitAssets by tasks.registering(Sync::class) {
+    from(layout.projectDirectory.dir("../../../public/jia/outfits")) {
+        include("blue/*.webp", "white/*.webp", "yellow/*.webp")
+        into("jia/outfits")
+    }
+    into(welcomePortraitAssets)
+}
+
 android {
+    sourceSets.getByName("main").assets.srcDir(welcomePortraitAssets)
     namespace = "com.jobly.android"
     compileSdk = 36
 
@@ -51,6 +62,8 @@ android {
         }
     }
 }
+
+tasks.named("preBuild").configure { dependsOn(syncWelcomePortraitAssets) }
 
 kotlin {
     compilerOptions {
