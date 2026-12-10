@@ -50,8 +50,7 @@ internal object NativeTalentHomeContract {
 }
 @Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
     onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true,onAdmin:()->Unit={}){
-    val en=lang=="en"
-    fun copy(fr:String,english:String)=if(en)english else fr
+    fun copy(fr:String,english:String)=if(lang=="en")english else NativeTalentCopy.text(fr,lang)
     val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
     var menu by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
@@ -64,7 +63,15 @@ internal object NativeTalentHomeContract {
     val travel by remember(scrollState,limit,canMove){derivedStateOf{if(canMove)(scrollState.value*.10f).coerceIn(0f,limit) else 0f}}
     val reveal=remember(data.portrait){Animatable(if(canMove&&data.portrait!=null)0f else 1f)}
     LaunchedEffect(data.portrait,canMove){if(canMove&&data.portrait!=null&&reveal.value<1f)reveal.animateTo(1f,tween(950))else reveal.snapTo(1f)}
-    Column(modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+    val density=LocalDensity.current
+    CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
+    BoxWithConstraints(modifier.fillMaxSize()){
+    val wide=maxWidth>=720.dp
+    val compact=maxWidth<380.dp || density.fontScale>=1.5f
+    Column(Modifier.fillMaxSize()){
+    Row(Modifier.weight(1f).fillMaxWidth()){
+    if(wide)NativeTalentTabs(lang,true,navigate,Modifier.width(96.dp).fillMaxHeight())
+    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scrollState).padding(if(compact) 12.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Box{
                 TextButton(onClick={drawer=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
@@ -77,8 +84,8 @@ internal object NativeTalentHomeContract {
                     destinations.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={drawer=false;navigate(route)})}
                 }
             }
-            Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.width(112.dp).height(40.dp))
-            Spacer(Modifier.weight(1f))
+            Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.widthIn(max=112.dp).weight(1f,fill=false).height(40.dp))
+            Spacer(Modifier.weight(.1f))
             Box{
                 TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
                     .semantics { contentDescription=copy("Autres options","More options") }) { Text("•••") }
@@ -94,19 +101,23 @@ internal object NativeTalentHomeContract {
         // portrait RGB and proportions are unchanged, no sensor or idle animation.
         Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFF081B33),contentColor=Color.White){
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
-                Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                val heroText: @Composable (Modifier)->Unit = { slot ->
+                    CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
+                    Column(slot,verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Text(copy("Bonjour","Welcome")+if(data.firstName.isBlank()) " !" else ", "+data.firstName+" !",
                             style=MaterialTheme.typography.labelLarge,color=Color(0xFFFFD600))
                         Text(copy("Votre carrière mérite un vrai copilote.","Your career deserves a real copilot."),
                             Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
+                        Text(copy("Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités.","Find opportunities, grow your skills and move forward with confidence."),style=MaterialTheme.typography.bodyMedium)
                         Button(onClick={navigate("/ai/companion")},modifier=Modifier.heightIn(min=48.dp),
                             colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFD600),contentColor=Color(0xFF111827))){
                             Text(copy("Parler à J’IA","Talk to J’IA"))
                         }
                     }
-                    Box(Modifier.weight(1f).heightIn(min=180.dp).clipToBounds(),contentAlignment=Alignment.BottomEnd){
+                    }
+                }
+                val heroPortrait: @Composable (Modifier)->Unit = { slot ->
+                    Box(slot.heightIn(min=210.dp).clipToBounds(),contentAlignment=Alignment.BottomEnd){
                         Box(Modifier.align(Alignment.Center).fillMaxWidth().height(168.dp).graphicsLayer{translationY=-travel*.12f;alpha=if(canMove)(reveal.value*4.75f).coerceIn(0f,1f) else 1f}
                             .background(Brush.radialGradient(listOf(Color(0xFF173B70),Color(0xFF081B33))),RoundedCornerShape(28.dp)))
                         Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.85f).height(150.dp).graphicsLayer{translationY=-travel*.27f;rotationZ=9f}
@@ -127,9 +138,18 @@ internal object NativeTalentHomeContract {
                         }
                     }
                 }
+                if(compact)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                    heroText(Modifier.fillMaxWidth())
+                    heroPortrait(Modifier.align(Alignment.End).fillMaxWidth(.76f))
+                }else Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    heroText(Modifier.weight(1f));heroPortrait(Modifier.weight(1f))
+                }
             }
         }
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        if(compact)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),singleLine=true,label={Text(copy("Rechercher une offre","Search jobs"))})
+            Button(onClick={onSearch(query.trim())},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
+        }else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             OutlinedTextField(query,{query=it.take(200)},Modifier.weight(1f),singleLine=true,
                 label={Text(copy("Rechercher une offre","Search jobs"))})
             Button(onClick={onSearch(query.trim())},modifier=Modifier.heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
@@ -145,9 +165,9 @@ internal object NativeTalentHomeContract {
             Triple(copy("Candidatures envoyées","Applications sent"),NativeTalentHomeContract.count(data.applications),"/candidatures"),
             Triple(copy("Profil professionnel","Professional profile"),NativeTalentHomeContract.percent(data.completion),"/career-os"))
         stats.forEach{(label,value,route)->Card(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=64.dp)){
-            Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
-                Text(label,Modifier.weight(1f));Text(value,style=MaterialTheme.typography.titleLarge)
-                if(value=="—")Text(" "+copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
+            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Text(label);Text(value,style=MaterialTheme.typography.titleLarge)
+                if(value=="—")Text(copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
             }
         }}
         Text(copy("Offres recommandées","Recommended jobs"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
@@ -172,4 +192,22 @@ internal object NativeTalentHomeContract {
             "Campus" to "/campus",copy("Événements","Events") to "/events")
         links.forEach{(label,route)->OutlinedButton(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label)}}
     }
+    }
+    if(!wide)NativeTalentTabs(lang,false,navigate,Modifier.fillMaxWidth())
+    }
+    }
+    }
 }
+@Composable private fun NativeTalentTabs(lang:String,wide:Boolean,onNavigate:(String)->Unit,modifier:Modifier=Modifier){
+    val destinations=listOf(Triple("Accueil","/dashboard",R.drawable.alpha_ic_home),Triple("Emplois","/jobs",R.drawable.alpha_ic_work),
+        Triple("Candidatures","/candidatures",R.drawable.alpha_ic_check),Triple("Carrière","/career-os",R.drawable.alpha_ic_person))
+    val label:(String)->String={NativeTalentCopy.text(it,lang)}
+    if(wide)NavigationRail(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
+        destinations.forEach{(name,route,icon)->NavigationRailItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
+            icon={Icon(androidx.compose.ui.res.painterResource(icon),null)},label={Text(label(name))},alwaysShowLabel=true)}
+    }else NavigationBar(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
+        destinations.forEach{(name,route,icon)->NavigationBarItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
+            icon={Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={Text(label(name),style=MaterialTheme.typography.labelSmall,maxLines=2)},alwaysShowLabel=true)}
+    }
+}
+

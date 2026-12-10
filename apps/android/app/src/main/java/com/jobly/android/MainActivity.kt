@@ -999,7 +999,7 @@ class MainActivity : ComponentActivity() {
                                 nativeSignupDetails!=null || nativeJiaWelcome!=null || nativeEcosystem!=null)return
                             val snapshot=NativeTalentSnapshot.parse(body.optJSONObject("snapshot") ?: return) ?: return
                             nativeTalentOwner=owner
-                            nativeTalentLang=if(body.optString("lang")=="en") "en" else "fr"
+                            nativeTalentLang=body.optString("lang").takeIf{it in NativeTalentCopy.languages} ?: "fr"
                             nativeTalentChannel=NativeLoginChannel(nonce,url,replyProxy)
                             nativeTalentHome=snapshot.copy(allowMotion=body.optBoolean("allowMotion",false),canSwitchAdmin=body.optBoolean("canSwitchAdmin",false))
                             root.visibility=View.INVISIBLE

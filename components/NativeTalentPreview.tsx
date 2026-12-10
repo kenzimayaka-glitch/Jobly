@@ -37,7 +37,7 @@ export default function NativeTalentPreview({owner,snapshot,onDismissBonus}:{own
      if(sending){pending=true;return;}
      const stage=document.querySelector('[data-testid="talent-identity-stage"]');
      const image=stage?.querySelector<HTMLImageElement>('img.jobly-identity-portrait');
-     if(!image?.complete||!image.naturalWidth||!image.currentSrc.startsWith('blob:'))return;
+     if(!image?.complete||!image.naturalWidth||!image.currentSrc.startsWith('blob:')||image.src!==image.currentSrc)return;
      const cutout=stage?.classList.contains('is-cutout')===true;
      const next=cutout?2:1;if(next<=rank)return;
      sending=true;
@@ -80,7 +80,7 @@ export default function NativeTalentPreview({owner,snapshot,onDismissBonus}:{own
        const ch=channel.current;
        if(!live.current||!ch||body.nonce!==ch.nonce||typeof body.value!=="string")return;
        if(body.action==="closed"){close();return;}
-       if(body.action==="ready"){ch.stopPortrait=watchPortrait(ch);return;}
+       if(body.action==="ready"){if(!ch.stopPortrait)ch.stopPortrait=watchPortrait(ch);return;}
        const session=await getSupabaseClient().auth.getSession().catch(()=>null);
        if(!live.current||channel.current!==ch||session?.data.session?.user.id!==ch.owner||location.pathname!=="/dashboard"){close();return;}
        if(body.action==="dismissBonus"){onDismissBonus();return;}
@@ -98,5 +98,5 @@ export default function NativeTalentPreview({owner,snapshot,onDismissBonus}:{own
    }catch{close();}finally{busy.current=false;}
  }
  if(!available||!owner)return null;
- return <button type="button" onClick={()=>void open()} className="mx-auto my-2 block min-h-12 rounded-xl border border-line px-4 text-sm font-semibold">{lang==="en"?"Preview native home":"Aperçu de l’accueil natif"}</button>;
+ return <button type="button" onClick={()=>void open()} className="mx-auto my-2 block min-h-12 rounded-xl border border-line px-4 text-sm font-semibold">{({fr:"Aperçu de l’accueil natif",en:"Preview native home",ar:"معاينة الصفحة الرئيسية الأصلية",pt:"Pré-visualizar início nativo",es:"Vista previa del inicio nativo",sw:"Hakiki ukurasa wa mwanzo wa programu"} as Record<string,string>)[lang]??"Aperçu de l’accueil natif"}</button>;
 }

@@ -1,3 +1,9 @@
+# 10/12/2026 — B4.2 : passe de parité multilingue, responsive et accessibilité
+- Reprise SHA 610b64d6 ; 48667648682 privacy SUCCESS, APK/émulateur en cours au relevé. v1.5 parallaxe maintenu.
+- NativeTalentCopy : six langues FR/EN/AR/PT/ES/SW, traductions des chaînes d’accueil, navigation, compte et descriptions ; langue bridge conservée, RTL arabe sauf composition physique droite. Noms de marque inchangés. Contenu métier serveur non traduit artificiellement. Revue linguistique humaine et TalkBack restent ouverts.
+- Layout compact sous 380dp ou fontScale>=1,5 : texte et portrait superposés verticalement, portrait aligné physiquement à droite, recherche empilée, KPI sans colonnes comprimées ; navigation persistante 4 onglets/rail >=720dp. Description du hero restaurée. Contrôle du src réel et double acquittement du portrait. Recettes statiques et instrumentation 320dp/200% arabe ajoutées ; preuve appareil et hébergée non exécutées ici. Le mode aperçu reste explicite, pas de bascule définitive sans preuves. Aucun déploiement PROD/API/DB/IAM.
+---
+
 # 10/12/2026 — Relevé de qualification v1.5 et reprise B4.2
 - Campagne [48666652481](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48666652481), SHA 88d92bcc : privacy-tests SUCCESS, android-debug-build SUCCESS, android-emulator-smoke SUCCESS. 3/3 jobs. Cette preuve clôt la réserve instrumentation du SHA précédent, pas la validation visuelle physique ni celle du nouveau SHA.
 - [b5e2588](https://github.com/kenzimayaka-glitch/Jobly/commit/b5e2588f8eafbae87a77cf6a8cc45e0214d06f7e) : [48667648682](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48667648682), privacy et APK en cours, instrumentation en file au relevé. Corrections de robustesse portrait différé, navigation et ADMIN, formulaire/IME ajoutées. Aucun nouveau verdict prématuré.
