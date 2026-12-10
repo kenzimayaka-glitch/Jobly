@@ -1,3 +1,15 @@
+# POINT DE REPRISE IA — 10 décembre 2026
+
+**Lire en premier : [JOBLY-HANDOFF-20261210.md](https://github.com/kenzimayaka-glitch/Jobly/blob/fix/jobly-b1-freshness-20261201/docs/e2e/JOBLY-HANDOFF-20261210.md)**, créé par commit `3a73e2ca811ae7b81658346229c28555b430570e`. Il contient la référence applicative exacte, les sept campagnes, les corrections par fichier/commit, les preuves, les limites et le protocole de reprise. Il complète le checkpoint détaillé immédiatement ci-dessous, sans supprimer ni réécrire l'historique.
+
+- Référence applicative : `da669d217976212008d7de7aaa6b9f449b2cd0f2` ; CI `24b4bceca7f73f3db335e238eedd42a3eb0fdc45` ; reconstruction privée `50ea3b305f2f03b13f0b1a619097f21b90ebb0a8`.
+- 31/31 jobs réussis sur sept campagnes, 174/174 assertions hébergées (B2 79, B3 53, B4 42), cleanup vérifié trois fois. Preview READY `dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR`. Aucun échec en attente dans ces campagnes.
+- Acquis à conserver : OTP fournisseur 6–10 chiffres et interne 6, OIDC Preview, runner Chromium, voix six langues réelle, correctifs CMake/TypeScript, Gmail 401/403/403 et parseur 3/3, FFmpeg 20/20, APK debug exact, Ultra technique 65/65 avec gate release bloqué. Ne pas refaire ces corrections ni réexécuter les recettes sans changement pertinent ou preuve de régression.
+- Reprise exclusive : P01 livraison et activation positives sur boîte de test autorisée ; P02 import Gmail positif avec CV synthétique et OAuth autorisé ; P03 téléphone physique et écoute ; P04 revue privée du candidat Ultra disponible et hashé. Migration native intégrale et F04 production non engagées. Pas de vert fictif, de publication privée, de secret embarqué, ni promotion PROD implicite.
+- Ce changement est uniquement documentaire, `[skip ci]`. Aucun changement de code, configuration, DB ou production.
+
+---
+
 # 10/12/2026 — 15h48 Douala — BULK P01–P04 : 31/31 jobs, 174/174 assertions hébergées, réserves externes explicites
 
 Ce checkpoint remplace les états « en cours » du BULK précédent, historique intégral conservé. Candidat applicatif da669d217976212008d7de7aaa6b9f449b2cd0f2, Vercel dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR, https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app, target preview/null, READY confirmé. CI de qualification 24b4bceca7f73f3db335e238eedd42a3eb0fdc45 : 30/30 jobs SUCCESS (B1 19, hosted/APK 4, build 4, Identity/Security/Afrique 3). Reconstruction privée indépendante 50ea3b30 1/1 SUCCESS, soit 31/31 sur les sept campagnes de ce BULK, zéro échec, zéro attente. Ne pas assimiler à 100% GO LIVE ni additionner aux campagnes historiques.
