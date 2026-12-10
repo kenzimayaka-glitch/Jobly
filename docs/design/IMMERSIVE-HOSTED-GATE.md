@@ -1,3 +1,9 @@
+# 11/12/2026 — Relevé final du verrou d'infrastructure Vercel
+- Tentative réelle de création de NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY limitées à Preview et branche immersive, sans upsert : HTTP 400 BAD_REQUEST « Project jobly-c0.6.5.1 does not have a connected Git repository ». Relecture des métadonnées : aucune variable scoped immersive créée. Aucune valeur privée récupérée, aucune modification globale, aucune promotion.
+- Action opérateur : [Git Settings](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/settings/git) reconnecter exclusivement kenzimayaka-glitch/Jobly si autorisé, conserver le dépôt privé et désactivation auto-déploiement, puis [Environment Variables](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/settings/environment-variables) mapping E2E. Ne pas activer accès générique ou réutiliser secrets PROD. Les outils accessibles ne proposent pas de reconnexion Git.
+- 48669138424 : privacy/APK SUCCESS, émulateur en cours. 48669989823 (782dde22) privacy SUCCESS, APK et émulateur en cours au relevé. Préflight ajouté, contrôle de format et références ne vaut pas preuve d'isolation des clés opaques. Preview exacte non créée ; B4.2 demeure ouvert. Aucun déploiement production.
+---
+
 # B4.2 — Isolation préalable du candidat hébergé
 
 Branche de construction : `work/jobly-native-immersive-360-20261210`. Projet Vercel existant : `prj_7B3nK76wDdgQbHK4WFz59DsKKYJQ`. L'environnement Preview générique n'est pas déclaré isolé.
