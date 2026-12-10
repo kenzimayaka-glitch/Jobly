@@ -1,3 +1,10 @@
+# 11/12/2026 — B4.2 : reprise sans changement de visibilité
+- Décision utilisateur : poursuivre malgré dépôt public ; aucun secret ajouté au dépôt, aucun workflow à credentials sensibles, aucune mutation IAM/production.
+- Reconnexion Vercel : création et relecture de deux variables publiques E2E limitées à Preview/branche immersive réussies. Mapping serveur privé et connexions DB non attestés : déploiement hébergé et fixtures réelles restent bloqués.
+- Campagnes 48669138424 et 48669989823 : privacy/APK SUCCESS, émulateur 31/32 (même timeout 15s au chargement du document synthétique). Correction candidate : interception HTTP uniquement dans androidTest, vraie navigation HTTPS vers fixture sans réseau, callbacks de lifecycle originaux délégués, contrôle explicite URL/progress/title et ponts présents, aucun contournement de garde en application. Recette maintient vérifications owner/nonce/navigation/reset. Verdict de correction attendu de la nouvelle CI, pas de clôture fictive.
+- Nouvelle CI Web isolée sur branche immersive : typecheck et build avec placeholders locaux, aucun secret ni déploiement. Qualification hébergée exacte/visuelle physique distinctes. Parallaxe v1.5 maintenu.
+---
+
 # 11/12/2026 — Relevé final du verrou d'infrastructure Vercel
 - Tentative réelle de création de NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY limitées à Preview et branche immersive, sans upsert : HTTP 400 BAD_REQUEST « Project jobly-c0.6.5.1 does not have a connected Git repository ». Relecture des métadonnées : aucune variable scoped immersive créée. Aucune valeur privée récupérée, aucune modification globale, aucune promotion.
 - Action opérateur : [Git Settings](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/settings/git) reconnecter exclusivement kenzimayaka-glitch/Jobly si autorisé, conserver le dépôt privé et désactivation auto-déploiement, puis [Environment Variables](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/settings/environment-variables) mapping E2E. Ne pas activer accès générique ou réutiliser secrets PROD. Les outils accessibles ne proposent pas de reconnexion Git.

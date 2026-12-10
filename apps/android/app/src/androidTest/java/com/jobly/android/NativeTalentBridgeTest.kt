@@ -3,6 +3,12 @@ package com.jobly.android
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.graphics.Bitmap
+import android.os.Build
+import java.io.ByteArrayInputStream
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -38,15 +44,48 @@ class NativeTalentBridgeTest {
         assertTrue("Unexpected synthetic bridge response",predicate(answer.get().orEmpty()))
     }
     private fun waitForDocument(){
-        compose.waitUntil(15_000){
-            val done=AtomicReference(false)
-            compose.runOnUiThread{done.set(webView().url==base+"/dashboard" && webView().progress==100)}
-            done.get()
+        // A real HTTPS navigation served entirely by instrumentation, not a synthetic
+        // history URL assigned by loadDataWithBaseURL. The production message listeners
+        // and navigation lifecycle callbacks remain installed.
+        val state=AtomicReference("")
+        try{
+            compose.waitUntil(20_000){
+                val done=AtomicReference(false)
+                compose.runOnUiThread{
+                    val web=webView()
+                    state.set("expectedUrl="+(web.url==base+"/dashboard")+", progress="+web.progress)
+                    done.set(web.url==base+"/dashboard" && web.progress==100)
+                }
+                done.get()
+            }
+        }catch(error:androidx.compose.ui.test.ComposeTimeoutException){
+            throw AssertionError("Fixture document navigation: "+state.get(),error)
+        }
+    }
+    private fun loadFixture(html:String){
+        compose.runOnUiThread{
+            val web=webView()
+            val original=web.webViewClient
+            web.stopLoading()
+            web.webViewClient=object:WebViewClient(){
+                override fun shouldInterceptRequest(view:WebView,request:WebResourceRequest):WebResourceResponse{
+                    val accepted=request.isForMainFrame&&request.url.toString()==base+"/dashboard"
+                    val bytes=if(accepted)html.toByteArray(Charsets.UTF_8) else ByteArray(0)
+                    return WebResourceResponse("text/html","UTF-8",if(accepted)200 else 403,
+                        if(accepted)"OK" else "Forbidden",mapOf("Cache-Control" to "no-store"),ByteArrayInputStream(bytes))
+                }
+                override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest)=original.shouldOverrideUrlLoading(view,request)
+                override fun onPageStarted(view:WebView,url:String,favicon:Bitmap?)=original.onPageStarted(view,url,favicon)
+                override fun onPageFinished(view:WebView,url:String)=original.onPageFinished(view,url)
+                override fun onPageCommitVisible(view:WebView,url:String)=original.onPageCommitVisible(view,url)
+                override fun doUpdateVisitedHistory(view:WebView,url:String,isReload:Boolean)=original.doUpdateVisitedHistory(view,url,isReload)
+            }
+            web.loadUrl(base+"/dashboard")
         }
     }
     private fun visible(text:String):Boolean=compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     @Test fun trustedDashboardOwnerNonceAndReset(){
-        assumeTrue(BuildConfig.JOBLY_BASE_URL.trimEnd('/')==base)
+        assumeTrue(BuildConfig.JOBLY_BASE_URL.trimEnd('/')==base && Build.VERSION.SDK_INT>=26)
         val fixture="""<!doctype html><meta charset="utf-8"><title>isolated fixture</title><body>Local bridge fixture</body>
         <script>
           window.received=[];
@@ -54,9 +93,9 @@ class NativeTalentBridgeTest {
           window.alphaReady=false;
           window.addEventListener('jobly:alpha-native-ready',()=>alphaReady=true);
         </script>"""
-        compose.runOnUiThread{webView().loadDataWithBaseURL(base+"/dashboard",fixture,"text/html","UTF-8",base+"/dashboard")}
+        loadFixture(fixture)
         waitForDocument()
-        script("Boolean(window.joblyAndroid && window.joblyNativeTalent)")
+        script("Boolean(document.title==='isolated fixture' && window.joblyAndroid && window.joblyNativeTalent)")
         script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_SYNC',payload:{owner:'$owner',role:'talent',route:'/dashboard',lang:'en',nonce:'alpha-fixture-1234567890'}}));true")
         val ready=AtomicReference(false)
         compose.waitUntil(10_000){
