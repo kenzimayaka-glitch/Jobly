@@ -24,3 +24,29 @@ jobs:
           bash scripts/jia-voice/provision.sh "$RUNNER_TEMP/jia-timed-voice"
       - name: Validate WAV and phoneme clock through actual runtime adapter
         run: JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/jia-timed-voice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs
+      - name: Produce synthetic French and English listening samples
+        env:
+          JIA_TIMED_VOICE_BINARY: ${{ runner.temp }}/jia-timed-voice
+        run: |
+          node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --input-type=module <<'JS'
+          import {mkdir,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import {synthesizeTimedVoice} from "./lib/jia/serverTimedVoice.ts";
+          const root="artifacts/jia-voice-review";
+          await mkdir(root,{recursive:true});
+          const evidence=[];
+          for(const [lang,text] of [["fr","Bonjour, je suis votre assistante JOBLY. Comment puis-je vous aider aujourd'hui ?"],["en","Hello, I am your JOBLY assistant. How can I help you today?"]]){
+            const result=await synthesizeTimedVoice(process.env.JIA_TIMED_VOICE_BINARY,text,lang);
+            const wav=Buffer.from(result.audioBase64,"base64");
+            await writeFile(root+"/"+lang+".wav",wav);
+            evidence.push({lang,profileId:result.profileId,durationMs:result.durationMs,phonemeCount:result.events.length,sha256:createHash("sha256").update(wav).digest("hex")});
+          }
+          await writeFile(root+"/evidence.json",JSON.stringify({commit:process.env.GITHUB_SHA,source:"synthetic fixed text only",environment:"GitHub runner",humanListening:"NOT_EXECUTED",targetHost:"NOT_EXECUTED",evidence},null,2));
+          JS
+      - name: Upload synthetic listening samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-jia-voice-fr-en-review
+          path: artifacts/jia-voice-review/
+          if-no-files-found: error
+          retention-days: 7
