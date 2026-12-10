@@ -49,6 +49,7 @@ class NativeActivationFlowTest {
         compose.onNode(hasText("Nouveau mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
         compose.onNode(hasText("Confirmer le mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
         compose.onNodeWithText("Configurer mon compte").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Confirmez votre e-mail", substring = false)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Confirmez votre e-mail").assertExists()
         compose.onNodeWithText("Compte activé").assertDoesNotExist()
         compose.onNodeWithText("Recevoir le code").performScrollTo().performClick()
