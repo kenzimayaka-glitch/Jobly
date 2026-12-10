@@ -2,6 +2,8 @@ package com.jobly.android
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,7 +20,7 @@ internal data class NativeJobsOffer(val id:String,val source:String,val title:St
     val location:String?=null,val contract:String?=null,val remote:String?=null,val match:Int?=null,
     val expired:Boolean?=null,val saved:Boolean?=null)
 internal data class NativeJobsData(val offers:List<NativeJobsOffer>?=null,val total:Int?=null,
-    val loading:Boolean=false,val error:Boolean=false,val hasMore:Boolean=false)
+    val loading:Boolean=false,val error:Boolean=false,val hasMore:Boolean=false,val truncated:Boolean=false,val favoritesReady:Boolean=true)
 internal enum class NativeJobsFilter { ALL, ACTIVE, CDI, CDD, STAGE, MATCH, SAVED }
 internal object NativeJobsContract {
     fun route(item:NativeJobsOffer):String?=NativeTalentHomeContract.offerRoute(NativeTalentOffer(item.id,item.source,item.title,item.company,item.location,item.match))
@@ -38,7 +40,7 @@ internal object NativeJobsContract {
 }
 internal object NativeJobsCopy {
     private val langs=listOf("fr","en","ar","pt","es","sw")
-    val keys=setOf("title","search","all","active","match","saved","expired","unknown","empty","error","loading","open","more","full")
+    val keys=setOf("title","search","all","active","match","saved","expired","unknown","empty","error","loading","open","more","full","partial")
     private val strings=mapOf(
         "title" to listOf("Emplois","Jobs","الوظائف","Empregos","Empleos","Kazi"),
         "search" to listOf("Rechercher une offre","Search jobs","البحث عن وظيفة","Pesquisar vagas","Buscar ofertas","Tafuta kazi"),
@@ -53,6 +55,7 @@ internal object NativeJobsCopy {
         "loading" to listOf("Chargement…","Loading…","جارٍ التحميل…","A carregar…","Cargando…","Inapakia…"),
         "open" to listOf("Voir l’offre","View listing","عرض الوظيفة","Ver oferta","Ver oferta","Angalia tangazo"),
         "more" to listOf("Charger la suite","Load more","تحميل المزيد","Carregar mais","Cargar más","Pakia zaidi"),
+        "partial" to listOf("Liste partielle : ouvrir le catalogue complet","Partial list: open full catalog","قائمة جزئية: افتح الكتالوج الكامل","Lista parcial: abrir catálogo completo","Lista parcial: abrir catálogo completo","Orodha sehemu: fungua katalogi kamili"),
         "full" to listOf("Ouvrir toutes les fonctionnalités","Open full experience","فتح جميع الميزات","Abrir todas as funcionalidades","Abrir todas las funciones","Fungua vipengele vyote"))
     fun text(key:String,lang:String):String=strings[key]?.get(langs.indexOf(lang).coerceAtLeast(0))?:key
 }
@@ -62,18 +65,19 @@ internal object NativeJobsCopy {
     val shown=remember(data.offers,query,filter){NativeJobsContract.filter(data.offers.orEmpty(),query,filter)}
     fun label(key:String)=NativeJobsCopy.text(key,lang)
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar")LayoutDirection.Rtl else LayoutDirection.Ltr){
-        LazyColumn(modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+        LazyColumn(modifier.fillMaxSize().testTag("native-jobs-list").padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
             item {
                 Text(label("title"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
+                OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
                 Text(NativeTalentHomeContract.count(data.total),style=MaterialTheme.typography.titleLarge)
                 if(data.total==null)Text(label("unknown"))
                 OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),label={Text(label("search"))},singleLine=true)
             }
             item {
-                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    NativeJobsFilter.entries.forEach{f->
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    items(NativeJobsFilter.entries.toList()){f->
                         val name=when(f){NativeJobsFilter.ALL->label("all");NativeJobsFilter.ACTIVE->label("active");NativeJobsFilter.MATCH->label("match");NativeJobsFilter.SAVED->label("saved");else->f.name}
-                        FilterChip(selected=filter==f,onClick={filter=f},label={Text(name)},modifier=Modifier.heightIn(min=48.dp))
+                        FilterChip(selected=filter==f,onClick={filter=f},enabled=f!=NativeJobsFilter.SAVED||data.favoritesReady,label={Text(name)},modifier=Modifier.heightIn(min=48.dp))
                     }
                 }
             }
@@ -92,8 +96,9 @@ internal object NativeJobsCopy {
                     }
                 }
             }
+            if(data.truncated)item{Text(label("partial"))}
             if(data.hasMore)item{OutlinedButton(onClick=onMore,enabled=!data.loading,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("more"))}}
-            item{OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}}
+
         }
     }
 }

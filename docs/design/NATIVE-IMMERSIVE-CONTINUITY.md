@@ -1,3 +1,9 @@
+# 11/12/2026 — B4.2 laboratoire vert ; B4.3 catalogue raccordé en aperçu
+- 48673083466 : privacy/APK/émulateur SUCCESS 3/3, 32/32 ; correction fixture Talent validée. 48673823541 compilation Web B4.3 SUCCESS ; 48673823700 privacy SUCCESS, APK/émulateur en cours au relevé. B4.2 hébergé/visuel/TalkBack encore ouvert, aucun changement PROD ni secrets.
+- B4.3 : bridge joblyNativeJobs dédié, origine/main frame/route exacte /jobs, owner handshake et nonce, snapshot strict jusqu’à 400 offres dédupliquées par source+id, données issues du feed authentifié existant, pas de jeton, URL externe ni persistance. Web vérifie session avant chaque émission/action, invalide changement de compte et requêtes obsolètes, favoris limités au propriétaire. Pagination réelle via loadMore existant, navigation fiche allowlist, retour complet visible, état partiel explicite à la limite. Nettoyage lifecycle/reset. Pas de nouvelle mutation métier. Mode aperçu uniquement, liens query et marché, panier/candidatures/partage et favoris hors liste restent Web.
+- Tests parser et contrats ajoutés, filtres en ligne scrollable et test lazy list ajusté. Nouvelle CI exacte requise. Parallaxe v1.5 conservé. Reprise : vérifier CI, qualifier pont Emplois en laboratoire, compléter parité fonctionnelle via contrats Web existants, traiter environnement privé E2E sans exposer credentials.
+---
+
 # 11/12/2026 — Point de reprise après lancement B4.3
 - [CI 48673083466](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673083466) : android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
 - [CI 48673083665](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673083665) : compile SUCCESS.

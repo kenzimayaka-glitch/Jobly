@@ -1,7 +1,8 @@
 package com.jobly.android
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
@@ -28,8 +29,18 @@ class NativeJobsScreenTest {
         compose.setContent{AlphaDesignTheme("light"){
             NativeJobsScreen(NativeJobsData(listOf(a),total=1),"fr",{actions.add(it)},{},{})
         }}
-        compose.onNodeWithText("Voir l’offre").performScrollTo().performClick()
+        compose.onNodeWithTag("native-jobs-list").performScrollToIndex(2)
+        compose.onNodeWithText("Voir l’offre").performClick()
         compose.runOnIdle{assertEquals(listOf("/jobs/abc-1?source=discovery"),actions)}
+    }
+    @Test fun snapshotRejectsInjectedFieldsAndDuplicateRoutes(){
+        val good=org.json.JSONObject("""{"offers":[{"id":"abc-1","source":"discovery","title":"A","match":null,"expired":false,"saved":null}],"total":0,"loading":false,"error":false,"hasMore":false,"truncated":false,"favoritesReady":false}""")
+        assertEquals(0,NativeJobsSnapshot.parse(good)?.total)
+        assertNull(NativeJobsSnapshot.parse(org.json.JSONObject(good.toString()).put("token","fixture")))
+        val invalid=org.json.JSONObject(good.toString());invalid.getJSONArray("offers").getJSONObject(0).put("id","../admin")
+        assertNull(NativeJobsSnapshot.parse(invalid))
+        val duplicate=org.json.JSONObject(good.toString());duplicate.getJSONArray("offers").put(duplicate.getJSONArray("offers").getJSONObject(0))
+        assertNull(NativeJobsSnapshot.parse(duplicate))
     }
     @Test fun copyComplete(){for(lang in listOf("fr","en","ar","pt","es","sw"))for(key in NativeJobsCopy.keys)assertTrue(NativeJobsCopy.text(key,lang)!=key)}
 }

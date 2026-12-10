@@ -12,6 +12,7 @@ import BottomNav, { TALENT_NAV } from "@/components/BottomNav";
 import PageHeader from "@/components/PageHeader";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import {useAlphaFavorites} from "@/components/useAlphaFavorites";
+import NativeJobsPreview from "@/components/NativeJobsPreview";
 import {useI18n} from "@/lib/i18n";
 import { cleanCompanyName, cleanJobTitle, cleanJobDescription, cleanDisplayText } from "@/lib/jobContent";
 import ScoreRing from "@/components/ScoreRing";
@@ -84,6 +85,8 @@ function WhatsAppIcon({size=18}:{size?:number}) { return <svg aria-hidden="true"
 export function JoblyOfferFeed() {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
+  const ownerRef=useRef<string|null>(null);
+  const [loadedOwner,setLoadedOwner]=useState<string|null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [applicationReadyKeys, setApplicationReadyKeys] = useState<Set<string>>(new Set());
@@ -141,24 +144,25 @@ export function JoblyOfferFeed() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    getSupabaseClient().auth.getSession()
-      .then(({ data }) => {
-        if (cancelled) return;
-        if (!data.session) {
-          router.replace("/");
-          return;
-        }
-        setToken(data.session.access_token);
-      })
-      .finally(() => {
-        if (!cancelled) setSessionLoading(false);
-      });
-    return () => { cancelled = true; };
+    let cancelled=false,observed=false,redirecting=false;
+    const client=getSupabaseClient();
+    const sync=(session:{user:{id:string};access_token:string}|null)=>{
+      if(cancelled||redirecting)return;
+      if(!session || (ownerRef.current!==null&&ownerRef.current!==session.user.id)){
+        redirecting=true;ownerRef.current=null;++feedRequestVersionRef.current;
+        setLoadedOwner(null);setToken(null);setJobs([]);setApplied(new Set());setApplicationReadyKeys(new Set());
+        setFeedMeta({totalAvailable:null,matchingCount:null});setSessionLoading(true);router.replace("/");return;
+      }
+      ownerRef.current=session.user.id;setToken(session.access_token);setSessionLoading(false);
+    };
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{observed=true;sync(session);});
+    void client.auth.getSession().then(({data})=>{if(!observed)sync(data.session);}).catch(()=>{if(!observed)sync(null);});
+    return()=>{cancelled=true;subscription.unsubscribe();ownerRef.current=null;++feedRequestVersionRef.current;};
   }, [router]);
 
   const load = useCallback(async (manual = false) => {
-    if (!token) return;
+    const requestOwner=ownerRef.current;
+    if (!token||!requestOwner) return;
     const requestVersion = ++feedRequestVersionRef.current;
     loadingMoreRef.current = false;
     setLoadingMore(false);
@@ -184,16 +188,16 @@ export function JoblyOfferFeed() {
         fetch("/api/applications", { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       const jobsBody = await jobsRes.json(); if (!jobsRes.ok) throw new Error(jobsBody.message || "Impossible de charger les offres.");
-      if (requestVersion !== feedRequestVersionRef.current) return;
+      if (requestVersion !== feedRequestVersionRef.current||ownerRef.current!==requestOwner) return;
       const firstPageJobs = Array.isArray(jobsBody.jobs) ? jobsBody.jobs as Job[] : [];
-      setJobs(firstPageJobs);
+      setJobs(firstPageJobs);setLoadedOwner(requestOwner);
       setNextPage(2);
       setHasMore(Boolean(jobsBody.hasMore && firstPageJobs.length > 0));
       setFeedMeta({ totalAvailable: validFeedCount(jobsBody.totalAvailable), matchingCount: validFeedCount(jobsBody.matchingCount) });
       if (jobsBody.market) setMarket(jobsBody.market);
-      if (appsRes.ok) { const body = await appsRes.json(); setApplied(new Set((body.applications || []).filter((a: any) => ["SUBMITTED","SUBMITTING"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationReadyKeys(new Set((body.applications || []).filter((a: any) => ["USER_REVIEW","PREPARED"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); }
+      if (appsRes.ok) { const body = await appsRes.json(); if(requestVersion!==feedRequestVersionRef.current||ownerRef.current!==requestOwner)return; setApplied(new Set((body.applications || []).filter((a: any) => ["SUBMITTED","SUBMITTING"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationReadyKeys(new Set((body.applications || []).filter((a: any) => ["USER_REVIEW","PREPARED"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); }
       const bulkInfoRes = await fetch("/api/applications/bulk-check", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ selectedCount: 0 }) });
-      if (bulkInfoRes.ok) { const bulkInfo = await bulkInfoRes.json().catch(() => ({})); setBulkLimit(Number(bulkInfo.bulkApplicationLimit || 1)); }
+      if (bulkInfoRes.ok) { const bulkInfo = await bulkInfoRes.json().catch(() => ({})); if(requestVersion!==feedRequestVersionRef.current||ownerRef.current!==requestOwner)return; setBulkLimit(Number(bulkInfo.bulkApplicationLimit || 1)); }
     } catch (e) { if (requestVersion === feedRequestVersionRef.current) setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally {
       if (requestVersion === feedRequestVersionRef.current) {
@@ -204,7 +208,7 @@ export function JoblyOfferFeed() {
   }, [token, marketScope, targetCountryInput]);
 
   const loadMore = useCallback(async () => {
-    if (!token || !hasMore || loadingMoreRef.current) return;
+    if (!token || !ownerRef.current || !hasMore || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     setLoadingMore(true);
     setError("");
@@ -735,6 +739,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
   );
 
   return <main className={"min-h-[100dvh] w-full bg-[#F5F7F8] pb-28 text-[#17212B] "+(alpha?"alpha-candidate-surface":"")}>
+    {alpha&&<NativeJobsPreview owner={loadedOwner} jobs={jobs} total={feedMeta.totalAvailable} loading={loading||refreshing||loadingMore} error={Boolean(error)} hasMore={hasMore} saved={favorites.ready&&favorites.owner===loadedOwner?saved:null} onMore={loadMore}/>}
     {alpha&&<PageHeader role="talent" label={en?"Jobs":"Emplois"} contextActions={[{id:"refresh",label:en?"Refresh":"Actualiser les offres",disabled:refreshing,onSelect:()=>void load(true)}]}/>}
     <section className="relative mx-auto max-w-6xl px-5 pb-8 pt-7 sm:px-8">
       <motion.div className="absolute -right-20 top-0 h-72 w-72 rounded-full bg-[#7A9BB5]/30 blur-3xl" animate={{ x: [0, -30, 0], y: [0, 25, 0], scale: [1, 1.1, 1] }} transition={{ duration: 12, repeat: Infinity }} />

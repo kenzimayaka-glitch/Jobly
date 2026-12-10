@@ -25,5 +25,5 @@ export function useAlphaFavorites(enabled:boolean){
   if(!enabled||!owner||state?.owner!==owner||!/^(discovery|recruiter):[^:]{1,200}$/.test(key))return false;
   try{const storageKey="jobly:alpha:saved-offers:"+owner;const raw=JSON.parse(localStorage.getItem(storageKey)||"[]");const next=new Set<string>(Array.isArray(raw)?raw.filter((v:unknown)=>typeof v==="string"):[]);if(next.has(key))next.delete(key);else next.add(key);localStorage.setItem(storageKey,JSON.stringify([...next]));window.dispatchEvent(new Event(EVENT));return true;}catch{return false;}
  },[enabled,owner,state?.owner]);
- return {saved:enabled&&owner&&state?.owner===owner?state.values:EMPTY,ready:!!(enabled&&owner&&state?.owner===owner),toggle};
+ return {owner:enabled&&owner&&state?.owner===owner?owner:null,saved:enabled&&owner&&state?.owner===owner?state.values:EMPTY,ready:!!(enabled&&owner&&state?.owner===owner),toggle};
 }
