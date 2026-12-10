@@ -1,5 +1,6 @@
 "use client";
 
+import {isProviderEmailOtp,EMAIL_OTP_MIN_LENGTH,EMAIL_OTP_MAX_LENGTH} from "@/lib/recovery-policy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {useI18n} from "../lib/i18n";
 import {AFRICA_LANGUAGES,CORE_LANGUAGES} from "../lib/i18n/africaLanguages";
@@ -186,7 +187,7 @@ const translations = {
     email: "Adresse e-mail",
     continue: "Continuer →",
     verifyTitle: "Vérifie ton e-mail",
-    verifyText: "Un code à 6 chiffres a été envoyé à",
+    verifyText: "Un code a été envoyé à",
     verify: "Vérifier le code →",
     resend: "Renvoyer le code",
     finalTitle: "Crée ton accès JOBLY",
@@ -210,7 +211,7 @@ const translations = {
     privacy: "Politique de confidentialité",
     phoneNote: "Ton téléphone est enregistré dans ton profil, mais il n'est pas utilisé pour la connexion.",
     countrySearch: "Rechercher un pays",
-    codePlaceholder: "Code à 6 chiffres",
+    codePlaceholder: "Code reçu par e-mail",
     madeWith: "Conçu avec",
     by: "par MAYAKA",
   },
@@ -234,7 +235,7 @@ const translations = {
     email: "Email address",
     continue: "Continue →",
     verifyTitle: "Verify your email",
-    verifyText: "A 6-digit code was sent to",
+    verifyText: "A code was sent to",
     verify: "Verify code →",
     resend: "Resend code",
     finalTitle: "Create Your Jobly Identity",
@@ -258,7 +259,7 @@ const translations = {
     privacy: "Privacy Policy",
     phoneNote: "Your phone is saved in your profile, but it is not used to sign in.",
     countrySearch: "Search a country",
-    codePlaceholder: "6-digit code",
+    codePlaceholder: "Email code",
     madeWith: "Made with",
     by: "by MAYAKA",
   },
@@ -811,7 +812,7 @@ export default function Home() {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer le code."); } finally { setBusy(false); }
   }
   async function verifySignupOtp() {
-    if (otp.length !== 6) return setMessage("Entre le code à 6 chiffres reçu par e-mail.");
+    if (!isProviderEmailOtp(otp)) return setMessage("Entre le code de 6 à 10 chiffres reçu par e-mail.");
     setBusy(true); setMessage("");
     try { await verifyEmailOtp(email, otp); goTo("signup-password"); setMessage("E-mail vérifié. Choisis maintenant ton username et ton mot de passe."); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Code incorrect ou expiré."); }
@@ -1034,14 +1035,14 @@ export default function Home() {
         >
           <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); verifySignupOtp(); }}>
             <div className="relative rounded-2xl border border-[#DDE5EF] bg-[#F8FAFC] p-3 transition focus-within:border-[#2457A7] focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5">
-              <div className="grid grid-cols-6 gap-2" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <span key={index} className={`grid h-[54px] place-items-center rounded-xl border text-xl font-extrabold text-[#0A1931] dark:text-white ${otp[index] ? "border-[#FFD60A] bg-white dark:bg-white/10" : "border-[#E4EAF2] bg-white/70 dark:border-white/10 dark:bg-white/5"}`}>{otp[index] || "·"}</span>
+              <div className="grid gap-1" style={{gridTemplateColumns:`repeat(${Math.max(EMAIL_OTP_MIN_LENGTH,otp.length)}, minmax(0, 1fr))`}} aria-hidden="true">
+                {Array.from({ length: Math.max(EMAIL_OTP_MIN_LENGTH,otp.length) }, (_, index) => (
+                  <span key={index} className={`grid h-[54px] min-w-0 place-items-center rounded-lg border text-base sm:text-xl font-extrabold text-[#0A1931] dark:text-white ${otp[index] ? "border-[#FFD60A] bg-white dark:bg-white/10" : "border-[#E4EAF2] bg-white/70 dark:border-white/10 dark:bg-white/5"}`}>{otp[index] || "·"}</span>
                 ))}
               </div>
-              <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required aria-label={translations[displayLanguage].codePlaceholder} className="absolute inset-0 h-full w-full cursor-text opacity-[0.015]" />
+              <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, EMAIL_OTP_MAX_LENGTH))} inputMode="numeric" autoComplete="one-time-code" maxLength={EMAIL_OTP_MAX_LENGTH} required aria-label={translations[displayLanguage].codePlaceholder} className="absolute inset-0 h-full w-full cursor-text opacity-[0.015]" />
             </div>
-            <button type="submit" disabled={busy || otp.length !== 6} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{busy ? ui.checking : translations[displayLanguage].verify + " →"}</button>
+            <button type="submit" disabled={busy || !isProviderEmailOtp(otp)} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{busy ? ui.checking : translations[displayLanguage].verify + " →"}</button>
             <div className="text-center">
               <p className="text-[12px] text-[#8792A2]">{ui.noCode}</p>
               <button type="button" onClick={resendSignupOtp} disabled={busy || resendBusy} className="mt-1 text-[12px] font-extrabold text-[#2457A7] hover:underline disabled:opacity-50 dark:text-[#91B7FF]">{resendBusy ? ui.sending : translations[displayLanguage].resend}</button>
