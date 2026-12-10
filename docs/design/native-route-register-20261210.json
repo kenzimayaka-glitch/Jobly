@@ -1,0 +1,2184 @@
+{
+  "base": "8a77bd8dee139c26b0d83a317a180e7ed655cd68",
+  "main": "7d6b0411c2dc814f1b3ec88db9e660d8a912dfc2",
+  "qualification": "baseline source inventory; not functional parity",
+  "pages": [
+    {
+      "route": "/abonnement",
+      "source": "app/abonnement/page.tsx",
+      "blob": "cbf3fef083802cafd5d58431f2f2524eea1d0d0b",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin-setup",
+      "source": "app/admin-setup/page.tsx",
+      "blob": "631de8dd2145c4137d3c1d4880d39c5af0d05540",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/accounts/[id]",
+      "source": "app/admin/accounts/[id]/page.tsx",
+      "blob": "5d14518517c85224e71bd8b43f794ee4c6e23074",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/accounts",
+      "source": "app/admin/accounts/page.tsx",
+      "blob": "578ebaf712adffb51eac7055bfb5b666b46b6355",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/analytics",
+      "source": "app/admin/analytics/page.tsx",
+      "blob": "95f9d14a2c2f8c3dfd9a292f745224b8e2d48232",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/community",
+      "source": "app/admin/community/page.tsx",
+      "blob": "0030d555f3aea5c972ecee33e3828382ddaacaab",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/events/payments",
+      "source": "app/admin/events/payments/page.tsx",
+      "blob": "13293a30292765189af106cbf4c8829196824a6f",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/finance",
+      "source": "app/admin/finance/page.tsx",
+      "blob": "5c74df07b299460e1b87693f8aecb6442e8e6c46",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/jia/chat",
+      "source": "app/admin/jia/chat/page.tsx",
+      "blob": "0ceaa652ea7ade3b1bf7a155cc21ce369a995d59",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/jia",
+      "source": "app/admin/jia/page.tsx",
+      "blob": "37708d7b5e7a4d32493457d24e9519cc35ff3798",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/jobs/reprocess",
+      "source": "app/admin/jobs/reprocess/page.tsx",
+      "blob": "f9e253b877b731ebdcbffb3cd2ac181400a8e961",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/mobility",
+      "source": "app/admin/mobility/page.tsx",
+      "blob": "a248dd05169b835d510e0bfbb6187382a651f45e",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin",
+      "source": "app/admin/page.tsx",
+      "blob": "3f180a017960cb0afbea8054dc669645cef7c2e6",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/partners/create",
+      "source": "app/admin/partners/create/page.tsx",
+      "blob": "20b09a57e21f3a041ee4d3b61d9e14dc31041d7b",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/payments/sms",
+      "source": "app/admin/payments/sms/page.tsx",
+      "blob": "81181fb929e3a2dd6f908dc7df71e63f646ef9f0",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/promo-codes",
+      "source": "app/admin/promo-codes/page.tsx",
+      "blob": "8d3a6c2bfff7fb3640598a71d141ce5b232edb33",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/support",
+      "source": "app/admin/support/page.tsx",
+      "blob": "07372e1bd65b6a829c59e99ca2a0605067b25f99",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/workspaces/[code]",
+      "source": "app/admin/workspaces/[code]/page.tsx",
+      "blob": "f47bff4518ebbb82da49b27573f884fa2e8ff46e",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/admin/workspaces",
+      "source": "app/admin/workspaces/page.tsx",
+      "blob": "6693043a252ba43ab9c40b602fdbbe8685b0e18d",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/ai/application",
+      "source": "app/ai/application/page.tsx",
+      "blob": "f3d0ad7f6ad848b919b74c3596ae228280be6170",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/ai/companion",
+      "source": "app/ai/companion/page.tsx",
+      "blob": "d35265c28167b6e1dd3ee0ca8b4ae75ef2bbdbb4",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/ai/interview",
+      "source": "app/ai/interview/page.tsx",
+      "blob": "6ffb74a7783d8aa85860086992f10e8d665d2484",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/ai/learning",
+      "source": "app/ai/learning/page.tsx",
+      "blob": "c90be0414da0e080afbd0dd8b2496bb7e1668abc",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/applications/review/[id]",
+      "source": "app/applications/review/[id]/page.tsx",
+      "blob": "799ad11984dd5a47edc1c8818cec845116aa3dc9",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/auth/activation",
+      "source": "app/auth/activation/page.tsx",
+      "blob": "e8b9133c59f3fd75fa496eaba087aa3531e8fe25",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/auth/callback",
+      "source": "app/auth/callback/page.tsx",
+      "blob": "f990f49e84f62fc945f3a66bce22d50224dc307d",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/auth/recovery",
+      "source": "app/auth/recovery/page.tsx",
+      "blob": "5d9dbdd32d6a30d608b2cb5f473b578330eca1e6",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/auth/reset-password",
+      "source": "app/auth/reset-password/page.tsx",
+      "blob": "d2c9b8d3279f2048342a9befc96a45ffc4da0ddc",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility",
+      "source": "app/bons-plans/mobility/page.tsx",
+      "blob": "281ff1b61f0b21315066a16c86857780a4edf369",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/dashboard",
+      "source": "app/bons-plans/mobility/partner/dashboard/page.tsx",
+      "blob": "88d5d055f15a3743c0328997fcd65d59ffa71a09",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/demandes",
+      "source": "app/bons-plans/mobility/partner/demandes/page.tsx",
+      "blob": "5514ebaba750764d755b76f14410c9e0db4b51d7",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/dossiers",
+      "source": "app/bons-plans/mobility/partner/dossiers/page.tsx",
+      "blob": "01279959a153e96a662e6393a07c7d35d8a89c4d",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/financements",
+      "source": "app/bons-plans/mobility/partner/financements/page.tsx",
+      "blob": "b2dd10561e666363888da368b18f21df06f533ea",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/logements",
+      "source": "app/bons-plans/mobility/partner/logements/page.tsx",
+      "blob": "dddc4d72697e1bee800f1916f41e1b3506f0b2f1",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/rapports",
+      "source": "app/bons-plans/mobility/partner/rapports/page.tsx",
+      "blob": "1f972c9916839c9a078edd2bdad718e7d968358a",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/trajets",
+      "source": "app/bons-plans/mobility/partner/trajets/page.tsx",
+      "blob": "6405457fa7ba9a81e4dbd864d47b5fd336fad5c2",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/partner/validations",
+      "source": "app/bons-plans/mobility/partner/validations/page.tsx",
+      "blob": "051e0421a809823d049b54ea14f68644b4490387",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/talent/pass",
+      "source": "app/bons-plans/mobility/talent/pass/page.tsx",
+      "blob": "25c131d84e87ef65e410eae58c6a782064cfb3e3",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/talent/programs",
+      "source": "app/bons-plans/mobility/talent/programs/page.tsx",
+      "blob": "2d719762045927aa63dee031cff274f221f972cc",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/talent/request",
+      "source": "app/bons-plans/mobility/talent/request/page.tsx",
+      "blob": "03f52669b8fe16b6a1382c0f964b926cafc8607a",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans/mobility/talent/status",
+      "source": "app/bons-plans/mobility/talent/status/page.tsx",
+      "blob": "a15a0e797f81213da5b95fac10fd9df1516d24b8",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/bons-plans",
+      "source": "app/bons-plans/page.tsx",
+      "blob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/campus",
+      "source": "app/campus/page.tsx",
+      "blob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/candidatures/gmail",
+      "source": "app/candidatures/gmail/page.tsx",
+      "blob": "3170b275bf1c4256796583664a6389adc00b77c9",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/candidatures",
+      "source": "app/candidatures/page.tsx",
+      "blob": "53de1fdb4a029a59324abe7bbf7de7aeb503b1c5",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career-brain",
+      "source": "app/career-brain/page.tsx",
+      "blob": "ac1088711d5a9b773fe1ac516f2b37c607f1aece",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career-gap",
+      "source": "app/career-gap/page.tsx",
+      "blob": "53c262afa8207385942ba6cb928584e395868d3f",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career-gps",
+      "source": "app/career-gps/page.tsx",
+      "blob": "7303f803ec52788b8b254e0f9902599b8df53d16",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career-journey",
+      "source": "app/career-journey/page.tsx",
+      "blob": "ffb39798f8a8e108283ea5486e1a22ce2a8930be",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career-os",
+      "source": "app/career-os/page.tsx",
+      "blob": "fdc2539504a4c2ddb4186cbb3a08f3aca8993f9c",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career/recruitment360/[applicationId]",
+      "source": "app/career/recruitment360/[applicationId]/page.tsx",
+      "blob": "5fbb42632240564e809148b38c3283cc0e2a4722",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/career/recruitment360/[applicationId]/review",
+      "source": "app/career/recruitment360/[applicationId]/review/page.tsx",
+      "blob": "7195651cfc816603f0d14d30af589e59f18100eb",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/communities/[id]",
+      "source": "app/communities/[id]/page.tsx",
+      "blob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/communities",
+      "source": "app/communities/page.tsx",
+      "blob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/cv",
+      "source": "app/cv/page.tsx",
+      "blob": "79ceab103ef522f7b4741125007ffede5cc8d664",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/cv/share/[token]",
+      "source": "app/cv/share/[token]/page.tsx",
+      "blob": "a64e63d6c9ba804a464b14444dbe7394d9ea1aef",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/dashboard",
+      "source": "app/dashboard/page.tsx",
+      "blob": "e48e5f7070b234398e94cb1e06126e7b69fc2ef6",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/decouvrir-jobly",
+      "source": "app/decouvrir-jobly/page.tsx",
+      "blob": "8258aca9f9ea19fcb9a14800a85254b1a20b8490",
+      "bulk": "B7",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/download",
+      "source": "app/download/page.tsx",
+      "blob": "80a5a7f1e05f4bbb476f5c0e49595895e8be4039",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/ecosystem",
+      "source": "app/ecosystem/page.tsx",
+      "blob": "24c1433c0bde9aec62d8931926271270c846a98d",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/events/[id]",
+      "source": "app/events/[id]/page.tsx",
+      "blob": "ba7e45daab77415561133b93af914791065ff551",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/events/create",
+      "source": "app/events/create/page.tsx",
+      "blob": "8079df9e5ee21871c7554e5652c887af9e336a28",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/events",
+      "source": "app/events/page.tsx",
+      "blob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/events/payment/[paymentId]",
+      "source": "app/events/payment/[paymentId]/page.tsx",
+      "blob": "bf082903777c8b9bc7572a26e2e9c703bfc727f7",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/institution/login",
+      "source": "app/institution/login/page.tsx",
+      "blob": "e46c7e00493814dc75fd129f03d75f42ee92deab",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/institution/mobility",
+      "source": "app/institution/mobility/page.tsx",
+      "blob": "72589cb419087c6e3d2082142515e1f822e6f94d",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/institution",
+      "source": "app/institution/page.tsx",
+      "blob": "2ae38d2f23094d9fdcde97d5065bb31e97facc1d",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jia/android-assist",
+      "source": "app/jia/android-assist/page.tsx",
+      "blob": "6bd2bcf07c5be3da9b7462ec46644b1d94eeea73",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jia/extension",
+      "source": "app/jia/extension/page.tsx",
+      "blob": "0eecd25d5ffa3178ec05f4376230f8e76f017366",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jia/share",
+      "source": "app/jia/share/page.tsx",
+      "blob": "d50a88cb45b09a05addcf2f779c13a18496a492e",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jobly-id",
+      "source": "app/jobly-id/page.tsx",
+      "blob": "84ddaf1e8154fd0ce99ce752e84fa943d92e8fb5",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jobs/[id]",
+      "source": "app/jobs/[id]/page.tsx",
+      "blob": "3a78670e63cc5c92c5842f281a81eb3ee0365caa",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/jobs",
+      "source": "app/jobs/page.tsx",
+      "blob": "77251accd197600362eeaea25c22938f0a604054",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/join",
+      "source": "app/join/page.tsx",
+      "blob": "bb98517fe1c9e9e300e3c142f358adc527f8f7c5",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/legal/privacy",
+      "source": "app/legal/privacy/page.tsx",
+      "blob": "a3d6f91bd2283b09ad7ca15ae3d84aa39d62d9b8",
+      "bulk": "B7",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/legal/terms",
+      "source": "app/legal/terms/page.tsx",
+      "blob": "aee48c242796ab02a6e415fdadc0f811753a4da0",
+      "bulk": "B7",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/market-intelligence",
+      "source": "app/market-intelligence/page.tsx",
+      "blob": "6bcc773aac24cf487a03f0e659bd684972b76907",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/notifications",
+      "source": "app/notifications/page.tsx",
+      "blob": "c68184dc3b60bb462996edc182c0b9f66f061165",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/offline",
+      "source": "app/offline/page.tsx",
+      "blob": "974cb673bf40df534ca316c348f522cfc574d036",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/offre/[id]",
+      "source": "app/offre/[id]/page.tsx",
+      "blob": "93084dee9d9b56c7a176a2a6a7321eff9c7ca05f",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/onboarding",
+      "source": "app/onboarding/page.tsx",
+      "blob": "84d85152643ba895a88308c978302a22c6a7c8cc",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/opportunities",
+      "source": "app/opportunities/page.tsx",
+      "blob": "5f03721508a5b15d6e1819464daa31d920072110",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/opportunity-radar",
+      "source": "app/opportunity-radar/page.tsx",
+      "blob": "8093d95c0dd5cd8d483f7b509e234ed70a879e1c",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/",
+      "source": "app/page.tsx",
+      "blob": "092bbbc2ce02fadc896143b32244851255d275a0",
+      "bulk": "B2",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/kyc",
+      "source": "app/partner/kyc/page.tsx",
+      "blob": "d2b88b501944900e8d8ba6af44a58c88af1ac520",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/login",
+      "source": "app/partner/login/page.tsx",
+      "blob": "b23932b5c417fde09c835848caa66a9c1365e398",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/onboarding",
+      "source": "app/partner/onboarding/page.tsx",
+      "blob": "f93c45d67ce658637e3e90623064670c4fae340c",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner",
+      "source": "app/partner/page.tsx",
+      "blob": "6f2b3343204d66d69053dade84fa1dbda7783fe3",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/payment",
+      "source": "app/partner/payment/page.tsx",
+      "blob": "2fbdb9fab435f0719bed88caad9042b4ec000c75",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/profile",
+      "source": "app/partner/profile/page.tsx",
+      "blob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/referral",
+      "source": "app/partner/referral/page.tsx",
+      "blob": "ceda04f070396cc498d770c93896ced5cc90f5ea",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/partner/settings",
+      "source": "app/partner/settings/page.tsx",
+      "blob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/pass/[code]",
+      "source": "app/pass/[code]/page.tsx",
+      "blob": "7ece79c43d541933138c92bb1c4b9941d1819fc0",
+      "bulk": "B6",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/public/recruitment-listing/[token]",
+      "source": "app/public/recruitment-listing/[token]/page.tsx",
+      "blob": "d05a27a7ee10dd1465bfcec39c25d4bdb085c171",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/readiness",
+      "source": "app/readiness/page.tsx",
+      "blob": "506fa5ee76f7acb3e43c735a2bfefc6a19b21d23",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/applications360",
+      "source": "app/recruiter/applications360/page.tsx",
+      "blob": "0ada9d57c688500cc5fe2b6ec660964d43444f7e",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/ats",
+      "source": "app/recruiter/ats/page.tsx",
+      "blob": "3560121065238119743fc5cea29a79c4fffd8cda",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/candidatures",
+      "source": "app/recruiter/candidatures/page.tsx",
+      "blob": "73fea8aedf2b1949580dd2623310d52e88ec477e",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/discover/[token]",
+      "source": "app/recruiter/discover/[token]/page.tsx",
+      "blob": "fbaa5461bc99017fe3ba192689cf784fb8c3b4a2",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/jobs/[id]",
+      "source": "app/recruiter/jobs/[id]/page.tsx",
+      "blob": "1419d0b92a9d0bbe459ce10109e477511ceebac3",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/jobs/new",
+      "source": "app/recruiter/jobs/new/page.tsx",
+      "blob": "34d5ce10e7dd4516f78bf84ffb3ef8ea300c554f",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/jobs",
+      "source": "app/recruiter/jobs/page.tsx",
+      "blob": "3f9efe3e2231a8648ec01307167b9bba4766d86a",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/listings",
+      "source": "app/recruiter/listings/page.tsx",
+      "blob": "bc75c1056ceb21665b08b85d227503d23dc3f8cb",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/mobility",
+      "source": "app/recruiter/mobility/page.tsx",
+      "blob": "c6412d20ba901f7cc802983439901699f30dff7f",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/onboarding",
+      "source": "app/recruiter/onboarding/page.tsx",
+      "blob": "8506a2c96c8950546032c65392c7e41871756c77",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter",
+      "source": "app/recruiter/page.tsx",
+      "blob": "d28ee93778baa12312c06d98b016d767ce7b3108",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/profile",
+      "source": "app/recruiter/profile/page.tsx",
+      "blob": "e2f40b06ca78821d1b3e169a32d8dd199940e160",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/settings",
+      "source": "app/recruiter/settings/page.tsx",
+      "blob": "9155e056d18edc2b9306e6fc81055f892fef56b2",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/talents",
+      "source": "app/recruiter/talents/page.tsx",
+      "blob": "55a8f3a39c18f6d2aa8b5f69897d1bb78a6ee374",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/recruiter/talents/profile",
+      "source": "app/recruiter/talents/profile/page.tsx",
+      "blob": "10276db63667dfb435aa870e41d9d2aa13fe72c2",
+      "bulk": "B5",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/settings",
+      "source": "app/settings/page.tsx",
+      "blob": "0ce181f07329f43d74f235b802618c3ad9dac34a",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/shared/analytics/[token]",
+      "source": "app/shared/analytics/[token]/page.tsx",
+      "blob": "7babc3a2982d31154b7d2d7b227c895b8d0f76d6",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/support",
+      "source": "app/support/page.tsx",
+      "blob": "8422ec418793d7727f4d75605aaaf122e81d3c78",
+      "bulk": "B7",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/talent/cvs/original",
+      "source": "app/talent/cvs/original/page.tsx",
+      "blob": "798695b00500c209e14d4338d8e1ac0e0b66b749",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/talent/cvs",
+      "source": "app/talent/cvs/page.tsx",
+      "blob": "574b2d654e4abb1d58eb17ea695701df83650e82",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/talent/profile",
+      "source": "app/talent/profile/page.tsx",
+      "blob": "bba17e80ab81479800cc764b2f3aa8145e926ef0",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    },
+    {
+      "route": "/talent/settings",
+      "source": "app/talent/settings/page.tsx",
+      "blob": "e6feba42e1b92aac9d65ba7c097bfa9494a073e8",
+      "bulk": "B4",
+      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
+      "proof": null
+    }
+  ],
+  "apis": [
+    {
+      "route": "/api/account/backup/files/cv",
+      "source": "app/api/account/backup/files/cv/route.ts",
+      "blob": "f3322cb2bed107f2e360bc505d424159d4fa531e"
+    },
+    {
+      "route": "/api/account/backup",
+      "source": "app/api/account/backup/route.ts",
+      "blob": "4c1faa3dbf74cc1ad672b533e79ab7ac8abfa4c1"
+    },
+    {
+      "route": "/api/admin/accounts/[id]/activation",
+      "source": "app/api/admin/accounts/[id]/activation/route.ts",
+      "blob": "5225bb9d8a8a88ac59f35f01cb4b7abeaf905910"
+    },
+    {
+      "route": "/api/admin/accounts/[id]",
+      "source": "app/api/admin/accounts/[id]/route.ts",
+      "blob": "471c7862b12d8474d32c983ad97b3d8238681b4c"
+    },
+    {
+      "route": "/api/admin/accounts",
+      "source": "app/api/admin/accounts/route.ts",
+      "blob": "61854c76c63a58beda68b5731c0cbaf8a9c37140"
+    },
+    {
+      "route": "/api/admin/analytics/decisions/[id]",
+      "source": "app/api/admin/analytics/decisions/[id]/route.ts",
+      "blob": "5feadf357bf7c926e3ec1713ea85ae2e5a42a8fe"
+    },
+    {
+      "route": "/api/admin/analytics/export",
+      "source": "app/api/admin/analytics/export/route.ts",
+      "blob": "522097ae1269980b0625a53bee97001074921bfd"
+    },
+    {
+      "route": "/api/admin/analytics/refresh",
+      "source": "app/api/admin/analytics/refresh/route.ts",
+      "blob": "7955bdb8d1691beeda52550a8573b9a542b4a51c"
+    },
+    {
+      "route": "/api/admin/analytics/reports",
+      "source": "app/api/admin/analytics/reports/route.ts",
+      "blob": "f8cc026b12127f1792df424fccca754759407e6a"
+    },
+    {
+      "route": "/api/admin/analytics/reports/share",
+      "source": "app/api/admin/analytics/reports/share/route.ts",
+      "blob": "8caf9a0438eadfc3c02c8807cc30483bcfeb40e4"
+    },
+    {
+      "route": "/api/admin/analytics",
+      "source": "app/api/admin/analytics/route.ts",
+      "blob": "2d56f67995f01ec8287cbb35963ec5ec234eb668"
+    },
+    {
+      "route": "/api/admin/bootstrap",
+      "source": "app/api/admin/bootstrap/route.ts",
+      "blob": "101b80893d0da00ea888d22c70b11a8af9c53556"
+    },
+    {
+      "route": "/api/admin/context",
+      "source": "app/api/admin/context/route.ts",
+      "blob": "4adb22d87ccd013cc288a780640c14b28e2560f9"
+    },
+    {
+      "route": "/api/admin/events/manual-payments/[submissionId]/review",
+      "source": "app/api/admin/events/manual-payments/[submissionId]/review/route.ts",
+      "blob": "2f102e6ec046e4feb109ebbf5550c392708751ab"
+    },
+    {
+      "route": "/api/admin/events/manual-payments",
+      "source": "app/api/admin/events/manual-payments/route.ts",
+      "blob": "1cb2f95f7587e7d04500c5cbd27932979d7e4b39"
+    },
+    {
+      "route": "/api/admin/finance/overview",
+      "source": "app/api/admin/finance/overview/route.ts",
+      "blob": "fb52237cd018444c4094c689222d90297aa2f00c"
+    },
+    {
+      "route": "/api/admin/jia/ceo",
+      "source": "app/api/admin/jia/ceo/route.ts",
+      "blob": "a1fe54cf691ea27f90fee345f2efb235603b3903"
+    },
+    {
+      "route": "/api/admin/jia/chat",
+      "source": "app/api/admin/jia/chat/route.ts",
+      "blob": "01694db2f5ab0bd643ac6721607717a737832bff"
+    },
+    {
+      "route": "/api/admin/jia/intelligence",
+      "source": "app/api/admin/jia/intelligence/route.ts",
+      "blob": "d5c8ef26b98e7aaed8a25e8bce3daeac412f7371"
+    },
+    {
+      "route": "/api/admin/moderation/community/[id]",
+      "source": "app/api/admin/moderation/community/[id]/route.ts",
+      "blob": "f2d00ef8169e806b37d3560dfa7d2d3db4b43caa"
+    },
+    {
+      "route": "/api/admin/moderation/community",
+      "source": "app/api/admin/moderation/community/route.ts",
+      "blob": "b579d25b8220667ea49ba84b9446c422eb3b21bc"
+    },
+    {
+      "route": "/api/admin/partners/create",
+      "source": "app/api/admin/partners/create/route.ts",
+      "blob": "6aeb08f758d4a43c647a4ab55c87f9b61c9038d7"
+    },
+    {
+      "route": "/api/admin/promo-codes",
+      "source": "app/api/admin/promo-codes/route.ts",
+      "blob": "403321be61d631718a9489a3077c929d7cfe6986"
+    },
+    {
+      "route": "/api/admin/support/tickets/[id]/messages",
+      "source": "app/api/admin/support/tickets/[id]/messages/route.ts",
+      "blob": "d09c93b7a6cca2ed9a84ca02e3c458bc89f13833"
+    },
+    {
+      "route": "/api/admin/support/tickets/[id]",
+      "source": "app/api/admin/support/tickets/[id]/route.ts",
+      "blob": "0d93886a6e7db39d32960f425b497107e20945ee"
+    },
+    {
+      "route": "/api/admin/support/tickets",
+      "source": "app/api/admin/support/tickets/route.ts",
+      "blob": "9b3a401cd35af09f7d2c1d18f63aba6eecfaad00"
+    },
+    {
+      "route": "/api/admin/workspaces",
+      "source": "app/api/admin/workspaces/route.ts",
+      "blob": "d76c779e3855df99b1e7a65f82a9b5a149eef783"
+    },
+    {
+      "route": "/api/ai/[operation]",
+      "source": "app/api/ai/[operation]/route.ts",
+      "blob": "5fbea2465410d84208251265bf19427a09aa948e"
+    },
+    {
+      "route": "/api/applications/[id]/cv",
+      "source": "app/api/applications/[id]/cv/route.ts",
+      "blob": "ed8103c3acc96c80142400cffd34c453566aef8f"
+    },
+    {
+      "route": "/api/applications/[id]",
+      "source": "app/api/applications/[id]/route.ts",
+      "blob": "99424f00efc5b8fca5bbff5badc362a8d5f099c7"
+    },
+    {
+      "route": "/api/applications/[id]/submit",
+      "source": "app/api/applications/[id]/submit/route.ts",
+      "blob": "fd9c9fff86295e76154ff7a92a2c054d263c6637"
+    },
+    {
+      "route": "/api/applications/batch",
+      "source": "app/api/applications/batch/route.ts",
+      "blob": "f6fc8b2e0c7d60b95cd1e82180c6035ff7d911bd"
+    },
+    {
+      "route": "/api/applications/bulk-check",
+      "source": "app/api/applications/bulk-check/route.ts",
+      "blob": "9b93a0ee2d023379a091fc8bcd4e409f1d61a2f6"
+    },
+    {
+      "route": "/api/applications/letter-import",
+      "source": "app/api/applications/letter-import/route.ts",
+      "blob": "53f9c723ed13b2540b91061e632918548b25db7b"
+    },
+    {
+      "route": "/api/applications/official-listing-consent",
+      "source": "app/api/applications/official-listing-consent/route.ts",
+      "blob": "459e0e176c2336515ff8d134dbe3de62926ae804"
+    },
+    {
+      "route": "/api/applications",
+      "source": "app/api/applications/route.ts",
+      "blob": "a00ad7c32e2a7a9f29b2539bbf00b8e0a500fe36"
+    },
+    {
+      "route": "/api/auth/activation/contact",
+      "source": "app/api/auth/activation/contact/route.ts",
+      "blob": "ea377f5e6e8da873c347368abb407f52fc2ed453"
+    },
+    {
+      "route": "/api/auth/activation",
+      "source": "app/api/auth/activation/route.ts",
+      "blob": "9f11a74b6a06396b0556ed4f0192255fa728dc1a"
+    },
+    {
+      "route": "/api/auth/complete-signup",
+      "source": "app/api/auth/complete-signup/route.ts",
+      "blob": "e25051cf7a26f31a0b56438eccb7932fde0bcd20"
+    },
+    {
+      "route": "/api/auth/identity-status",
+      "source": "app/api/auth/identity-status/route.ts",
+      "blob": "ceaba9c9acce40fc515d52e026116df8c4e99f7e"
+    },
+    {
+      "route": "/api/auth/profile-photo",
+      "source": "app/api/auth/profile-photo/route.ts",
+      "blob": "99d683d82dc3f634c01357e2bfd24397d63c6c74"
+    },
+    {
+      "route": "/api/auth/recovery",
+      "source": "app/api/auth/recovery/route.ts",
+      "blob": "820e0075e6342a2cce2d5b0b2e9ef6b4d1015edb"
+    },
+    {
+      "route": "/api/auth/talent-ad",
+      "source": "app/api/auth/talent-ad/route.ts",
+      "blob": "23c54b97e1ae66b0bea601d5fb3f509765c4458f"
+    },
+    {
+      "route": "/api/auth/talent-showcase/image",
+      "source": "app/api/auth/talent-showcase/image/route.ts",
+      "blob": "fc8b16f34d463e1df88d1553acde30339099df34"
+    },
+    {
+      "route": "/api/auth/talent-showcase",
+      "source": "app/api/auth/talent-showcase/route.ts",
+      "blob": "cf4944b9ad5c709eb95231ceca81acaeb25a675c"
+    },
+    {
+      "route": "/api/auth/username/check",
+      "source": "app/api/auth/username/check/route.ts",
+      "blob": "95a08039a6aae9bb7c3e0313020a72816ec21d25"
+    },
+    {
+      "route": "/api/auth/username/login",
+      "source": "app/api/auth/username/login/route.ts",
+      "blob": "12f7a975eba8f5079e8f08bec3ccadcb04d8cd98"
+    },
+    {
+      "route": "/api/auth/username/suggest",
+      "source": "app/api/auth/username/suggest/route.ts",
+      "blob": "5182fb0f0519f112a867287f3bcd9acbb0db1da8"
+    },
+    {
+      "route": "/api/auth/video-pitch",
+      "source": "app/api/auth/video-pitch/route.ts",
+      "blob": "9f65a6b767b42e4848947987ea5318b3e9e6bce8"
+    },
+    {
+      "route": "/api/auth/whatsapp/request",
+      "source": "app/api/auth/whatsapp/request/route.ts",
+      "blob": "0994fb6f648acfc4e357b6b42cbc0bff8641823e"
+    },
+    {
+      "route": "/api/auth/whatsapp/verify",
+      "source": "app/api/auth/whatsapp/verify/route.ts",
+      "blob": "b642b383daf7e6424dc21dd8a9a1a3f92aa7a0f0"
+    },
+    {
+      "route": "/api/bon-plans/[id]/comments",
+      "source": "app/api/bon-plans/[id]/comments/route.ts",
+      "blob": "cf668597cbb188feb02b966903cb410b13c08acc"
+    },
+    {
+      "route": "/api/bon-plans/[id]/interactions",
+      "source": "app/api/bon-plans/[id]/interactions/route.ts",
+      "blob": "7eeab6e05f46b374ca79d5228f00a5078ec0648d"
+    },
+    {
+      "route": "/api/bon-plans/[id]/moderation",
+      "source": "app/api/bon-plans/[id]/moderation/route.ts",
+      "blob": "b4c7fb288b1585132e013cd2e72606d5d81b139d"
+    },
+    {
+      "route": "/api/bon-plans/moderation",
+      "source": "app/api/bon-plans/moderation/route.ts",
+      "blob": "29b114f2f023ad7a5c76b901eef7c07b892c6261"
+    },
+    {
+      "route": "/api/bon-plans",
+      "source": "app/api/bon-plans/route.ts",
+      "blob": "e4a0838295d1c59b560e04b659082af198c00634"
+    },
+    {
+      "route": "/api/campus/institutions",
+      "source": "app/api/campus/institutions/route.ts",
+      "blob": "1c4e3984d596ddf527958cb1468339314aedd902"
+    },
+    {
+      "route": "/api/campus/opportunities",
+      "source": "app/api/campus/opportunities/route.ts",
+      "blob": "3bf6aab3fabbce46ce437cefb16213c860dbce58"
+    },
+    {
+      "route": "/api/career-brain",
+      "source": "app/api/career-brain/route.ts",
+      "blob": "37312895220e81395bd4efe8c2702432ad1f171a"
+    },
+    {
+      "route": "/api/career-journey/assessments",
+      "source": "app/api/career-journey/assessments/route.ts",
+      "blob": "b587d75eb51c115fa159ec96e1cae7bc82c76495"
+    },
+    {
+      "route": "/api/career-journey/missions",
+      "source": "app/api/career-journey/missions/route.ts",
+      "blob": "cb027c37ebf3a80da09acb93701108b57128c312"
+    },
+    {
+      "route": "/api/career-journey/portfolio",
+      "source": "app/api/career-journey/portfolio/route.ts",
+      "blob": "07b275fb626185d0790486f3bb11a257abb198c8"
+    },
+    {
+      "route": "/api/career-journey/radar",
+      "source": "app/api/career-journey/radar/route.ts",
+      "blob": "f19da423dc0b8dfa84f12cd066f4b2baeff7ee92"
+    },
+    {
+      "route": "/api/career-journey/reassess",
+      "source": "app/api/career-journey/reassess/route.ts",
+      "blob": "287933d2150dbcd5a76750288356e28e1bb9e31d"
+    },
+    {
+      "route": "/api/career-journey",
+      "source": "app/api/career-journey/route.ts",
+      "blob": "6204c9868230399031e5a59067010e3e07db1f3b"
+    },
+    {
+      "route": "/api/career-os",
+      "source": "app/api/career-os/route.ts",
+      "blob": "87ae3ff847bfb088b9d9de4a2b65bc5f07787888"
+    },
+    {
+      "route": "/api/community/[id]/membership",
+      "source": "app/api/community/[id]/membership/route.ts",
+      "blob": "a846cc7a52a2bde6f492240c7471d1b0153b4d35"
+    },
+    {
+      "route": "/api/community/[id]/posts/[postId]/comments",
+      "source": "app/api/community/[id]/posts/[postId]/comments/route.ts",
+      "blob": "63052c3211c8ed3390cf5b7806c33b78872476f5"
+    },
+    {
+      "route": "/api/community/[id]/posts/[postId]/reactions",
+      "source": "app/api/community/[id]/posts/[postId]/reactions/route.ts",
+      "blob": "47810352c3348f18ca804768fe92382793c17788"
+    },
+    {
+      "route": "/api/community/[id]/posts/[postId]/report",
+      "source": "app/api/community/[id]/posts/[postId]/report/route.ts",
+      "blob": "b693cde24de67342e849c0924249b579eabd08d5"
+    },
+    {
+      "route": "/api/community/[id]/posts",
+      "source": "app/api/community/[id]/posts/route.ts",
+      "blob": "3c8bed7297094295a3c8dfe86128b53f6454efc7"
+    },
+    {
+      "route": "/api/community/posts",
+      "source": "app/api/community/posts/route.ts",
+      "blob": "dd8053466dbb93710091439bcaa6108e44988697"
+    },
+    {
+      "route": "/api/community",
+      "source": "app/api/community/route.ts",
+      "blob": "fc2ad0159f78aa780b09c1d83f4300de0c6827c0"
+    },
+    {
+      "route": "/api/company-logo/image",
+      "source": "app/api/company-logo/image/route.ts",
+      "blob": "1388c25f389e7144da78b3f04dda8e66e715df7a"
+    },
+    {
+      "route": "/api/company-logo",
+      "source": "app/api/company-logo/route.ts",
+      "blob": "e78e8fbb4473179be8274976604cdbe808e46294"
+    },
+    {
+      "route": "/api/company-profile",
+      "source": "app/api/company-profile/route.ts",
+      "blob": "99cab3a47f11aa72b373abc782dee1f7f17ab005"
+    },
+    {
+      "route": "/api/cron/jia-watch",
+      "source": "app/api/cron/jia-watch/route.ts",
+      "blob": "77aabdc6d7d69554d49d762424507a0e940bb31c"
+    },
+    {
+      "route": "/api/cron/jobly-analytics",
+      "source": "app/api/cron/jobly-analytics/route.ts",
+      "blob": "2bfb85af422a3bd3a1b89d17da7acfa7c03c1429"
+    },
+    {
+      "route": "/api/cv-share/[token]/pdf",
+      "source": "app/api/cv-share/[token]/pdf/route.ts",
+      "blob": "a47adeed1540112e2865c1a39f075f8644679a07"
+    },
+    {
+      "route": "/api/cv-share/[token]",
+      "source": "app/api/cv-share/[token]/route.ts",
+      "blob": "d03e547ce35b9a384161a85622f27f6501e90321"
+    },
+    {
+      "route": "/api/cv-share",
+      "source": "app/api/cv-share/route.ts",
+      "blob": "63253b7a32491d94d73c0d3430233447dcb63f8f"
+    },
+    {
+      "route": "/api/device-sessions/[deviceId]",
+      "source": "app/api/device-sessions/[deviceId]/route.ts",
+      "blob": "694baac41f8e225ece46522cf18dbc6abe16ba6e"
+    },
+    {
+      "route": "/api/device-sessions",
+      "source": "app/api/device-sessions/route.ts",
+      "blob": "912ec0e07284fc2396991095eb11ee92ac0ea159"
+    },
+    {
+      "route": "/api/entitlements",
+      "source": "app/api/entitlements/route.ts",
+      "blob": "5ade404e9996e18e439a9a70cc73dc6e0c58c63f"
+    },
+    {
+      "route": "/api/events/[id]/ecosystem",
+      "source": "app/api/events/[id]/ecosystem/route.ts",
+      "blob": "c1a4bb4a9abd7c3c5498fcd39f063d33ed4bd2a2"
+    },
+    {
+      "route": "/api/events/[id]/feature",
+      "source": "app/api/events/[id]/feature/route.ts",
+      "blob": "6084c9f2f71d280ca2b8857bd34ebbb919eff13c"
+    },
+    {
+      "route": "/api/events/[id]",
+      "source": "app/api/events/[id]/route.ts",
+      "blob": "70dc6682f9debb4a4373e1473e8bb8a2c25542c4"
+    },
+    {
+      "route": "/api/events/media",
+      "source": "app/api/events/media/route.ts",
+      "blob": "590416d318d3892bf4cd74d3f15b649821590803"
+    },
+    {
+      "route": "/api/events/payments/[paymentId]/manual",
+      "source": "app/api/events/payments/[paymentId]/manual/route.ts",
+      "blob": "ae57d97a3c4e37c3f557a384959dff53d0a4fa86"
+    },
+    {
+      "route": "/api/events/payments/proof",
+      "source": "app/api/events/payments/proof/route.ts",
+      "blob": "461f6fbeca39294b86cc9925a923e9e7c91826c2"
+    },
+    {
+      "route": "/api/events",
+      "source": "app/api/events/route.ts",
+      "blob": "58e59fdf16e6a50619796c27a02b024e0cf4b97f"
+    },
+    {
+      "route": "/api/institution/auth/login",
+      "source": "app/api/institution/auth/login/route.ts",
+      "blob": "502478e9d4922cf8c0d051e7e0cb746698c0933e"
+    },
+    {
+      "route": "/api/institution/auth/logout",
+      "source": "app/api/institution/auth/logout/route.ts",
+      "blob": "2d2cb71ec5a4b67db3be71382b4c3bd4fce93bfc"
+    },
+    {
+      "route": "/api/institution/dashboard",
+      "source": "app/api/institution/dashboard/route.ts",
+      "blob": "8c683411886174ea2fe44d3bb79c405ef5d6dbca"
+    },
+    {
+      "route": "/api/institution/intelligence",
+      "source": "app/api/institution/intelligence/route.ts",
+      "blob": "e8119880c8bc6184068057d74adb41bb061ddd35"
+    },
+    {
+      "route": "/api/institution/mobility/applications",
+      "source": "app/api/institution/mobility/applications/route.ts",
+      "blob": "6bcf77bc3a49d9c8fe2863dbb3d98c592873a98f"
+    },
+    {
+      "route": "/api/institution/mobility/dashboard",
+      "source": "app/api/institution/mobility/dashboard/route.ts",
+      "blob": "7c9db30306df0a6a4cad93c76e6e0fc0b7f31e60"
+    },
+    {
+      "route": "/api/institution/mobility/funding/allocate",
+      "source": "app/api/institution/mobility/funding/allocate/route.ts",
+      "blob": "58c0c466a7c6e740d310b39e1a03bf76d8e9ca81"
+    },
+    {
+      "route": "/api/institution/mobility/funding/disburse",
+      "source": "app/api/institution/mobility/funding/disburse/route.ts",
+      "blob": "28cb575e5775c62707830acfb3def82ec2e463d4"
+    },
+    {
+      "route": "/api/institution/mobility/programs",
+      "source": "app/api/institution/mobility/programs/route.ts",
+      "blob": "f4f53e927444d23109d077ae2fc2cf583408404d"
+    },
+    {
+      "route": "/api/institution/mobility/providers/assign",
+      "source": "app/api/institution/mobility/providers/assign/route.ts",
+      "blob": "a360bf630baee35171e323bfe6c533a7438e15c7"
+    },
+    {
+      "route": "/api/institution/mobility/providers",
+      "source": "app/api/institution/mobility/providers/route.ts",
+      "blob": "0f024875ea11bb058e6dbaa7813e9814554ed7ba"
+    },
+    {
+      "route": "/api/institution/overview",
+      "source": "app/api/institution/overview/route.ts",
+      "blob": "aa87ae83833c90f9bffda7c685e3e900f21a09fa"
+    },
+    {
+      "route": "/api/jia/action",
+      "source": "app/api/jia/action/route.ts",
+      "blob": "dd3aaf6d55bdaa5e3557b5ee5f96aabdac3ddc37"
+    },
+    {
+      "route": "/api/jia/brain",
+      "source": "app/api/jia/brain/route.ts",
+      "blob": "18612f40c475f1ab62241ebe45f0ef9d114dd4af"
+    },
+    {
+      "route": "/api/jia/cognitive",
+      "source": "app/api/jia/cognitive/route.ts",
+      "blob": "35a4ee44491e4230a2370e11775fcf1b77a69c8b"
+    },
+    {
+      "route": "/api/jia/context",
+      "source": "app/api/jia/context/route.ts",
+      "blob": "794ce8220d8086494ca7c0f7708c4a8804515017"
+    },
+    {
+      "route": "/api/jia/conversations",
+      "source": "app/api/jia/conversations/route.ts",
+      "blob": "cd289707f107742f8fe129980e5d68cc9230671f"
+    },
+    {
+      "route": "/api/jia/cycle",
+      "source": "app/api/jia/cycle/route.ts",
+      "blob": "b2cba66adac9918a7ca42e6a36570f5745d25a0b"
+    },
+    {
+      "route": "/api/jia/events",
+      "source": "app/api/jia/events/route.ts",
+      "blob": "5d2dc1c30b05619403be04224843b248f8ee3de1"
+    },
+    {
+      "route": "/api/jia/extension/download",
+      "source": "app/api/jia/extension/download/route.ts",
+      "blob": "a3c31c47ecde7e4124ce165632b461af22c4ccbb"
+    },
+    {
+      "route": "/api/jia/health",
+      "source": "app/api/jia/health/route.ts",
+      "blob": "401c0154330e3e5bd1a5bff46f0f10a5e8ead9d8"
+    },
+    {
+      "route": "/api/jia/intelligence/outcome",
+      "source": "app/api/jia/intelligence/outcome/route.ts",
+      "blob": "e81177000b39891c03b6a631c3fcb62c3a422096"
+    },
+    {
+      "route": "/api/jia/intelligence",
+      "source": "app/api/jia/intelligence/route.ts",
+      "blob": "fe85a769565fea88c817bd7e5e508d0bfa4e71a7"
+    },
+    {
+      "route": "/api/jia/internet",
+      "source": "app/api/jia/internet/route.ts",
+      "blob": "f8e550f33bd69f7a77a1515d390a905551b11e29"
+    },
+    {
+      "route": "/api/jia/memory",
+      "source": "app/api/jia/memory/route.ts",
+      "blob": "54271c714ff25b6f9597b73f4252a91f063f75b2"
+    },
+    {
+      "route": "/api/jia/predict",
+      "source": "app/api/jia/predict/route.ts",
+      "blob": "6c3a5ab40de724dc1401c1ab58107402d8a1e74d"
+    },
+    {
+      "route": "/api/jia/preferences",
+      "source": "app/api/jia/preferences/route.ts",
+      "blob": "bfc2aa0aa573fa5fdde40dc0e7c433f38d6f191f"
+    },
+    {
+      "route": "/api/jia/proactive",
+      "source": "app/api/jia/proactive/route.ts",
+      "blob": "8d4706744295d33191f8dd816f173dccbfcf621c"
+    },
+    {
+      "route": "/api/jia/subscription-nudge",
+      "source": "app/api/jia/subscription-nudge/route.ts",
+      "blob": "508e4a845161287a8933eb9c6025d140d7c68f6f"
+    },
+    {
+      "route": "/api/jia/timed-voice",
+      "source": "app/api/jia/timed-voice/route.ts",
+      "blob": "6f70584c7791907fd214a279008e695ae85acdc5"
+    },
+    {
+      "route": "/api/jia/tools",
+      "source": "app/api/jia/tools/route.ts",
+      "blob": "272dd49e2a8bdf444c01f720b1be1f3b6ee265d3"
+    },
+    {
+      "route": "/api/jia/watch-subscriptions",
+      "source": "app/api/jia/watch-subscriptions/route.ts",
+      "blob": "166c486bf0a2dadee4a4e82dd0086aa269909fcf"
+    },
+    {
+      "route": "/api/jia/watcher",
+      "source": "app/api/jia/watcher/route.ts",
+      "blob": "572a3d5ccc3ba6f4cfbd102ac0dbd91cb1c0aa29"
+    },
+    {
+      "route": "/api/jobs/[id]",
+      "source": "app/api/jobs/[id]/route.ts",
+      "blob": "08a70ba7a7999e9ec3fc0e470b4083e3d9e6f5b9"
+    },
+    {
+      "route": "/api/jobs/harvest",
+      "source": "app/api/jobs/harvest/route.ts",
+      "blob": "d174b9b22c7e4823f35bfdf95aa56fbc18c3096f"
+    },
+    {
+      "route": "/api/jobs/harvest/shadow",
+      "source": "app/api/jobs/harvest/shadow/route.ts",
+      "blob": "8e243ec82d5713f70bf73041b69515a4109dcff3"
+    },
+    {
+      "route": "/api/jobs/ingest/sources",
+      "source": "app/api/jobs/ingest/sources/route.ts",
+      "blob": "d4fc4a94341d5c4d6783541371e41b07253a46bf"
+    },
+    {
+      "route": "/api/jobs/reindex",
+      "source": "app/api/jobs/reindex/route.ts",
+      "blob": "e39d506a60f98376c1c3e8d38418e39ec5cecef0"
+    },
+    {
+      "route": "/api/jobs",
+      "source": "app/api/jobs/route.ts",
+      "blob": "c9b14ce0e653cb872a6cd30324d75ba4edcb43b9"
+    },
+    {
+      "route": "/api/matches/last-accepted",
+      "source": "app/api/matches/last-accepted/route.ts",
+      "blob": "cbb032afbff8baf049386af10bacfb887475b625"
+    },
+    {
+      "route": "/api/me",
+      "source": "app/api/me/route.ts",
+      "blob": "4cce2c3907d603ab17d01ed24a35b72449d8cb5b"
+    },
+    {
+      "route": "/api/mobility/admin/funding/pending",
+      "source": "app/api/mobility/admin/funding/pending/route.ts",
+      "blob": "6e61f9bd65975cbb9f6acfec21e9061f8ff237e1"
+    },
+    {
+      "route": "/api/mobility/admin/funding/verify",
+      "source": "app/api/mobility/admin/funding/verify/route.ts",
+      "blob": "db4b5936510fc18304050aca79e6a3939fe22d47"
+    },
+    {
+      "route": "/api/mobility/admin/generate-pass",
+      "source": "app/api/mobility/admin/generate-pass/route.ts",
+      "blob": "5a953379cd6f21f8941d9489b8719f061cd87447"
+    },
+    {
+      "route": "/api/mobility/admin/programs",
+      "source": "app/api/mobility/admin/programs/route.ts",
+      "blob": "92274c20ffd6fe6d9109360c13feb5be58f1b342"
+    },
+    {
+      "route": "/api/mobility/admin/programs/verify",
+      "source": "app/api/mobility/admin/programs/verify/route.ts",
+      "blob": "52950ffaaef7c14ae3e7d589cacb012a0bf9442a"
+    },
+    {
+      "route": "/api/mobility/admin/providers/document",
+      "source": "app/api/mobility/admin/providers/document/route.ts",
+      "blob": "5b46b8bc347a2f4e4fe18912ca3cf78a3f55c8bb"
+    },
+    {
+      "route": "/api/mobility/admin/providers",
+      "source": "app/api/mobility/admin/providers/route.ts",
+      "blob": "77de5271e71d4926a728331693e04c52318937ed"
+    },
+    {
+      "route": "/api/mobility/admin/providers/verify",
+      "source": "app/api/mobility/admin/providers/verify/route.ts",
+      "blob": "1af7177ef342d7d5fed0ddd47d6bd58040136863"
+    },
+    {
+      "route": "/api/mobility/estimate",
+      "source": "app/api/mobility/estimate/route.ts",
+      "blob": "ea403782264966c589b997ef54f07a8ff0f27c17"
+    },
+    {
+      "route": "/api/mobility/jia/intelligence",
+      "source": "app/api/mobility/jia/intelligence/route.ts",
+      "blob": "09a081e0ea1484d4f7b9bb21851b7be2e87bd676"
+    },
+    {
+      "route": "/api/mobility/partner/assignments",
+      "source": "app/api/mobility/partner/assignments/route.ts",
+      "blob": "fdfe02fc330fadd6cb210f0735799aec258d54ba"
+    },
+    {
+      "route": "/api/mobility/partner/housing",
+      "source": "app/api/mobility/partner/housing/route.ts",
+      "blob": "2cdc25d06a4a4b652fef336ffe56ff633e5e6bd6"
+    },
+    {
+      "route": "/api/mobility/partner/kyc-document",
+      "source": "app/api/mobility/partner/kyc-document/route.ts",
+      "blob": "ddf0de07f570b5b8de94ceede414befea38d10ba"
+    },
+    {
+      "route": "/api/mobility/partner/me",
+      "source": "app/api/mobility/partner/me/route.ts",
+      "blob": "733cb4f57684e08b69f321d48d316f3837b26034"
+    },
+    {
+      "route": "/api/mobility/partner/reports",
+      "source": "app/api/mobility/partner/reports/route.ts",
+      "blob": "5efdcd1c18ce10057928deb32faf5c1974875b05"
+    },
+    {
+      "route": "/api/mobility/partner/services",
+      "source": "app/api/mobility/partner/services/route.ts",
+      "blob": "6d3a21fec149e428f7850c91bcbf97ff9953af32"
+    },
+    {
+      "route": "/api/mobility/partner/validate",
+      "source": "app/api/mobility/partner/validate/route.ts",
+      "blob": "059ba244d0f4411f1ba81e9411d19b93dbc66298"
+    },
+    {
+      "route": "/api/mobility/pass",
+      "source": "app/api/mobility/pass/route.ts",
+      "blob": "f2ef3d502f48cd6d57fa293cb187e7986fdacc0c"
+    },
+    {
+      "route": "/api/mobility/program-applications",
+      "source": "app/api/mobility/program-applications/route.ts",
+      "blob": "d5108d17125022e57ec8b5a84e07b189fb545dcb"
+    },
+    {
+      "route": "/api/mobility/programs",
+      "source": "app/api/mobility/programs/route.ts",
+      "blob": "ce570f8019af1b56f30af9910404e3fcfc530d0b"
+    },
+    {
+      "route": "/api/mobility/recruiter/agreement",
+      "source": "app/api/mobility/recruiter/agreement/route.ts",
+      "blob": "f054a060f5d43c78871829417ced3387b17e0ec8"
+    },
+    {
+      "route": "/api/mobility/recruiter/guarantee",
+      "source": "app/api/mobility/recruiter/guarantee/route.ts",
+      "blob": "ecb85d506e3a769f912aec56f01959266767ff18"
+    },
+    {
+      "route": "/api/mobility/request",
+      "source": "app/api/mobility/request/route.ts",
+      "blob": "addff40e484d0ee4d9f3daee1c35590d4a0ce1a1"
+    },
+    {
+      "route": "/api/notifications",
+      "source": "app/api/notifications/route.ts",
+      "blob": "797194cfdcd81c8f0b802d4a03029ca3a13854dd"
+    },
+    {
+      "route": "/api/offline/bootstrap",
+      "source": "app/api/offline/bootstrap/route.ts",
+      "blob": "6aea8927cbef00ae6e0f3f34c267ad21ba9469d0"
+    },
+    {
+      "route": "/api/offline/sync",
+      "source": "app/api/offline/sync/route.ts",
+      "blob": "db7edfe4bedcfa3f9a796a90362e03f77ca67f12"
+    },
+    {
+      "route": "/api/opportunities",
+      "source": "app/api/opportunities/route.ts",
+      "blob": "3cde58cf31748898c8204f91298097ca16449443"
+    },
+    {
+      "route": "/api/opportunity-cascade",
+      "source": "app/api/opportunity-cascade/route.ts",
+      "blob": "5489a95e594a5118a830c7f011a0acc714ebf105"
+    },
+    {
+      "route": "/api/partner/ba-onboarding",
+      "source": "app/api/partner/ba-onboarding/route.ts",
+      "blob": "9a8efb602b144450e0b1a481fcd49df5f458405b"
+    },
+    {
+      "route": "/api/partner/commissions",
+      "source": "app/api/partner/commissions/route.ts",
+      "blob": "e62a62a515564fd983c7bb4d6c0c80d859ba3dc4"
+    },
+    {
+      "route": "/api/partner/distributor/commission-preview",
+      "source": "app/api/partner/distributor/commission-preview/route.ts",
+      "blob": "dd43c034c60abecff45d2dc2ab677f8b3c081788"
+    },
+    {
+      "route": "/api/partner/distributor",
+      "source": "app/api/partner/distributor/route.ts",
+      "blob": "c7b2ed810260adde12558ecf7ecba1cc12594b95"
+    },
+    {
+      "route": "/api/partner/jia/intelligence",
+      "source": "app/api/partner/jia/intelligence/route.ts",
+      "blob": "4a5b204851cb112d6ab06c87464efcc02a22f063"
+    },
+    {
+      "route": "/api/partner/profile",
+      "source": "app/api/partner/profile/route.ts",
+      "blob": "3eb0c8c0c5bc3cbd20694d0a731b75bdc9d5b0e6"
+    },
+    {
+      "route": "/api/pass/[code]",
+      "source": "app/api/pass/[code]/route.ts",
+      "blob": "27636474aaaf3c9556c51a2c9b130230db0a3b10"
+    },
+    {
+      "route": "/api/payments/[id]/reconcile",
+      "source": "app/api/payments/[id]/reconcile/route.ts",
+      "blob": "5b28cb0a29785fd8cfe3c3e5cb66a440a7fc3c70"
+    },
+    {
+      "route": "/api/payments/[id]/refund",
+      "source": "app/api/payments/[id]/refund/route.ts",
+      "blob": "274d0c9ba8c30490c71ef1971ba0ebdf1d1c2f67"
+    },
+    {
+      "route": "/api/payments/[id]",
+      "source": "app/api/payments/[id]/route.ts",
+      "blob": "829182c3a9d1620e058b0b4bb387938b062f8dea"
+    },
+    {
+      "route": "/api/payments/[id]/verify",
+      "source": "app/api/payments/[id]/verify/route.ts",
+      "blob": "5e2b32d3b88199112341bf74c9dbb847c28ebb35"
+    },
+    {
+      "route": "/api/payments",
+      "source": "app/api/payments/route.ts",
+      "blob": "2ad86f9a4057052e874023e2a027c0c58ae16645"
+    },
+    {
+      "route": "/api/payments/sms/config",
+      "source": "app/api/payments/sms/config/route.ts",
+      "blob": "92a8468bda2c0e234744d68f18b1df20e905b282"
+    },
+    {
+      "route": "/api/payments/sms/customer-share",
+      "source": "app/api/payments/sms/customer-share/route.ts",
+      "blob": "2dd72f29757defb38bde4724f568d5f13663dd94"
+    },
+    {
+      "route": "/api/payments/sms/devices/[id]",
+      "source": "app/api/payments/sms/devices/[id]/route.ts",
+      "blob": "d655b02d7cc9eaa638b4f1e4d01a05c971efd695"
+    },
+    {
+      "route": "/api/payments/sms/devices",
+      "source": "app/api/payments/sms/devices/route.ts",
+      "blob": "5fd7e07eb26b0af7b659f5e8c18574655dc2156d"
+    },
+    {
+      "route": "/api/payments/sms/ingest",
+      "source": "app/api/payments/sms/ingest/route.ts",
+      "blob": "45b0d40849844b95de4402c9311611128b6d0dd7"
+    },
+    {
+      "route": "/api/profile",
+      "source": "app/api/profile/route.ts",
+      "blob": "7d3cf4e85dc60d92951ff9034754a01e3aad4839"
+    },
+    {
+      "route": "/api/promo/redeem",
+      "source": "app/api/promo/redeem/route.ts",
+      "blob": "170768416bbcbd2c2fe0a65fccaffb38aad33bc3"
+    },
+    {
+      "route": "/api/public/home-stats",
+      "source": "app/api/public/home-stats/route.ts",
+      "blob": "658db5f3ac714b23addaa327a6d5f8c3317b530d"
+    },
+    {
+      "route": "/api/public/recruitment-listing/[token]/pdf",
+      "source": "app/api/public/recruitment-listing/[token]/pdf/route.ts",
+      "blob": "ce960245d0279099acfc48fbffc97ddf5efcfdc7"
+    },
+    {
+      "route": "/api/recruiter/ai-bonus",
+      "source": "app/api/recruiter/ai-bonus/route.ts",
+      "blob": "edb3bc39fa2b0c0ae1b85b7dd1ced5f433f14589"
+    },
+    {
+      "route": "/api/recruiter/applications/[id]",
+      "source": "app/api/recruiter/applications/[id]/route.ts",
+      "blob": "435f249a3a7fbaedbf7b1ae2f8d60d814516ab4a"
+    },
+    {
+      "route": "/api/recruiter/applications",
+      "source": "app/api/recruiter/applications/route.ts",
+      "blob": "c28698c0a01c8e3f64b29fbd0d518388c50d2d46"
+    },
+    {
+      "route": "/api/recruiter/discover/[token]",
+      "source": "app/api/recruiter/discover/[token]/route.ts",
+      "blob": "b3b35332e0312c343574238809d98c253d525c36"
+    },
+    {
+      "route": "/api/recruiter/gmail/attachment",
+      "source": "app/api/recruiter/gmail/attachment/route.ts",
+      "blob": "a7bdee88166a2036d3f89ab7e62d17e639702245"
+    },
+    {
+      "route": "/api/recruiter/gmail/connect",
+      "source": "app/api/recruiter/gmail/connect/route.ts",
+      "blob": "2bc7b4f6dbd53e2613cfc49b27272f4f252b2aa0"
+    },
+    {
+      "route": "/api/recruiter/gmail/import",
+      "source": "app/api/recruiter/gmail/import/route.ts",
+      "blob": "77df5dbda7830bcd4241b91ac61ad106ad996f3d"
+    },
+    {
+      "route": "/api/recruiter/gmail/send",
+      "source": "app/api/recruiter/gmail/send/route.ts",
+      "blob": "01f656ebc1d4226a2754eb2564d549ec781e40cb"
+    },
+    {
+      "route": "/api/recruiter/gmail/status",
+      "source": "app/api/recruiter/gmail/status/route.ts",
+      "blob": "8942e9a5eaa726cbc7340971d73886b49a5b2d85"
+    },
+    {
+      "route": "/api/recruiter/jia/intelligence",
+      "source": "app/api/recruiter/jia/intelligence/route.ts",
+      "blob": "22af55a85ab75ab4517a212881b040cb74b87fc2"
+    },
+    {
+      "route": "/api/recruiter/jobs/[id]",
+      "source": "app/api/recruiter/jobs/[id]/route.ts",
+      "blob": "fd609bfd1f668fae8ad535d3d70b9069bdd54a61"
+    },
+    {
+      "route": "/api/recruiter/jobs",
+      "source": "app/api/recruiter/jobs/route.ts",
+      "blob": "17c2bfa2f8147e27197211eee5f45ef2e349c0ca"
+    },
+    {
+      "route": "/api/recruiter/profile",
+      "source": "app/api/recruiter/profile/route.ts",
+      "blob": "04d525a674330e42b90e98bb46443e1302588315"
+    },
+    {
+      "route": "/api/recruiter/talents/profile",
+      "source": "app/api/recruiter/talents/profile/route.ts",
+      "blob": "70119e498e0908cb1e272cbf19b3b998b0595606"
+    },
+    {
+      "route": "/api/recruiter/talents",
+      "source": "app/api/recruiter/talents/route.ts",
+      "blob": "f9a862dc1bdc221977423c6af70f8ef2f94e951a"
+    },
+    {
+      "route": "/api/recruitment360/applications/[id]/state",
+      "source": "app/api/recruitment360/applications/[id]/state/route.ts",
+      "blob": "d0786d750efee4698c46bce5dff9ec6796740089"
+    },
+    {
+      "route": "/api/recruitment360/applications",
+      "source": "app/api/recruitment360/applications/route.ts",
+      "blob": "a3810def878c13cc0ecc6bd24fefbfd17ff4e8b2"
+    },
+    {
+      "route": "/api/recruitment360/decisions",
+      "source": "app/api/recruitment360/decisions/route.ts",
+      "blob": "77a502042ebc70a3f4cbb7cc7b14c5df6eae9fa8"
+    },
+    {
+      "route": "/api/recruitment360/listings",
+      "source": "app/api/recruitment360/listings/route.ts",
+      "blob": "118001f1dde01b88de448e0e5b3897fdbb1e1647"
+    },
+    {
+      "route": "/api/recruitment360/offers/[id]/respond",
+      "source": "app/api/recruitment360/offers/[id]/respond/route.ts",
+      "blob": "49e286498736273dc96b939db75d68501f9878e6"
+    },
+    {
+      "route": "/api/recruitment360/reports",
+      "source": "app/api/recruitment360/reports/route.ts",
+      "blob": "2245f18a064d1727d1e2916f1f6a5455f6eb1c5f"
+    },
+    {
+      "route": "/api/shared/analytics/[token]",
+      "source": "app/api/shared/analytics/[token]/route.ts",
+      "blob": "8b2c412953557ea1f192d43350e380d96db76912"
+    },
+    {
+      "route": "/api/subscription",
+      "source": "app/api/subscription/route.ts",
+      "blob": "ce83e3ed00fd6b9ebf44f02928aa614d7be9f2ec"
+    },
+    {
+      "route": "/api/support/tickets/[id]/messages",
+      "source": "app/api/support/tickets/[id]/messages/route.ts",
+      "blob": "e5a62bab1581fa51d663d0e81aa12e1b4dd5bced"
+    },
+    {
+      "route": "/api/support/tickets",
+      "source": "app/api/support/tickets/route.ts",
+      "blob": "a39343b4999c57e7d5ccc5db88c70fcea2318a89"
+    },
+    {
+      "route": "/api/talent/ai-bonus",
+      "source": "app/api/talent/ai-bonus/route.ts",
+      "blob": "6f3fe2496a814f4f21e2c98fb7b3aa20c905796f"
+    },
+    {
+      "route": "/api/talent/cv/career-evidence",
+      "source": "app/api/talent/cv/career-evidence/route.ts",
+      "blob": "41c8ee6cff601a814da0b768fbfff1f4a3a85ded"
+    },
+    {
+      "route": "/api/talent/cv/export",
+      "source": "app/api/talent/cv/export/route.ts",
+      "blob": "16db16ad5de96343910f18fc5ee26501d3200709"
+    },
+    {
+      "route": "/api/talent/cv/import",
+      "source": "app/api/talent/cv/import/route.ts",
+      "blob": "37742ff89953499550d0af5d65c196cf37057d7e"
+    },
+    {
+      "route": "/api/talent/cv/original",
+      "source": "app/api/talent/cv/original/route.ts",
+      "blob": "f0c881900407047432e26befa02bd8abac098b25"
+    },
+    {
+      "route": "/api/talent/cv/payment",
+      "source": "app/api/talent/cv/payment/route.ts",
+      "blob": "940bdf2588bcd2b515531c734ed3d93befa55b48"
+    },
+    {
+      "route": "/api/talent/discoverability",
+      "source": "app/api/talent/discoverability/route.ts",
+      "blob": "ee1959064e56286a297ad96c673f746ed83e5a1b"
+    },
+    {
+      "route": "/api/talent/gmail/callback",
+      "source": "app/api/talent/gmail/callback/route.ts",
+      "blob": "e1340481b99b932f216766bb0629a51d95497d3d"
+    },
+    {
+      "route": "/api/talent/gmail/connect",
+      "source": "app/api/talent/gmail/connect/route.ts",
+      "blob": "35d2b165559be0774dfb42954b267db647fb62d0"
+    },
+    {
+      "route": "/api/talent/gmail/status",
+      "source": "app/api/talent/gmail/status/route.ts",
+      "blob": "c16885c009774a46a379ddb64c373cd4c79d23bc"
+    },
+    {
+      "route": "/api/webhooks/iclan",
+      "source": "app/api/webhooks/iclan/route.ts",
+      "blob": "d3d512a285eec06c25d47ef537afd6befc4f79af"
+    }
+  ],
+  "assets": [
+    {
+      "path": "public/design-images/Entretien de carrière autour de la croissance.png",
+      "gitBlob": "c533fe7de93625f12f2f12103637af09dae11561",
+      "usage": "APPROVED_REFERENCE"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_36_57-1.png",
+      "gitBlob": "6d418a95a48c004ddb092babb5245465111de61e",
+      "usage": "APPROVED_REFERENCE"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_36_58-2.png",
+      "gitBlob": "1f8b18d633af88a75f4991dbec76b2a419fb89f2",
+      "usage": "APPROVED_REFERENCE"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_36_59-3.png",
+      "gitBlob": "a4f661cd829c8578a6789fcba599ebbded04c452",
+      "usage": "APPROVED_REFERENCE"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_37_00-4.png",
+      "gitBlob": "542c024e49d99ebc27d83d9a178f3759562d70d3",
+      "usage": "REFERENCE_ONLY_PHONE_NOT_EMAIL"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_37_01-5.png",
+      "gitBlob": "13784256f64b0d576d0b2f1a732235153e6eed68",
+      "usage": "APPROVED_REFERENCE"
+    },
+    {
+      "path": "public/design-images/Image ChatGPT 10 déc. 2026, 13_37_01-6.png",
+      "gitBlob": "9d20326a5a4f2ac9b9b4ee6f4b9e91df201c0462",
+      "usage": "APPROVED_REFERENCE"
+    }
+  ]
+}

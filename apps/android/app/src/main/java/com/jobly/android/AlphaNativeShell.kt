@@ -22,11 +22,11 @@ import androidx.navigation3.ui.NavDisplay
 @Composable
 internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, themeMode: String,
     opening: Boolean, motion: Boolean, onOpeningComplete: () -> Unit, onNavigate: (String) -> Unit,
-    onBack: () -> Unit) {
+    onBack: () -> Unit, nativePublicRoute: String? = null, onPublicHome: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val state = navigation.state
+            val state = if (nativePublicRoute == null) navigation.state else null
             val fontScale = LocalDensity.current.fontScale
             val navHeight = if (fontScale > 1.3f) 104.dp else 84.dp
             val haptic = LocalHapticFeedback.current
@@ -42,7 +42,9 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     if (wide && state != null && !keyboardVisible) {
                         AlphaNavDisplay(state, Modifier.width(if(fontScale > 1.3f) 112.dp else 96.dp).fillMaxHeight(), true, motion, select, onBack)
                     }
-                    AndroidView(factory = {
+                    if (nativePublicRoute != null) {
+                        NativePublicPage(nativePublicRoute, onPublicHome, Modifier.weight(1f).fillMaxHeight())
+                    } else AndroidView(factory = {
                         (content.parent as? ViewGroup)?.removeView(content)
                         content
                     }, modifier = Modifier.weight(1f).fillMaxHeight())

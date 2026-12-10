@@ -8,8 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import android.provider.Settings
 import android.view.MotionEvent
@@ -56,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var alphaNonce: String? = null
     private var alphaThemeMode by mutableStateOf("system")
     private var alphaOpening by mutableStateOf(false)
+    private var nativePublicRoute by mutableStateOf<String?>(null)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
     private val baseUri: Uri by lazy { Uri.parse(baseUrl) }
     private val allowedJoblyOrigins: Set<String> by lazy { setOf(baseUri.scheme + "://" + baseUri.authority) }
@@ -103,12 +102,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativePublicRoute != null -> leaveNativePublicPage(back = true)
                     assistantMode -> returnToApplicationForm()
                     applicationMode -> returnToJobly()
                     alphaNavigation.backTarget() != null -> navigateAlphaRoute(alphaNavigation.backTarget()!!, true)
@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(JSONObject())
 
         updateToolbar()
+        if (restored != null) syncNativePublicRoute(webView.url.orEmpty())
         pendingSharedPaymentSms = captureSharedPaymentSms(intent)
         if (pendingSharedPaymentSms != null) {
             webView.loadUrl(sharedPaymentSubscriptionUrl())
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         alphaOpening = false
+        nativePublicRoute = null
         val deepLink = acceptedJoblyLink(intent)
         if (deepLink != null) {
             pendingSharedPaymentSms = null
@@ -417,11 +419,17 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    syncNativePublicRoute(url)
                     alphaNavigation.hide()
                     alphaNonce = null
                     assistantMode = applicationMode && isJiaAssistantUrl(url)
                     updateToolbar()
                     fallbackBanner.visibility = View.GONE
+                }
+
+                override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                    super.doUpdateVisitedHistory(view, url, isReload)
+                    syncNativePublicRoute(url)
                 }
 
                 override fun onPageCommitVisible(view: WebView, url: String) {
@@ -784,7 +792,7 @@ class MainActivity : ComponentActivity() {
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
-        window.statusBarColor = if (dark) Color.rgb(8, 19, 33) else Color.rgb(247, 250, 255)
+        window.statusBarColor = joblyColorScheme(dark).background.toArgb()
         window.navigationBarColor = window.statusBarColor
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !dark
@@ -811,12 +819,10 @@ class MainActivity : ComponentActivity() {
             "light" -> false
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
-        val colors = if (Build.VERSION.SDK_INT >= 31) {
-            val s = if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            mapOf("primary" to s.primary.toArgb(), "on-primary" to s.onPrimary.toArgb(),
-                "secondary-container" to s.secondaryContainer.toArgb(), "on-secondary-container" to s.onSecondaryContainer.toArgb(),
-                "surface" to s.surface.toArgb(), "on-surface" to s.onSurface.toArgb(), "background" to s.background.toArgb(), "outline" to s.outline.toArgb())
-        } else return // CSS brand fallback on API 24–30
+        val s = joblyColorScheme(dark)
+        val colors = mapOf("primary" to s.primary.toArgb(), "on-primary" to s.onPrimary.toArgb(),
+            "secondary-container" to s.secondaryContainer.toArgb(), "on-secondary-container" to s.onSecondaryContainer.toArgb(),
+            "surface" to s.surface.toArgb(), "on-surface" to s.onSurface.toArgb(), "background" to s.background.toArgb(), "outline" to s.outline.toArgb())
         val tokens = JSONObject()
         colors.forEach { (name, value) -> tokens.put("--alpha-$name", String.format(java.util.Locale.ROOT, "#%06X", value and 0xFFFFFF)) }
         webView.evaluateJavascript("(function(){var t=" + tokens.toString() + ";Object.keys(t).forEach(function(k){document.documentElement.style.setProperty(k,t[k])})})()", null)
@@ -835,6 +841,21 @@ class MainActivity : ComponentActivity() {
         alphaNonce = nonce
         publishAlphaPalette()
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
+    }
+
+    private fun syncNativePublicRoute(url: String) {
+        nativePublicRoute = if (applicationMode || assistantMode) null
+            else NativePublicRoutes.resolve(url, baseUri.scheme + "://" + baseUri.authority)
+        if (nativePublicRoute != null) {
+            alphaOpening = false
+            alphaNavigation.hide()
+            alphaNonce = null
+        }
+    }
+
+    private fun leaveNativePublicPage(back: Boolean = false) {
+        nativePublicRoute = null
+        if (back && webView.canGoBack()) webView.goBack() else webView.loadUrl(baseUrl)
     }
 
     private fun navigateAlphaRoute(route: String, back: Boolean = false) {
