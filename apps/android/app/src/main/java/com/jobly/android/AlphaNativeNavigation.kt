@@ -88,6 +88,7 @@ internal class AlphaNativeNavigation {
     private val stacks = mutableMapOf<String, MutableList<String>>()
     fun matchesOwner(user: String): Boolean = owner == user && state?.role == "talent" && state?.route == "/dashboard"
     fun matchesJobsOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/jobs"
+    fun matchesDetailOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$").matches(route)
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
