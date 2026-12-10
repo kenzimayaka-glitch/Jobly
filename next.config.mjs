@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
+// Explicitly isolated qualification environment; never force production flags.
+const isolatedHostedIdentity = process.env.VERCEL_ENV === "preview" &&
+  process.env.NEXT_PUBLIC_SUPABASE_URL === "https://ofqqrryamslxoqkklraw.supabase.co";
 const nextConfig = {
+  ...(isolatedHostedIdentity ? { env: {
+    NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED: "true",
+    NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED: "true",
+  } } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
