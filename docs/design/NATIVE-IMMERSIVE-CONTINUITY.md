@@ -1,3 +1,12 @@
+# 10/12/2026 — Arbitrage propriétaire : remplacer l'animation J’IA de première connexion
+
+- Demande expresse : ancienne animation ne correspond plus aux enjeux actuels. Remplacement limité à screen jia-welcome de app/page.tsx ; WaterScene et JIA globales intactes. Audit ancien code : timer de 6s, 3 phrases, widget WaterScene avec prédiction /api/jia/predict et voix conditionnelle. Suppression de ce montage et timer pour l'accueil uniquement.
+- Nouvelle JiaFirstWelcome : portrait officiel par calques existants et tenue horaire, sans reconstruction du personnage, palette prompt maître, entrée courte non répétitive (340ms + max 200ms), quatre axes (opportunités, CV/candidatures, évolution, recrutement), contrôle utilisateur explicite, bouton Choisir mon espace JOBLY (/ecosystem) immédiatement disponible, retour Journey, sans son, vidéo, prédiction, données personnelles ou fausse statistique. Réduction motion et layout responsive/RTL, six langues principales FR/EN/AR/PT/ES/SW (traductions à qualifier). Choix éditorial et visuel proposé par l'agent faute de scénario prescrit. Pas d'animation automatique permanente ni de navigation programmée.
+- Web/PWA et Android hybride utilisant ce client : code livré, rendu non encore qualifié. Pas de nouvelle version Compose de cet accueil, aucune promotion production. Prompt maître intact ; ce changement utilisateur constitue un arbitrage de la séquence J’IA, pas une suppression de J’IA. Tests statiques ajoutés ; vérifier CI et rendu hébergé. Anciennes fonctionnalités J’IA conservées.
+- Base 39d5c284. OTP run 48594349041 privacy/APK SUCCESS, émulateur en cours au relevé. Run 48594507700 privacy SUCCESS, APK/émulateur en cours. Compteur 4/117 intégralement codées + 3 partielles, inchangé. Environnement isolé toujours nécessaire.
+
+---
+
 # 10/12/2026 — Checkpoint B2.4 inscription OTP, prompt maître
 
 - 6 campagnes précédentes 18/18 SUCCESS (48587828567, 48591008982, 48591250421, 48591555903, 48592416137, 48592601594), technique et instrumentation ; PAS E2E hébergé.

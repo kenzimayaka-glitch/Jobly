@@ -23,7 +23,7 @@ import { assertPasswordNotPwned } from "../lib/pwnedPasswords";
 import { JOBLY_IDENTITY_V2 } from "../lib/identity-v2";
 import JoblyLogo from "../components/JoblyLogo";
 import AuthExperienceShell from "../components/AuthExperienceShell";
-import WaterScene from "../components/WaterScene";
+import JiaFirstWelcome from "../components/jia/JiaFirstWelcome";
 import {
   GoogleIcon,
   PhoneIcon,
@@ -477,8 +477,6 @@ export default function Home() {
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [journeyIndex, setJourneyIndex] = useState(0);
   const journeyPointerRef = useRef<{ x: number; y: number; time: number } | null>(null);
-  const [jiaLine, setJiaLine] = useState(0);
-  const [dropLanded, setDropLanded] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [rememberMe, setRememberMeState] = useState(false);
   const [nativeLoginAvailable, setNativeLoginAvailable] = useState(false);
@@ -722,20 +720,6 @@ export default function Home() {
     return () => clearTimeout(handle);
   }, [username, screen]);
 
-  // Animation J'IA (6s) : une goutte tombe du haut, se dépose en douceur sur
-  // une flaque (clapotis + petit son d'eau synthétisé), la bulle J'IA éclot
-  // à cet endroit, puis les phrases s'affichent l'une après l'autre avant
-  // d'enchaîner automatiquement vers le choix d'écosystème.
-  useEffect(() => {
-    if (screen !== "jia-welcome") return;
-    setJiaLine(0);
-    setDropLanded(true);
-    // The welcome sequence is silent by default (prompt maître H).
-    const t1 = setTimeout(() => setJiaLine(1), 2400);
-    const t2 = setTimeout(() => setJiaLine(2), 3800);
-    const t4 = setTimeout(() => { window.location.assign("/ecosystem"); }, 6000);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t4); };
-  }, [screen]);
   const reset = () => { setMessage(""); setBusy(false); setResendBusy(false); setOtp(""); };
 
   // Filet de sécurité (14/09/2026) : si l'utilisateur clique quand même sur un
@@ -1240,30 +1224,7 @@ export default function Home() {
       })()}
 
       {screen === "jia-welcome" && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-[#020410]">
-          <WaterScene />
-          <button type="button" onClick={() => window.location.assign("/ecosystem")} className="absolute right-4 top-4 z-20 min-h-12 rounded-full px-5 text-white">Passer</button>
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,transparent_0%,rgba(2,4,16,0.08)_48%,rgba(2,4,16,0.42)_100%)]" />
-          <div className="relative z-10 flex h-full flex-col items-center justify-end px-8 pb-[12vh] text-center">
-            <AnimatePresence mode="wait">
-              {jiaLine === 0 && (
-                <motion.p key="l0" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-[20px] font-extrabold text-white">
-                  Bienvenue sur Jobly, <span style={{ color: "#FFDE00" }}>{username || "toi"}</span>…
-                </motion.p>
-              )}
-              {jiaLine === 1 && (
-                <motion.p key="l1" initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 200, damping: 16 }} className="text-[20px] font-extrabold text-white">
-                  Je suis <span className="font-black tracking-[-0.055em]"><span className="text-white">J'</span><span className="text-[#39D7FF]">I</span><span className="bg-gradient-to-br from-[#39D7FF] via-[#5BCBFF] to-[#FFE135] bg-clip-text text-transparent">A</span></span>,
-                </motion.p>
-              )}
-              {jiaLine >= 2 && (
-                <motion.p key="l2" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-[17px] font-medium text-white/90">
-                  Je serai à ton service tout au long de ta carrière.
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+        <JiaFirstWelcome language={displayLanguage} onContinue={() => window.location.assign("/ecosystem")} onBack={() => goTo("journey")} />
       )}
 
             {screen === "forgot" && (

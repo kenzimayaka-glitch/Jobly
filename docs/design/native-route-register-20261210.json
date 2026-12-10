@@ -757,7 +757,7 @@
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_LOGIN_AND_SIGNUP_OTP_PENDING_INTEGRATION",
       "roleApiActions": "LOGIN: existing loginWithUsernamePassword -> POST /api/auth/username/login -> existing session-manager; remaining entry flows WebView",
-      "proof": "NativeLoginScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx, contracts; existing session provider; isolated hosted qualification pending"
+      "proof": "NativeLoginScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx, contracts; existing session provider; isolated hosted qualification pending; first J’IA welcome replaced on web/PWA/hybrid Android, native Compose welcome not migrated"
     },
     {
       "route": "/partner/kyc",
