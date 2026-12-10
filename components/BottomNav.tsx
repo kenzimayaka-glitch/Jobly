@@ -157,7 +157,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   const nativeTabs=useNativeAlphaTabs(alpha,alphaRole,pathname,lang);
   const navItems: NavItem[] = alpha&&alphaRole ? ALPHA_TABS[alphaRole].map(i=>({...i,label:alphaLabel(i,lang)})) : items ?? TALENT_NAV;
   const [more,setMore]=useState(false);
-  const primary=alpha&&alphaRole?alphaPrimary(alphaRole).map(i=>({...i,label:alphaLabel(i,lang)})):navItems.slice(0,4),secondary=navItems.filter(i=>!primary.some(p=>p.href===i.href));
+  const primary:NavItem[]=alpha&&alphaRole?alphaPrimary(alphaRole).map(i=>({...i,label:alphaLabel(i,lang)})):navItems.slice(0,4),secondary=navItems.filter(i=>!primary.some(p=>p.href===i.href));
   // `active` peut contenir une query (?mode=…) : on compare au chemin seul.
   const activePath = active.split("?")[0];
   // Un seul onglet actif : le plus spécifique (ex. /recruiter/jobs l’emporte sur /recruiter).

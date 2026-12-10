@@ -1140,3 +1140,33 @@ html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)
 .alpha-workspace-overview .jobly-card-unified:focus-visible,.alpha-filter:focus-visible{outline:3px solid var(--alpha-primary,#1264EB);outline-offset:3px}
 .alpha-workspace-overview .jobly-card-unified{min-width:0;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.alpha-workspace-overview *{transition:none!important}}
+
+/* Owner-approved JOBLY Immersive Identity 360 — scoped to Talent home. */
+.jobly-identity-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);grid-template-rows:auto auto;min-height:390px;gap:16px 0;padding:24px 16px 16px;border-radius:28px;overflow:hidden;background:radial-gradient(ellipse at 90% 30%,#194c84 0%,#081b33 56%,#071427 100%);color:white}
+.jobly-identity-copy{position:relative;z-index:3;align-self:center;min-width:0;padding-block:16px;overflow-wrap:anywhere}
+.jobly-identity-copy h1{font-size:clamp(1.45rem,4.5vw,2.6rem);line-height:1.12;font-weight:850;letter-spacing:-.035em;margin:8px 0 12px}
+.jobly-identity-copy h1::after{content:"";display:block;width:42px;height:3px;background:#ffd600;border-radius:4px;margin-top:14px}
+.jobly-identity-greeting{color:#b8dcff;font-weight:700;font-size:1rem}
+.jobly-identity-description{color:#d5e5f7;font-size:.875rem;line-height:1.55}
+.jobly-identity-stage{position:relative;min-width:0;min-height:285px;pointer-events:none;isolation:isolate;direction:ltr;grid-column:2;grid-row:1;align-self:stretch}
+.jobly-identity-halo{position:absolute;inset:4% -22% 3% -10%;background:radial-gradient(ellipse at 48% 35%,#0066ff66,transparent 66%),radial-gradient(ellipse at 88% 65%,#ffd60044,transparent 54%);border-radius:50%;z-index:0}
+.jobly-identity-glass{position:absolute;inset:14% 3% 8% 10%;border:1px solid #76cbff77;border-radius:22px;transform:skewY(-12deg) rotate(9deg);background:linear-gradient(145deg,#0074ff2b,#ffffff08);z-index:0}
+.jobly-identity-glass.second{inset:21% -9% 14% 22%;transform:skewY(-12deg) rotate(14deg);border-color:#ffd60066;background:linear-gradient(145deg,#ffd60022,transparent)}
+.jobly-identity-portrait{position:absolute;inset:0 -8% 0 -4%;width:112%;height:100%;object-fit:contain;object-position:right bottom;z-index:1}
+.jobly-identity-stage:not(.is-cutout) .jobly-identity-portrait{inset:8% 0 5% 4%;width:96%;height:87%;border-radius:20px;object-fit:contain}
+.jobly-identity-stage.is-cutout .jobly-identity-portrait{filter:drop-shadow(-1px 0 0 #00c2ff) drop-shadow(1px 0 0 #ffd600) drop-shadow(0 9px 12px #0007)}
+.jobly-identity-orbit{position:absolute;inset:57% -12% 8% -8%;border-bottom:2px solid #ffd600;border-left:1px solid #00c2ff;border-radius:50%;transform:rotate(-16deg);box-shadow:0 6px 12px #0066ff33;z-index:2;pointer-events:none}
+.jobly-identity-stage.is-revealing .jobly-identity-halo{animation:jobly-identity-halo 950ms ease-out both}
+.jobly-identity-stage.is-revealing .jobly-identity-portrait{animation:jobly-identity-reveal 950ms cubic-bezier(.2,.72,.2,1) both}
+.jobly-identity-stage.is-revealing .jobly-identity-orbit{animation:jobly-identity-orbit 950ms ease-out both}
+@keyframes jobly-identity-halo{0%{opacity:0;transform:scale(.8)}21%{opacity:.85}100%{opacity:1;transform:scale(1)}}
+@keyframes jobly-identity-reveal{0%,20%{opacity:0;transform:translate(8px,12px) scale(.94);clip-path:inset(100% 0 0 0)}47%{opacity:.65;clip-path:inset(35% 0 0 0)}79%{opacity:1;clip-path:inset(0);transform:translate(0,0) scale(1.025)}100%{opacity:1;clip-path:inset(0);transform:none}}
+@keyframes jobly-identity-orbit{0%,21%{opacity:0;transform:rotate(-38deg) scale(.9)}48%{opacity:.85}100%{opacity:1;transform:rotate(-16deg) scale(1)}}
+.jobly-identity-assistant{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;margin-top:16px;border-radius:16px;background:#ffd600;color:#111827;font-size:.875rem;font-weight:750}
+.jobly-identity-search{position:relative;z-index:3;grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;min-height:54px;border-radius:18px;background:#f8fbff;color:#172b4d}
+.jobly-identity-search input{flex:1;min-width:0;background:transparent;color:inherit;font:inherit}
+.jobly-identity-search button{min-width:48px;min-height:48px;display:grid;place-items:center;border-radius:12px}
+.jobly-portrait-menu{min-height:48px;min-width:48px;border-radius:50%;border:1px solid #78b8fa;background:linear-gradient(140deg,#173b70,#081b33);color:#fff}
+@media(min-width:640px){.jobly-identity-hero{padding:32px 32px 20px;min-height:420px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.jobly-identity-stage{min-height:340px}}
+@media(max-width:359px){.jobly-identity-hero{padding:16px 10px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.jobly-identity-description{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){.jobly-identity-stage *{animation:none!important;transition:none!important}}

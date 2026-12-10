@@ -513,8 +513,8 @@
       "blob": "e48e5f7070b234398e94cb1e06126e7b69fc2ef6",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing authenticated /api/profile, /api/jobs, /api/applications, /api/talent/ai-bonus (welcome bonus existing side effect), profile completion real, recommendations and all original actions. Shared TalentHero in Alpha and legacy Web: right portrait, three-dot account menu, local alpha-only cutout, original fallback; Compose migration and actual device/hosted privacy/visual E2E pending.",
+      "proof": "app/dashboard/page.tsx, components/TalentHero.tsx, AlphaCandidateOverview.tsx, PageHeader.tsx; owner approved visual concept, source construction only; exact CI pending."
     },
     {
       "route": "/decouvrir-jobly",

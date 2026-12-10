@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import JoblyLogo from "./JoblyLogo";
-import {Menu,MoreVertical} from "lucide-react";
+import {Menu,MoreVertical,MoreHorizontal} from "lucide-react";
 import ExperienceMenu, {type ExperienceMenuItem} from "./ExperienceMenu";
 import {ALPHA_DRAWER,ALPHA_ACCOUNT,alphaLabel} from "@/lib/alpha-navigation";
 import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
@@ -36,6 +36,7 @@ export default function PageHeader({
   theme = "default",
   role,
   transparent = false,
+  portraitHome = false,
   contextActions = [],
 }: {
   label: string;
@@ -46,6 +47,7 @@ export default function PageHeader({
   theme?: "default" | "talent";
   role?: Role;
   transparent?: boolean;
+  portraitHome?: boolean;
   contextActions?: ExperienceMenuItem[];
 }) {
   const router = useRouter();
@@ -58,8 +60,10 @@ export default function PageHeader({
   const eco = resolveRole(role, theme, eyebrow, pathname);
   const destinations=alpha?ALPHA_DRAWER[eco].map(i=>({href:i.href,label:alphaLabel(i,lang)})):(eco==="talent"?TALENT_NAV:eco==="recruiter"?RECRUITER_NAV:PARTNER_NAV).map(i=>({href:i.href,label:i.labelKey?t(i.labelKey):i.label}));
   const accountItems=ALPHA_ACCOUNT[eco].map(i=>({href:i.href,label:alphaLabel(i,lang)}));
+  const immersiveHome=portraitHome&&eco==="talent"&&pathname==="/dashboard";
   const globalOptions=[{label:t("header.openProfile"),href:PROFILE[eco]},{label:"Paramètres et sauvegarde",href:"/settings"},{label:"Aide et support",href:"/support"},{label:t("header.notifications"),href:"/notifications"}];
 
+  const homeOptions=Array.from(new Map([...contextActions,...accountItems,...globalOptions].map(item=>[item.href??item.label,item])).values());
   useEffect(() => {
     let alive = true;
     setCanSwitchAdmin(false);
@@ -105,7 +109,7 @@ export default function PageHeader({
               ADMIN ↗
             </button>
           )}
-          {!alpha && <button
+          {!alpha && !immersiveHome && <button
             type="button"
             onClick={() => router.push("/notifications")}
             aria-label={t("header.notifications")}
@@ -117,7 +121,7 @@ export default function PageHeader({
             </svg>
           </button>}
 
-          <button type="button" onClick={() => alpha?setAccount(true):router.push(PROFILE[eco])} aria-label={t("header.openProfile")} className="jobly-focus rounded-full">
+          {!immersiveHome&&<button type="button" onClick={() => alpha?setAccount(true):router.push(PROFILE[eco])} aria-label={t("header.openProfile")} className="jobly-focus rounded-full">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt={t("header.profilePhoto")} className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-[0_4px_12px_rgba(11,31,75,0.12)]" />
@@ -126,8 +130,8 @@ export default function PageHeader({
                 {initial}
               </span>
             )}
-          </button>
-          {(!alpha||contextActions.length>0)&&<button type="button" aria-label="Autres options" aria-haspopup="dialog" aria-expanded={overflow} className="jobly-menu-button" onClick={()=>setOverflow(true)}><MoreVertical size={22}/></button>}
+          </button>}
+          {(immersiveHome||!alpha||contextActions.length>0)&&<button type="button" aria-label="Autres options" aria-haspopup="dialog" aria-expanded={overflow} className={immersiveHome?"jobly-menu-button jobly-portrait-menu":"jobly-menu-button"} onClick={()=>setOverflow(true)}>{immersiveHome?<MoreHorizontal size={26}/>:<MoreVertical size={22}/>}</button>}
         </div>
       </div>
 
@@ -137,6 +141,6 @@ export default function PageHeader({
           {label && <div className="text-[13px] font-semibold text-muted">{label}</div>}
         </div>
       )}
-    </header><ExperienceMenu open={drawer} onClose={()=>setDrawer(false)} title="Navigation JOBLY" items={destinations}/><ExperienceMenu open={overflow} onClose={()=>setOverflow(false)} title="Autres options" side="right" items={alpha?contextActions:globalOptions}/>{alpha&&<ExperienceMenu open={account} onClose={()=>setAccount(false)} title={lang==="en"?"My account":"Mon compte"} side="right" items={accountItems}/>}</>
+    </header><ExperienceMenu open={drawer} onClose={()=>setDrawer(false)} title="Navigation JOBLY" items={destinations}/><ExperienceMenu open={overflow} onClose={()=>setOverflow(false)} title="Autres options" side="right" items={immersiveHome?homeOptions:alpha?contextActions:globalOptions}/>{alpha&&<ExperienceMenu open={account} onClose={()=>setAccount(false)} title={lang==="en"?"My account":"Mon compte"} side="right" items={accountItems}/>}</>
   );
 }
