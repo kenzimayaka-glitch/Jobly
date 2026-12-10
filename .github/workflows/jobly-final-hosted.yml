@@ -13,7 +13,7 @@ env:
   E2E_PROJECT_REF: ofqqrryamslxoqkklraw
   NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y
-  E2E_BASE_URL: https://jobly-c0651-elqt2pnpp-portfolio-5555.vercel.app
+  E2E_BASE_URL: https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app
 jobs:
   hosted:
     name: "${{ matrix.bulk }} — hosted API and authenticated browser"
@@ -62,16 +62,16 @@ jobs:
           retention-days: 7
 
   android-preview:
-    # Preserve the already qualified preview APK; manual dispatch only for a rebuild.
+    # Rebuild exact candidate APK for physical qualification; no embedded bypass.
     name: Android — signed debug APK targeted at exact E2E preview
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 5846a89c38eb79c5b3c94b64a4855ea74db83f0f
+          ref: da669d217976212008d7de7aaa6b9f449b2cd0f2
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,7 +92,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jobly-preview-apk"
           cp "$apk" "$RUNNER_TEMP/jobly-preview-apk/"
           (cd "$RUNNER_TEMP/jobly-preview-apk" && sha256sum app-debug.apk > SHA256SUMS)
-          printf 'commit=5846a89c38eb79c5b3c94b64a4855ea74db83f0f\npreview=%s\nphysical=NOT_EXECUTED\nrelease=NOT_EXECUTED\n' "$E2E_BASE_URL" > "$RUNNER_TEMP/jobly-preview-apk/qualification.txt"
+          printf 'commit=da669d217976212008d7de7aaa6b9f449b2cd0f2\npreview=%s\nphysical=NOT_EXECUTED\nrelease=NOT_EXECUTED\n' "$E2E_BASE_URL" > "$RUNNER_TEMP/jobly-preview-apk/qualification.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: jobly-hosted-preview-debug-apk
