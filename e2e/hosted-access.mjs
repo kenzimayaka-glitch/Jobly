@@ -1,7 +1,7 @@
 // Short-lived GitHub workload identity, preview only. No static credentials.
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
-export const preview="https://jobly-c0651-29jbimx0q-portfolio-5555.vercel.app";
+export const preview="https://jobly-c0651-elqt2pnpp-portfolio-5555.vercel.app";
 const audience="https://vercel.com/portfolio-5555/jobly-hosted-e2e";
 const branch="refs/heads/fix/jobly-b1-freshness-20261201";
 const repo="kenzimayaka-glitch/Jobly";
