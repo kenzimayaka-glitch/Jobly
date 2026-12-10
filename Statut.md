@@ -1,3 +1,9 @@
+# 10/12/2026 — Relevé CI B4.2 après passe multilingue
+- [Campagne 48667648682](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48667648682) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS.
+- [Campagne 48668337542](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48668337542) : privacy-tests SUCCESS ; android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS.
+- SHA de construction 929a5dca ; ne pas confondre résultats des SHA précédents et celui-ci. Reprendre par qualification exacte de la nouvelle UI, essai hébergé du pont authentifié et portrait différé, contrôle TalkBack et visuel réel, puis décider bascule. Le prompt v1.5 avec parallaxe prévaut. Aucune promotion production.
+---
+
 # 10/12/2026 — B4.2 : passe de parité multilingue, responsive et accessibilité
 - Reprise SHA 610b64d6 ; 48667648682 privacy SUCCESS, APK/émulateur en cours au relevé. v1.5 parallaxe maintenu.
 - NativeTalentCopy : six langues FR/EN/AR/PT/ES/SW, traductions des chaînes d’accueil, navigation, compte et descriptions ; langue bridge conservée, RTL arabe sauf composition physique droite. Noms de marque inchangés. Contenu métier serveur non traduit artificiellement. Revue linguistique humaine et TalkBack restent ouverts.
