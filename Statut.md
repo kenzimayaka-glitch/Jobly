@@ -1,3 +1,10 @@
+# 11/12/2026 — Relevé CI de qualification B4.2
+- [Campagne 48667648682](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48667648682) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke SUCCESS.
+- [Campagne 48668337542](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48668337542) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS.
+- [Campagne 48669138424](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48669138424) : privacy-tests SUCCESS ; android-emulator-smoke IN_PROGRESS ; android-debug-build IN_PROGRESS.
+- SHA e26cd44 : recette synthétique Android ajoutée, verdict à distinguer de la qualification hébergée. Verrou Vercel exact SHA et environnement E2E isolé inchangé. B4.2 non clôturé, reprise au contrôle CI puis préparation preview exacte. Parallaxe v1.5 maintenu, aucune promotion production.
+---
+
 # 11/12/2026 — B4.2 : qualification du pont réel en laboratoire et verrou hébergé
 - 48667648682 privacy/APK SUCCESS, émulateur en cours ; 48668337542 privacy SUCCESS, APK/émulateur en cours au relevé.
 - Vercel vérifié via compte du projet : la preview APK configurée jobly-c0651-b653hvn5s-portfolio-5555.vercel.app est READY mais dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR déployée au SHA da669d217976212008d7de7aaa6b9f449b2cd0f2 (e2e/recette), pas la branche immersive. Liste filtrée branche work/jobly-native-immersive-360-20261210 vide dans prj_7B3nK76wDdgQbHK4WFz59DsKKYJQ. Ne pas assimiler anciennes 174 recettes ou APK signé à preuve hébergée exacte. Provenance APK ajoute hosted_exact_sha=NOT_VERIFIED.
