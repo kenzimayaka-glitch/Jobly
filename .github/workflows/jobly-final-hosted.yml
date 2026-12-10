@@ -2,7 +2,7 @@ name: JOBLY F01–F03 — hosted final qualification
 on:
   push:
     branches: ["fix/jobly-b1-freshness-20261201"]
-    paths: [".github/workflows/jobly-final-hosted.yml", "e2e/final-hosted-runtime.mjs"]
+    paths: [".github/workflows/jobly-final-hosted.yml", "e2e/final-hosted-runtime.mjs", "e2e/hosted-access.mjs"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,9 @@ jobs:
     if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -35,35 +38,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: node --check e2e/final-hosted-runtime.mjs
+      - run: node --check e2e/hosted-access.mjs && node --check e2e/final-hosted-runtime.mjs
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: |
           npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
           node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Check actual application gate (no fixtures before protection access)
+      - name: Check actual application gate (OIDC, no fixture before access)
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: |
-          node --input-type=module <<'NODE'
-          const base="https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app";
-          const secret=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-          const headers=secret?{"x-vercel-protection-bypass":secret}:{};
-          for(let i=0;i<12;i++){
-            const r=await fetch(base+"/api/auth/profile-photo",{headers,redirect:"manual",signal:AbortSignal.timeout(15000)}).catch(()=>null);
-            if(r?.status===401&&r.headers.get("content-type")?.includes("application/json")){
-              const body=await r.json().catch(()=>null);
-              if(body?.message==="Session requise."){console.log("APPLICATION_AUTH_GATE_OK");process.exit(0);}
-            }
-            if(r?.status===401&&r.headers.get("content-type")?.includes("text/html")){console.log("BLOCKED: deployment protection; existing automation credential required");process.exit(1);}
-            await new Promise(resolve=>setTimeout(resolve,5000));
-          }
-          console.log("BLOCKED: exact hosted application gate not reached");
-          process.exit(1);
-          NODE
+        run: node e2e/hosted-access.mjs
       - name: Execute hosted qualification (E2E only)
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           test -n "$SUPABASE_SECRET_KEY"
           node e2e/final-hosted-runtime.mjs ${{ matrix.bulk }}
@@ -76,8 +62,9 @@ jobs:
           retention-days: 7
 
   android-preview:
+    # Preserve the already qualified preview APK; manual dispatch only for a rebuild.
     name: Android — signed debug APK targeted at exact E2E preview
-    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
