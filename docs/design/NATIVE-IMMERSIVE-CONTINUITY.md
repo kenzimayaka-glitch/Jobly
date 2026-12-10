@@ -1,3 +1,11 @@
+# 11/12/2026 — Relevé de reprise catalogue natif
+- [CI 48673823700](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673823700) : android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS ; android-debug-build SUCCESS.
+- [CI 48674585236](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674585236) : compile CANCELLED.
+- [CI 48674774336](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774336) : privacy-tests SUCCESS ; android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS.
+- [CI 48674774407](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774407) : compile IN_PROGRESS.
+- SHA 663b0358 : correction de l'unique échec statique du SHA dd6a67a6 (92/93 réussis), ajout recette réelle locale /jobs. Ne pas attribuer les preuves du SHA précédent au dernier. B4.2 laboratoire 32/32, hébergé/visuel/TalkBack non clos. B4.3 aperçu raccordé, pas encore parité complète ni bascule automatique. Reprise par CI exacte et intégration contrôlée des actions métier (favoris, filtres, pagination, panier et review), préserver l'autorisation et confirmation existantes. Aucun déploiement PROD.
+---
+
 # 11/12/2026 — Contrôle contradictoire B4.3
 - SHA dd6a67a6 : CI 48674585111 privacy FAILURE ; ancien contrat statique attendait nettoyage Talent seul alors que Jobs est maintenant aussi nettoyé. Assertion renforcée sur les deux effacements, aucune relaxation. APK/émulateur et Web encore en cours au relevé.
 - Réutilisation de la fixture HTTPS instrumentée B4.2 pour /jobs, scénario propriétaire incorrect, handshake, pagination, mise à jour et reset ; aucune donnée réelle ni réseau. Correction du retour d’état en cas de demande de pagination devenue obsolète. Qualification exacte de cette nouvelle passe obligatoire. B4.2 laboratoire vert, hébergé et physique restent ouverts.
