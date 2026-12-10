@@ -116,7 +116,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jobly-android-provenance"
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           printf '%s  app-debug.apk\n' "$sha" > "$RUNNER_TEMP/jobly-android-provenance/SHA256SUMS"
-          printf 'commit=%s\npackage=com.jobly.android\nvariant=debug\nconfigured_default_host=%s\nphysical_device_test=NOT_EXECUTED\nrelease_signature=NOT_EXECUTED\n' "$GITHUB_SHA" "$JOBLY_BUILD_HOST" > "$RUNNER_TEMP/jobly-android-provenance/qualification.txt"
+          printf 'commit=%s\npackage=com.jobly.android\nvariant=debug\nconfigured_default_host=%s\nphysical_device_test=NOT_EXECUTED\nhosted_exact_sha=NOT_VERIFIED\nrelease_signature=NOT_EXECUTED\n' "$GITHUB_SHA" "$JOBLY_BUILD_HOST" > "$RUNNER_TEMP/jobly-android-provenance/qualification.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

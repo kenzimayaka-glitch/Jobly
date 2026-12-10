@@ -889,7 +889,7 @@ class MainActivity : ComponentActivity() {
         if (!nonce.matches(Regex("[A-Za-z0-9_-]{1,100}"))) return
         val actual = (uri.encodedPath ?: "/") + (uri.encodedQuery?.let { "?$it" } ?: "")
         if (actual != route) return
-        if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) return
+        if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) { clearNativeTalent(); alphaNonce = null; return }
         if (nativeTalentOwner != null && !alphaNavigation.matchesOwner(nativeTalentOwner.orEmpty())) clearNativeTalent()
         alphaNonce = nonce
         publishAlphaPalette()
