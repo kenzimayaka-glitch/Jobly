@@ -442,10 +442,10 @@ function Cropper({ src, onCancel, onConfirm }: { src: string; onCancel: () => vo
 // 5 pages "journey" après la création de l'identité — inspiré Duolingo/TikTok :
 // on montre la valeur de l'app avant de demander quoi que ce soit d'autre.
 const JOURNEY_SLIDES = [
-  { emoji: "💼", tint: "#EAF2FF", accent: "#0057B8", title: "1500+ offres vérifiées près de toi", subtitle: "De vraies opportunités, en temps réel." },
-  { emoji: "🧠", tint: "#F0E9FF", accent: "#8B5CF6", title: "J'IA corrige ton CV en 10s", subtitle: "J'IA relit, corrige et améliore ton profil." },
-  { emoji: "📄", tint: "#E8F5E9", accent: "#10B981", title: "Un CV qui passe les robots recruteurs", subtitle: "Optimisé pour être vu, pas juste envoyé." },
-  { emoji: "🎯", tint: "#FFF3E8", accent: "#FFE135", title: "Ne postule plus au hasard", subtitle: "Un score de matching te dit où tu as vraiment ta chance." },
+  { emoji: "💼", tint: "#EAF2FF", accent: "#0057B8", title: "Découvrez les opportunités", subtitle: "Explorez les offres disponibles selon vos objectifs." },
+  { emoji: "🧠", tint: "#F0E9FF", accent: "#8B5CF6", title: "Améliorez votre CV avec J’IA", subtitle: "Préparez et révisez votre profil professionnel." },
+  { emoji: "📄", tint: "#E8F5E9", accent: "#10B981", title: "Préparez un CV lisible", subtitle: "Structurez vos compétences et vos expériences." },
+  { emoji: "🎯", tint: "#FFF3E8", accent: "#FFE135", title: "Ciblez vos candidatures", subtitle: "Comparez votre profil aux critères des offres." },
   { emoji: "🌍", tint: "#EAF2FF", accent: "#0A1931", title: "Entreprise, Candidat, Freelance… Choisis ton monde", subtitle: "J'IA s'adapte à qui tu es aujourd'hui." },
 ] as const;
 
@@ -486,6 +486,8 @@ export default function Home() {
   const [nativeDetailsAvailable, setNativeDetailsAvailable] = useState(false);
   const nativeDetailsNonce = useRef<string | null>(null);
   const signupRequestInFlight = useRef(false);
+  const nativeDetailsEmail = useRef("");
+  const nativeDetailsVerified = useRef(false);
   const nativeOtpNonce = useRef<string | null>(null);
   const otpInFlight = useRef(false);
   const nativeOtpVerified = useRef(false);
@@ -590,9 +592,9 @@ export default function Home() {
           const d = JSON.parse(raw);
           if (d.firstName) setFirstName(d.firstName);
           if (d.lastName) setLastName(d.lastName);
-          const savedCountry = COUNTRIES.find(item=>item.code===d.country);
-          if (savedCountry) setCountry(savedCountry);
-          if (typeof d.phone==="string") setPhone(savedCountry&&d.phone.startsWith(savedCountry.dialCode)?d.phone.slice(savedCountry.dialCode.length):d.phone);
+          const restoredCountry=COUNTRIES.find(c=>c.code===d.country);
+          if(restoredCountry)setCountry(restoredCountry);
+          if(typeof d.phone==="string")setPhone(restoredCountry&&d.phone.startsWith(restoredCountry.dialCode)?d.phone.slice(restoredCountry.dialCode.length):d.phone.replace(/\D/g,""));
         } catch {}
       };
       const SAFE_SCREENS: Screen[] = ["login", "signup", "forgot", "reset-sent"];
@@ -810,7 +812,7 @@ export default function Home() {
     catch { nativeLoginNonce.current = null; }
   }
   type SignupDetails = {firstName:string;lastName:string;phone:string;country:string;email:string};
-  async function startSignup(input?: SignupDetails, report?: (message:string)=>void) {
+  async function startSignup(input?: SignupDetails, report?: (message:string)=>void, onAccepted?: (email:string)=>void) {
     const fail = (message:string) => {setMessage(message); report?.(message);};
     if (signupRequestInFlight.current) return fail("Demande déjà en cours.");
     const details = input ?? {firstName,lastName,phone,country:country.code,email};
@@ -825,7 +827,8 @@ export default function Home() {
       try { window.localStorage.setItem("jobly-signup-draft", JSON.stringify({ firstName: details.firstName.trim(), lastName: details.lastName.trim(), phone: selected.dialCode+digits, country: selected.code })); } catch {}
       await requestEmailOtp(details.email);
       setFirstName(details.firstName);setLastName(details.lastName);setPhone(details.phone);setCountry(selected);setEmail(details.email);
-      goTo("signup-otp"); setMessage("Code envoyé par e-mail. Vérifie ta boîte Gmail / e-mail.");
+      if (onAccepted) onAccepted(details.email); else goTo("signup-otp");
+      setMessage("Code envoyé par e-mail. Vérifie ta boîte Gmail / e-mail.");
     } catch (e) { fail(e instanceof Error ? e.message : "Impossible d'envoyer le code."); } finally { signupRequestInFlight.current=false;setBusy(false); }
   }
   function nativeDetailsBridge(): NativeLoginBridge | undefined {return (window as unknown as {joblyNativeSignupDetails?: NativeLoginBridge}).joblyNativeSignupDetails;}
@@ -839,20 +842,45 @@ export default function Home() {
         const data=JSON.parse(String(event.data));
         const nonce=nativeDetailsNonce.current;
         if(!nonce||data.nonce!==nonce)return;
-        if(data.type==="cancel"){nativeDetailsNonce.current=null;return;}
-        if(data.type!=="submit"||signupRequestInFlight.current)return;
-        const v=data.details;
-        if(!v||!["firstName","lastName","phone","country","email"].every(k=>typeof v[k]==="string")||v.firstName.length>120||v.lastName.length>120||v.phone.length>15||v.email.length>254)return;
-        void startSignup(v,(message)=>{if(nativeDetailsNonce.current===nonce)bridge.postMessage(JSON.stringify({type:"error",nonce,message}));});
+        const send=(type:string,message?:string)=>{if(nativeDetailsNonce.current===nonce)bridge.postMessage(JSON.stringify({type,nonce,message}));};
+        if(signupRequestInFlight.current||otpInFlight.current)return;
+        if(data.type==="cancel"||data.type==="continue"){
+          if(nativeDetailsVerified.current)goTo("signup-password");
+          else if(nativeDetailsEmail.current)goTo("signup-otp");
+          nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;return;
+        }
+        if(data.type==="submit"&&!nativeDetailsEmail.current){
+          const v=data.details;
+          if(!v||!["firstName","lastName","phone","country","email"].every(k=>typeof v[k]==="string")||v.firstName.length>120||v.lastName.length>120||v.phone.length>15||v.email.length>254)return;
+          void startSignup(v,(message)=>send("error",message),(acceptedEmail)=>{
+            if(nativeDetailsNonce.current!==nonce)return;
+            nativeDetailsEmail.current=acceptedEmail;send("accepted");
+          });return;
+        }
+        if(!nativeDetailsEmail.current||nativeDetailsVerified.current||!["verify","resend"].includes(data.type))return;
+        if(data.type==="verify"&&!isProviderEmailOtp(data.code))return;
+        otpInFlight.current=true;setBusy(true);setMessage("");
+        void (async()=>{
+          try{
+            const email=nativeDetailsEmail.current;
+            if(data.type==="verify"){
+              const verified=await verifyEmailOtp(email,data.code);
+              if(!verified.session||verified.session.user.email?.trim().toLowerCase()!==email.trim().toLowerCase())throw new Error("Code incorrect ou expiré.");
+              if(nativeDetailsNonce.current!==nonce)return;
+              nativeDetailsVerified.current=true;setOtp("");send("verified");
+            }else{await requestEmailOtp(email);setOtp("");send("resent");}
+          }catch{send("error",data.type==="verify"?"Code incorrect ou expiré.":"Impossible de renvoyer le code.");}
+          finally{otpInFlight.current=false;setBusy(false);}
+        })();
       }catch{/* no personal data logged */}
     };
-    return()=>{const nonce=nativeDetailsNonce.current;nativeDetailsNonce.current=null;bridge.onmessage=null;if(nonce){try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}}};
+    return()=>{const nonce=nativeDetailsNonce.current;nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;bridge.onmessage=null;if(nonce){try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}}};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[screen,displayLanguage]);
   function openNativeDetails(){
     const bridge=nativeDetailsBridge();if(!bridge||!nativeDetailsAvailable||busy||signupRequestInFlight.current)return;
-    const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;
-    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code,details:{firstName:firstName.slice(0,120),lastName:lastName.slice(0,120),phone:phone.slice(0,15),email:email.slice(0,254)}}));}catch{nativeDetailsNonce.current=null;}
+    const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code}));}catch{nativeDetailsNonce.current=null;}
   }
   async function verifySignupOtp() {
     if (otpInFlight.current) return;

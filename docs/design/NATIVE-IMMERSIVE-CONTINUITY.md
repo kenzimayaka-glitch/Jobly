@@ -1,3 +1,10 @@
+# 10/12/2026 — Reprise concurrente B2.5 et continuité graphique inscription → OTP
+
+- Arbitrage propriétaire J’IA confirmé ; Web 48596000091 SUCCESS, Android 48595999591 SUCCESS. La branche a avancé en parallèle sur acd6d17e (inscription initiale native + parité pays + tests activation renforcés). Le commit concurrent 81df7002 préparé depuis 64145b60 n’a pas été publié : garde expected SHA a refusé ; aucune réécriture/force-push. Reprise stricte sur acd6d17e, réutilisation du formulaire et contrats existants. Runs 48606717973 et 48606717900 en cours au relevé.
+- Complément : NativeSignupOtpContent partagé avec écran OTP autonome ; inscription native conserve NativeAuthHero et NativeKycFooter dans même composition pendant demande code → OTP → confirmation. Bridge détails conserve nonce/origine et réutilise startSignup puis verifyEmailOtp/requestEmailOtp existants ; passage uniquement sur session e-mail concordante, aucune transmission de jeton, sortie contrôlée, fallback Web après demande ou vérification. État transitoire en mémoire. Corrigé restauration brouillon pays/numéro national depuis E.164 et textes Journey sans chiffres/délais/garantie de succès non prouvés. Tests statiques ajoutés. 
+- Qualification Web/Android de cette nouvelle révision nécessaire ; pas de preview même SHA, pas de validation visuelle réelle, pas de Compose J’IA, langues natives hors FR ni identité finale / photo / consentement / Google / choix d'univers encore closes. 4/117 entièrement codées, 3 partielles, 110 restantes. Aucune modification API, production, DB, IAM ou secrets ; prompt maître intact.
+---
+
 # 10/12/2026 — Reconciliation des travaux simultanés
 
 - Arbitrage J’IA de première connexion accepté ; 64145b60 qualifié Web 48596000091 (1/1) et Android 48595999591 (3/3), sans déploiement ni preuve visuelle hébergée. Prompt maître inchangé.

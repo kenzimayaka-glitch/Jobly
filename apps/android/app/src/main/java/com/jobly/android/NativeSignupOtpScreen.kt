@@ -42,7 +42,6 @@ internal data class NativeSignupOtpState(val nonce: String, val busy: Boolean = 
 
 @Composable internal fun NativeSignupOtpScreen(state: NativeSignupOtpState, motion: Boolean,
     onVerify: (String) -> Unit, onResend: () -> Unit, onContinue: () -> Unit, onClose: () -> Unit) {
-    var code by remember(state.nonce, state.resetVersion) { mutableStateOf("") }
     BackHandler { if (!state.busy) { if (state.verified) onContinue() else onClose() } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
@@ -52,32 +51,37 @@ internal data class NativeSignupOtpState(val nonce: String, val busy: Boolean = 
                     NativeAuthHero(motion, compact = compact)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (state.verified) "E-mail vérifié" else "Vérifiez votre adresse e-mail",
-                            style = MaterialTheme.typography.headlineSmall)
-                        if (state.verified) {
-                            // Visual success is strictly downstream of a verified provider session.
-                            NativeOtpSuccess(motion, Modifier.align(Alignment.CenterHorizontally))
-                            Text("Choisissez maintenant votre identifiant et votre mot de passe.",
-                                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuer") }
-                        } else {
-                            Text("Saisissez le code de 6 à 10 chiffres reçu par e-mail.")
-                            OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) },
-                                Modifier.fillMaxWidth(), enabled = !state.busy, singleLine = true,
-                                label = { Text("Code reçu par e-mail") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                            if (state.message.isNotBlank()) Text(state.message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                            Button(onClick = { onVerify(code); code = "" }, enabled = !state.busy && NativeSignupOtpContract.code(code),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text(if (state.busy) "Vérification en cours…" else "Vérifier")
-                            }
-                            TextButton(onClick = onResend, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Renvoyer le code") }
-                            TextButton(onClick = onClose, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options de vérification") }
-                        }
+                        NativeSignupOtpContent(state, motion, onVerify, onResend, onContinue, onClose)
                     }
                 }
             }
             NativeKycFooter(enabled = !state.busy)
         }
+    }
+}
+@Composable internal fun ColumnScope.NativeSignupOtpContent(state: NativeSignupOtpState, motion: Boolean,
+    onVerify: (String) -> Unit, onResend: () -> Unit, onContinue: () -> Unit, onClose: () -> Unit) {
+    var code by remember(state.nonce, state.resetVersion) { mutableStateOf("") }
+    Text(if (state.verified) "E-mail vérifié" else "Vérifiez votre adresse e-mail",
+        style = MaterialTheme.typography.headlineSmall)
+    if (state.verified) {
+        // Visual success is strictly downstream of a verified provider session.
+        NativeOtpSuccess(motion, Modifier.align(Alignment.CenterHorizontally))
+        Text("Choisissez maintenant votre identifiant et votre mot de passe.",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuer") }
+    } else {
+        Text("Saisissez le code de 6 à 10 chiffres reçu par e-mail.")
+        OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) },
+            Modifier.fillMaxWidth(), enabled = !state.busy, singleLine = true,
+            label = { Text("Code reçu par e-mail") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (state.message.isNotBlank()) Text(state.message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Button(onClick = { onVerify(code); code = "" }, enabled = !state.busy && NativeSignupOtpContract.code(code),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(if (state.busy) "Vérification en cours…" else "Vérifier")
+        }
+        TextButton(onClick = onResend, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Renvoyer le code") }
+        TextButton(onClick = onClose, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options de vérification") }
     }
 }
 @Composable private fun NativeOtpSuccess(motion: Boolean, modifier: Modifier = Modifier) {
