@@ -189,6 +189,27 @@ try{
   await expected("talent denied recruiter talent discovery","/api/recruiter/talents",403,talent);
   await expected("talent denied Gmail token use","/api/recruiter/gmail/import",403,talent,"POST",{});
  }else if(bulk==="B3"){
+  await check("actual voice engine configured for local authenticated B3 runtime",async()=>{
+   assert.ok(process.env.JIA_TIMED_VOICE_BINARY?.startsWith("/"),"Missing local provider");
+  });
+  await expected("timed voice requires authentication","/api/jia/timed-voice",401,null,"POST",{text:"Synthetic voice",lang:"en"});
+  await expected("timed voice rejects unsupported language","/api/jia/timed-voice",400,talent,"POST",{text:"Synthetic voice",lang:"xx"});
+  await expected("timed voice rejects oversized text","/api/jia/timed-voice",400,talent,"POST",{text:"a".repeat(2049),lang:"fr"});
+  for(const [lang,phrase,profileId] of [["fr","Bonjour, je suis votre assistante JOBLY.","jia-fr-female-v1"],["en","Hello, I am your JOBLY assistant.","jia-en-female-v1"]]){
+   await check("authenticated native timed voice "+lang,async()=>{
+    const res=await api("/api/jia/timed-voice",talent,"POST",{text:phrase,lang});
+    assert.equal(res.status,200);assert.match(res.headers.get("cache-control")||"",/no-store/);
+    const payload=res.data;
+    assert.ok(payload?.profileId===profileId,"Voice profile mismatch");
+    assert.ok(typeof payload.audioBase64==="string"&&payload.audioBase64.length<4_100_000,"Missing bounded audio");
+    const wav=Buffer.from(payload.audioBase64,"base64");
+    assert.ok(wav.length>44&&wav.toString("ascii",0,4)==="RIFF"&&wav.toString("ascii",8,12)==="WAVE","Invalid PCM container");
+    assert.ok(payload.durationMs>100&&payload.durationMs<=30000,"Voice duration invalid");
+    assert.ok(Array.isArray(payload.events)&&payload.events.length>=2&&payload.events.every(e=>Number.isFinite(e.atMs)&&e.atMs>=0&&e.atMs<=payload.durationMs+20),"Invalid phoneme timing");
+    let energy=0,n=0;for(let i=44;i+1<wav.length;i+=2){const x=wav.readInt16LE(i);energy+=x*x;n++;}
+    assert.ok(n>0&&Math.sqrt(energy/n)>10,"Silent waveform");
+   });
+  }
   await expected("own empty conversation","/api/jia/conversations?ecosystem=TALENT",200,talent,"GET",undefined,x=>x?.conversation===null&&x.messages.length===0);
   await expected("foreign admin ecosystem denied","/api/jia/conversations?ecosystem=ADMIN",403,talent);
   // Empty mode is a validation error, not proof of authorization denial.
@@ -352,6 +373,6 @@ finally{
  }
 }
 checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===(bulk==="B4"?1:2)?"PASS":"FAIL"});
-const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API including in-app notification ownership/read and institutional membership; anonymous browser baseline; no external provider or financial workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
+const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API including in-app notification ownership/read, native recovery proof without delivery, local native speech provider and institutional membership; anonymous browser baseline; no external messaging or financial workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
 await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/"+bulk.toLowerCase()+"-parallel-runtime.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));if(report.failed)process.exitCode=1;
