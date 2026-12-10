@@ -4,6 +4,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,8 +46,8 @@ class NativeActivationFlowTest {
         compose.onNodeWithText("Code temporaire (6 chiffres)").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
         compose.onNodeWithText("Activez votre accès").assertExists()
-        compose.onNodeWithText("Nouveau mot de passe").performScrollTo().performTextInput("testpass123")
-        compose.onNodeWithText("Confirmer le mot de passe").performScrollTo().performTextInput("testpass123")
+        compose.onNode(hasText("Nouveau mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
+        compose.onNode(hasText("Confirmer le mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
         compose.onNodeWithText("Configurer mon compte").performScrollTo().performClick()
         compose.onNodeWithText("Confirmez votre e-mail").assertExists()
         compose.onNodeWithText("Compte activé").assertDoesNotExist()

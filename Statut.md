@@ -1,3 +1,11 @@
+# 10/12/2026 — B2.5 reprise stricte et inscription initiale
+
+- Arbitrage J’IA accepté par propriétaire, prompt maître inchangé. Révision 64145b60 : 48596000091 Web typecheck SUCCESS ; 48595999591 Android 3/3 SUCCESS. Run 48594349041 3/3 SUCCESS. Runs intermédiaires 48594507700 et 48595793562 : instrumentation NativeActivationFlowTest intermittente (titre confirmation e-mail absent après clic setup) ; 48594507700 APK Maven 429. Dernier SHA vert ne prouve pas disparition durable. Test activation : ciblage des champs éditables, remplacement explicite des valeurs, assertions et séquence inchangées. Nouvelle recette requise.
+- B2.5 : NativeSignupDetailsScreen Compose FR opt-in, 249 pays/territoires et indicatifs repris du catalogue Web, recherche, validation téléphone CM/autres et e-mail, footer, header compact, champs mémoire. Bridge nonce/origine/main frame/route exacte, aucune nouvelle API, réutilisation unique startSignup + requestEmailOtp, garde double soumission, retour Web/OTP existant. Pas de jeton natif, pas de log données. Test parité intégrale catalogue. Initiale et OTP encore overlays opt-in séparés, enveloppe persistante entre étapes à terminer. Identité finale, photo/crop, consentements, Google/onboarding et choix rôle restent ouverts. 4/117 intégrales, 3 partielles, 110 restantes. Aucun déploiement production, DB ou secret modifié. Nouvelle qualification nécessaire.
+- Prochain travail : CI, finalisation identité et continuité réelle KYC, qualification preview isolée et contre-audit indépendant. 
+
+---
+
 # 10/12/2026 — J’IA première connexion : action permanente et qualification Web
 
 - 0ff3b45f : nouvelle séquence première connexion sur branche immersive, campagne Android 48595793562 déclenchée. Ajustement : CTA « Choisir mon espace JOBLY » dans footer collant en bas du viewport, sans attendre le rendu portrait ni la fin de l'entrée ; navigation et scroll préservés. Workflow ciblé Web typecheck + tests statiques, sans secrets, sans déploiement, en complément de la CI Android ; qualification visuelle et E2E hébergée toujours ouvertes.

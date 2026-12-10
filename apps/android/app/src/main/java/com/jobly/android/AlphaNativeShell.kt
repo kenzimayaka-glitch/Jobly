@@ -31,11 +31,12 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     onRecoveryClose: () -> Unit = {}, onRecoveryLogin: () -> Unit = {},
     nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {},
     nativeSignupOtp: NativeSignupOtpState? = null, onSignupVerify: (String) -> Unit = {}, onSignupResend: () -> Unit = {},
-    onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {}) {
+    onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {},
+    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null && nativeActivation == null && nativeSignupOtp == null) navigation.state else null
+            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null && nativeActivation == null && nativeSignupOtp == null && nativeSignupDetails == null) navigation.state else null
             val fontScale = LocalDensity.current.fontScale
             val navHeight = if (fontScale > 1.3f) 104.dp else 84.dp
             val haptic = LocalHapticFeedback.current
@@ -92,6 +93,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (nativeRecovery != null) NativeRecoveryScreen(nativeRecovery, motion, onRecoveryClose, onRecoveryLogin)
             if (nativeActivation != null) NativeActivationScreen(nativeActivation, motion, onActivationClose, onActivationLogin)
             if (nativeSignupOtp != null) NativeSignupOtpScreen(nativeSignupOtp, motion, onSignupVerify, onSignupResend, onSignupContinue, onSignupClose)
+            if (nativeSignupDetails != null) NativeSignupDetailsScreen(nativeSignupDetails, motion, onSignupDetails, onSignupDetailsClose)
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }

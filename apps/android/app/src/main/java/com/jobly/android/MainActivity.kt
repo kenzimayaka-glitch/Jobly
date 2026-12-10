@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity() {
     private var nativeActivation by mutableStateOf<NativeActivationGateway?>(null)
     private var nativeSignupOtp by mutableStateOf<NativeSignupOtpState?>(null)
     private var nativeSignupOtpChannel: NativeLoginChannel? = null
+    private var nativeSignupDetails by mutableStateOf<NativeSignupDetailsState?>(null)
+    private var nativeSignupDetailsChannel: NativeLoginChannel? = null
     private var nativeLoginChannel: NativeLoginChannel? = null
     private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
@@ -109,12 +111,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativeSignupDetails != null -> Unit // Compose owns details back handling.
                     nativeSignupOtp != null -> Unit // Compose handles verified/active OTP back.
                     nativeActivation != null -> Unit // Compose owns activation back handling.
                     nativeRecovery != null -> Unit // Compose BackHandler owns recovery and blocks navigation while a request is active.
@@ -400,6 +403,7 @@ class MainActivity : ComponentActivity() {
                 installNativeRecoveryBridge(this)
                 installNativeActivationBridge(this)
                 installNativeSignupOtpBridge(this)
+                installNativeSignupDetailsBridge(this)
                 bridgeAvailable = true
             } else {
                 bridgeAvailable = false
@@ -438,6 +442,7 @@ class MainActivity : ComponentActivity() {
                     closeNativeRecovery()
                     closeNativeActivation()
                     clearNativeSignupOtp()
+                    clearNativeSignupDetails()
                     syncNativePublicRoute(url)
                     alphaNavigation.hide()
                     alphaNonce = null
@@ -452,6 +457,7 @@ class MainActivity : ComponentActivity() {
                     if (!NativeRecoveryContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeRecovery()
                     if (!NativeActivationContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeActivation()
                     if (nativeSignupOtpChannel?.url != url) clearNativeSignupOtp()
+                    if (nativeSignupDetailsChannel?.url != url) clearNativeSignupDetails()
                     syncNativePublicRoute(url)
                 }
 
@@ -884,7 +890,7 @@ class MainActivity : ComponentActivity() {
                     if (applicationMode || assistantMode || !NativeLoginContract.accepts(url, origin)) return
                     when (body.optString("type")) {
                         "open" -> {
-                            if (nativeLoginChannel != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null) return
+                            if (nativeLoginChannel != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null) return
                             nativeLoginChannel = NativeLoginChannel(nonce, url, replyProxy)
                             nativeLoginState = NativeLoginState(nonce)
                             root.visibility = View.INVISIBLE
@@ -922,7 +928,7 @@ class MainActivity : ComponentActivity() {
                     isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
                     val origin = baseUri.scheme + "://" + baseUri.authority
                     if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
-                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeLoginState != null ||
+                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null || nativeLoginState != null ||
                         !NativeRecoveryContract.accepts(view.url.orEmpty(), origin)) return
                     nativeRecovery = NativeRecoveryApi(origin)
                     root.visibility = View.INVISIBLE
@@ -937,13 +943,66 @@ class MainActivity : ComponentActivity() {
                     isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
                     val origin = baseUri.scheme + "://" + baseUri.authority
                     if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
-                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null ||
+                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null ||
                         nativeLoginState != null || !NativeActivationContract.accepts(view.url.orEmpty(), origin)) return
                     nativeActivation = NativeActivationApi(origin)
                     root.visibility = View.INVISIBLE
                     alphaOpening = false
                 }
             })
+    }
+    private fun installNativeSignupDetailsBridge(view: WebView) {
+        WebViewCompat.addWebMessageListener(view, "joblyNativeSignupDetails", allowedJoblyOrigins,
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
+                    isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
+                    val origin = baseUri.scheme + "://" + baseUri.authority
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || applicationMode || assistantMode ||
+                        !NativeSignupOtpContract.accepts(view.url.orEmpty(), origin)) return
+                    val raw = message.data ?: return
+                    if (raw.length > 1024) return
+                    val body = runCatching { JSONObject(raw) }.getOrNull() ?: return
+                    val nonce = body.optString("nonce")
+                    if (!NativeLoginContract.validNonce(nonce)) return
+                    if (body.optString("type") == "open") {
+                        if (nativeLoginState != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null) return
+                        val country = body.optString("country").takeIf { it in NativeSignupDetailsContract.countries } ?: return
+                        nativeSignupDetailsChannel = NativeLoginChannel(nonce, view.url.orEmpty(), replyProxy)
+                        nativeSignupDetails = NativeSignupDetailsState(nonce, country)
+                        root.visibility = View.INVISIBLE; alphaOpening = false
+                        return
+                    }
+                    val state = nativeSignupDetails ?: return
+                    if (nativeSignupDetailsChannel?.nonce != nonce || state.nonce != nonce) return
+                    when(body.optString("type")) {
+                        "error" -> if (state.busy) nativeSignupDetails = state.copy(busy = false, error = "Impossible d’envoyer le code. Vérifiez vos informations ou réessayez.")
+                        "close" -> clearNativeSignupDetails()
+                    }
+                }
+            })
+    }
+    private fun submitNativeSignupDetails(input: NativeSignupDetailsInput) {
+        val state = nativeSignupDetails ?: return
+        val channel = nativeSignupDetailsChannel ?: return
+        if (state.busy || state.nonce != channel.nonce || channel.url != webView.url || applicationMode || assistantMode ||
+            input.firstName.isBlank() || input.lastName.isBlank() || !NativeSignupDetailsContract.validPhone(input.country,input.phone) ||
+            !NativeSignupDetailsContract.validEmail(input.email)) return
+        nativeSignupDetails = state.copy(busy = true,error = "")
+        runCatching {
+            val details = JSONObject().put("firstName",input.firstName).put("lastName",input.lastName).put("phone",input.phone).put("country",input.country).put("email",input.email)
+            channel.reply.postMessage(JSONObject().put("type","submit").put("nonce",channel.nonce).put("details",details).toString())
+        }.onFailure { nativeSignupDetails = state.copy(error = "Connexion indisponible. Réessayez.") }
+    }
+    private fun closeNativeSignupDetails() {
+        val state = nativeSignupDetails ?: return
+        if (state.busy) return
+        nativeSignupDetailsChannel?.let { channel -> runCatching { channel.reply.postMessage(JSONObject().put("type","cancel").put("nonce",channel.nonce).toString()) } }
+        clearNativeSignupDetails()
+    }
+    private fun clearNativeSignupDetails() {
+        if (nativeSignupDetails == null) return
+        nativeSignupDetails = null; nativeSignupDetailsChannel = null
+        if (::root.isInitialized) root.visibility = View.VISIBLE
     }
     private fun installNativeSignupOtpBridge(view: WebView) {
         WebViewCompat.addWebMessageListener(view, "joblyNativeSignupOtp", allowedJoblyOrigins,
@@ -959,7 +1018,7 @@ class MainActivity : ComponentActivity() {
                     val nonce = body.optString("nonce")
                     if (!NativeLoginContract.validNonce(nonce)) return
                     if (body.optString("type") == "open") {
-                        if (nativeLoginState != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null) return
+                        if (nativeLoginState != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null) return
                         nativeSignupOtpChannel = NativeLoginChannel(nonce, view.url.orEmpty(), replyProxy)
                         nativeSignupOtp = NativeSignupOtpState(nonce)
                         root.visibility = View.INVISIBLE; alphaOpening = false

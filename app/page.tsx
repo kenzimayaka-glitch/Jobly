@@ -483,6 +483,9 @@ export default function Home() {
   const nativeLoginNonce = useRef<string | null>(null);
   const loginInFlight = useRef(false);
   const [nativeOtpAvailable, setNativeOtpAvailable] = useState(false);
+  const [nativeDetailsAvailable, setNativeDetailsAvailable] = useState(false);
+  const nativeDetailsNonce = useRef<string | null>(null);
+  const signupRequestInFlight = useRef(false);
   const nativeOtpNonce = useRef<string | null>(null);
   const otpInFlight = useRef(false);
   const nativeOtpVerified = useRef(false);
@@ -804,15 +807,50 @@ export default function Home() {
     try { bridge.postMessage(JSON.stringify({ type: "open", nonce })); }
     catch { nativeLoginNonce.current = null; }
   }
-  async function startSignup() {
-    if (!firstName.trim() || !lastName.trim()) return setMessage("Nom et prénom sont obligatoires.");
-    if (!isValidEmail(email)) return setMessage("Entre une adresse e-mail valide.");
-    if (!validPhone) return setMessage("Entre un numéro de téléphone valide.");
-    setBusy(true); setMessage("");
+  type SignupDetails = {firstName:string;lastName:string;phone:string;country:string;email:string};
+  async function startSignup(input?: SignupDetails, report?: (message:string)=>void) {
+    const fail = (message:string) => {setMessage(message); report?.(message);};
+    if (signupRequestInFlight.current) return fail("Demande déjà en cours.");
+    const details = input ?? {firstName,lastName,phone,country:country.code,email};
+    const selected = COUNTRIES.find(c=>c.code===details.country);
+    const raw = details.phone.replace(/\D/g,"");
+    const digits = raw.length>1 && raw.startsWith("0") ? raw.slice(1) : raw;
+    if (!details.firstName.trim() || !details.lastName.trim()) return fail("Nom et prénom sont obligatoires.");
+    if (!isValidEmail(details.email)) return fail("Entre une adresse e-mail valide.");
+    if (!selected || !(selected.code==="CM" ? /^6\d{8}$/.test(digits) : digits.length>=6&&digits.length<=15)) return fail("Entre un numéro de téléphone valide.");
+    signupRequestInFlight.current = true; setBusy(true); setMessage("");
     try {
-      try { window.localStorage.setItem("jobly-signup-draft", JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), phone: phoneE164, country: country.code })); } catch {}
-      await requestEmailOtp(email); goTo("signup-otp"); setMessage("Code envoyé par e-mail. Vérifie ta boîte Gmail / e-mail.");
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer le code."); } finally { setBusy(false); }
+      try { window.localStorage.setItem("jobly-signup-draft", JSON.stringify({ firstName: details.firstName.trim(), lastName: details.lastName.trim(), phone: selected.dialCode+digits, country: selected.code })); } catch {}
+      await requestEmailOtp(details.email);
+      setFirstName(details.firstName);setLastName(details.lastName);setPhone(details.phone);setCountry(selected);setEmail(details.email);
+      goTo("signup-otp"); setMessage("Code envoyé par e-mail. Vérifie ta boîte Gmail / e-mail.");
+    } catch (e) { fail(e instanceof Error ? e.message : "Impossible d'envoyer le code."); } finally { signupRequestInFlight.current=false;setBusy(false); }
+  }
+  function nativeDetailsBridge(): NativeLoginBridge | undefined {return (window as unknown as {joblyNativeSignupDetails?: NativeLoginBridge}).joblyNativeSignupDetails;}
+  useEffect(()=>{
+    const bridge=nativeDetailsBridge();
+    const permitted=screen==="signup"&&displayLanguage==="fr"&&typeof bridge?.postMessage==="function"&&typeof window.crypto?.randomUUID==="function"&&window.top===window&&location.pathname==="/"&&["","?screen=login","?screen=signup"].includes(location.search)&&!location.hash;
+    setNativeDetailsAvailable(permitted);
+    if(!permitted||!bridge)return;
+    bridge.onmessage=(event)=>{
+      try {
+        const data=JSON.parse(String(event.data));
+        const nonce=nativeDetailsNonce.current;
+        if(!nonce||data.nonce!==nonce)return;
+        if(data.type==="cancel"){nativeDetailsNonce.current=null;return;}
+        if(data.type!=="submit"||signupRequestInFlight.current)return;
+        const v=data.details;
+        if(!v||!["firstName","lastName","phone","country","email"].every(k=>typeof v[k]==="string")||v.firstName.length>120||v.lastName.length>120||v.phone.length>15||v.email.length>254)return;
+        void startSignup(v,(message)=>{if(nativeDetailsNonce.current===nonce)bridge.postMessage(JSON.stringify({type:"error",nonce,message}));});
+      }catch{/* no personal data logged */}
+    };
+    return()=>{const nonce=nativeDetailsNonce.current;nativeDetailsNonce.current=null;bridge.onmessage=null;if(nonce){try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}}};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[screen,displayLanguage]);
+  function openNativeDetails(){
+    const bridge=nativeDetailsBridge();if(!bridge||!nativeDetailsAvailable||busy||signupRequestInFlight.current)return;
+    const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code}));}catch{nativeDetailsNonce.current=null;}
   }
   async function verifySignupOtp() {
     if (otpInFlight.current) return;
@@ -1041,6 +1079,7 @@ export default function Home() {
           }
         >
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); startSignup(); }}>
+            {nativeDetailsAvailable && <button type="button" disabled={busy} onClick={openNativeDetails} className="min-h-12 text-blue-700 underline">Inscription sur Android</button>}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-2 block text-[12px] font-bold text-[#344258] dark:text-slate-200">{translations[displayLanguage].lastName}</span>
