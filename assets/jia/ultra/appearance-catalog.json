@@ -13,12 +13,12 @@
     "uniquePhotos": 96,
     "videos": 20,
     "uniqueVideos": 20,
-    "classifiedOutfits": 5,
-    "classifiedHairstyles": 4,
+    "classifiedOutfits": 8,
+    "classifiedHairstyles": 5,
     "qualifiedUltraLooks": 0,
-    "classifiedAccessories": 5,
-    "visuallyClassifiedUniquePhotos": 6,
-    "visualReviewPending": 110
+    "classifiedAccessories": 9,
+    "visuallyClassifiedUniquePhotos": 10,
+    "visualReviewPending": 106
   },
   "legacyPresentation": {
     "eligible": [
@@ -41,7 +41,8 @@
       "accessories": [
         "gold-rim-glasses",
         "gold-hoop-earrings",
-        "neck-patterned-gold-scarf"
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
       ],
       "notes": "arms crossed; gold buttons; J’IA pin"
     },
@@ -57,7 +58,8 @@
       "accessories": [
         "gold-rim-glasses",
         "gold-hoop-earrings",
-        "yellow-tied-headband"
+        "yellow-tied-headband",
+        "jia-gold-pin"
       ],
       "notes": "thumb up; gold buttons; J’IA pin"
     },
@@ -73,7 +75,8 @@
       "accessories": [
         "gold-rim-glasses",
         "gold-hoop-earrings",
-        "yellow-tied-headband"
+        "yellow-tied-headband",
+        "jia-gold-pin"
       ],
       "notes": "arms crossed; gold buttons; J’IA pin"
     },
@@ -270,10 +273,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0027.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "denim-jacket-white-top",
+      "hairstyle": "long-cornrow-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "gold-braid-cuffs",
+        "jia-gold-pin"
+      ],
+      "notes": "Veste en jean, haut blanc, longues tresses avec bijoux dorés."
     },
     {
       "kind": "photo",
@@ -667,7 +676,8 @@
       "accessories": [
         "gold-rim-glasses",
         "gold-hoop-earrings",
-        "yellow-crossed-headband"
+        "yellow-crossed-headband",
+        "jia-gold-pin"
       ],
       "notes": "arms crossed; gold buttons; J’IA pin"
     },
@@ -754,10 +764,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6029.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "side-wavy-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "geometric-yellow-green-black-headband"
+      ],
+      "notes": "Veste blanche, haut jaune, carré ondulé, bandeau géométrique."
     },
     {
       "kind": "photo",
@@ -963,10 +978,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA8056.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-coat-yellow-collar",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Blouse blanche, col et poignets jaunes, boucles latérales."
     },
     {
       "kind": "photo",
@@ -1018,10 +1038,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9423.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-white-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "white-tied-headband"
+      ],
+      "notes": "Veste et haut blancs, bandeau blanc noué, boucles attachées."
     },
     {
       "kind": "photo",
@@ -1353,7 +1378,18 @@
         "label": "Veste blanche et haut jaune",
         "referenceShas": [
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
-          "4121dd1e8645354a6be0e9bc56e99f3ab184def1"
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "e4a88da016d5a01bc64d8f6005139471beefc54f"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "denim-jacket-white-top",
+        "label": "Veste en jean et haut blanc",
+        "referenceShas": [
+          "55ad4840adb06db697ef1042b5ad02c318976510"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1380,6 +1416,26 @@
         "qualification": null
       },
       {
+        "id": "white-coat-yellow-collar",
+        "label": "Blouse blanche et chemise jaune",
+        "referenceShas": [
+          "c34c02da5e50d927da991e9f2c87f8a76df04898"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-blazer-white-top",
+        "label": "Veste blanche et haut blanc",
+        "referenceShas": [
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
         "id": "white-jobly-tshirt",
         "label": "Tee-shirt blanc JOBLY",
         "referenceShas": [
@@ -1396,6 +1452,7 @@
         "label": "Boucles serrées, raie latérale",
         "referenceShas": [
           "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "c34c02da5e50d927da991e9f2c87f8a76df04898",
           "ca42086791626c78ab036c35717267947ab663fb"
         ],
         "status": "REFERENCE_ONLY",
@@ -1407,7 +1464,18 @@
         "label": "Boucles attachées en hauteur",
         "referenceShas": [
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
-          "4121dd1e8645354a6be0e9bc56e99f3ab184def1"
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "long-cornrow-braids",
+        "label": "Longues tresses plaquées et libres",
+        "referenceShas": [
+          "55ad4840adb06db697ef1042b5ad02c318976510"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1417,7 +1485,8 @@
         "id": "side-wavy-bob",
         "label": "Carré ondulé, raie latérale",
         "referenceShas": [
-          "f6605597e71495678076d40537803e8557ec4db1"
+          "f6605597e71495678076d40537803e8557ec4db1",
+          "e4a88da016d5a01bc64d8f6005139471beefc54f"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1442,8 +1511,12 @@
           "89b43d215644362131aca6e5d954a0d8dad83ef2",
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
           "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "55ad4840adb06db697ef1042b5ad02c318976510",
           "f6605597e71495678076d40537803e8557ec4db1",
           "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "e4a88da016d5a01bc64d8f6005139471beefc54f",
+          "c34c02da5e50d927da991e9f2c87f8a76df04898",
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4",
           "ca42086791626c78ab036c35717267947ab663fb"
         ],
         "status": "REFERENCE_ONLY",
@@ -1457,8 +1530,12 @@
           "89b43d215644362131aca6e5d954a0d8dad83ef2",
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
           "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "55ad4840adb06db697ef1042b5ad02c318976510",
           "f6605597e71495678076d40537803e8557ec4db1",
           "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "e4a88da016d5a01bc64d8f6005139471beefc54f",
+          "c34c02da5e50d927da991e9f2c87f8a76df04898",
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4",
           "ca42086791626c78ab036c35717267947ab663fb"
         ],
         "status": "REFERENCE_ONLY",
@@ -1470,6 +1547,21 @@
         "label": "Foulard de cou doré à motifs",
         "referenceShas": [
           "89b43d215644362131aca6e5d954a0d8dad83ef2"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "jia-gold-pin",
+        "label": "Broche dorée J’IA",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "55ad4840adb06db697ef1042b5ad02c318976510",
+          "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "c34c02da5e50d927da991e9f2c87f8a76df04898"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1488,10 +1580,40 @@
         "qualification": null
       },
       {
+        "id": "gold-braid-cuffs",
+        "label": "Bijoux dorés cylindriques pour tresses",
+        "referenceShas": [
+          "55ad4840adb06db697ef1042b5ad02c318976510"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
         "id": "yellow-crossed-headband",
         "label": "Bandeau jaune croisé",
         "referenceShas": [
           "038cbb08866ddfa1d46d396e77cb01624214dd29"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "geometric-yellow-green-black-headband",
+        "label": "Bandeau à motifs géométriques jaune, vert et noir",
+        "referenceShas": [
+          "e4a88da016d5a01bc64d8f6005139471beefc54f"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-tied-headband",
+        "label": "Bandeau blanc noué",
+        "referenceShas": [
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1505,8 +1627,9 @@
         "outfit": "blue-blazer",
         "hairstyle": "side-curly",
         "accessories": [
-          "gold-rim-glasses",
           "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "jia-gold-pin",
           "neck-patterned-gold-scarf"
         ],
         "status": "REFERENCE_ONLY"
@@ -1515,9 +1638,21 @@
         "outfit": "white-blazer-yellow-top",
         "hairstyle": "high-curly-puff",
         "accessories": [
-          "gold-rim-glasses",
           "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "jia-gold-pin",
           "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "denim-jacket-white-top",
+        "hairstyle": "long-cornrow-braids",
+        "accessories": [
+          "gold-braid-cuffs",
+          "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "jia-gold-pin"
         ],
         "status": "REFERENCE_ONLY"
       },
@@ -1525,8 +1660,8 @@
         "outfit": "black-leather-look-blazer-yellow-top",
         "hairstyle": "side-wavy-bob",
         "accessories": [
-          "gold-rim-glasses",
           "gold-hoop-earrings",
+          "gold-rim-glasses",
           "yellow-tied-headband"
         ],
         "status": "REFERENCE_ONLY"
@@ -1535,9 +1670,40 @@
         "outfit": "gray-blazer",
         "hairstyle": "loose-voluminous-curly",
         "accessories": [
-          "gold-rim-glasses",
           "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "jia-gold-pin",
           "yellow-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "side-wavy-bob",
+        "accessories": [
+          "geometric-yellow-green-black-headband",
+          "gold-hoop-earrings",
+          "gold-rim-glasses"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-coat-yellow-collar",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-white-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-hoop-earrings",
+          "gold-rim-glasses",
+          "white-tied-headband"
         ],
         "status": "REFERENCE_ONLY"
       },
@@ -1545,12 +1711,21 @@
         "outfit": "white-jobly-tshirt",
         "hairstyle": "side-curly",
         "accessories": [
-          "gold-rim-glasses",
-          "gold-hoop-earrings"
+          "gold-hoop-earrings",
+          "gold-rim-glasses"
         ],
         "status": "REFERENCE_ONLY"
       }
     ]
   },
-  "reviewScope": "Six full-size images directly reviewed; labels describe visible clothing/hair/accessories only, not biometric identity; no new rigged assets or visual approval."
+  "reviewScope": "Ten full-size photos directly reviewed; descriptive labels only; no biometric verification or asset qualification.",
+  "releaseCoverageRequirement": {
+    "allUniqueReferencesReviewed": true,
+    "allObservedDistinctVariantsMustBeUsed": true,
+    "allObservedCompatibleCombinationsMustBeQualified": true,
+    "noUnreviewedSubstitution": true,
+    "cartesianProductRequired": false,
+    "coverageStatus": "BLOCKED",
+    "note": "Owner mandate: every authentic distinct garment, hairstyle and accessory must occur in at least one qualified rotating look; every observed combination must be covered, or a documented incompatibility explicitly accepted by owner. Never bypass identity, rig, rights or visual qualification."
+  }
 }

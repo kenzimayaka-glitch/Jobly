@@ -11,11 +11,28 @@ class NativeImmersiveContractsTest {
             val primary = AlphaRoutes.primaryTabs(role)
             val secondary = AlphaRoutes.secondaryTabs(role)
             assertTrue(primary.size <= 4)
-            assertEquals(tabs.toSet(), (primary + secondary).toSet())
-            assertEquals(tabs.size, (primary + secondary).size)
+            val all = primary + secondary
+            assertTrue(all.containsAll(tabs))
+            assertEquals(all.size, all.map { it.root }.toSet().size)
+            assertEquals(all.map { it.root }.toSet(), AlphaRoutes.destinations(role).map { it.root }.toSet())
+            for (tab in all) assertEquals(tab.root, AlphaRoutes.tab(role, tab.root))
         }
-        assertEquals("/ai/companion", AlphaRoutes.secondaryTabs("talent").single().root)
-        assertEquals("/recruiter/ats", AlphaRoutes.secondaryTabs("recruiter").single().root)
+        val expected = mapOf(
+            "talent" to setOf("/ai/companion","/bons-plans","/communities","/campus","/events","/market-intelligence","/abonnement","/notifications","/support","/offline","/talent/settings","/jobly-id","/settings"),
+            "recruiter" to setOf("/recruiter/ats","/offline","/recruiter/mobility","/recruiter/profile","/notifications","/support","/recruiter/settings","/settings"),
+            "partner" to setOf("/partner/profile","/notifications","/support","/partner/settings","/partner/kyc","/settings"),
+            "admin" to setOf("/admin/analytics","/admin/community","/admin/support","/admin/jia")
+        )
+        for ((role, paths) in expected) {
+            assertEquals(paths, AlphaRoutes.secondaryTabs(role).map { it.root }.toSet())
+            val navigation = AlphaNativeNavigation()
+            val home = AlphaRoutes.primaryTabs(role).first().root
+            assertTrue(navigation.sync("owner-test",role,home,"fr"))
+            for(path in paths) assertEquals(path,navigation.target(path))
+        }
+        assertNull(AlphaRoutes.tab("partner","/admin/accounts"))
+        assertNull(AlphaRoutes.tab("mobility-FINANCE","/bons-plans/mobility/partner/logements"))
+        assertFalse(AlphaRoutes.safeRoute("/abonnement?productType=RECRUITER"))
     }
     @Test fun nativeLoginOnlyAcceptsExactTrustedEntryAndValidInput() {
         val origin = "https://jobly.example"

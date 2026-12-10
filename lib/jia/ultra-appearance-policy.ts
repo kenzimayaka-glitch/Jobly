@@ -33,3 +33,19 @@ export function selectUltraLook(looks:readonly QualifiedLook[],identitySha256:st
   if(rest[rest.length-1]===next)[rest[0],rest[rest.length-1]]=[rest[rest.length-1],rest[0]];
   return eligible[[first,...rest][position]];
 }
+
+// Release gate: every observed variant must be represented in an eligible look.
+// Classification, metadata and synthetic fixtures do not qualify an asset.
+export type AppearanceRequirement = {outfits:readonly string[];hairstyles:readonly string[];accessories:readonly string[];pendingReferences:number;observedCombinations:readonly {outfit:string;hairstyle:string;accessories:readonly string[]}[]};
+export function ultraCoverage(required:AppearanceRequirement,looks:readonly QualifiedLook[],identitySha256:string){
+  const eligible=eligibleUltraLooks(looks,identitySha256);
+  const missingOutfits=[...new Set(required.outfits)].filter(id=>!eligible.some(l=>l.outfit===id));
+  const missingHairstyles=[...new Set(required.hairstyles)].filter(id=>!eligible.some(l=>l.hairstyle===id));
+  const missingAccessories=[...new Set(required.accessories)].filter(id=>!eligible.some(l=>l.accessories.includes(id)));
+  const signature=(v:{outfit:string;hairstyle:string;accessories:readonly string[]})=>JSON.stringify([v.outfit,v.hairstyle,[...new Set(v.accessories)].sort()]);
+  const signatures=new Set(eligible.map(signature));
+  const missingCombinations=[...new Set(required.observedCombinations.map(signature))].filter(s=>!signatures.has(s));
+  const ready=required.pendingReferences===0&&eligible.length>0&&required.outfits.length>0&&required.hairstyles.length>0&&required.observedCombinations.length>0&&
+    !missingOutfits.length&&!missingHairstyles.length&&!missingAccessories.length&&!missingCombinations.length;
+  return {ready,eligibleCount:eligible.length,missingOutfits,missingHairstyles,missingAccessories,missingCombinations,pendingReferences:required.pendingReferences};
+}
