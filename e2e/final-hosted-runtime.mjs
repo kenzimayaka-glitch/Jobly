@@ -8,7 +8,7 @@ import path from "node:path";
 import {createClient} from "@supabase/supabase-js";
 import sharp from "sharp";
 import {hostedHeaders} from "./hosted-access.mjs";
-const bulk=process.argv[2],ref="ofqqrryamslxoqkklraw",url="https://"+ref+".supabase.co",base="https://jobly-c0651-29jbimx0q-portfolio-5555.vercel.app";
+const bulk=process.argv[2],ref="ofqqrryamslxoqkklraw",url="https://"+ref+".supabase.co",base="https://jobly-c0651-elqt2pnpp-portfolio-5555.vercel.app";
 assert.ok(["B2","B3","B4"].includes(bulk));
 assert.equal(process.env.E2E_PROJECT_REF,ref);assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);assert.equal(process.env.E2E_BASE_URL,base);
 const key=process.env.SUPABASE_SECRET_KEY||"",pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"";
@@ -264,7 +264,9 @@ try{
   await expected("batch empty rejected","/api/applications/batch",400,talent,"POST",{offers:[]});
   await expected("batch FREE bulk denied","/api/applications/batch",403,talent,"POST",{offers:[{offerId:randomUUID()},{offerId:randomUUID()}]});
   await expected("talent denied recruiter talent discovery","/api/recruiter/talents",403,talent);
-  await expected("talent denied Gmail token use","/api/recruiter/gmail/import",403,talent,"POST",{});
+  await expected("anonymous denied Gmail import","/api/recruiter/gmail/import",401,null,"POST",{},x=>x?.message==="Session Jobly requise.");
+  await expected("talent denied Gmail token use","/api/recruiter/gmail/import",403,talent,"POST",{},x=>x?.message==="Espace recruteur requis.");
+  await expected("partner denied Gmail token use","/api/recruiter/gmail/import",403,observer,"POST",{},x=>x?.message==="Espace recruteur requis.");
  }else if(bulk==="B3"){
   // Hosted voice must actually answer 200; no local binary or mock is accepted.
   await expected("timed voice requires authentication","/api/jia/timed-voice",401,null,"POST",{text:"Synthetic voice",lang:"en"});
@@ -450,6 +452,6 @@ finally{
  }
 }
 checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===(bulk==="B4"?1:2)?"PASS":"FAIL"});
-const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E-HOSTED",deployment:"dpl_R7BcEMSdiZnjBR9tvF85eBZbYLcf",deployedSha:"f2acf7c5edff71d30a59386396ea2affc018ac3f",scope:"real preview API, authenticated browser and anonymous checks; no external delivery, physical device, or visual approval",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
+const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E-HOSTED",deployment:"dpl_7Af1xcBLkHALcjQbHgJCAYrXbMr5",deployedSha:"5846a89c38eb79c5b3c94b64a4855ea74db83f0f",scope:"real preview API, authenticated browser and anonymous checks; no external delivery, physical device, or visual approval",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
 await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/"+bulk.toLowerCase()+"-hosted-runtime.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));if(report.failed)process.exitCode=1;
