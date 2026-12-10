@@ -1,18 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { adminClient, ensureUser, getAuthUser } from "@/lib/server-auth";
+import { ownerPhotoUrls, PHOTO_HEADERS, type PhotoRow } from "@/lib/profile-photo-privacy";
 
-
-function heroPhotoUrlForSource(supabase: ReturnType<typeof adminClient>, photoUrl: string | null | undefined) {
-  if (!photoUrl) return null;
-  const marker = "/storage/v1/object/public/profile-photos/";
-  const index = photoUrl.indexOf(marker);
-  if (index < 0) return null;
-  const sourcePath = photoUrl.slice(index + marker.length);
-  if (!sourcePath) return null;
-  const heroPath = `${sourcePath}.hero.png`;
-  return supabase.storage.from("profile-photos").getPublicUrl(heroPath).data.publicUrl;
-}
 
 function cleanStrings(value: unknown): string[] {
   return Array.isArray(value)
@@ -33,12 +23,13 @@ export async function GET(request: NextRequest) {
       supabase.from("Education").select("*").eq("userId", user.id).order("startDate", { ascending: false }),
     ]);
     for (const result of [profile, experiences, skills, education]) if (result.error) throw new Error(result.error.message);
+    const photo = await ownerPhotoUrls(supabase, user as PhotoRow).catch(() => ({url:null,heroUrl:null,visibility:"PRIVATE",hasPhoto:false,legacy:false}));
     const originalCvSignedUrl = user.cvOriginalStoragePath ? (await supabase.storage.from("talent-cvs").createSignedUrl(user.cvOriginalStoragePath, 3600)).data?.signedUrl ?? null : null;
     return NextResponse.json({
-      user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, profilePhotoUrl: user.profilePhotoUrl, heroPhotoUrl: heroPhotoUrlForSource(supabase, user.profilePhotoUrl), pitchVideoUrl: user.pitchVideoUrl ?? null, pitchVideoDurationMs: user.pitchVideoDurationMs ?? null, pitchVideoUpdatedAt: user.pitchVideoUpdatedAt ?? null, englishLevel: user.englishLevel, licences: user.licences ?? [], cvOriginalStoragePath: user.cvOriginalStoragePath ?? null, cvOriginalFileName: user.cvOriginalFileName ?? null, cvOriginalPageCount: user.cvOriginalPageCount ?? null, cvOriginalUploadedAt: user.cvOriginalUploadedAt ?? null, cvOriginalUrl: originalCvSignedUrl },
+      user: { id: user.id, email: user.email, phone: user.phone, displayName: user.displayName, profilePhotoUrl: photo.url, heroPhotoUrl: photo.heroUrl, profilePhotoVisibility: photo.visibility, profilePhotoLegacy: photo.legacy, pitchVideoUrl: user.pitchVideoUrl ?? null, pitchVideoDurationMs: user.pitchVideoDurationMs ?? null, pitchVideoUpdatedAt: user.pitchVideoUpdatedAt ?? null, englishLevel: user.englishLevel, licences: user.licences ?? [], cvOriginalStoragePath: user.cvOriginalStoragePath ?? null, cvOriginalFileName: user.cvOriginalFileName ?? null, cvOriginalPageCount: user.cvOriginalPageCount ?? null, cvOriginalUploadedAt: user.cvOriginalUploadedAt ?? null, cvOriginalUrl: originalCvSignedUrl },
       profile: profile.data ?? { headline: "", summary: "", location: "", targetRoles: [], preferredSectors: [] },
       experiences: experiences.data ?? [], skills: skills.data ?? [], education: education.data ?? [],
-    });
+    }, {headers:PHOTO_HEADERS});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Impossible de charger le profil." }, { status: 500 });
   }
