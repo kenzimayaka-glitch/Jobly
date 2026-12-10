@@ -166,16 +166,27 @@ try{
    const generated=await db.auth.admin.generateLink({type:"recovery",email:observer.email});
    assert.ok(!generated.error&&generated.data.user?.id===observer.authId,"Native recovery proof generation failed");
    const otp=generated.data.properties?.email_otp;
-   assert.ok(typeof otp==="string"&&/^[0-9]{6}$/.test(otp),"Native six-digit proof unavailable");
+   // Length and numeric class only, never the code, hash, link or response.
+   const format={present:typeof otp==="string",length:typeof otp==="string"?otp.length:0,numeric:typeof otp==="string"&&/^[0-9]+$/.test(otp)};
+   console.log("JOBLY_NATIVE_RECOVERY_FORMAT "+JSON.stringify(format));
+   const {isRecoveryCode}=await import("../lib/recovery-policy.ts");
+   assert.ok(isRecoveryCode(otp),"Native provider OTP is absent or outside supported 6–10 digit contract");
    const verifier=createClient(url,pub,opts);
    try{
     const verified=await verifier.auth.verifyOtp({email:observer.email,token:otp,type:"recovery"});
     assert.ok(!verified.error&&verified.data.user?.id===observer.authId&&Boolean(verified.data.session),"Native recovery proof verification failed");
-    const replay=await verifier.auth.verifyOtp({email:observer.email,token:otp,type:"recovery"});
-    assert.ok(Boolean(replay.error)&&!replay.data.session,"Native recovery proof replay was not rejected");
    }finally{
     const revoked=await verifier.auth.signOut({scope:"local"});
     assert.ok(!revoked.error,"Disposable recovery session revocation failed");
+   }
+   // A fresh client cannot accidentally reuse the verified session.
+   const replayClient=createClient(url,pub,opts);
+   try{
+    const replay=await replayClient.auth.verifyOtp({email:observer.email,token:otp,type:"recovery"});
+    assert.ok(Boolean(replay.error)&&!replay.data.session,"Native recovery proof replay was not rejected");
+   }finally{
+    const current=await replayClient.auth.getSession();
+    if(current.data.session)await replayClient.auth.signOut({scope:"local"});
    }
   });
   await check("another account cannot retrieve private owner photo",async()=>{
