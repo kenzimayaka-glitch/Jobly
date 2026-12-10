@@ -1,3 +1,12 @@
+# 11/12/2026 — Relevé qualification fiche d’offre
+- [CI 48675552865](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48675552865) : android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
+- [CI 48676422521](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676422521) : privacy-tests SUCCESS ; android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS.
+- [CI 48676422520](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676422520) : compile FAILURE.
+- [CI 48676564089](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676564089) : android-emulator-smoke IN_PROGRESS ; privacy-tests IN_PROGRESS ; android-debug-build IN_PROGRESS.
+- [CI 48676564020](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676564020) : compile IN_PROGRESS.
+- 48676422520 échec TypeScript TS2345 ligne 326 (education absent de JobDetailSections). Correction déjà poussée dans 8b5f9176 (formation historique + education API). Résultat de cette correction à vérifier sur nouvelle CI, pas de vert anticipé. B4.4 socle natif non raccordé, handoff score et fallback Web construits ; prochaines priorités pont détail, transition partagée et revue candidature. B4.2 laboratoire vert, hosted/visuel non clos, aucune production modifiée.
+---
+
 # 11/12/2026 — Contre-audit B4.4 avant qualification
 - Correction préventive du contrat section : formation est la clé historique de JobDetailSections ; éducation canonique reprend education/formation sans régression. Échéance du score affiché alignée sur l'expiration absolue du handoff mémoire, test Compose ciblé par tag unique. SHA précédent 594b809d, nouvelles campagnes nécessaires. Aucun changement API/PROD.
 ---
