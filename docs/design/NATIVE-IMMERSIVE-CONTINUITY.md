@@ -1,3 +1,9 @@
+# 11/12/2026 — B4.2 preuve Web isolée et ouverture B4.3 Emplois
+- 48673083665 SUCCESS au SHA 8bb485ea : typecheck, build Next et garde E2E sans credentials ; preuve laboratoire uniquement. 48673083466 privacy SUCCESS, APK/émulateur en cours au relevé. Ne pas fermer B4.2 sans résultat exact du pont, preview E2E et preuve visuelle. Variables publiques E2E configurées ; serveur/DB non attestés. Dépôt public maintenu sur décision utilisateur ; aucun nouveau secret ni changement PROD.
+- Prompt maître B4 : poursuivre lot indépendant malgré verrou externe ; ordre choisi /jobs avant /jobs/[id] et candidatures. Audit JoblyOfferFeed : réutiliser GET /api/jobs et /api/applications, pagination scope/countries, favoris, compatibilité, panier, ingestion manuelle, préparation/validation en lot, partage CV, liens externes et J’IA. Aucune mutation nouvelle ni automatisation candidature.
+- B4.3 : NativeJobsScreen/Contract/Copy et instrumentation créés (liste virtualisée, recherche, sept filtres, 6 langues, RTL, clé source+id, offre expirée explicite, score/total nullable, pagination et retour à expérience complète). Scaffold non raccordé au feed réel ; ne pas prétendre migration. Web existant : zéro distinct d'indisponible, recherche 200 caractères alignée dashboard, taille tactile et largeur compacte, garde erreur requête obsolète. Nouvelle CI Android/Web obligatoire. Reprise : résultats B4.2, adapter owner-bound du catalogue et états réels, parité des actions et qualification.
+---
+
 # 11/12/2026 — B4.2 : reprise sans changement de visibilité
 - Décision utilisateur : poursuivre malgré dépôt public ; aucun secret ajouté au dépôt, aucun workflow à credentials sensibles, aucune mutation IAM/production.
 - Reconnexion Vercel : création et relecture de deux variables publiques E2E limitées à Preview/branche immersive réussies. Mapping serveur privé et connexions DB non attestés : déploiement hébergé et fixtures réelles restent bloqués.

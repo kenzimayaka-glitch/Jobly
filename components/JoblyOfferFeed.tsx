@@ -64,6 +64,7 @@ type Job = {
 };
 
 
+function validFeedCount(value:unknown):number|null {return typeof value==="number"&&Number.isSafeInteger(value)&&value>=0?value:null;}
 function safeExternalUrl(value: unknown): string | null {
   try {
     const parsed = new URL(String(value ?? "").trim());
@@ -109,7 +110,7 @@ export function JoblyOfferFeed() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [expiredNoticeOpen, setExpiredNoticeOpen] = useState(false);
-  const [feedMeta, setFeedMeta] = useState({ totalAvailable: 0, matchingCount: 0 });
+  const [feedMeta, setFeedMeta] = useState<{totalAvailable:number|null;matchingCount:number|null}>({ totalAvailable: null, matchingCount: null });
   const [nextPage, setNextPage] = useState(2);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -136,7 +137,7 @@ export function JoblyOfferFeed() {
 
   // Deep link : /jobs?q=stage (ex. CTA « Chercher un stage » de l’espace Campus).
   useEffect(() => {
-    try { const q = new URLSearchParams(window.location.search).get("q"); if (q) setQuery(q.slice(0, 80)); } catch {}
+    try { const q = new URLSearchParams(window.location.search).get("q"); if (q) setQuery(q.slice(0, 200)); } catch {}
   }, []);
 
   useEffect(() => {
@@ -188,12 +189,12 @@ export function JoblyOfferFeed() {
       setJobs(firstPageJobs);
       setNextPage(2);
       setHasMore(Boolean(jobsBody.hasMore && firstPageJobs.length > 0));
-      setFeedMeta({ totalAvailable: Number(jobsBody.totalAvailable) || 0, matchingCount: Number(jobsBody.matchingCount) || 0 });
+      setFeedMeta({ totalAvailable: validFeedCount(jobsBody.totalAvailable), matchingCount: validFeedCount(jobsBody.matchingCount) });
       if (jobsBody.market) setMarket(jobsBody.market);
       if (appsRes.ok) { const body = await appsRes.json(); setApplied(new Set((body.applications || []).filter((a: any) => ["SUBMITTED","SUBMITTING"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationReadyKeys(new Set((body.applications || []).filter((a: any) => ["USER_REVIEW","PREPARED"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); }
       const bulkInfoRes = await fetch("/api/applications/bulk-check", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ selectedCount: 0 }) });
       if (bulkInfoRes.ok) { const bulkInfo = await bulkInfoRes.json().catch(() => ({})); setBulkLimit(Number(bulkInfo.bulkApplicationLimit || 1)); }
-    } catch (e) { setError(e instanceof Error ? e.message : "Erreur réseau."); }
+    } catch (e) { if (requestVersion === feedRequestVersionRef.current) setError(e instanceof Error ? e.message : "Erreur réseau."); }
     finally {
       if (requestVersion === feedRequestVersionRef.current) {
         setLoading(false);
@@ -238,10 +239,10 @@ export function JoblyOfferFeed() {
       });
       setNextPage(pageToLoad + 1);
       setHasMore(Boolean(body.hasMore && incomingJobs.length > 0));
-      if (typeof body.totalAvailable === "number") {
+      if (validFeedCount(body.totalAvailable) !== null) {
         setFeedMeta(previous => ({
-          totalAvailable: body.totalAvailable,
-          matchingCount: typeof body.matchingCount === "number" ? body.matchingCount : previous.matchingCount,
+          totalAvailable: validFeedCount(body.totalAvailable),
+          matchingCount: validFeedCount(body.matchingCount) ?? previous.matchingCount,
         }));
       }
       if (body.market) setMarket(body.market);
@@ -713,7 +714,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
     container.scrollBy({ left: direction * step, behavior: "smooth" });
   }, []);
   const marketLabel = marketScope === "africa" ? "🌍 Explorer l’Afrique" : marketScope === "countries" ? `🌍 ${targetCountryInput}` : `${countryFlag(market.countryCode)} ${market.countryName || "Cameroun"}`;
-  const feedSummary = feedMeta.totalAvailable ? `${feedMeta.totalAvailable} offre${feedMeta.totalAvailable > 1 ? "s" : ""} disponible${feedMeta.totalAvailable > 1 ? "s" : ""} aujourd’hui` : "Marché en cours de synchronisation";
+  const feedSummary = feedMeta.totalAvailable !== null ? `${feedMeta.totalAvailable} offre${feedMeta.totalAvailable > 1 ? "s" : ""} disponible${feedMeta.totalAvailable > 1 ? "s" : ""} aujourd’hui` : "Nombre d’offres indisponible";
 
   if (sessionLoading || (loading && !jobs.length)) return (
     <main className="min-h-[100dvh] overflow-x-clip bg-[#F5F7F8] pb-28 text-[#17212B]">
@@ -739,7 +740,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
       <motion.div className="absolute -right-20 top-0 h-72 w-72 rounded-full bg-[#7A9BB5]/30 blur-3xl" animate={{ x: [0, -30, 0], y: [0, 25, 0], scale: [1, 1.1, 1] }} transition={{ duration: 12, repeat: Infinity }} />
       <div className="relative z-10 flex items-end justify-between gap-4"><div><h1 className="mt-2 text-4xl font-black leading-[.95] tracking-[-.045em] text-[#0057B8] sm:text-6xl">{alpha?(en?"Jobs":"Emplois"):"Offres"}</h1><p className="mt-3 max-w-xl text-base font-black text-[#FFE135] font-black">J’IA se charge de tout</p></div><button type="button" data-jia-guide="jobs-refresh" onClick={() => load(true)} aria-label="Actualiser les offres d’emploi" title="Actualiser les offres d’emploi" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FFE135] px-4 text-sm font-black text-[#2E3F4F] shadow-[0_8px_24px_rgba(255,225,53,.28)] transition hover:scale-[1.02] active:scale-[.98] disabled:opacity-60" disabled={refreshing}><RefreshCw size={18} className={refreshing ? "animate-spin" : ""}/><span>{refreshing ? "Actualisation…" : "Actualiser les offres"}</span></button></div>
       {error && <AnchoredNotice message={error} anchor={noticeAnchor} onDone={() => setError("")} />}
-      <div className="relative z-10 mt-5 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-[1px] text-slate-500"><button type="button" data-jia-guide="jobs-match" onClick={() => setMatchOnly(v => !v)} className={matchOnly ? "rounded-full border border-[#F97316] bg-[#F97316] px-3 py-2 text-white shadow-[0_8px_22px_rgba(249,115,22,.24)]" : "rounded-full border border-[#F97316]/30 bg-[#FFF7ED] px-3 py-2 text-[#C2410C]"}>Les offres qui vous correspondent : <span className="text-xs font-black text-[#FFE135]">{feedMeta.matchingCount}</span></button></div>
+      <div className="relative z-10 mt-5 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-[1px] text-slate-500"><button type="button" data-jia-guide="jobs-match" onClick={() => setMatchOnly(v => !v)} className={matchOnly ? "rounded-full border border-[#F97316] bg-[#F97316] px-3 py-2 text-white shadow-[0_8px_22px_rgba(249,115,22,.24)]" : "rounded-full border border-[#F97316]/30 bg-[#FFF7ED] px-3 py-2 text-[#C2410C]"}>Les offres qui vous correspondent : <span className="text-xs font-black text-[#FFE135]">{feedMeta.matchingCount ?? "—"}</span></button></div>
     </section>
 
     <section ref={offersStartRef} id="jobly-offers-start" className="relative isolate mx-auto w-full max-w-full min-w-0 overflow-x-clip px-5 scroll-mt-6 sm:px-8 lg:max-w-6xl">
@@ -750,7 +751,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
           <p className="text-[11px] font-black uppercase tracking-[1.8px] text-[#7A9BB5]">{marketLabel}</p>
           <h2 className="mt-1 text-xl font-black text-[#00A6A6]">{feedSummary}</h2>
         </div>
-        <form onSubmit={e => { e.preventDefault(); setQuery(query.trim()); }} className="flex h-11 min-w-[280px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm"><Search size={16} className="text-[#22448B]"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Métier, entreprise, ville…" aria-label="Rechercher une offre" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/><button type="submit" data-jia-guide="jobs-search" aria-label="Rechercher" title="Rechercher" className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#22448B] text-white transition hover:bg-[#17346E]"><Search size={14}/></button></form>
+        <form onSubmit={e => { e.preventDefault(); setQuery(query.trim()); }} className="flex min-h-12 w-full min-w-0 sm:w-auto items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm"><Search size={16} className="text-[#22448B]"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Métier, entreprise, ville…" aria-label="Rechercher une offre" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/><button type="submit" data-jia-guide="jobs-search" aria-label="Rechercher" title="Rechercher" className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#22448B] text-white transition hover:bg-[#17346E]"><Search size={14}/></button></form>
       </div>
       {alpha&&<div className="mb-4 flex flex-wrap gap-2"><button type="button" aria-pressed={!savedOnly} onClick={()=>setSavedOnly(false)} className={"alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold "+(!savedOnly?"alpha-selected":"")}>{en?"All jobs":"Toutes les offres"}</button><button type="button" disabled={!favorites.ready} aria-pressed={savedOnly} onClick={()=>setSavedOnly(true)} className={"alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold "+(savedOnly?"alpha-selected":"")}>{en?"Favorites":"Favoris"} ({saved.size})</button>{savedOnly&&<div className="w-full text-sm text-muted">{saved.size===0?<p>{en?"No saved jobs yet.":"Aucun favori pour le moment."}</p>:<><p>{en?"Saved listings not currently shown can be opened directly.":"Les favoris qui ne figurent pas dans la liste actuelle restent accessibles directement."}</p><div className="mt-2 flex flex-wrap gap-2">{[...saved].filter(key=>!filteredJobs.some(job=>job.source+":"+job.id===key)).map(key=>{const [source,id]=key.split(":");return <button key={key} type="button" className="alpha-filter min-h-11 rounded-xl border px-3 text-xs font-bold" onClick={()=>router.push("/jobs/"+encodeURIComponent(id)+"?source="+source)}>{jobs.find(j=>j.source+":"+j.id===key)?.title??((en?"Saved listing ":"Offre enregistrée ")+id.slice(0,12))} →</button>})}</div></>}</div>}<button type="button" onClick={()=>router.push("/opportunity-radar")} className="alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold">Radar</button><button type="button" onClick={()=>router.push("/opportunities")} className="alpha-filter min-h-11 rounded-full border px-4 text-sm font-bold">{en?"Opportunities":"Opportunités"}</button></div>}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">{marketActionMessage && <p className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-600">{marketActionMessage}</p>}
@@ -860,10 +861,10 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
       )}
 
       <div className="mx-auto mt-10 grid w-full min-w-0 max-w-full grid-cols-1 gap-3 md:grid-cols-2">{rest.map((job, index) => { const key = `${job.source}:${job.id}`; const done = applied.has(key); const ready = applicationReadyKeys.has(key); const busy = submitting.has(key); const selected = basket.has(key); const emailChannel = Boolean(job.applicationProfile?.applicationEmail || job.applicationProfile?.email); const phoneChannel = Boolean(job.applicationProfile?.applicationPhone || job.applicationProfile?.phone || job.applicationProfile?.phoneNumbers?.length); const directApplicationAvailable = Boolean(job.applicationReady || emailChannel || phoneChannel || externalApplicationTarget(job)); const focused = focusedOfferKey === key; return <article key={key} data-offer-index={index + featured.length + 1} data-offer-number={index + featured.length + 1} data-offer-key={key} style={{ touchAction: "pan-y" }} className={`group min-w-0 max-w-full transform-gpu transition-[transform,box-shadow] duration-300 ease-out will-change-transform ${focused ? "relative z-10 -translate-y-3 shadow-[0_18px_44px_rgba(255,225,53,.48)] md:-translate-y-2" : "relative z-0 translate-y-0 shadow-[0_10px_32px_rgba(23,33,43,.07)]"} ${selected ? "rounded-[24px] border-2 border-[#FFE135] bg-white p-3 opacity-90" : "rounded-[24px] border border-white/10 bg-white p-3 opacity-90"}`}><div className="flex gap-3"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white"><CompanyLogo companyName={cleanCompanyName(job.company?.name)} domain={job.company?.domain} website={job.company?.website} size={50}/></div><div className="min-w-0 flex-1"><p className="line-clamp-2 break-words text-[10px] font-bold uppercase tracking-[1.1px] text-[#7A9BB5]">{cleanCompanyName(job.company?.name) || "Aucune donnée"}</p><h2 className="mt-0.5 text-base font-black">{job.title}</h2><p className="mt-1 text-[11px] text-slate-500">{[marketScope === "africa" && job.countryCode ? `${countryFlag(job.countryCode)} ${countryName(job.countryCode)}` : null, job.location, job.contractType].map(cleanDisplayText).filter(Boolean).join(" · ") || "Aucune donnée"}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-semibold text-slate-400">Publié {formatDate(job.publishedAt)} {!directApplicationAvailable && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-black uppercase tracking-[.7px] text-amber-800">Contact à vérifier</span>} {job.deadlineExpired && <span className="rounded-full bg-red-50 px-2 py-0.5 font-black uppercase tracking-[.7px] text-red-600">Offre expirée</span>}</p></div><button type="button" onClick={() => setSelectedMatch(job)} aria-label={`Voir le score de compatibilité de ${job.matchPercent}%`} title="Voir le détail du score" className="rounded-xl px-1 text-right transition [@media(hover:hover)]:hover:bg-[#FFFBE0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFE135] [-webkit-tap-highlight-color:transparent]"><strong className="block text-xl font-black text-[#FFE135]">{job.matchPercent}%</strong><span className="text-[8px] font-black text-[#FFE135]">Mon score</span></button></div><div className="mt-3 flex gap-2"><button onClick={() => toggleBasket(job)} aria-disabled={done || ready} className={selected ? "grid w-11 place-items-center rounded-full bg-[#FFE135] text-[#2E3F4F]" : "grid w-11 place-items-center rounded-full border border-slate-200 text-[#B59A00]"} aria-label={selected ? "Retirer du panier" : "Ajouter au panier"}>{selected ? <CheckSquare size={16}/> : <ShoppingBasket size={16}/>}</button><button type="button" onClick={() => handleApplyClick(job, { done, ready, busy })} aria-disabled={done || ready || busy} className={`flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-xs font-black leading-none text-[#17212B] disabled:bg-slate-200 disabled:text-[#17212B] ${ready ? "bg-[#7CFC00]" : "bg-[#FFE135]"}`}>{done ? "Candidature envoyée" : ready ? "Candidature prête" : busy ? "Préparation…" : directApplicationAvailable ? <>{emailChannel ? <GmailIcon size={16}/> : phoneChannel ? <WhatsAppIcon size={16}/> : <ExternalLink size={15}/>}<span>{emailChannel || phoneChannel ? "Postuler" : safeExternalUrl(job.applicationProfile?.applicationUrl || job.applicationProfile?.applyUrl) ? "Postuler en ligne" : "Voir chez le promoteur"}</span></> : <><ExternalLink size={15}/><span>Voir chez le promoteur</span></>}</button><button onClick={() => { setSelectedCompany(job.company || { id: null, name: "Aucune donnée", logoUrl: null, description: null, website: null, domain: null, verified: false }); setSelectedCompanyLocation(job.location); }} aria-label={`En savoir plus sur ${cleanCompanyName(job.company?.name) || "l’entreprise"}`} title="En savoir +" className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#00A6E8] px-3.5 py-2.5 text-xs font-black text-white shadow-[0_8px_20px_rgba(0,166,232,.18)] transition hover:bg-[#008FC8] active:scale-[.98]">En savoir +</button><button onClick={() => router.push(`/jobs/${job.id}?source=${job.source}`)} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#7C3AED]/25 bg-[#F3E8FF] px-3 py-2.5 text-xs font-black text-[#6D28D9]"><span>Voir l’offre</span><ArrowUpRight size={14}/></button>{alpha&&<button type="button" disabled={!favorites.ready} aria-pressed={saved.has(key)} onClick={()=>toggleSaved(job)} className="alpha-filter min-h-11 rounded-full border px-3 text-xs font-bold">{saved.has(key)?(en?"Remove favorite":"Retirer des favoris"):(en?"Save favorite":"Ajouter aux favoris")}</button>}</div></article>; })}</div>
-      {feedMeta.totalAvailable > 0 && (
+      {feedMeta.totalAvailable !== null && feedMeta.totalAvailable > 0 && (
         <div className="mx-auto mt-7 flex max-w-xl flex-col items-center gap-3 text-center" aria-live="polite">
           <p className="text-xs font-semibold text-slate-500">
-            {jobs.length.toLocaleString("fr-FR")} offres chargées sur {feedMeta.totalAvailable.toLocaleString("fr-FR")}
+            {jobs.length.toLocaleString("fr-FR")} offres chargées sur {(feedMeta.totalAvailable ?? 0).toLocaleString("fr-FR")}
           </p>
           {hasMore ? (
             <button
