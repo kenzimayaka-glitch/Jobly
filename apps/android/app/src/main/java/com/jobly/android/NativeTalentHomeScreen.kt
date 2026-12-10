@@ -34,7 +34,7 @@ internal data class NativeTalentHomeData(
 internal object NativeTalentHomeContract {
     val routes=setOf("/jobs","/candidatures","/career-os","/ai/companion","/talent/cvs","/ai/learning",
         "/career-gps","/career-gap","/opportunity-radar","/jobly-id","/market-intelligence","/communities",
-        "/campus","/events","/talent/profile","/talent/settings","/settings","/notifications","/support","/jobs?focus=match")
+        "/campus","/events","/talent/profile","/talent/settings","/settings","/notifications","/support","/jobs?focus=match","/ecosystem?mode=switcher")
     fun accepts(route:String):Boolean = route in routes
     fun offerRoute(offer:NativeTalentOffer):String? =
         if(offer.id.matches(Regex("[A-Za-z0-9_-]{1,160}")) && offer.source in setOf("discovery","recruiter"))
@@ -43,17 +43,18 @@ internal object NativeTalentHomeContract {
     fun percent(value:Int?):String = value?.takeIf{it in 0..100}?.let{"$it%"} ?: "—"
 }
 @Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
-    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier){
+    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null){
     val en=lang=="en"
     fun copy(fr:String,english:String)=if(en)english else fr
     val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
     var menu by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
-        copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support")
+        copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Text("JOBLY",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+            Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.width(112.dp).height(40.dp))
+            Spacer(Modifier.weight(1f))
             Box{
                 TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
                     .semantics { contentDescription=copy("Autres options","More options") }) { Text("•••") }
@@ -62,6 +63,7 @@ internal object NativeTalentHomeContract {
                 }
             }
         }
+        if(onClose!=null) TextButton(onClick=onClose,modifier=Modifier.heightIn(min=48.dp)){Text(copy("Retour à l’accueil complet","Back to full home"))}
         if(data.loading){LinearProgressIndicator(Modifier.fillMaxWidth());Text(copy("Chargement…","Loading…"));return@Column}
         // Physical right position even in RTL. Fixed optical depth: no scroll offset,
         // graphics-layer translation, sensor input, animation loop or portrait retouch.

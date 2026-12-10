@@ -66,6 +66,10 @@ class MainActivity : ComponentActivity() {
     private var nativeJiaWelcomeChannel: NativeLoginChannel? = null
     private var nativeEcosystem by mutableStateOf<Boolean?>(null)
     private var nativeEcosystemChannel: NativeLoginChannel? = null
+    private var nativeTalentHome by mutableStateOf<NativeTalentHomeData?>(null)
+    private var nativeTalentLang by mutableStateOf("fr")
+    private var nativeTalentOwner: String? = null
+    private var nativeTalentChannel: NativeLoginChannel? = null
     private var nativeLoginChannel: NativeLoginChannel? = null
     private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
@@ -115,12 +119,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativeTalentHome != null -> finishNativeTalent("web")
                     nativeEcosystem != null -> finishNativeEcosystem("web")
                     nativeJiaWelcome != null -> finishNativeJiaWelcome("back")
                     nativeSignupDetails != null -> Unit // Compose owns details back handling.
@@ -168,6 +173,7 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
     override fun onStop() {
+        clearNativeTalent()
         alphaOpening = false
         super.onStop()
     }
@@ -176,6 +182,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         alphaOpening = false
+        clearNativeTalent()
         clearNativeEcosystem()
         nativePublicRoute = null
         val deepLink = acceptedJoblyLink(intent)
@@ -329,9 +336,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 "ALPHA_NAV_SYNC" -> runOnUiThread { syncAlphaNavigation(payload) }
                                 "ALPHA_NAV_HIDE" -> runOnUiThread {
-                                    if (payload.optString("nonce") == alphaNonce) { alphaNavigation.hide(); alphaNonce = null }
+                                    if (payload.optString("nonce") == alphaNonce) { clearNativeTalent(); alphaNavigation.hide(); alphaNonce = null }
                                 }
-                                "ALPHA_NAV_RESET" -> runOnUiThread { alphaNavigation.reset(); alphaNonce = null }
+                                "ALPHA_NAV_RESET" -> runOnUiThread { clearNativeTalent(); alphaNavigation.reset(); alphaNonce = null }
                                 "OPEN_EXTERNAL_APPLICATION" -> {
                                     val target = safeHttpsUrl(payload.optString("targetUrl"))
                                         ?: safeHttpsUrl(payload.optString("sourceUrl"))
@@ -413,6 +420,7 @@ class MainActivity : ComponentActivity() {
                 installNativeSignupDetailsBridge(this)
                 installNativeJiaWelcomeBridge(this)
                 installNativeEcosystemBridge(this)
+                installNativeTalentBridge(this)
                 bridgeAvailable = true
             } else {
                 bridgeAvailable = false
@@ -447,6 +455,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    clearNativeTalent()
                     closeNativeLogin()
                     closeNativeRecovery()
                     closeNativeActivation()
@@ -464,6 +473,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                     super.doUpdateVisitedHistory(view, url, isReload)
+                    if (nativeTalentChannel?.url != url || isReload) clearNativeTalent()
                     if (nativeLoginChannel?.url != url) closeNativeLogin()
                     if (!NativeRecoveryContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeRecovery()
                     if (!NativeActivationContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeActivation()
@@ -880,6 +890,7 @@ class MainActivity : ComponentActivity() {
         val actual = (uri.encodedPath ?: "/") + (uri.encodedQuery?.let { "?$it" } ?: "")
         if (actual != route) return
         if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) return
+        if (nativeTalentOwner != null && !alphaNavigation.matchesOwner(nativeTalentOwner.orEmpty())) clearNativeTalent()
         alphaNonce = nonce
         publishAlphaPalette()
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
@@ -964,6 +975,62 @@ class MainActivity : ComponentActivity() {
                 }
             })
     }
+    // Presentation-only preview: existing Web IAM remains authoritative.
+    private fun installNativeTalentBridge(view: WebView) {
+        WebViewCompat.addWebMessageListener(view,"joblyNativeTalent",allowedJoblyOrigins,
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(view:WebView,message:WebMessageCompat,sourceOrigin:Uri,
+                    isMainFrame:Boolean,replyProxy:JavaScriptReplyProxy){
+                    val url=view.url.orEmpty()
+                    if(!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || applicationMode || assistantMode ||
+                        url != baseUrl+"/dashboard") return
+                    val raw=message.data ?: return
+                    if(raw.length>8192)return
+                    val body=runCatching{JSONObject(raw)}.getOrNull() ?: return
+                    val nonce=body.optString("nonce")
+                    if(!NativeLoginContract.validNonce(nonce))return
+                    val owner=body.optString("owner")
+                    if(!alphaNavigation.matchesOwner(owner))return
+                    when(body.optString("type")){
+                        "open" -> {
+                            if(nativeTalentHome!=null || nativePublicRoute!=null || nativeLoginState!=null ||
+                                nativeRecovery!=null || nativeActivation!=null || nativeSignupOtp!=null ||
+                                nativeSignupDetails!=null || nativeJiaWelcome!=null || nativeEcosystem!=null)return
+                            val snapshot=NativeTalentSnapshot.parse(body.optJSONObject("snapshot") ?: return) ?: return
+                            nativeTalentOwner=owner
+                            nativeTalentLang=if(body.optString("lang")=="en") "en" else "fr"
+                            nativeTalentChannel=NativeLoginChannel(nonce,url,replyProxy)
+                            nativeTalentHome=snapshot
+                            root.visibility=View.INVISIBLE
+                            alphaOpening=false
+                        }
+                        "close" -> if(nativeTalentChannel?.nonce==nonce && nativeTalentOwner==owner)clearNativeTalent()
+                    }
+                }
+            })
+    }
+    private fun finishNativeTalent(action:String,value:String=""){
+        val channel=nativeTalentChannel ?: return
+        val data=nativeTalentHome ?: return
+        if(channel.url!=webView.url || !alphaNavigation.matchesOwner(nativeTalentOwner.orEmpty())){clearNativeTalent();return}
+        val valid=when(action){
+            "navigate" -> NativeTalentHomeContract.accepts(value) ||
+                data.recommendations.orEmpty().any{NativeTalentHomeContract.offerRoute(it)==value}
+            "search" -> value.length<=200 && value.none{it.isISOControl()}
+            "dismissBonus","web" -> value.isEmpty()
+            else -> false
+        }
+        if(!valid)return
+        if(action=="dismissBonus")nativeTalentHome=data.copy(welcomeBonus=null)
+        else clearNativeTalent()
+        runCatching{channel.reply.postMessage(JSONObject().put("nonce",channel.nonce).put("action",action).put("value",value).toString())}
+    }
+    private fun clearNativeTalent(){
+        if(nativeTalentHome==null)return
+        nativeTalentHome=null;nativeTalentOwner=null;nativeTalentChannel=null
+        if(::root.isInitialized)root.visibility=View.VISIBLE
+    }
+
     private fun installNativeEcosystemBridge(view: WebView) {
         WebViewCompat.addWebMessageListener(view, "joblyNativeEcosystem", allowedJoblyOrigins,
             object : WebViewCompat.WebMessageListener {
@@ -1333,6 +1400,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        clearNativeTalent()
         if (isChangingConfigurations) alphaNavigation.hide() else alphaNavigation.reset()
         alphaNonce = null
         if (this::webView.isInitialized) {

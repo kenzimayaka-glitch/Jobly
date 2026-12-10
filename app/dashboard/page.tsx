@@ -10,6 +10,7 @@ import TalentHero from "../../components/TalentHero";
 import CompanyLogo from "../../components/CompanyLogo";
 import JoblyToast from "../../components/JoblyToast";
 import AlphaCandidateOverview from "../../components/AlphaCandidateOverview";
+import NativeTalentPreview from "../../components/NativeTalentPreview";
 import {useAndroidAlphaNavigation} from "../../components/useAndroidAlphaNavigation";
 
 type ProfileData = {
@@ -71,6 +72,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const alpha=useAndroidAlphaNavigation();
   const [loading, setLoading] = useState(true);
+  const [loadedOwner,setLoadedOwner]=useState<string|null>(null);
   const [data, setData] = useState<ProfileData | null>(null);
   const [jobs, setJobs] = useState<JobsResponse | null>(null);
   const [applications, setApplications] = useState<ApplicationsResponse | null>(null);
@@ -83,7 +85,7 @@ export default function DashboardPage() {
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
       if(event==="SIGNED_OUT"||(ownerAuthId!==null&&session?.user.id!==ownerAuthId)){
         cancelled=true;
-        setData(null);setJobs(null);setApplications(null);setWelcomeBonus(null);
+        setData(null);setJobs(null);setApplications(null);setWelcomeBonus(null);setLoadedOwner(null);
         router.replace("/");
       }
     });
@@ -108,7 +110,7 @@ export default function DashboardPage() {
           readDashboard<{remaining:number; firstDashboardVisit:boolean; message:string|null}>("/api/talent/ai-bonus"),
         ]);
         if (!cancelled) {
-          if (profileBody) setData(profileBody);
+          if (profileBody) {setData(profileBody);setLoadedOwner(ownerAuthId);}
           if (jobsBody) setJobs(jobsBody);
           if (applicationsBody) setApplications(applicationsBody);
           if (welcomeBody) {
@@ -175,6 +177,7 @@ export default function DashboardPage() {
         transparent
       />
 
+      {alpha&&<NativeTalentPreview owner={loadedOwner} snapshot={{firstName,offers:visibleJobCount,applications:applicationsCount,completion:data?profileCompletion:null,recommendations:jobs?topJobs:null,welcomeBonus:welcomeBonus?.firstDashboardVisit&&welcomeBonus.remaining>0&&welcomeBonus.message?`${welcomeBonus.message} Crédit restant : ${welcomeBonus.remaining}.`:null}} onDismissBonus={()=>setWelcomeBonus(v=>v?{...v,firstDashboardVisit:false}:v)}/>}
       {alpha?<AlphaCandidateOverview photoUrl={data?.user.profilePhotoUrl} heroPhotoUrl={data?.user.heroPhotoUrl} ownerKey={data?.user.id} name={firstName} offers={jobs?.totalAvailable??null} applications={applications?.counters?.envoyees??null} completion={data?profileCompletion:null} jobs={topJobs}/>:<div className="w-full">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
           <TalentHero ownerKey={data?.user.id} photoUrl={data?.user.profilePhotoUrl} heroPhotoUrl={data?.user.heroPhotoUrl} firstName={firstName} />

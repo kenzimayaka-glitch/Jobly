@@ -86,6 +86,7 @@ internal class AlphaNativeNavigation {
     private var owner: String? = null
     private var role: String? = null
     private val stacks = mutableMapOf<String, MutableList<String>>()
+    fun matchesOwner(user: String): Boolean = owner == user && state?.role == "talent" && state?.route == "/dashboard"
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
