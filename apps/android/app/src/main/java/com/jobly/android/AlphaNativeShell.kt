@@ -100,7 +100,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (nativeEcosystem != null) NativeEcosystemScreen(nativeEcosystem,onEcosystemAction)
             if (nativeTalentHome != null) Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
                 NativeTalentHomeScreen(nativeTalentHome,nativeTalentLang,onTalentNavigate,onTalentSearch,onTalentDismissBonus,
-                    Modifier.safeDrawingPadding(),onClose=onTalentClose)
+                    Modifier.safeDrawingPadding(),onClose=onTalentClose,motion=motion)
             }
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)

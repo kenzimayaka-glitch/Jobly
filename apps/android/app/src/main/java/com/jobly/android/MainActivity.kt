@@ -985,8 +985,9 @@ class MainActivity : ComponentActivity() {
                     if(!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || applicationMode || assistantMode ||
                         url != baseUrl+"/dashboard") return
                     val raw=message.data ?: return
-                    if(raw.length>8192)return
+                    if(raw.length>850_000)return
                     val body=runCatching{JSONObject(raw)}.getOrNull() ?: return
+                    if(body.optString("type")!="portrait" && raw.length>8192)return
                     val nonce=body.optString("nonce")
                     if(!NativeLoginContract.validNonce(nonce))return
                     val owner=body.optString("owner")
@@ -1000,9 +1001,17 @@ class MainActivity : ComponentActivity() {
                             nativeTalentOwner=owner
                             nativeTalentLang=if(body.optString("lang")=="en") "en" else "fr"
                             nativeTalentChannel=NativeLoginChannel(nonce,url,replyProxy)
-                            nativeTalentHome=snapshot
+                            nativeTalentHome=snapshot.copy(allowMotion=body.optBoolean("allowMotion",false))
                             root.visibility=View.INVISIBLE
                             alphaOpening=false
+                        }
+                        "portrait" -> {
+                            if(nativeTalentChannel?.nonce!=nonce || nativeTalentOwner!=owner)return
+                            val previous=nativeTalentHome ?: return
+                            if(previous.portrait!=null)return
+                            val encoded=body.optString("png")
+                            val image=NativeTalentPortrait.decode(encoded) ?: return
+                            nativeTalentHome=previous.copy(portrait=image,cutout=body.optBoolean("cutout",false))
                         }
                         "close" -> if(nativeTalentChannel?.nonce==nonce && nativeTalentOwner==owner)clearNativeTalent()
                     }

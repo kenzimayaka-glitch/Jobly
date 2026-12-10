@@ -1,5 +1,7 @@
 package com.jobly.android
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -29,7 +35,7 @@ internal data class NativeTalentOffer(val id:String,val source:String,val title:
 internal data class NativeTalentHomeData(
     val firstName:String="",val offers:Int?=null,val applications:Int?=null,val completion:Int?=null,
     val recommendations:List<NativeTalentOffer>?=null,val portrait:ImageBitmap?=null,
-    val cutout:Boolean=false,val welcomeBonus:String?=null,val loading:Boolean=false
+    val cutout:Boolean=false,val welcomeBonus:String?=null,val loading:Boolean=false,val allowMotion:Boolean=true
 )
 internal object NativeTalentHomeContract {
     val routes=setOf("/jobs","/candidatures","/career-os","/ai/companion","/talent/cvs","/ai/learning",
@@ -43,7 +49,7 @@ internal object NativeTalentHomeContract {
     fun percent(value:Int?):String = value?.takeIf{it in 0..100}?.let{"$it%"} ?: "—"
 }
 @Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
-    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null){
+    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true){
     val en=lang=="en"
     fun copy(fr:String,english:String)=if(en)english else fr
     val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
@@ -51,7 +57,13 @@ internal object NativeTalentHomeContract {
     var query by remember { mutableStateOf("") }
     val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
         copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+    val scrollState=rememberScrollState()
+    val limit=with(LocalDensity.current){32.dp.toPx()}
+    val canMove=motion&&data.allowMotion&&data.cutout
+    val travel by remember(scrollState,limit,canMove){derivedStateOf{if(canMove)(scrollState.value*.10f).coerceIn(0f,limit) else 0f}}
+    val reveal=remember(data.portrait){Animatable(if(canMove&&data.portrait!=null)0f else 1f)}
+    LaunchedEffect(data.portrait,canMove){if(canMove&&data.portrait!=null&&reveal.value<1f)reveal.animateTo(1f,tween(950))else reveal.snapTo(1f)}
+    Column(modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.width(112.dp).height(40.dp))
             Spacer(Modifier.weight(1f))
@@ -65,8 +77,8 @@ internal object NativeTalentHomeContract {
         }
         if(onClose!=null) TextButton(onClick=onClose,modifier=Modifier.heightIn(min=48.dp)){Text(copy("Retour à l’accueil complet","Back to full home"))}
         if(data.loading){LinearProgressIndicator(Modifier.fillMaxWidth());Text(copy("Chargement…","Loading…"));return@Column}
-        // Physical right position even in RTL. Fixed optical depth: no scroll offset,
-        // graphics-layer translation, sensor input, animation loop or portrait retouch.
+        // Physical right even in RTL. Bounded differential scroll translation only;
+        // portrait RGB and proportions are unchanged, no sensor or idle animation.
         Surface(shape=RoundedCornerShape(24.dp),color=Color(0xFF081B33),contentColor=Color.White){
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr){
                 Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
@@ -81,16 +93,25 @@ internal object NativeTalentHomeContract {
                             Text(copy("Parler à J’IA","Talk to J’IA"))
                         }
                     }
-                    Box(Modifier.weight(1f).heightIn(min=180.dp),contentAlignment=Alignment.BottomEnd){
-                        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(168.dp)
+                    Box(Modifier.weight(1f).heightIn(min=180.dp).clipToBounds(),contentAlignment=Alignment.BottomEnd){
+                        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(168.dp).graphicsLayer{translationY=-travel*.12f;alpha=if(canMove)(reveal.value*4.75f).coerceIn(0f,1f) else 1f}
                             .background(Brush.radialGradient(listOf(Color(0xFF173B70),Color(0xFF081B33))),RoundedCornerShape(28.dp)))
-                        Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.85f).height(150.dp)
+                        Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.85f).height(150.dp).graphicsLayer{translationY=-travel*.27f;rotationZ=9f}
                             .background(Color(0x33173B70),RoundedCornerShape(24.dp))
                             .border(1.dp,Color(0x6676CBFF),RoundedCornerShape(24.dp)))
-                        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(.74f).height(132.dp)
+                        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(.74f).height(132.dp).graphicsLayer{translationY=-travel*.50f;rotationZ=14f}
                             .border(1.dp,Color(0x66FFD600),RoundedCornerShape(24.dp)))
-                        data.portrait?.let { bitmap -> Image(bitmap,copy("Votre portrait de profil","Your profile portrait"),
-                            Modifier.fillMaxWidth().height(210.dp),contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd) }
+                        data.portrait?.let { bitmap ->
+                            val contour=with(LocalDensity.current){1.dp.toPx()}
+                            val portraitAlpha=if(canMove)((reveal.value-.20f)/.59f).coerceIn(0f,1f) else 1f
+                            val layer=Modifier.fillMaxWidth().height(210.dp)
+                            if(data.cutout){
+                                Image(bitmap,null,layer.graphicsLayer{translationX=-contour;translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd,colorFilter=ColorFilter.tint(Color(0xFF00C2FF)))
+                                Image(bitmap,null,layer.graphicsLayer{translationX=contour;translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd,colorFilter=ColorFilter.tint(Color(0xFFFFD600)))
+                            }
+                            Image(bitmap,copy("Votre portrait de profil","Your profile portrait"),
+                                layer.graphicsLayer{translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd)
+                        }
                     }
                 }
             }

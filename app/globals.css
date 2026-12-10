@@ -1178,3 +1178,11 @@ html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)
 
 /* Permanent optical depth; no scroll-linked transforms on the Talent portrait. */
 @media(prefers-reduced-data:reduce){.jobly-identity-stage *{animation:none!important;transition:none!important}}
+
+/* v1.5: independent translate property composes with the existing one-shot reveal transform. */
+.jobly-identity-stage{--identity-depth:0px}
+.jobly-identity-stage.is-cutout .jobly-identity-halo{translate:0 calc(var(--identity-depth) * -.12)}
+.jobly-identity-stage.is-cutout .jobly-identity-glass{translate:0 calc(var(--identity-depth) * -.27)}
+.jobly-identity-stage.is-cutout .jobly-identity-portrait{translate:0 calc(var(--identity-depth) * -.46)}
+.jobly-identity-stage.is-cutout .jobly-identity-orbit{translate:0 calc(var(--identity-depth) * -.50)}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){.jobly-identity-stage.is-cutout>*{translate:none!important}}

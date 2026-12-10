@@ -51,9 +51,24 @@ export default function NativeTalentPreview({owner,snapshot,onDismissBonus}:{own
        if(body.action==="navigate"&&ch.allowed.has(body.value))router.push(body.value);
        if(body.action==="search"&&body.value.length<=200&&!/[\u0000-\u001f\u007f]/.test(body.value))router.push("/jobs?"+new URLSearchParams({q:body.value}).toString());
      };
-     bridge.postMessage(JSON.stringify({type:"open",nonce,owner,lang,snapshot:{
+     const allowMotion=!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.matchMedia('(prefers-reduced-data: reduce)').matches&&!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
+     bridge.postMessage(JSON.stringify({type:"open",nonce,owner,lang,allowMotion,snapshot:{
        firstName:safeText(snapshot.firstName,80)??"",offers:safeInt(snapshot.offers),applications:safeInt(snapshot.applications),completion:safeInt(snapshot.completion,100),recommendations,welcomeBonus:safeText(snapshot.welcomeBonus,500)
      }}));
+     // Reuse only the locally rendered owner portrait, never a signed URL or credential.
+     // Transfer a bounded PNG display derivative in memory within this authenticated APK.
+     const stage=document.querySelector('[data-testid="talent-identity-stage"]');
+     const image=stage?.querySelector<HTMLImageElement>('img.jobly-identity-portrait');
+     if(image?.complete&&image.naturalWidth&&image.currentSrc.startsWith('blob:')){
+       const cutout=stage?.classList.contains('is-cutout')===true;
+       const canvas=document.createElement('canvas');const scale=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+       canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+       const ctx=canvas.getContext('2d');
+       if(ctx){ctx.drawImage(image,0,0,canvas.width,canvas.height);const png=canvas.toDataURL('image/png').slice('data:image/png;base64,'.length);canvas.width=canvas.height=1;
+         const fresh=await getSupabaseClient().auth.getSession();
+         if(live.current&&channel.current?.nonce===nonce&&fresh.data.session?.user.id===owner&&location.pathname==='/dashboard'&&png.length<=840000)bridge.postMessage(JSON.stringify({type:'portrait',nonce,owner,png,cutout}));
+       }
+     }
    }catch{close();}finally{busy.current=false;}
  }
  if(!available||!owner)return null;

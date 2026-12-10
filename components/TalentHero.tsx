@@ -46,6 +46,7 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
   const [portrait,setPortrait]=useState<Portrait|null>(null);
   const [animating,setAnimating]=useState(false);
   const played=useRef(false);
+  const stageRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const controller=new AbortController();
     let active=true;
@@ -86,6 +87,25 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
     return()=>{active=false;controller.abort();subscription.unsubscribe();urls.forEach(URL.revokeObjectURL);};
   },[key,photoUrl,heroPhotoUrl,ownerKey]);
   const current=portrait?.key===key?portrait:null;
+  // Differential travel only, no scaling or warping of the photograph.
+  useEffect(()=>{
+    const stage=stageRef.current;if(!stage||!current?.cutout)return;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const data=window.matchMedia("(prefers-reduced-data: reduce)");
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean;addEventListener?:(type:string,fn:()=>void)=>void;removeEventListener?:(type:string,fn:()=>void)=>void}}).connection;
+    let frame=0,visible=false;
+    const reset=()=>stage.style.setProperty("--identity-depth","0px");
+    const draw=()=>{frame=0;if(!visible||reduced.matches||data.matches||connection?.saveData){reset();return;}
+      const box=stage.getBoundingClientRect();
+      const travel=Math.max(0,Math.min(32,(window.innerHeight*.55-box.top)*.10));
+      stage.style.setProperty("--identity-depth",travel+"px");};
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+    const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)reset();else schedule();});
+    observer.observe(stage);
+    window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true});
+    reduced.addEventListener("change",schedule);data.addEventListener("change",schedule);connection?.addEventListener?.("change",schedule);
+    return()=>{observer.disconnect();window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);reduced.removeEventListener("change",schedule);data.removeEventListener("change",schedule);connection?.removeEventListener?.("change",schedule);if(frame)cancelAnimationFrame(frame);reset();};
+  },[current?.cutout]);
   return <section className="jobly-identity-hero" aria-label={en?"Your professional space":"Votre espace professionnel"}>
     <div className="jobly-identity-copy" dir="auto">
       <p className="jobly-identity-greeting">{en?"Welcome":"Bonjour"}{firstName?", "+firstName:""} !</p>
@@ -93,7 +113,7 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
       <p className="jobly-identity-description">{en?"Find opportunities, grow your skills and move forward with confidence.":"Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités."}</p>
       {alpha&&<Link href="/ai/companion" className="jobly-identity-assistant"><Sparkles size={18} aria-hidden="true"/>{en?"Talk to J’IA":"Parler à J’IA"}</Link>}
     </div>
-    <div className={"jobly-identity-stage"+(current?.cutout?" is-cutout":"")+(current?.cutout&&animating?" is-revealing":"")} data-testid="talent-identity-stage" onAnimationEnd={e=>{if(e.animationName==="jobly-identity-reveal")setAnimating(false);}}>
+    <div ref={stageRef} className={"jobly-identity-stage"+(current?.cutout?" is-cutout":"")+(current?.cutout&&animating?" is-revealing":"")} data-testid="talent-identity-stage" onAnimationEnd={e=>{if(e.animationName==="jobly-identity-reveal")setAnimating(false);}}>
       <div className="jobly-identity-halo" aria-hidden="true"/>
       <div className="jobly-identity-glass" aria-hidden="true"/>
       <div className="jobly-identity-glass second" aria-hidden="true"/>
