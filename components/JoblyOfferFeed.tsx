@@ -102,6 +102,9 @@ export function JoblyOfferFeed() {
   const modalHistoryRef = useRef(false);
   const [selectedMatch, setSelectedMatch] = useState<Job | null>(null);
   const [basket, setBasket] = useState<Set<string>>(new Set());
+  const basketRef=useRef(new Set<string>());
+  const [basketOwner,setBasketOwner]=useState<string|null>(null);
+  const [applicationStateOwner,setApplicationStateOwner]=useState<string|null>(null);
   const [bulkLimit, setBulkLimit] = useState(1);
   const [preparedBulk, setPreparedBulk] = useState<Array<{ id: string; key: string; job: Job; letter: string; tailoredCvText: string; letterSource: "JIA" | "CANDIDATE"; batchId?: string }>>([]);
   const [editingLetterId, setEditingLetterId] = useState<string | null>(null);
@@ -150,7 +153,7 @@ export function JoblyOfferFeed() {
       if(cancelled||redirecting)return;
       if(!session || (ownerRef.current!==null&&ownerRef.current!==session.user.id)){
         redirecting=true;ownerRef.current=null;++feedRequestVersionRef.current;
-        setLoadedOwner(null);setToken(null);setJobs([]);setApplied(new Set());setApplicationReadyKeys(new Set());
+        setLoadedOwner(null);setToken(null);setJobs([]);setApplied(new Set());setApplicationReadyKeys(new Set());setApplicationStateOwner(null);basketRef.current=new Set();setBasket(new Set());setBasketOwner(null);setBasketHistory([]);setPreparedBulk([]);
         setFeedMeta({totalAvailable:null,matchingCount:null});setSessionLoading(true);router.replace("/");return;
       }
       ownerRef.current=session.user.id;setToken(session.access_token);setSessionLoading(false);
@@ -164,6 +167,7 @@ export function JoblyOfferFeed() {
     const requestOwner=ownerRef.current;
     if (!token||!requestOwner) return;
     const requestVersion = ++feedRequestVersionRef.current;
+    setApplicationStateOwner(null);
     loadingMoreRef.current = false;
     setLoadingMore(false);
     setNextPage(2);
@@ -195,7 +199,7 @@ export function JoblyOfferFeed() {
       setHasMore(Boolean(jobsBody.hasMore && firstPageJobs.length > 0));
       setFeedMeta({ totalAvailable: validFeedCount(jobsBody.totalAvailable), matchingCount: validFeedCount(jobsBody.matchingCount) });
       if (jobsBody.market) setMarket(jobsBody.market);
-      if (appsRes.ok) { const body = await appsRes.json(); if(requestVersion!==feedRequestVersionRef.current||ownerRef.current!==requestOwner)return; setApplied(new Set((body.applications || []).filter((a: any) => ["SUBMITTED","SUBMITTING"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationReadyKeys(new Set((body.applications || []).filter((a: any) => ["USER_REVIEW","PREPARED"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); }
+      if (appsRes.ok) { const body = await appsRes.json(); if(requestVersion!==feedRequestVersionRef.current||ownerRef.current!==requestOwner)return; setApplied(new Set((body.applications || []).filter((a: any) => ["SUBMITTED","SUBMITTING"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationReadyKeys(new Set((body.applications || []).filter((a: any) => ["USER_REVIEW","PREPARED"].includes(a.status)).map((a: any) => `${a.source}:${a.jobId || a.recruiterJobId}`))); setApplicationStateOwner(requestOwner); }
       const bulkInfoRes = await fetch("/api/applications/bulk-check", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ selectedCount: 0 }) });
       if (bulkInfoRes.ok) { const bulkInfo = await bulkInfoRes.json().catch(() => ({})); if(requestVersion!==feedRequestVersionRef.current||ownerRef.current!==requestOwner)return; setBulkLimit(Number(bulkInfo.bulkApplicationLimit || 1)); }
     } catch (e) { if (requestVersion === feedRequestVersionRef.current) setError(e instanceof Error ? e.message : "Erreur réseau."); }
@@ -281,9 +285,22 @@ export function JoblyOfferFeed() {
 
   useEffect(() => {
     try { setSaved(new Set(JSON.parse(localStorage.getItem("jobly:jia:saved-offers") || "[]"))); } catch {}
-    try { setBasket(new Set(JSON.parse(localStorage.getItem("jobly:jia:application-basket") || "[]"))); } catch {}
-    try { setBasketHistory(JSON.parse(localStorage.getItem("jobly:jia:application-history") || "[]")); } catch {}
   }, []);
+  // Unowned legacy basket/history are deliberately not imported into any account.
+  useEffect(()=>{
+    setBasketOwner(null);basketRef.current=new Set();setBasket(new Set());setBasketHistory([]);
+    if(!loadedOwner||ownerRef.current!==loadedOwner)return;
+    try{const raw:unknown=JSON.parse(localStorage.getItem("jobly:jia:application-basket:"+loadedOwner)||"[]");
+      const values=new Set(Array.isArray(raw)?raw.filter((v):v is string=>typeof v==="string"&&/^(discovery|recruiter):[A-Za-z0-9_-]{1,160}$/.test(v)):[]);
+      basketRef.current=values;setBasket(values);
+      const history=JSON.parse(localStorage.getItem("jobly:jia:application-history:"+loadedOwner)||"[]");if(Array.isArray(history))setBasketHistory(history);
+      setBasketOwner(loadedOwner);
+    }catch{setError("Panier indisponible.");}
+  },[loadedOwner]);
+  const clearBasket=useCallback((owner:string|null)=>{
+    if(!owner||ownerRef.current!==owner||basketOwner!==owner)return false;
+    try{localStorage.setItem("jobly:jia:application-basket:"+owner,"[]");basketRef.current=new Set();setBasket(new Set());return true;}catch{setError("Panier indisponible.");return false;}
+  },[basketOwner]);
 
 
   useEffect(() => {
@@ -341,20 +358,20 @@ export function JoblyOfferFeed() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [selectedMatch, selectedCompany]);
 
-  const toggleBasket = useCallback((job: Job) => {
+  const toggleBasket = useCallback((job: Job,desired?:boolean) => {
+    const owner=ownerRef.current;
+    if(!owner||basketOwner!==owner||applicationStateOwner!==owner){setError("Panier indisponible.");return false;}
     const key = `${job.source}:${job.id}`;
-    if (applied.has(key)) { setError("Vous avez déjà postulé à cette offre : elle ne peut plus être ajoutée au panier."); return; }
-    if (applicationReadyKeys.has(key)) { setError("Cette candidature est déjà préparée et attend votre validation : retrouvez-la dans l’onglet Candidatures."); return; }
-    if (!job.applicationReady) { setError("Cette offre est consultable, mais aucune modalité de candidature n’est vérifiée. Consultez la source originale avant de postuler."); return; }
-    setBasket(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      try { localStorage.setItem("jobly:jia:application-basket", JSON.stringify([...next])); } catch {}
-      return next;
-    });
-  }, [applied, applicationReadyKeys]);
+    const add=desired??!basketRef.current.has(key);
+    if (add&&applied.has(key)) { setError("Vous avez déjà postulé à cette offre : elle ne peut plus être ajoutée au panier."); return false; }
+    if (add&&applicationReadyKeys.has(key)) { setError("Cette candidature est déjà préparée et attend votre validation : retrouvez-la dans l’onglet Candidatures."); return false; }
+    if (add&&(!job.applicationReady||job.deadlineExpired===true)) { setError("Cette offre est expirée ou aucune modalité de candidature n’est vérifiée."); return false; }
+    const next=new Set(basketRef.current);
+    if(add)next.add(key);else next.delete(key);
+    try{localStorage.setItem("jobly:jia:application-basket:"+owner,JSON.stringify([...next]));basketRef.current=next;setBasket(next);return true;}catch{setError("Panier indisponible.");return false;}
+  }, [applied, applicationReadyKeys,basketOwner,applicationStateOwner]);
 
-  const basketJobs = useMemo(() => jobs.filter(job => basket.has(`${job.source}:${job.id}`) && !applied.has(`${job.source}:${job.id}`) && !applicationReadyKeys.has(`${job.source}:${job.id}`)), [jobs, basket, applied, applicationReadyKeys]);
+  const basketJobs = useMemo(() => jobs.filter(job => basketOwner===loadedOwner&&applicationStateOwner===loadedOwner&&loadedOwner!==null&&job.applicationReady&&job.deadlineExpired!==true&&basket.has(`${job.source}:${job.id}`) && !applied.has(`${job.source}:${job.id}`) && !applicationReadyKeys.has(`${job.source}:${job.id}`)), [jobs, basket, applied, applicationReadyKeys,basketOwner,applicationStateOwner,loadedOwner]);
 
   const toggleSaved = useCallback((job: Job) => {
     const key = `${job.source}:${job.id}`;
@@ -444,7 +461,8 @@ export function JoblyOfferFeed() {
   }
 
   async function prepareBulkApplications() {
-    if (!token || basketJobs.length === 0 || bulkPreparing) return;
+    const operationOwner=ownerRef.current;
+    if (!token || !operationOwner || basketOwner!==operationOwner||applicationStateOwner!==operationOwner||basketJobs.length === 0 || bulkPreparing) return;
     setBulkPreparing(true); setError("");
     try {
       const batchRes = await fetch("/api/applications/batch", {
@@ -461,16 +479,14 @@ export function JoblyOfferFeed() {
         const res = await fetch("/api/applications", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ source: job.source, jobId: job.id }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (prepared.length) { setPreparedBulk(prepared); setBasket(new Set()); try { localStorage.setItem("jobly:jia:application-basket", "[]"); } catch {} }
+          if (prepared.length&&ownerRef.current===operationOwner) { setPreparedBulk(prepared); clearBasket(operationOwner); }
           throw new Error(body.message || `Impossible de préparer ${job.title}.`);
         }
         const id = body.application?.id;
         if (id) prepared.push({ id, key, job, letter: String(body.prepared?.letter || ""), tailoredCvText: String(body.prepared?.tailoredCvText || ""), letterSource: body.prepared?.letterSource === "CANDIDATE" ? "CANDIDATE" : "JIA", batchId });
       }
       if (batchId) await fetch("/api/applications/batch", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ batchId, status: "READY_FOR_REVIEW" }) });
-      setPreparedBulk(prepared);
-      setBasket(new Set());
-      try { localStorage.setItem("jobly:jia:application-basket", "[]"); } catch {}
+      if(ownerRef.current===operationOwner){setPreparedBulk(prepared);clearBasket(operationOwner);}
     } catch (e) {
       setError(e instanceof Error ? e.message : "La préparation groupée a échoué.");
 
@@ -484,7 +500,8 @@ export function JoblyOfferFeed() {
   }
 
   async function submitBulkApplications() {
-    if (!token || preparedBulk.length === 0 || bulkSubmitting) return;
+    const operationOwner=ownerRef.current;
+    if (!token || !operationOwner || basketOwner!==operationOwner || preparedBulk.length === 0 || bulkSubmitting) return;
     setBulkSubmitting(true); setError("");
     try {
       const checkRes = await fetch("/api/applications/bulk-check", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ selectedCount: preparedBulk.length }) });
@@ -510,10 +527,10 @@ export function JoblyOfferFeed() {
         }
       } catch { remaining.push(item); }
     }
-    if (sentHistory.length) {
+    if (sentHistory.length&&ownerRef.current===operationOwner) {
       setBasketHistory(prev => {
         const next = [...sentHistory, ...prev].slice(0, 50);
-        try { localStorage.setItem("jobly:jia:application-history", JSON.stringify(next)); } catch {}
+        try { localStorage.setItem("jobly:jia:application-history:"+operationOwner, JSON.stringify(next)); } catch {}
         return next;
       });
     }
@@ -739,7 +756,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
   );
 
   return <main className={"min-h-[100dvh] w-full bg-[#F5F7F8] pb-28 text-[#17212B] "+(alpha?"alpha-candidate-surface":"")}>
-    {alpha&&<NativeJobsPreview owner={loadedOwner} jobs={jobs} total={feedMeta.totalAvailable} loading={loading||refreshing||loadingMore} error={Boolean(error)} hasMore={hasMore} saved={favorites.ready&&favorites.owner===loadedOwner?saved:null} onMore={loadMore}/>}
+    {alpha&&<NativeJobsPreview owner={loadedOwner} jobs={jobs} total={feedMeta.totalAvailable} loading={loading||refreshing||loadingMore} error={Boolean(error)} hasMore={hasMore} saved={favorites.ready&&favorites.owner===loadedOwner?saved:null} basket={basketOwner===loadedOwner&&applicationStateOwner===loadedOwner?basket:null} applied={applicationStateOwner===loadedOwner?applied:null} prepared={applicationStateOwner===loadedOwner?applicationReadyKeys:null} basketCount={basketJobs.length} onFavorite={(job,desired)=>favorites.owner===loadedOwner&&favorites.toggle(job.source+":"+job.id,desired)} onBasket={(job,desired)=>{const current=jobs.find(j=>j.source===job.source&&j.id===job.id);return current?toggleBasket(current,desired):false;}} onMore={loadMore}/>}
     {alpha&&<PageHeader role="talent" label={en?"Jobs":"Emplois"} contextActions={[{id:"refresh",label:en?"Refresh":"Actualiser les offres",disabled:refreshing,onSelect:()=>void load(true)}]}/>}
     <section className="relative mx-auto max-w-6xl px-5 pb-8 pt-7 sm:px-8">
       <motion.div className="absolute -right-20 top-0 h-72 w-72 rounded-full bg-[#7A9BB5]/30 blur-3xl" animate={{ x: [0, -30, 0], y: [0, 25, 0], scale: [1, 1.1, 1] }} transition={{ duration: 12, repeat: Infinity }} />
@@ -900,7 +917,7 @@ function normalizeVoice(text: string) { return text.normalize("NFD").replace(/[\
               <button type="button" onClick={() => setBasketHistoryOpen(true)} className="rounded-full bg-[#7C3AED] px-3 py-2.5 text-[10px] font-black text-white shadow-sm transition hover:bg-[#6D28D9]">Historique</button>
             </div>
           </div>
-          <button type="button" aria-label="Fermer et vider le panier de candidatures" title="Annuler et désélectionner les candidatures" onClick={() => { setBasket(new Set()); try { localStorage.setItem("jobly:jia:application-basket", "[]"); } catch {} }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"><X size={18}/></button>
+          <button type="button" aria-label="Fermer et vider le panier de candidatures" title="Annuler et désélectionner les candidatures" onClick={() => { clearBasket(loadedOwner); }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"><X size={18}/></button>
           <p className="mt-3 text-center text-[11px] font-semibold leading-4 text-white/60">J’IA prépare chaque candidature séparément avant votre validation.</p>
         </div>
       </div>

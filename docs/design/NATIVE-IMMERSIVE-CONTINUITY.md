@@ -1,3 +1,9 @@
+# 11/12/2026 — B4.3 : actions catalogue et panier partagé
+- 48673823700 privacy/APK/émulateur SUCCESS ; 48674774407 compilation Web SUCCESS, 48674774336 privacy SUCCESS, APK/émulateur en cours au relevé. B4.2 laboratoire 32/32 préservé.
+- Favoris : action explicite ajouter/retirer idempotente via hook existant ; état et propriétaire contrôlés. Panier : même moteur Web, stockage limité au compte, historique également, anciennes clés sans propriétaire laissées intactes mais non importées automatiquement. Contrôle statut candidature et disponibilité avant ajout, retrait possible ; aucun envoi. Snapshot natif étendu : état panier, compteur, filtre, statuts préparé/envoyé, boutons, retour au panier Web pour préparation et revue. Vérifications nonce/session/source+id et allowlist maintenues. Pas de nouveau droit ou API. Pas de transfert lettre/CV/token. Nouvelle CI requise.
+- Restent test exact du pont et actions, fiche détail native, revue/préparation/validation groupée complète, filtres marché et recherche deep link, visuel/TalkBack, environnement hébergé privé non attesté. Aucun changement PROD ni parallaxe v1.5.
+---
+
 # 11/12/2026 — Relevé de reprise catalogue natif
 - [CI 48673823700](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673823700) : android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS ; android-debug-build SUCCESS.
 - [CI 48674585236](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674585236) : compile CANCELLED.

@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1096,12 +1096,15 @@ class MainActivity : ComponentActivity() {
         if(ch.url!=webView.url||!alphaNavigation.matchesJobsOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
         val valid=when(action){
             "navigate"->data.offers.orEmpty().any{NativeJobsContract.route(it)==value}
+            "save","unsave"->data.offers.orEmpty().any{NativeJobsContract.route(it)==value&&it.saved!=null}
+            "basketAdd"->data.offers.orEmpty().any{NativeJobsContract.route(it)==value&&it.inBasket!=null&&it.canBasket}
+            "basketRemove"->data.offers.orEmpty().any{NativeJobsContract.route(it)==value&&it.inBasket==true}
             "more"->value.isEmpty()&&data.hasMore&&!data.loading
             "web"->value.isEmpty()
             else->false
         }
         if(!valid)return
-        if(action=="more")nativeJobs=data.copy(loading=true) else clearNativeJobs(false)
+        if(action=="more")nativeJobs=data.copy(loading=true) else if(action in setOf("navigate","web"))clearNativeJobs(false)
         runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())}
             .onFailure{clearNativeJobs()}
     }

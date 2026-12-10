@@ -42,5 +42,10 @@ class NativeJobsScreenTest {
         val duplicate=org.json.JSONObject(good.toString());duplicate.getJSONArray("offers").put(duplicate.getJSONArray("offers").getJSONObject(0))
         assertNull(NativeJobsSnapshot.parse(duplicate))
     }
+    @Test fun basketFilterAndStateAreExplicit(){
+        val selected=a.copy(inBasket=true,canBasket=true)
+        assertEquals(listOf(selected),NativeJobsContract.filter(listOf(selected,b),"",NativeJobsFilter.BASKET))
+        assertEquals(emptyList<NativeJobsOffer>(),NativeJobsContract.filter(listOf(a,b),"",NativeJobsFilter.BASKET))
+    }
     @Test fun copyComplete(){for(lang in listOf("fr","en","ar","pt","es","sw"))for(key in NativeJobsCopy.keys)assertTrue(NativeJobsCopy.text(key,lang)!=key)}
 }

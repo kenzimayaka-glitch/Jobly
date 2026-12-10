@@ -18,10 +18,10 @@ import androidx.compose.ui.unit.dp
  * No automatic ingestion, application, favorites write or external sharing. */
 internal data class NativeJobsOffer(val id:String,val source:String,val title:String,val company:String?=null,
     val location:String?=null,val contract:String?=null,val remote:String?=null,val match:Int?=null,
-    val expired:Boolean?=null,val saved:Boolean?=null)
+    val expired:Boolean?=null,val saved:Boolean?=null,val inBasket:Boolean?=null,val canBasket:Boolean=false,val applicationStatus:String?=null)
 internal data class NativeJobsData(val offers:List<NativeJobsOffer>?=null,val total:Int?=null,
-    val loading:Boolean=false,val error:Boolean=false,val hasMore:Boolean=false,val truncated:Boolean=false,val favoritesReady:Boolean=true)
-internal enum class NativeJobsFilter { ALL, ACTIVE, CDI, CDD, STAGE, MATCH, SAVED }
+    val loading:Boolean=false,val error:Boolean=false,val hasMore:Boolean=false,val truncated:Boolean=false,val favoritesReady:Boolean=true,val basketCount:Int?=null)
+internal enum class NativeJobsFilter { ALL, ACTIVE, CDI, CDD, STAGE, MATCH, SAVED, BASKET }
 internal object NativeJobsContract {
     fun route(item:NativeJobsOffer):String?=NativeTalentHomeContract.offerRoute(NativeTalentOffer(item.id,item.source,item.title,item.company,item.location,item.match))
     fun filter(items:List<NativeJobsOffer>,query:String,filter:NativeJobsFilter):List<NativeJobsOffer>{
@@ -34,13 +34,14 @@ internal object NativeJobsContract {
                 NativeJobsFilter.CDI,NativeJobsFilter.CDD,NativeJobsFilter.STAGE->j.contract?.contains(filter.name,ignoreCase=true)==true
                 NativeJobsFilter.MATCH->j.match?.let{it in 50..100}==true
                 NativeJobsFilter.SAVED->j.saved==true
+                NativeJobsFilter.BASKET->j.inBasket==true
             }
         }.distinctBy{it.source+":"+it.id}
     }
 }
 internal object NativeJobsCopy {
     private val langs=listOf("fr","en","ar","pt","es","sw")
-    val keys=setOf("title","search","all","active","match","saved","expired","unknown","empty","error","loading","open","more","full","partial")
+    val keys=setOf("title","search","all","active","match","saved","expired","unknown","empty","error","loading","open","more","full","partial","save","unsave","basket","add","remove","prepared","submitted","review")
     private val strings=mapOf(
         "title" to listOf("Emplois","Jobs","الوظائف","Empregos","Empleos","Kazi"),
         "search" to listOf("Rechercher une offre","Search jobs","البحث عن وظيفة","Pesquisar vagas","Buscar ofertas","Tafuta kazi"),
@@ -55,11 +56,19 @@ internal object NativeJobsCopy {
         "loading" to listOf("Chargement…","Loading…","جارٍ التحميل…","A carregar…","Cargando…","Inapakia…"),
         "open" to listOf("Voir l’offre","View listing","عرض الوظيفة","Ver oferta","Ver oferta","Angalia tangazo"),
         "more" to listOf("Charger la suite","Load more","تحميل المزيد","Carregar mais","Cargar más","Pakia zaidi"),
+        "save" to listOf("Ajouter aux favoris","Save favorite","إضافة إلى المفضلة","Guardar favorito","Guardar favorito","Hifadhi kipendwa"),
+        "unsave" to listOf("Retirer des favoris","Remove favorite","إزالة من المفضلة","Remover favorito","Quitar favorito","Ondoa kipendwa"),
+        "basket" to listOf("Panier","Basket","السلة","Cesto","Cesta","Kikapu"),
+        "add" to listOf("Ajouter au panier","Add to basket","إضافة إلى السلة","Adicionar ao cesto","Añadir a la cesta","Ongeza kwenye kikapu"),
+        "remove" to listOf("Retirer du panier","Remove from basket","إزالة من السلة","Remover do cesto","Quitar de la cesta","Ondoa kwenye kikapu"),
+        "prepared" to listOf("Candidature préparée","Application prepared","طلب جاهز","Candidatura preparada","Solicitud preparada","Ombi limeandaliwa"),
+        "submitted" to listOf("Candidature envoyée ou en cours","Application sent or sending","طلب مرسل أو قيد الإرسال","Candidatura enviada ou em envio","Solicitud enviada o en envío","Ombi limetumwa au linatumwa"),
+        "review" to listOf("Ouvrir le panier complet","Open full basket","فتح السلة الكاملة","Abrir cesto completo","Abrir cesta completa","Fungua kikapu kamili"),
         "partial" to listOf("Liste partielle : ouvrir le catalogue complet","Partial list: open full catalog","قائمة جزئية: افتح الكتالوج الكامل","Lista parcial: abrir catálogo completo","Lista parcial: abrir catálogo completo","Orodha sehemu: fungua katalogi kamili"),
         "full" to listOf("Ouvrir toutes les fonctionnalités","Open full experience","فتح جميع الميزات","Abrir todas as funcionalidades","Abrir todas las funciones","Fungua vipengele vyote"))
     fun text(key:String,lang:String):String=strings[key]?.get(langs.indexOf(lang).coerceAtLeast(0))?:key
 }
-@Composable internal fun NativeJobsScreen(data:NativeJobsData,lang:String,onOpen:(String)->Unit,onMore:()->Unit,onFull:()->Unit,modifier:Modifier=Modifier){
+@Composable internal fun NativeJobsScreen(data:NativeJobsData,lang:String,onOpen:(String)->Unit,onMore:()->Unit,onFull:()->Unit,modifier:Modifier=Modifier,onAction:(String,String)->Unit={_,_->}){
     var query by remember{mutableStateOf("")}
     var filter by remember{mutableStateOf(NativeJobsFilter.ALL)}
     val shown=remember(data.offers,query,filter){NativeJobsContract.filter(data.offers.orEmpty(),query,filter)}
@@ -69,6 +78,7 @@ internal object NativeJobsCopy {
             item {
                 Text(label("title"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
+                if(data.basketCount!=null&&data.basketCount>0)OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("review")+" ("+data.basketCount+")")}
                 Text(NativeTalentHomeContract.count(data.total),style=MaterialTheme.typography.titleLarge)
                 if(data.total==null)Text(label("unknown"))
                 OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),label={Text(label("search"))},singleLine=true)
@@ -76,8 +86,8 @@ internal object NativeJobsCopy {
             item {
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     items(NativeJobsFilter.entries.toList()){f->
-                        val name=when(f){NativeJobsFilter.ALL->label("all");NativeJobsFilter.ACTIVE->label("active");NativeJobsFilter.MATCH->label("match");NativeJobsFilter.SAVED->label("saved");else->f.name}
-                        FilterChip(selected=filter==f,onClick={filter=f},enabled=f!=NativeJobsFilter.SAVED||data.favoritesReady,label={Text(name)},modifier=Modifier.heightIn(min=48.dp))
+                        val name=when(f){NativeJobsFilter.ALL->label("all");NativeJobsFilter.ACTIVE->label("active");NativeJobsFilter.MATCH->label("match");NativeJobsFilter.SAVED->label("saved");NativeJobsFilter.BASKET->label("basket");else->f.name}
+                        FilterChip(selected=filter==f,onClick={filter=f},enabled=(f!=NativeJobsFilter.SAVED||data.favoritesReady)&&(f!=NativeJobsFilter.BASKET||data.basketCount!=null),label={Text(name)},modifier=Modifier.heightIn(min=48.dp))
                     }
                 }
             }
@@ -92,7 +102,10 @@ internal object NativeJobsCopy {
                         Text(listOfNotNull(offer.company,offer.location,offer.contract,offer.remote).joinToString(" · ").ifBlank{label("unknown")})
                         Text(NativeTalentHomeContract.percent(offer.match))
                         if(offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
+                        offer.applicationStatus?.let{Text(label(it))}
                         Button(onClick={NativeJobsContract.route(offer)?.let(onOpen)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("open"))}
+                        if(offer.saved!=null)OutlinedButton(onClick={NativeJobsContract.route(offer)?.let{onAction(if(offer.saved)"unsave" else "save",it)}},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label(if(offer.saved)"unsave" else "save"))}
+                        if(offer.inBasket!=null&&(offer.inBasket||offer.canBasket))OutlinedButton(onClick={NativeJobsContract.route(offer)?.let{onAction(if(offer.inBasket)"basketRemove" else "basketAdd",it)}},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label(if(offer.inBasket)"remove" else "add"))}
                     }
                 }
             }

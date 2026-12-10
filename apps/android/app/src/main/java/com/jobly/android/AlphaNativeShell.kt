@@ -34,7 +34,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {},
     nativeSignupOtp: NativeSignupOtpState? = null, onSignupVerify: (String) -> Unit = {}, onSignupResend: () -> Unit = {},
     onSignupContinue: () -> Unit = {}, onSignupClose: () -> Unit = {},
-    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}, nativeJiaWelcome: String? = null, onJiaContinue: () -> Unit = {}, onJiaBack: () -> Unit = {}, nativeEcosystem: Boolean? = null, onEcosystemAction: (String) -> Unit = {}, nativeTalentHome: NativeTalentHomeData? = null, nativeTalentLang: String = "fr", onTalentNavigate: (String) -> Unit = {}, onTalentSearch: (String) -> Unit = {}, onTalentDismissBonus: () -> Unit = {}, onTalentClose: () -> Unit = {}, onTalentAdmin: () -> Unit = {}, nativeJobs:NativeJobsData?=null,nativeJobsLang:String="fr",onJobsOpen:(String)->Unit={},onJobsMore:()->Unit={},onJobsFull:()->Unit={}) {
+    nativeSignupDetails: NativeSignupDetailsState? = null, onSignupDetails: (NativeSignupDetailsInput) -> Unit = {}, onSignupDetailsClose: () -> Unit = {}, onDetailsVerify: (String) -> Unit = {}, onDetailsResend: () -> Unit = {}, onDetailsContinue: () -> Unit = {}, onDetailsDraftClose: (NativeSignupDetailsInput) -> Unit = { onSignupDetailsClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}, nativeJiaWelcome: String? = null, onJiaContinue: () -> Unit = {}, onJiaBack: () -> Unit = {}, nativeEcosystem: Boolean? = null, onEcosystemAction: (String) -> Unit = {}, nativeTalentHome: NativeTalentHomeData? = null, nativeTalentLang: String = "fr", onTalentNavigate: (String) -> Unit = {}, onTalentSearch: (String) -> Unit = {}, onTalentDismissBonus: () -> Unit = {}, onTalentClose: () -> Unit = {}, onTalentAdmin: () -> Unit = {}, nativeJobs:NativeJobsData?=null,nativeJobsLang:String="fr",onJobsOpen:(String)->Unit={},onJobsMore:()->Unit={},onJobsFull:()->Unit={},onJobsAction:(String,String)->Unit={_,_->}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
@@ -102,7 +102,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                 NativeTalentHomeScreen(nativeTalentHome,nativeTalentLang,onTalentNavigate,onTalentSearch,onTalentDismissBonus,
                     Modifier.safeDrawingPadding(),onClose=onTalentClose,motion=motion,onAdmin=onTalentAdmin)
             }
-            if(nativeJobs!=null)Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeJobsScreen(nativeJobs,nativeJobsLang,onJobsOpen,onJobsMore,onJobsFull,Modifier.safeDrawingPadding())}
+            if(nativeJobs!=null)Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeJobsScreen(nativeJobs,nativeJobsLang,onJobsOpen,onJobsMore,onJobsFull,Modifier.safeDrawingPadding(),onJobsAction)}
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }

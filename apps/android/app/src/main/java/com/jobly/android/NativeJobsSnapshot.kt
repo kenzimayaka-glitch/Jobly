@@ -17,17 +17,17 @@ internal object NativeJobsSnapshot{
         require(v is Boolean);return v
     }
     fun parse(o:JSONObject):NativeJobsData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("offers","total","loading","error","hasMore","truncated","favoritesReady")})
+        require(o.keys().asSequence().all{it in setOf("offers","total","loading","error","hasMore","truncated","favoritesReady","basketCount")})
         val array=o.opt("offers")
         require(array is JSONArray&&array.length()<=400)
         val rows=(0 until array.length()).map{i->
             val j=array.getJSONObject(i)
-            require(j.keys().asSequence().all{it in setOf("id","source","title","company","location","contract","remote","match","expired","saved")})
+            require(j.keys().asSequence().all{it in setOf("id","source","title","company","location","contract","remote","match","expired","saved","inBasket","canBasket","applicationStatus")})
             NativeJobsOffer(requireNotNull(text(j,"id",160)),requireNotNull(text(j,"source",20)),requireNotNull(text(j,"title",240)).also{require(it.isNotBlank())},
-                text(j,"company",180),text(j,"location",180),text(j,"contract",80),text(j,"remote",80),int(j,"match",100),bool(j,"expired"),bool(j,"saved"))
+                text(j,"company",180),text(j,"location",180),text(j,"contract",80),text(j,"remote",80),int(j,"match",100),bool(j,"expired"),bool(j,"saved"),bool(j,"inBasket"),bool(j,"canBasket")?:false,text(j,"applicationStatus",20)?.also{require(it in setOf("prepared","submitted"))})
                 .also{require(NativeJobsContract.route(it)!=null)}
         }
         require(rows.distinctBy{it.source+":"+it.id}.size==rows.size)
-        NativeJobsData(rows,int(o,"total",Int.MAX_VALUE),requireNotNull(bool(o,"loading")),requireNotNull(bool(o,"error")),requireNotNull(bool(o,"hasMore")),requireNotNull(bool(o,"truncated")),requireNotNull(bool(o,"favoritesReady")))
+        NativeJobsData(rows,int(o,"total",Int.MAX_VALUE),requireNotNull(bool(o,"loading")),requireNotNull(bool(o,"error")),requireNotNull(bool(o,"hasMore")),requireNotNull(bool(o,"truncated")),requireNotNull(bool(o,"favoritesReady")),int(o,"basketCount",Int.MAX_VALUE))
     }.getOrNull()
 }

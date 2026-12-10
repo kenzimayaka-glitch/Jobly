@@ -4,14 +4,14 @@ import {useRouter} from "next/navigation";
 import {getSupabaseClient} from "@/lib/supabase";
 import {useI18n} from "@/lib/i18n";
 import {cleanCompanyName} from "@/lib/jobContent";
-type Job={id:string;source:string;title:string;company:{name:string}|null;location:string|null;contractType:string|null;remoteMode:string|null;matchPercent:number;deadlineExpired?:boolean};
+type Job={id:string;source:string;title:string;company:{name:string}|null;location:string|null;contractType:string|null;remoteMode:string|null;matchPercent:number;deadlineExpired?:boolean;applicationReady:boolean};
 type Bridge={postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null};
 const MAX=400;
 const text=(v:unknown,n:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,n):null;
 const count=(v:unknown,max:number)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<=max?v:null;
 const exact=()=>location.pathname==="/jobs"&&!location.search&&!location.hash;
-type Props={owner:string|null;jobs:Job[];total:number|null;loading:boolean;error:boolean;hasMore:boolean;saved:Set<string>|null;onMore:()=>Promise<void>};
-export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMore,saved,onMore}:Props){
+type Props={owner:string|null;jobs:Job[];total:number|null;loading:boolean;error:boolean;hasMore:boolean;saved:Set<string>|null;basket:Set<string>|null;applied:Set<string>|null;prepared:Set<string>|null;basketCount:number;onFavorite:(job:Job,desired:boolean)=>boolean;onBasket:(job:Job,desired:boolean)=>boolean;onMore:()=>Promise<void>};
+export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMore,saved,basket,applied,prepared,basketCount,onFavorite,onBasket,onMore}:Props){
  const router=useRouter(),{lang}=useI18n(),[available,setAvailable]=useState(false),[connected,setConnected]=useState(false);
  const live=useRef(false),epoch=useRef(0),opening=useRef(false),channel=useRef<{bridge:Bridge;nonce:string;owner:string;allowed:Set<string>;ready:boolean;timer:number}|null>(null);
  const snapshot=useMemo(()=>{
@@ -19,11 +19,11 @@ export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMor
    const offers=jobs.flatMap(j=>{
       if(!/^[A-Za-z0-9_-]{1,160}$/.test(j.id)||!["discovery","recruiter"].includes(j.source)||!j.title?.trim())return [];
       const key=j.source+":"+j.id;if(seen.has(key))return [];seen.add(key);
-      return [{id:j.id,source:j.source,title:text(j.title,240),company:text(cleanCompanyName(j.company?.name),180),location:text(j.location,180),contract:text(j.contractType,80),remote:text(j.remoteMode,80),match:count(j.matchPercent,100),expired:typeof j.deadlineExpired==="boolean"?j.deadlineExpired:null,saved:saved?saved.has(key):null}];
+      return [{id:j.id,source:j.source,title:text(j.title,240),company:text(cleanCompanyName(j.company?.name),180),location:text(j.location,180),contract:text(j.contractType,80),remote:text(j.remoteMode,80),match:count(j.matchPercent,100),expired:typeof j.deadlineExpired==="boolean"?j.deadlineExpired:null,saved:saved?saved.has(key):null,inBasket:basket?basket.has(key):null,canBasket:!!(basket&&applied&&prepared&&j.applicationReady&&j.deadlineExpired!==true&&!applied.has(key)&&!prepared.has(key)),applicationStatus:applied&&prepared?(applied.has(key)?"submitted":prepared.has(key)?"prepared":null):null}];
    }).slice(0,MAX);
-   return {offers,total:count(total,2147483647),loading,error,hasMore:hasMore&&jobs.length<MAX,truncated:jobs.length>MAX||(hasMore&&jobs.length>=MAX),favoritesReady:saved!==null};
- },[jobs,total,loading,error,hasMore,saved]);
- const latest=useRef({snapshot,onMore,owner});latest.current={snapshot,onMore,owner};
+   return {offers,total:count(total,2147483647),loading,error,hasMore:hasMore&&jobs.length<MAX,truncated:jobs.length>MAX||(hasMore&&jobs.length>=MAX),favoritesReady:saved!==null,basketCount:basket?basketCount:null};
+ },[jobs,total,loading,error,hasMore,saved,basket,applied,prepared,basketCount]);
+ const latest=useRef({snapshot,onMore,owner,jobs,onFavorite,onBasket});latest.current={snapshot,onMore,owner,jobs,onFavorite,onBasket};
  function close(notify=true){epoch.current++;const ch=channel.current;channel.current=null;setConnected(false);if(ch){window.clearTimeout(ch.timer);ch.bridge.onmessage=null;if(notify)try{ch.bridge.postMessage(JSON.stringify({type:"close",nonce:ch.nonce,owner:ch.owner}));}catch{}}}
  useEffect(()=>{
    live.current=true;const b=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;
@@ -61,6 +61,14 @@ export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMor
          if(body.action==="ready"){ch.ready=true;window.clearTimeout(ch.timer);setConnected(true);return;}
          if(!ch.ready)return;
          if(body.action==="more"&&body.value===""){if(latest.current.snapshot.hasMore&&!latest.current.snapshot.loading)await latest.current.onMore();else await send(ch,"update").catch(()=>{if(channel.current===ch)close();});return;}
+         if(["save","unsave","basketAdd","basketRemove"].includes(body.action)&&ch.allowed.has(body.value)){
+           const current=latest.current;const row=current.snapshot.offers.find(j=>"/jobs/"+j.id+"?source="+j.source===body.value);
+           const job=row&&current.jobs.find(j=>j.source===row.source&&j.id===row.id);if(!row||!job)return;
+           const isFavorite=body.action==="save"||body.action==="unsave";
+           const allowed=isFavorite?row.saved!==null:row.inBasket!==null&&(body.action==="basketRemove"||row.canBasket);
+           const ok=allowed&&(isFavorite?current.onFavorite(job,body.action==="save"):current.onBasket(job,body.action==="basketAdd"));
+           if(!ok){close();}return;
+         }
          if(body.action==="navigate"&&ch.allowed.has(body.value)){close(false);router.push(body.value);return;}
          if(body.action==="web"&&body.value==="")close(false);
       };
