@@ -1,3 +1,19 @@
+# 10/12/2026 — F03 voix : correction TS2769, relance globale et preview dédiée
+
+Mandat : correction unique du typage ProcessEnv après construction eSpeak NG réussie sur Vercel. Commit applicatif f2acf7c5edff71d30a59386396ea2affc018ac3f : lib/jia/serverTimedVoice.ts, ajout explicite NODE_ENV:process.env.NODE_ENV??"production" dans l'environnement enfant minimal de spawn. PATH, LANG et chemin de données linguistiques conservés; aucune propagation ...process.env, aucun cast contournant le contrôle des types, aucun secret serveur transmis. Auth, validation du corps, quotas, limites de synthèse inchangés. Cause antérieure prouvée TS2769 et erreur secondaire never; ne pas déclarer le build intégral vert avant preuve.
+
+Candidat Vercel exact f2acf7c5, dpl_R7BcEMSdiZnjBR9tvF85eBZbYLcf, target Preview/null sur configuration e2e/recette sans réécrire la branche, URL https://jobly-c0651-29jbimx0q-portfolio-5555.vercel.app. État au relevé : BUILDING. Ancienne preview fonctionnelle 27b2fc0f préservée. Preuve antérieure de bundle cible 18 922 763 octets et 7/7 tests sur Vercel reste historique e332d341; ne pas la confondre avec disponibilité endpoint du nouveau candidat.
+
+Recette hébergée retargetée : 71d311ad (hosted-access), 083ce59d (runner), 21eb53ed (workflow). Préflight 36 essais bornés espacés de 10 s, tolère redirections/404 transitoires de construction sans les suivre, refuse 401/403 non applicatif, exige 401 JSON exact « Session requise. » avant fixture. OIDC court et cloisonnement origines conservés. B3 seul sur push, APK volontairement ignoré. Nouveau run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48563438935 job 149211652612 en cours au relevé; objectif 53/53 dont six voix réelles, nettoyage attesté. Aucun PASS hébergé anticipé.
+
+## Requalification
+- Voix dédiée 48563329601 / 149211260288 SUCCESS sur f2acf7c5.
+- B234 48563329692 : 10/13 SUCCESS, 0 FAIL; états restants [{"name":"B3 — applicative E2E API et Chromium","id":149211262039,"status":"in_progress","conclusion":null},{"name":"B4 — applicative E2E API et Chromium","id":149211262198,"status":"in_progress","conclusion":null},{"name":"B2 — applicative E2E API et Chromium","id":149211262295,"status":"in_progress","conclusion":null}]. Les trois jobs techniques auparavant rouges ont réussi au relevé initial (10/13), signe de levée du verrou typecheck dans leur périmètre.
+- Build initial 48563329880 annulé par nouvelle campagne, pas un échec métier ni un succès. Build de remplacement 48563439205 (4 jobs), B1 48563439617, Identity 48563438871, Security 48563438851 en attente/en cours au relevé; Afrique 48563439022 SUCCESS. Les commits de retargetage sont CI uniquement, le code applicatif candidat reste f2acf7c5.
+- Registre : F03 voix moteur local VERT, build complet et endpoint hébergé en requalification. F01 photos/institution et notification in-app verts sur ancien candidat 27b2fc0f; Gmail 1 défaut distinct B2 à traiter; OTP livraison/activation, Android physique, Ultra esthétique, migration native et F04 restent ouverts. Aucun déploiement PROD, aucun nouveau fournisseur payant ni modification DB. Checkpoint [skip ci].
+
+---
+
 # 10/12/2026 — Contrôle des résultats F03 voix : bundle Vercel construit, compilation TypeScript bloquée
 
 Candidat exact e332d3413caeab7f969a30015fe51a2d7d7d64d7, deployment dpl_AYdjDWbJvkwpJFdmAQuDLQLgxdz4, target preview, état ERROR. Preuve Vercel : HOSTED_VOICE_BUNDLE_OK revision=4870adfa25b1a32b4361592f1be8a40337c58d6c bytes=18922763; les 7 tests du moteur réel (FR/EN/AR/PT/ES/SW, WAV, phonèmes et expressions) PASS sur image Amazon Linux cible; compilation Next.js optimisée réussie, puis échec du contrôle des types. Ceci prouve construction et tests du bundle sur l'infrastructure Vercel, pas disponibilité d'une fonction déployée. Laboratoire dédié 48561084033 7/7 toujours vert. Le premier défaut CMake et le masquage resolvePath sont corrigés.
