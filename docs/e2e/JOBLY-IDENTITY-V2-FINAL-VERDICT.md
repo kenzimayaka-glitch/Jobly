@@ -1,3 +1,11 @@
+## Mise à jour du verdict — 10/12/2026
+
+Ce checkpoint prévaut sur les états historiques ci-dessous. Dérogation propriétaire explicite : tous les utilisateurs actuels sont des comptes de test; sauvegarde réelle non bloquante pour cette migration (pas de preuve de sauvegarde). Migrations P0 et Identity V2 réellement appliquées PROD 20261210090529, puis ACL 20261210090554 et 20261210090557, schéma résiduel 20261210090753, CVShare 20261210091118 et bucket photos privées 20261210091219. E2E trois migrations de précision 20261210090705, 20261210090815, 20261210090958. Registre 3 alias, 185 politiques restrictives PROD après table rate-limit, refus RPC anon/authenticated, accès service-role, zéro table publique sans RLS. Données historiques conservées. Script de parité 62aa12ff exécuté sur les deux bases, 5676 éléments identiques, quatre configurations Storage et trois sources PROD distinctes. Les sources ne doivent pas être copiées.
+
+Preview exacte f6456623 READY dpl_Et79tuuBgMKftwbawpFELE8Y16Dj : accueil/stats/espace CV 200, CV sans session 401, média absent 404; compteurs 5/2 cohérents E2E contre 996/3 PROD. Aucun OTP, création/activation native réelle ou recette institution authentifiée exécuté durant ce contrôle; pas de promotion. Le GO LIVE commercial demeure non certifié, même si la garde sauvegarde initiale est levée par arbitrage et la parité SQL validée. Les quatre paramètres Storage, parcours photo/consentement, qualification hébergée authentifiée et validation physique restent ouverts. Voir README.md et Statut.md actualisés.
+
+---
+
 # JOBLY — dossier de clôture Identity V2
 08/12/2026 — BULK 4 passe 3/3, 8/8 passes exécutées. SHA technique gelé pour qualification : 385512088baabfd05632995d9b819679e3904680. Verdict : NO-GO commercial, candidat de développement publié, non certifié intégralement. Ne pas confondre 100 % des passes et 100 % conformité.
 
