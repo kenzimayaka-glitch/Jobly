@@ -20,7 +20,8 @@ const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl
 const db=createClient(url,key,opts),run=randomUUID(),checks=[],actors=[];
 let cleanup=true,browser;
 const notificationFixtures=[], institutionFixtures=[];
-async function check(id,fn){try{await fn();checks.push({id,status:"PASS"});}catch(e){checks.push({id,status:"FAIL",reason:e?.code==="ERR_ASSERTION"?"Assertion failed (details redacted)":"Execution failed (details redacted)"});}}
+async function check(id,fn){try{await fn();checks.push({id,status:"PASS"});}catch(e){checks.push({id,status:"FAIL",reason:e?.code==="ERR_ASSERTION"?"Assertion failed (details redacted)":"Execution failed (details redacted)"});}console.log("HOSTED_CHECK "+JSON.stringify(checks.at(-1)));}
+console.log("HOSTED_FIXTURE_RUN "+JSON.stringify({bulk,run}));
 async function api(route,actor=null,method="GET",body){
  const headers=await hostedHeaders();
  if(actor){headers.authorization="Bearer "+actor.token;headers["x-jobly-device-id"]="bulk-"+actor.id;}
@@ -44,18 +45,35 @@ async function expected(id,route,status,actor=null,method="GET",body,verify){
  await check(id,async()=>{const r=await api(route,actor,method,body);assert.equal(r.status,status,"HTTP "+r.status+" expected "+status);if(verify)assert.ok(verify(r.data),"Business invariant");});
 }
 async function openBrowser(){const {chromium}=await import(pathToFileURL(path.resolve(".e2e-tools/node_modules/playwright/index.mjs")).href);return chromium.launch({headless:true});}
+const contextStates=new WeakMap();
+async function closeHostedContext(ctx){
+ if(!ctx)return;
+ const state=contextStates.get(ctx);
+ if(state)state.closing=true;
+ // Drain registered route handlers before destroying their upstream request context.
+ await ctx.unrouteAll({behavior:"wait"});
+ await ctx.close();
+}
 async function hostedContext(viewport,actor=null){
  browser=browser||await openBrowser();
  const context=await browser.newContext({viewport,serviceWorkers:"block"});
+ const state={closing:false};contextStates.set(context,state);
  await context.route("**/*",async route=>{
+  try{
+   if(state.closing)return await route.abort();
    const origin=new URL(route.request().url()).origin;
    if(origin===base){
     // Use a real upstream response, never follow redirects with the identity header.
     const response=await route.fetch({headers:{...route.request().headers(),...await hostedHeaders()},maxRedirects:0,timeout:30000});
-    return route.fulfill({response});
+    if(state.closing)return await route.abort();
+    return await route.fulfill({response});
    }
-   if(actor&&origin===url)return route.continue();
-   return route.abort();
+   if(actor&&origin===url)return await route.continue();
+   return await route.abort();
+  }catch(e){
+   if(!state.closing&&e?.name!=="TargetClosedError"&&e?.name!=="TargetClosedError2")checks.push({id:"hosted upstream route failure",status:"FAIL",reason:"network/route error (details redacted)"});
+   await route.abort().catch(()=>{});
+  }
  });
  if(actor){const session=(await actor.client.auth.getSession()).data.session;assert.ok(session);await context.addInitScript(({origin,key,session})=>{if(location.origin===origin&&!sessionStorage.getItem("jobly-e2e-initial-seed")){sessionStorage.setItem("jobly-e2e-initial-seed","1");localStorage.setItem(key,JSON.stringify(session));localStorage.setItem("jobly-remember-me","1");}}, {origin:base,key:"sb-"+ref+"-auth-token",session});}
  return context;
@@ -64,7 +82,7 @@ async function authenticatedPage(actor,route,fn){
  for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
   const ctx=await hostedContext(viewport,actor);
   try{const page=await ctx.newPage();const response=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});assert.equal(response?.status(),200);await fn(page);assert.equal(new URL(page.url()).origin,base);}
-  finally{await ctx.close();}
+  finally{await closeHostedContext(ctx);}
  }
 }
 async function provision(role){
@@ -370,9 +388,9 @@ try{
      }
      await current.locator("body").waitFor({state:"visible"});const content=(await current.locator("body").innerText()).trim();assert.ok(content.length>20,"Empty page");
      assert.doesNotMatch(content,/Application error: a client-side exception|Internal Server Error|This page could not be found/i);
-    }finally{await isolated?.close();}
+    }finally{await closeHostedContext(isolated);}
    });
-  }finally{await ctx.close();}
+  }finally{await closeHostedContext(ctx);}
  }
 }catch{checks.push({id:"execution prerequisite: protected preview and exact E2E owner",status:"FAIL"});}
 finally{
