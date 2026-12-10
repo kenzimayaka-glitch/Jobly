@@ -25,6 +25,7 @@ a=s.index("else()\n  FetchContent_Declare(sonic-git")
 b=s.index("endif()",a)
 p.write_text(s[:a]+s[b:])
 PY
+printf '\n' >> "$work/src/CMakeLists.txt"
 cat >> "$work/src/CMakeLists.txt" <<'CMAKE'
 add_executable(jobly-timed-voice "${JOBLY_HELPER_SOURCE}")
 target_link_libraries(jobly-timed-voice PRIVATE espeak-ng espeak-ng-config)
