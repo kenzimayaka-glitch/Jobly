@@ -1,3 +1,13 @@
+# 10/12/2026 — Reprise B2.1 : code ed6a78c53af019f005b0af68cccdf5aed4981cbd
+
+- Campagne précédente 48585060548 : 3/3 SUCCESS, tests privacy, instrumentation émulateur, APK debug signé. 
+- Nouvelle campagne [48587828567](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48587828567), déclenchée par le commit de construction B2.1. Relevé exact : [{"name":"android-emulator-smoke","id":149299136278,"status":"in_progress","conclusion":null},{"name":"android-debug-build","id":149299136976,"status":"in_progress","conclusion":null},{"name":"privacy-tests","id":149299139182,"status":"completed","conclusion":"success"}]. Aucun résultat ultérieur présumé. 
+- B2.1 : écran de connexion Compose en option explicite FR, hero existant, identifiant/mot de passe et préférence de session, même loginWithUsernamePassword et session-manager. Canal WebMessageListener dédié, frame principale, origine HTTPS exacte, URL racine autorisée, nonce, replyProxy lié au document; secret en mémoire vers le client JOBLY de confiance uniquement, pas de cache de session natif ni changement API/DB. Réserves de qualification et détails dans [NATIVE-IMMERSIVE-CONTINUITY.md](NATIVE-IMMERSIVE-CONTINUITY.md).
+- Vercel : projet jobly-c0.6.5.1, preview historique da669d21 READY, aucun déploiement listé pour work/jobly-native-immersive-360-20261210 au contrôle. Métadonnées seules (sans déchiffrement) : les 4 variables Supabase de laboratoire sont spécifiques à e2e/recette; les variables communes couvrent aussi production. Ne PAS déployer ni tester IAM sur la nouvelle branche tant que l'isolation explicite des variables de laboratoire et l'origine du nouvel APK ne sont pas établies. Ne pas déplacer aveuglément e2e/recette, ne pas exposer secrets. Aucune production modifiée. 
+- Compteur de migration stricte inchangé 3/117 (2,56%), / partiellement migrée. B2 jaune; 7e photo, autres formulaires KYC, OAuth/deep links et qualification E2E restent ouverts. Prochain mandat : isoler preview de cette branche, obtenir APK concordant, tester connexion réelle/erreurs/expiration/rôles/replay puis poursuivre les formulaires. 
+
+---
+
 # 10/12/2026 — Passe B2.1, connexion native optionnelle (qualification en attente)
 
 - Base exacte b48db1c140ebf1fce8df55d2b8835291c28afec2. La campagne 48585060548 sur 6fc8d3be est vérifiée SUCCESS 3/3 : privacy-tests 149289129840, android-emulator-smoke 149289130803 et android-debug-build 149289131332, signature et artefacts APK debug. Aucun appareil physique.
