@@ -13,9 +13,12 @@
     "uniquePhotos": 96,
     "videos": 20,
     "uniqueVideos": 20,
-    "classifiedOutfits": null,
-    "classifiedHairstyles": null,
-    "qualifiedUltraLooks": 0
+    "classifiedOutfits": 5,
+    "classifiedHairstyles": 4,
+    "qualifiedUltraLooks": 0,
+    "classifiedAccessories": 5,
+    "visuallyClassifiedUniquePhotos": 6,
+    "visualReviewPending": 110
   },
   "legacyPresentation": {
     "eligible": [
@@ -32,10 +35,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA0132.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf"
+      ],
+      "notes": "arms crossed; gold buttons; J’IA pin"
     },
     {
       "kind": "photo",
@@ -43,10 +51,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA0268.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "thumb up; gold buttons; J’IA pin"
     },
     {
       "kind": "photo",
@@ -54,10 +67,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA0347.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "arms crossed; gold buttons; J’IA pin"
     },
     {
       "kind": "photo",
@@ -296,10 +314,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0315.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-leather-look-blazer-yellow-top",
+      "hairstyle": "side-wavy-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "arms crossed; black buttons; material only visually inferred"
     },
     {
       "kind": "photo",
@@ -638,10 +661,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA4842.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer",
+      "hairstyle": "loose-voluminous-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-crossed-headband"
+      ],
+      "notes": "arms crossed; gold buttons; J’IA pin"
     },
     {
       "kind": "photo",
@@ -1067,10 +1095,14 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9874.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-jobly-tshirt",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings"
+      ],
+      "notes": "hands raised; blue JOBLY wordmark"
     },
     {
       "kind": "photo",
@@ -1305,10 +1337,220 @@
     }
   ],
   "ultraCatalog": {
-    "outfits": [],
-    "hairstyles": [],
-    "accessories": [],
+    "outfits": [
+      {
+        "id": "blue-blazer",
+        "label": "Veste bleue",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-blazer-yellow-top",
+        "label": "Veste blanche et haut jaune",
+        "referenceShas": [
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-leather-look-blazer-yellow-top",
+        "label": "Veste noire aspect cuir et haut jaune",
+        "referenceShas": [
+          "f6605597e71495678076d40537803e8557ec4db1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-blazer",
+        "label": "Veste grise",
+        "referenceShas": [
+          "038cbb08866ddfa1d46d396e77cb01624214dd29"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-jobly-tshirt",
+        "label": "Tee-shirt blanc JOBLY",
+        "referenceShas": [
+          "ca42086791626c78ab036c35717267947ab663fb"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      }
+    ],
+    "hairstyles": [
+      {
+        "id": "side-curly",
+        "label": "Boucles serrées, raie latérale",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "ca42086791626c78ab036c35717267947ab663fb"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "high-curly-puff",
+        "label": "Boucles attachées en hauteur",
+        "referenceShas": [
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "side-wavy-bob",
+        "label": "Carré ondulé, raie latérale",
+        "referenceShas": [
+          "f6605597e71495678076d40537803e8557ec4db1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "loose-voluminous-curly",
+        "label": "Boucles libres volumineuses",
+        "referenceShas": [
+          "038cbb08866ddfa1d46d396e77cb01624214dd29"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      }
+    ],
+    "accessories": [
+      {
+        "id": "gold-rim-glasses",
+        "label": "Lunettes à monture dorée",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "f6605597e71495678076d40537803e8557ec4db1",
+          "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "ca42086791626c78ab036c35717267947ab663fb"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gold-hoop-earrings",
+        "label": "Créoles dorées",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "f6605597e71495678076d40537803e8557ec4db1",
+          "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "ca42086791626c78ab036c35717267947ab663fb"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "neck-patterned-gold-scarf",
+        "label": "Foulard de cou doré à motifs",
+        "referenceShas": [
+          "89b43d215644362131aca6e5d954a0d8dad83ef2"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-tied-headband",
+        "label": "Bandeau jaune noué",
+        "referenceShas": [
+          "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
+          "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
+          "f6605597e71495678076d40537803e8557ec4db1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-crossed-headband",
+        "label": "Bandeau jaune croisé",
+        "referenceShas": [
+          "038cbb08866ddfa1d46d396e77cb01624214dd29"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      }
+    ],
     "approvedCombinations": [],
-    "status": "BLOCKED_PENDING_VISUAL_CLASSIFICATION_AND_ASSET_QUALIFICATION"
-  }
+    "status": "BLOCKED_PENDING_VISUAL_CLASSIFICATION_AND_ASSET_QUALIFICATION",
+    "observedCombinations": [
+      {
+        "outfit": "blue-blazer",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-leather-look-blazer-yellow-top",
+        "hairstyle": "side-wavy-bob",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer",
+        "hairstyle": "loose-voluminous-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-jobly-tshirt",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings"
+        ],
+        "status": "REFERENCE_ONLY"
+      }
+    ]
+  },
+  "reviewScope": "Six full-size images directly reviewed; labels describe visible clothing/hair/accessories only, not biometric identity; no new rigged assets or visual approval."
 }

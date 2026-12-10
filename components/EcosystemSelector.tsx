@@ -72,19 +72,18 @@ export default function EcosystemSelector({ onGuide, showBonPlan: _showBonPlan }
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3" role="list" aria-label="Choisissez votre espace">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2" role="group" aria-label="Choisissez votre espace">
         {items.map((eco, index) => {
           const s = toneStyles(eco.tone);
           return (
             <button
               key={eco.id}
               type="button"
-              role="listitem"
               onMouseEnter={() => onGuide?.(eco)}
               onFocus={() => onGuide?.(eco)}
               onClick={() => select(eco)}
               style={{ animationDelay: `${index * 110}ms`, background: s.gradient }}
-              className="eco-card group relative flex w-full aspect-[1.12/1] min-h-0 flex-col overflow-hidden rounded-[28px] text-left shadow-[0_16px_38px_rgba(20,38,78,0.16)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_46px_rgba(20,38,78,0.22)] active:scale-[0.985]"
+              className="eco-card group relative flex w-full min-h-[176px] min-[420px]:aspect-[1.12/1] flex-col overflow-hidden rounded-[28px] text-left shadow-[0_16px_38px_rgba(20,38,78,0.16)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_46px_rgba(20,38,78,0.22)] active:scale-[0.985]"
             >
               {/* Fond animé façon "fumée" : plusieurs masses floues qui dérivent lentement */}
               <span aria-hidden="true" className="absolute inset-0 overflow-hidden">
@@ -133,7 +132,7 @@ export default function EcosystemSelector({ onGuide, showBonPlan: _showBonPlan }
                 <span className="font-heading text-[17px] font-extrabold leading-none tracking-[-0.02em]" style={{ color: s.titleText }}>
                   {eco.name}
                 </span>
-                <span className="text-[10px] leading-[1.3]" style={{ color: s.taglineText }}>
+                <span className="text-[12px] leading-[1.4]" style={{ color: s.taglineText }}>
                   {eco.tagline}
                 </span>
               </span>
@@ -155,7 +154,7 @@ export default function EcosystemSelector({ onGuide, showBonPlan: _showBonPlan }
         <button
           type="button"
           onClick={() => router.push("/institution")}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#0057B8]/15 bg-white/90 px-4 text-[11px] font-extrabold text-[#0057B8] shadow-sm transition hover:bg-white active:scale-[0.98]"
+          className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#0057B8]/15 bg-white/90 px-4 text-[11px] font-extrabold text-[#0057B8] shadow-sm transition hover:bg-white active:scale-[0.98]"
         >
           <span aria-hidden="true">🔒</span>
           Institution partenaire

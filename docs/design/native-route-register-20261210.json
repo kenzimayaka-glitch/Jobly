@@ -540,8 +540,8 @@
       "blob": "24c1433c0bde9aec62d8931926271270c846a98d",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing choice Talent /dashboard, Recruiter /recruiter, Partner /partner, remembers last ecosystem ID locally (not authorization); institution /institution guarded by destination; mode=switcher existing presentation; no API in selector. Bon Plan flag currently unused in selector, do not invent access. Responsive scrolling and native button semantics preserved; Compose migration pending.",
+      "proof": "app/ecosystem/page.tsx and components/EcosystemSelector.tsx source inspection and responsive correction; visual/role E2E pending"
     },
     {
       "route": "/events/[id]",

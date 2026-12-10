@@ -11,7 +11,7 @@ function EcosystemContent() {
   const switcher = params.get("mode") === "switcher";
 
   return (
-    <main className="relative h-[100dvh] overflow-hidden bg-[#F8FAFF] text-[#0B1F4B]">
+    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#F8FAFF] text-[#0B1F4B]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-24 -top-24 h-64 w-64 rounded-full bg-[#FFE135]/14 blur-3xl" />
         <div className="absolute -right-24 top-28 h-72 w-72 rounded-full bg-[#0057B8]/10 blur-3xl" />
@@ -21,7 +21,7 @@ function EcosystemContent() {
       <div className="relative z-10">
         <PageHeader label="Écosystèmes" eyebrow="JOBLY" initial="J" />
 
-        <div className="mx-auto w-full max-w-3xl px-4 pb-2 pt-1 sm:px-6">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-1 sm:px-6">
           <div className="mb-2 text-center">
             <div className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-full border border-white bg-white/80 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[#64718A] shadow-sm backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-[#FFE135] shadow-[0_0_12px_rgba(255,199,44,.9)]" />
@@ -52,7 +52,7 @@ function EcosystemContent() {
 export default function EcosystemPage() {
   return (
     <Suspense fallback={
-      <main className="relative h-[100dvh] overflow-hidden bg-[#F8FAFF] text-[#0B1F4B]">
+      <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#F8FAFF] text-[#0B1F4B]">
         <div className="relative z-10">
           <PageHeader label="Écosystèmes" eyebrow="JOBLY" initial="J" />
           <div className="mx-auto w-full max-w-3xl px-4 pb-2 pt-1 sm:px-6">

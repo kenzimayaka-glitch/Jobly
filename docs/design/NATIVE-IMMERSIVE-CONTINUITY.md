@@ -1,3 +1,12 @@
+# 10/12/2026 — A04 catalogue modulaire / B3 choix d'univers
+
+- Rotation 5 h 9a41ae94 : [Android 48623926212](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48623926212) SUCCESS (workflow exact) ; Web non retourné au relevé, ne pas déclarer 4/4. 
+- Revue visuelle directe de 6 photos pleine résolution : WA0132, WA0268, WA0347 (21/09), WA0315, WA4842, WA9874 (22/09). 5 ensembles vestimentaires visibles, 4 familles de coiffures, 5 types d'accessoires, 5 combinaisons observées. Empreintes sources liées au catalogue. Vestes bleue, blanche/haut jaune, noire aspect cuir/haut jaune, grise, tee-shirt JOBLY blanc. 90 photos et 20 vidéos restent à classifier, 110 références uniques. Pas de mesure biométrique, aucune nouvelle apparence livrée. Échec de transfert groupé de six images, reprise unitaire réussie. 
+- Nouveau module lib/jia/ultra-appearance-policy.ts : sélection de combinaisons explicitement qualifiées uniquement, même identité SHA-256, preuve rig/visuel/droits, rejet référence seule, n=0 retourne null, n=2 alternance, n>=3 permutation pseudo-aléatoire par fenêtre 5 h sans répétition. Tests synthétiques de 2 à 8 looks ; aucune activation dans le renderer Ultra, 0 look Ultra qualifié. Le moteur legacy conserve les trois ensembles. Aucun original copié ni transmis à un prestataire.
+- B3 en parallèle : cartographie source de /ecosystem, 12/117 routes documentées au total ; layout Web/PWA défilable sur petit écran, 1 colonne étroite, vrais boutons et cible institution 48px, destinations et mémoire locale inchangées. Flag Bon Plan inutilisé relevé, pas de route inventée ni grant modifié. Compose /ecosystem et parité rôles/E2E restent ouverts ; 4 routes complètement codées, 3 partielles.
+- Réserves : classification exhaustive, construction assets riggés, revue visuelle et qualification réelle, raccord moteur Ultra, APK/CI exacte, photo native, Google, navigation et autres espaces. Pas de déploiement PROD, aucune modification API/DB/IAM/secrets. Prompt v1.1 intact. 
+---
+
 # 10/12/2026 — B2.7 / A04 : rotation J’IA 5 h, mandat propriétaire
 
 - 9385a0d1 Android [48620144098](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48620144098) SUCCESS ; aucune campagne Web associée retournée au contrôle (ne pas extrapoler).
