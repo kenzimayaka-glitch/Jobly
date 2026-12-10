@@ -1,0 +1,114 @@
+name: JOBLY F01–F03 — hosted final qualification
+on:
+  push:
+    branches: ["fix/jobly-b1-freshness-20261201"]
+    paths: [".github/workflows/jobly-final-hosted.yml", "e2e/final-hosted-runtime.mjs"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobly-final-hosted
+  cancel-in-progress: false
+env:
+  E2E_PROJECT_REF: ofqqrryamslxoqkklraw
+  NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y
+  E2E_BASE_URL: https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app
+jobs:
+  hosted:
+    name: "${{ matrix.bulk }} — hosted API and authenticated browser"
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        bulk: [B2, B3, B4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: node --check e2e/final-hosted-runtime.mjs
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: |
+          npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
+          node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Check actual application gate (no fixtures before protection access)
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base="https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app";
+          const secret=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+          const headers=secret?{"x-vercel-protection-bypass":secret}:{};
+          for(let i=0;i<12;i++){
+            const r=await fetch(base+"/api/auth/profile-photo",{headers,redirect:"manual",signal:AbortSignal.timeout(15000)}).catch(()=>null);
+            if(r?.status===401&&r.headers.get("content-type")?.includes("application/json")){
+              const body=await r.json().catch(()=>null);
+              if(body&&body.ok===false){console.log("APPLICATION_AUTH_GATE_OK");process.exit(0);}
+            }
+            if(r?.status===401&&r.headers.get("content-type")?.includes("text/html")){console.log("BLOCKED: deployment protection; existing automation credential required");process.exit(1);}
+            await new Promise(resolve=>setTimeout(resolve,5000));
+          }
+          console.log("BLOCKED: exact hosted application gate not reached");
+          process.exit(1);
+          NODE
+      - name: Execute hosted qualification (E2E only)
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          test -n "$SUPABASE_SECRET_KEY"
+          node e2e/final-hosted-runtime.mjs ${{ matrix.bulk }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "hosted-${{ matrix.bulk }}-${{ github.sha }}"
+          path: artifacts/e2e/*-hosted-runtime.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  android-preview:
+    name: Android — signed debug APK targeted at exact E2E preview
+    if: github.ref == 'refs/heads/fix/jobly-b1-freshness-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 27b2fc0f168bdf33dabdad14d0b73958552bb54b
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Assemble and attest preview APK (no embedded bypass secret)
+        run: |
+          set -euo pipefail
+          gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl="$E2E_BASE_URL" :app:assembleDebug
+          apk=apps/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          mkdir -p "$RUNNER_TEMP/jobly-preview-apk"
+          cp "$apk" "$RUNNER_TEMP/jobly-preview-apk/"
+          (cd "$RUNNER_TEMP/jobly-preview-apk" && sha256sum app-debug.apk > SHA256SUMS)
+          printf 'commit=27b2fc0f168bdf33dabdad14d0b73958552bb54b\npreview=%s\nphysical=NOT_EXECUTED\nrelease=NOT_EXECUTED\n' "$E2E_BASE_URL" > "$RUNNER_TEMP/jobly-preview-apk/qualification.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobly-hosted-preview-debug-apk
+          path: ${{ runner.temp }}/jobly-preview-apk
+          if-no-files-found: error
+          retention-days: 7
