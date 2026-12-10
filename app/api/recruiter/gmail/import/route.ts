@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PDFParse } from "pdf-parse";
 import { calculateATSScore } from "../../../../../lib/atsService";
 import { getGmailAccessToken, RecruiterGmailAccessError } from "../../../../../lib/gmailServer";
 import { newId } from "../../../../../lib/server-auth";
@@ -44,6 +43,8 @@ export async function POST(req: NextRequest) {
         pdfBytes = b64urlToBuffer(attachment.data);
       } else pdfBytes = b64urlToBuffer(pdf.body.data);
       if(pdfBytes.length>12*1024*1024||pdfBytes.subarray(0,5).toString("ascii")!=="%PDF-"){skipped++;continue;}
+      // Load the native PDF parser only after authorization and a validated PDF.
+      const { PDFParse } = await import("pdf-parse");
       const parser = new PDFParse({ data: pdfBytes }); const parsed = await parser.getText().finally(()=>parser.destroy());
       const cvText = String(parsed.text || "").replace(/\u0000/g, " ").trim(); if (cvText.length < 80) { skipped++; continue; }
 
@@ -63,5 +64,5 @@ export async function POST(req: NextRequest) {
       imported++; items.push({ id: applicationId, jobTitle: job?.title || "À affecter", candidateName, candidateEmail: senderEmail, atsScore: score, source: "Gmail" });
     }
     return NextResponse.json({ ok: true, imported, skipped, scanned: (listed.messages || []).length, applications: items });
-  } catch (error) { if (error instanceof RecruiterGmailAccessError) return NextResponse.json({message:error.message},{status:error.status}); return NextResponse.json({ message: error instanceof Error ? error.message : "Import Gmail impossible." }, { status: 500 }); }
+  } catch (error) { if (error instanceof RecruiterGmailAccessError) return NextResponse.json({message:error.message},{status:error.status}); return NextResponse.json({ message: "Import Gmail impossible." }, { status: 500 }); }
 }
