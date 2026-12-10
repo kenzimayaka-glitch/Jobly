@@ -1,3 +1,9 @@
+# 10/12/2026 — Relevé de qualification v1.5 et reprise B4.2
+- Campagne [48666652481](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48666652481), SHA 88d92bcc : privacy-tests SUCCESS, android-debug-build SUCCESS, android-emulator-smoke SUCCESS. 3/3 jobs. Cette preuve clôt la réserve instrumentation du SHA précédent, pas la validation visuelle physique ni celle du nouveau SHA.
+- [b5e2588](https://github.com/kenzimayaka-glitch/Jobly/commit/b5e2588f8eafbae87a77cf6a8cc45e0214d06f7e) : [48667648682](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48667648682), privacy et APK en cours, instrumentation en file au relevé. Corrections de robustesse portrait différé, navigation et ADMIN, formulaire/IME ajoutées. Aucun nouveau verdict prématuré.
+- Reprise : vérifier CI exacte, qualifier le parcours natif hébergé et l'i18n/accessibilité/visuel, parité intégrale avant bascule automatique, puis ouvrir prochaine page. L'aperçu explicite reste actif, aucune promotion production.
+---
+
 # 10/12/2026 — B4.2 : portrait différé, parité navigation et correction inscription
 - CI 48666652481 : APK et privacy SUCCESS ; émulateur en cours au relevé. v1.5 parallaxe conservé, aucune modification photo source.
 - Portrait : acquittement natif ready, observation DOM/load pendant 60s max, original puis upgrade unique vers masque alpha sans réouverture ; jamais de downgrade, arrêt après cutout, fermeture, révocation, navigation ou lifecycle, contrôle session/nonce et génération pour les ouvertures retardées. Aucun URL privée ni token dans le canal, aucun cache persistant.
