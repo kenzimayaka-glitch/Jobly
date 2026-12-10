@@ -1,3 +1,12 @@
+# 10/12/2026 — Checkpoint B2.4 inscription OTP, prompt maître
+
+- 6 campagnes précédentes 18/18 SUCCESS (48587828567, 48591008982, 48591250421, 48591555903, 48592416137, 48592601594), technique et instrumentation ; PAS E2E hébergé.
+- 18c88ed2 : OTP inscription Compose opt-in FR, contrat 6–10, réutilisation provider/session existants, animation après confirmation, renvoi, accueil J’IA silencieux et passage direct. Run 48594349041 privacy SUCCESS, APK/émulateur en cours.
+- f345b584 : test Compose d'état OTP et footer login hors scroll, garde nonce tardif. Campagnes de cette révision relevées : [{"id":48594507700,"status":"in_progress","conclusion":null}]. Aucun résultat présumé. 
+- 4/117 routes intégralement codées, 3 partielles, 110 non migrées. Inscription identité initiale/finale, photo/crop, consentement, onboarding Google, choix d'univers, langues, 7e photo, shell complet et isolation preview restent ouverts. Aucun déploiement, pas de changements API/DB/secrets. Contre-audit indépendant non réalisé. Prochaine priorité : qualifier et corriger CI exacte, puis inscription de bout en bout sans dupliquer IAM.
+
+---
+
 # 10/12/2026 — B2.4 inscription : vérification OTP native et accueil J’IA silencieux
 
 - Reprise f29756ef. 48591555903 et 48592416137 SUCCESS 3/3 ; 48592601594 privacy/APK SUCCESS, instrumentation encore en cours au relevé.
