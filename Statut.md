@@ -1,3 +1,77 @@
+# JOBLY — ÉTAT DE RÉFÉRENCE CONSOLIDÉ | 10 décembre 2026
+
+**Point de reprise prioritaire.** Ce bilan prévaut sur les statuts historiques ci-dessous lorsqu'ils portent sur la même preuve. Historique intégral conservé. Périmètre exclusif JOBLY. Branche de travail `fix/jobly-b1-freshness-20261201`. Révision applicative corrective de référence `27b2fc0f168bdf33dabdad14d0b73958552bb54b`; les commits suivants sont des checkpoints documentaires [skip ci]. Ne pas interpréter une preuve de laboratoire comme une certification de production.
+
+## 1. Tableau de bord des campagnes
+
+| Campagne | Résultat constaté | Preuve / périmètre |
+|---|---|---|
+| B1 | 18/19 jobs SUCCESS, 0 FAIL | [48541348996](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348996), SHA 27b2fc0f |
+| B2/B3/B4 | 13/13 jobs SUCCESS | [48541348842](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348842), SHA 27b2fc0f |
+| B2 runtime | 68/68 PASS, nettoyage vérifié | [149133995038](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348842/job/149133995038) |
+| B3 runtime | 49/49 PASS, nettoyage vérifié | [149133995110](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348842/job/149133995110) |
+| B4 runtime | 40/40 PASS, nettoyage vérifié | [149133994564](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348842/job/149133994564) |
+| Typecheck et build | 4/4 SUCCESS | [48541348802](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348802), SHA 27b2fc0f |
+| Identity V2 | 1/1 SUCCESS | [48541348672](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348672), simulation UI isolée |
+| Security Core | 1/1 SUCCESS | [48541348834](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348834) |
+| Registre Afrique | 1/1 SUCCESS | [48541348768](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48541348768) |
+| B5 | 9/9 SUCCESS | [48517710631](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48517710631), SHA bca3e204, preuve historique distincte |
+| Android | 3/3 SUCCESS | [48539643438](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539643438), SHA 74e90c61 |
+| Voix réelle | 7/7 PASS | [48539695733](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539695733), SHA b34538b2 |
+| Ultra reconstruction | 46 tests Python + 19 runtime, SUCCESS | [48539841014](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539841014), SHA 6f1a4e39 |
+
+Dernière révision corrective : 38/39 jobs SUCCESS, 0 FAIL, 1 autre(s) état(s). B1 restant : B1 — matrice intégrée rôles, états, frontières et écrans (149136784177, in_progress/non conclu). B234 : 157/157 assertions runtime, zéro échec, nettoyage vérifié pour chacun des trois lots. Les preuves Android, B5, voix dédiée et Ultra ne sont pas additionnées aux 39 jobs car révisions/mesures distinctes. Baseline précédente bca3e204 : B1 19/19, B234 13/13, B5 9/9, sept workflows SUCCESS. Toute nouvelle évolution fonctionnelle requiert requalification pertinente sur le candidat exact.
+
+## 2. Backend, données et confidentialité — acquis antérieurs conservés
+
+- Supabase E2E `ofqqrryamslxoqkklraw`, PROD `mpoyaegtwtmhookdzqdy`. Dernier rapprochement prouvé : 5685 éléments identiques, 184 tables, 2164 colonnes, 760 contraintes, 596 index, 404 politiques, 84 RPC, 1416 droits, 54 pays, 15 langues, 8 buckets. JobSource 0 E2E/3 PROD volontaire; données métier non clonées. Huit buckets privés réconciliés, sept objets PROD préservés. Dérogation propriétaire sauvegarde (utilisateurs de test) distincte d'une preuve de backup.
+- Photos V3 : consentement explicite, stockage privé, normalisation JPEG/PNG/WebP et Hero PNG, lecture propriétaire signée 60 s, proxy public conditionné au consentement courant, retrait immédiat, remplacement réinitialisant la visibilité, héritage non normalisé privé; contrôle des accès et nettoyage de fixtures prouvés. Aucun effacement de copie déjà téléchargée promis. B5 média/propriété Gmail 11/11 sur job 149053065719.
+- F01 `8c53ae12` : B2 64/64, B4 40/40 (run 48538198667); notification propriétaire, isolation de comptes, lecture idempotente, photo privée refusée à tiers, institution VIEWER refusée, administrateur limité à sa propre institution/programme DRAFT et révocation immédiate. Réaffirmé par B234 actuel sur périmètre testé. UI authentifiée hébergée positive non prouvée.
+
+## 3. F02 — défaut OTP définitivement corrigé en laboratoire
+
+Historique : 67/68 sur deux runs (48538961207 et 48539550521), erreur « Native six-digit proof unavailable ». Cause racine confirmée par log 12:04:46 UTC du job 149133995038 : présence=true, longueur=8, numérique=true. Ancien contrat six chiffres incompatible avec OTP fournisseur huit chiffres. Correction sans réduction de sécurité :
+- `45d5f021` : politique commune email OTP 6–10 chiffres ASCII, chaîne uniquement, zéros initiaux conservés. Code temporaire de première activation interne strictement six chiffres inchangé.
+- `45a908d7`, `b257ca1b`, `5dbce4c9` : récupération mot de passe/identifiant et confirmation contact, UI et serveur alignés; `a0ea52f0`, `72f96409` : inscription sans troncature et libellés FR/EN/AR/PT/ES/SW.
+- `c153ba61` : notifications, identifiant UUID strict, réponses private/no-store et nosniff; isolation, inexistence, erreurs malformées et idempotence testées.
+- `9346a09f`, `242d28d8` : simulations navigateur FR/EN et limites de format, régression code interne; `27b2fc0f` : preuve native generateLink/verifyOtp, propriétaire, révocation locale, rejeu avec client vierge rejeté, journal non sensible.
+- B2 68/68 et Identity V2 SUCCESS : défaut rouge fermé. Expiration/limites de tentative applicatives conservées. Livraison réelle SMTP/SMS/push, réception par boîte autorisée et parcours complet sur hébergement restent jaunes, aucun envoi externe attesté. Ne pas confondre simulation UI et preuve fournisseur native.
+
+## 4. F03 — APK Android, voix et Ultra
+
+### Android
+APK debug réellement compilé et vérifié (package com.jobly.android, v0.1.0 code 1, minSDK 24, cible/compile 36, JDK17, Gradle 8.13). `74e90c61` ajoute apksigner, aapt et preuve SHA. Run 48539643438 : confidentialité, cinq tests émulateur Android 15, build, 3/3 SUCCESS.
+- [APK debug, artefact 16403034161](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539643438/artifacts/16403034161), 23 845 849 octets archive ZIP, échéance 24/12/2026; [provenance 16403378770](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539643438/artifacts/16403378770).
+- Architecture actuelle hybride, pas native métier intégrale. Kotlin, Compose Material3, Navigation3, splash NAXA/JOBLY, navigation adaptative, thème, retour prédictif, haptique, WebView protégée unique, SMS marchand/Keystore/WorkManager. Les écrans métier restent principalement WebView; la compilation ne prouve pas les parcours physiques ni la couverture de toutes les pages.
+- Inventaire du build Web 48539840925 : 335 routes dont 217 API et 118 autres dont /_not-found; 117 pages hors 404. 60 routes explicitement raccordées au registre natif (51,28%), 57 non raccordées. 32 onglets déclarés sur huit variantes de profil, 28 racines et 32 enfants distincts. Ce chiffre n'est PAS le pourcentage de rendu natif; aucune couverture Compose métier intégrale attestée. Auth/callback/share externes légitimes à traiter à part. APK par défaut sur hôte historique jobly-c0651.vercel.app, pas d'installation physique, signature release/Play Store, offline métier exhaustif et App Links non attestés.
+- F03-NATIVE proposé, non engagé : P01 socle API/session/cache; P02 Talent/offres/candidatures/CV/Career OS; P03 Recruteur/ATS/Partenaire/Institution; P04 Admin/Mobility/Campus/Communautés/Events/notifications/abonnement; P05 J’IA voix et avatar; P06 qualification 117 routes par disposition, rôles, téléphone/tablette, accessibilité, offline, release. Réutiliser 217 API selon besoin, WebView limitée aux sites externes et exceptions techniques motivées. Ne pas supprimer une fonctionnalité pour obtenir 100%.
+
+### Voix J’IA
+`11d82bf7` provisionne eSpeak NG en CI B3; `ea68c15b` six contrôles runtime authentifiés FR/EN, PCM non silencieux, phonèmes/durée/profils conformes, cache privé et refus anonyme/langue/taille. Confirmés B3 49/49 sur 27b2fc0f. Six profils techniques FR/EN/AR/PT/ES/SW, 7/7 tests dédiés (ne pas compter la répétition provisionnement+recette deux fois). [Échantillons synthétiques FR/EN](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48539695733/artifacts/16403118609), ZIP 309066 octets, digest sha256:174ac99213d2834b4489be006e1e42b72329f94371feec49d61b4b194edddab5. Écoute humaine, intégration sur hôte cible Vercel et téléphone non attestées. Dernier inventaire hôte : JIA_TIMED_VOICE_BINARY absent, à revérifier; pas de nouvelle infrastructure payante engagée.
+
+### Ultra
+`6f1a4e39` renforce garde de release. Reconstruction privée 14 maillages, 38 os, 13 morphes visage et 13 cou; 46+19 tests, structure sans erreur et mouvement visible qualifié. Inventaire des références vérifié. Log final : structuralAndVisibleMotion=PASS, inventory=PASS, releaseReady=false, releaseStatus=blocked, humanReview=NOT_RECORDED, physicalDevice=NOT_RECORDED, privateMediaPublished=false. Runtime asset/hash null, pas de GLB final approuvé/persisté, ne pas activer avant revue esthétique/renderer/physique et provenance/consentements confirmés. Droits attestés par propriétaire dans historique, distincts de l'approbation finale. Vérifier confidentialité du dépôt et références avant toute publication.
+
+## 5. État hébergement et GO LIVE
+
+Dernières preuves historiques Vercel : preview `dpl_EnNuPsvvoe41cZvciy5a3JpKk8iz`, SHA bca3e204 READY, URL https://jobly-c0651-r1vkjtikt-portfolio-5555.vercel.app; quatre contrôles hébergés négatifs (photo 401/404, notifications 401, institution 401, no-store). Pas de preuve positive authentifiée hébergée. Dernière production observée `dpl_6Y76jPe7goU8s8bUDJRp8euJAkKM`, SHA c5fd570a89260111b8b912c5efce3bc435f6df76, non réinspectée pendant cette passe documentaire; ancien client potentiellement incompatible avec contrat photo V3. Aucune promotion effectuée. Requalification preview exacte 27b2fc0f et configuration/flags requises avant F04. Ne pas déclarer GO LIVE intégral sur preuve CI seule.
+
+## 6. Registre décisionnel de reprise
+
+| Lot | Clôture technique | Réserve / critère de sortie |
+|---|---|---|
+| F01 | VERT laboratoire | JAUNE : navigation hébergée authentifiée positive photo/institution, isolation et persistance sur candidat exact |
+| F02 | VERT défaut OTP et notifications in-app | JAUNE : livraison réelle sur destinataires de test autorisés et parcours complet récupération/activation |
+| F03 Android | VERT build/émulateur/confidentialité | JAUNE : APK preview isolé, téléphone physique, App Links, fluidité et permissions, signature release |
+| F03 voix | VERT moteur et API E2E FR/EN | JAUNE : fournisseur effectivement disponible sur hôte cible, écoute humaine FR/EN et Android |
+| F03 Ultra | VERT reconstruction technique | JAUNE : revue privée, asset final hashé, renderer, validation esthétique et physique; release bloquée |
+| F03-NATIVE | Socle natif existant | NON ENGAGÉ : conversion et recette de toutes les pages métier admissibles; plan P01–P06 proposé |
+| F04 | NON ENGAGÉ | Candidat exact qualifié, gates et autorisation de promotion, smoke post-déploiement et rollback |
+
+Ordre de reprise recommandé : (1) vérifier dernier job B1 si encore actif; (2) F01/F02 hébergé positif et livraison de test autorisée; (3) F03 preuves physiques/hôte/revue privée; (4) arbitrer le périmètre natif intégral et son calendrier par rapport à F04, sans abaisser le niveau d'exigence; (5) promotion sur mandat explicite seulement après critères applicables. Les lots peuvent avancer parallèlement sans partager fixtures ou modifier PROD. Aucune dépense, aucun changement de code/configuration/DB ni publication pendant cette consolidation documentaire. Pas de score global de complétude métier inventé : les ratios sont des mesures de campagnes identifiées.
+
+---
+
 # 10/12/2026 — F02 point rouge levé : preuve native et qualification complète B234
 
 Sur le SHA correctif 27b2fc0f168bdf33dabdad14d0b73958552bb54b, run 48541348842 : 13/13 SUCCESS. B2 runtime 149133995038 : 68/68 PASS, 0 FAIL, cleanupVerified=true. Log horodaté 12:04:46 UTC : JOBLY_NATIVE_RECOVERY_FORMAT {"present":true,"length":8,"numeric":true}. Cause racine définitivement confirmée : OTP natif Supabase JOBLY-E2E à huit chiffres versus ancienne exigence six chiffres. Preuve native liée au propriétaire, vérification réelle, révocation et rejeu rejeté PASS; aucun code divulgué. Code temporaire interne six chiffres préservé. B3 runtime 149133995110 : 49/49 PASS, dont FR/EN authentifiés, cleanupVerified=true. B4 runtime 149133994564 : 40/40 PASS, cleanupVerified=true. Total 157/157 assertions des trois jobs runtime sur même SHA, aucune erreur, trois nettoyages vérifiés. Identity V2 48541348672 1/1 SUCCESS, typecheck/build 48541348802 4/4 SUCCESS, test de séparation OTP fournisseur/code temporaire PASS (test 27), Security 48541348834 1/1 et Afrique 48541348768 1/1 SUCCESS. B1 48541348996 17/19 SUCCESS, 0 échec(s), autres états [{"name":"B1 — matrice intégrée rôles, états, frontières et écrans","status":"in_progress","conclusion":null},{"name":"LOT-01/17 Auth réel et navigateur public","status":"in_progress","conclusion":null}] au relevé. F02 défaut rouge clôturé en laboratoire; livraison e-mail/SMS/push externe et parcours hébergé authentifié restent distincts, non attestés. F03 preuves laboratoire précédentes conservées; téléphone physique, hôte vocal cible, approbation Ultra, migration native intégrale encore ouverts. F01 hébergé positif résiduel; F04 non engagé. Aucun changement code/production, aucun coût ajouté dans ce contrôle. Checkpoint documentaire [skip ci].
