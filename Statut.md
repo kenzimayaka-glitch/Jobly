@@ -1,3 +1,13 @@
+# 10/12/2026 — F02 OTP/notifications et clôture des preuves F01
+
+Mandat : mise au vert F02, continuité synchronisée. Rôle Principal Identity, Authentication & Notification Reliability Architect. Révision 8c53ae12 : campagne B234 48538198667 13/13 SUCCESS, job B2 149123047727 64/64 PASS, B4 149123047906 40/40 PASS, cleanupVerified=true pour les deux. Preuves positives : notification in-app synthétique reçue par propriétaire, autre compte ne peut ni lister ni marquer lue, persistance/rejeu idempotent, lecture photo privée refusée à l'autre compte; institution membre VIEWER refusé, administrateur actif accède à sa seule institution et son programme DRAFT, révocation immédiate avec même session. Identity V2 flag-on UI isolée 48538198657 SUCCESS (simulations, pas de livraison). F01 API/laboratoire vert sur ce périmètre, UI hébergée authentifiée positive encore à prouver.
+
+F02 : c153ba617c2b98110a2bd6e6dad0c1d56f40e272 corrige l'API notifications (UUID conforme au type DB, 400 avant requête invalide, cache privé no-store et nosniff sur toutes les réponses). fc18324764e15f477681ebc7100bd6d663ac68cc étend le runner B2 : mauvais UUID 400, absent 404, cache des réponses positives/négatives, OTP récupération natif via generateLink recovery sur l'identité jetable déjà vérifiée (pas d'envoi), verifyOtp type recovery, identité attendue, refus du rejeu, révocation session locale; aucun token/code imprimé ni exporté. Réutilisation des garde-fous E2E existants, pas de dépendance ni changement de schéma, pas de mutation PROD. Campagne 48538961207 en file au premier relevé, build 48538961401, Identity 48538961188, Security 48538961211, Afrique 48538961189; aucun PASS anticipé sur cette révision.
+
+F02 in-app vert sur 8c53ae12 pour réception de fixture/lecture/isolation, nouvelles protections et OTP natif à qualifier sur fc183247. Génération native de code sans envoi ne prouve pas réception d'e-mail, SMS ou push, ni le parcours applicatif complet de contact/activation/récupération sur hôte cible. Ces points restent jaunes; pas de destination réelle autorisée/configurée dans cette passe. F03 Android physique, voix et Ultra inchangés; F04 promotion non engagée. Aucune dépense, aucun autre projet. Documentation [skip ci] pour ne pas déclencher une campagne redondante; ne pas confondre commit documentaire et candidat de tests.
+
+---
+
 # 10/12/2026 — Clôture Storage E2E/PROD et confidentialité photo V3
 
 Mandat propriétaire : traiter ensemble Storage et consentement photo, comptes actuels de test, sans abonnement ajouté. Rôles de travail : Principal Storage & Database Security Architect, Privacy-by-Design Engineer, Senior Full-Stack/E2E Release Engineer.
