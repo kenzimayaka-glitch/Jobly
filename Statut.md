@@ -1,3 +1,11 @@
+# 11/12/2026 — Relevé CI actions catalogue et panier
+- [CI 48674774336](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774336) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS.
+- [CI 48674774407](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774407) : compile SUCCESS.
+- [CI 48675552865](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48675552865) : android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
+- [CI 48675552619](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48675552619) : compile IN_PROGRESS.
+- SHA fc8c8849 : actions natives favoris/panier codées, pas encore qualifiées intégralement. Ancien panier/historique sans propriétaire conservé en stockage, non réattribué ; vérifier politique de reprise explicite avant éventuelle migration. Les actions préparation/validation restent dans le parcours Web, aucun envoi natif direct. B4.2 laboratoire vert, preuve hébergée et physique non acquises. Reprise : vérifier CI exacte, tester les actions sur pont réel et ouvrir détail offre. Aucun changement production.
+---
+
 # 11/12/2026 — B4.3 : actions catalogue et panier partagé
 - 48673823700 privacy/APK/émulateur SUCCESS ; 48674774407 compilation Web SUCCESS, 48674774336 privacy SUCCESS, APK/émulateur en cours au relevé. B4.2 laboratoire 32/32 préservé.
 - Favoris : action explicite ajouter/retirer idempotente via hook existant ; état et propriétaire contrôlés. Panier : même moteur Web, stockage limité au compte, historique également, anciennes clés sans propriétaire laissées intactes mais non importées automatiquement. Contrôle statut candidature et disponibilité avant ajout, retrait possible ; aucun envoi. Snapshot natif étendu : état panier, compteur, filtre, statuts préparé/envoyé, boutons, retour au panier Web pour préparation et revue. Vérifications nonce/session/source+id et allowlist maintenues. Pas de nouveau droit ou API. Pas de transfert lettre/CV/token. Nouvelle CI requise.
