@@ -1176,12 +1176,5 @@ html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)
 .jobly-identity-copy{grid-column:1;grid-row:1}
 .jobly-identity-search input:focus-visible,.jobly-identity-search button:focus-visible,.jobly-identity-assistant:focus-visible{outline:2px solid #0066ff;outline-offset:3px}
 
-/* Permanent depth after the single entry reveal. Independent translate/rotate
-   properties keep scroll motion separate from the existing entry keyframes. */
-.jobly-identity-stage.is-cutout{--identity-depth:0;--identity-angle:0deg;perspective:850px}
-.jobly-identity-stage.is-cutout .jobly-identity-halo{translate:0 calc(var(--identity-depth)*-5px)}
-.jobly-identity-stage.is-cutout .jobly-identity-glass{translate:0 calc(var(--identity-depth)*-8px);rotate:y var(--identity-angle)}
-.jobly-identity-stage.is-cutout .jobly-identity-glass.second{translate:0 calc(var(--identity-depth)*-12px)}
-.jobly-identity-stage.is-cutout .jobly-identity-portrait{translate:0 calc(var(--identity-depth)*5px)}
-.jobly-identity-stage.is-cutout .jobly-identity-orbit{translate:0 calc(var(--identity-depth)*9px)}
-@media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){.jobly-identity-stage.is-cutout :is(.jobly-identity-halo,.jobly-identity-glass,.jobly-identity-portrait,.jobly-identity-orbit){translate:none!important;rotate:none!important;animation:none!important}}
+/* Permanent optical depth; no scroll-linked transforms on the Talent portrait. */
+@media(prefers-reduced-data:reduce){.jobly-identity-stage *{animation:none!important;transition:none!important}}
