@@ -1,3 +1,11 @@
+# 11/12/2026 — Point de reprise après lancement B4.3
+- [CI 48673083466](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673083466) : android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
+- [CI 48673083665](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673083665) : compile SUCCESS.
+- [CI 48673823700](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673823700) : android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS ; android-debug-build IN_PROGRESS.
+- [CI 48673823541](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48673823541) : compile IN_PROGRESS.
+- SHA e254ce12 : construction catalogue Emplois et corrections Web ; ne pas assimiler succès du SHA 8bb485ea à qualification de ce nouveau SHA. B4.2 reste ouvert tant que preuve Android exacte et qualification hébergée/visuelle manquent ; prochain lot B4.3 effectivement entamé, adapter de données réel et parité des actions à construire. Aucun secret ou mutation PROD ; parallaxe v1.5 maintenu.
+---
+
 # 11/12/2026 — B4.2 preuve Web isolée et ouverture B4.3 Emplois
 - 48673083665 SUCCESS au SHA 8bb485ea : typecheck, build Next et garde E2E sans credentials ; preuve laboratoire uniquement. 48673083466 privacy SUCCESS, APK/émulateur en cours au relevé. Ne pas fermer B4.2 sans résultat exact du pont, preview E2E et preuve visuelle. Variables publiques E2E configurées ; serveur/DB non attestés. Dépôt public maintenu sur décision utilisateur ; aucun nouveau secret ni changement PROD.
 - Prompt maître B4 : poursuivre lot indépendant malgré verrou externe ; ordre choisi /jobs avant /jobs/[id] et candidatures. Audit JoblyOfferFeed : réutiliser GET /api/jobs et /api/applications, pagination scope/countries, favoris, compatibilité, panier, ingestion manuelle, préparation/validation en lot, partage CV, liens externes et J’IA. Aucune mutation nouvelle ni automatisation candidature.
