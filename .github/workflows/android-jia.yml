@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "apps/android/**"
+      - "scripts/jobly-alpha-candidate.test.mjs"
+      - "scripts/jobly-native-immersive.test.mjs"
+      - "docs/design/native-route-register-20261210.json"
       - "scripts/payment-sms-android.test.mjs"
       - "lib/paymentSms/android-bridge.ts"
       - "app/admin/page.tsx"
@@ -28,6 +31,9 @@ on:
       - "work/jobly-native-immersive-360-20261210"
     paths:
       - "apps/android/**"
+      - "scripts/jobly-alpha-candidate.test.mjs"
+      - "scripts/jobly-native-immersive.test.mjs"
+      - "docs/design/native-route-register-20261210.json"
       - "app/jia/android-assist/**"
       - "lib/jia/android-bridge.ts"
       - "app/jobs/[id]/page.tsx"
@@ -47,6 +53,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  JOBLY_BUILD_HOST: ${{ github.ref_name == 'work/jobly-native-immersive-360-20261210' && 'https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app' || 'https://jobly-c0651.vercel.app' }}
 
 jobs:
   privacy-tests:
@@ -82,7 +91,7 @@ jobs:
           log="$RUNNER_TEMP/jobly-gradle-assemble.log"
           for attempt in 1 2 3; do
             set +e
-            gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app :app:assembleDebug --stacktrace 2>&1 | tee "$log"
+            gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl="$JOBLY_BUILD_HOST" :app:assembleDebug --stacktrace 2>&1 | tee "$log"
             rc=${PIPESTATUS[0]}
             set -e
             if [ "$rc" -eq 0 ]; then exit 0; fi
@@ -107,7 +116,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jobly-android-provenance"
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           printf '%s  app-debug.apk\n' "$sha" > "$RUNNER_TEMP/jobly-android-provenance/SHA256SUMS"
-          printf 'commit=%s\npackage=com.jobly.android\nvariant=debug\nconfigured_default_host=https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app\nphysical_device_test=NOT_EXECUTED\nrelease_signature=NOT_EXECUTED\n' "$GITHUB_SHA" > "$RUNNER_TEMP/jobly-android-provenance/qualification.txt"
+          printf 'commit=%s\npackage=com.jobly.android\nvariant=debug\nconfigured_default_host=%s\nphysical_device_test=NOT_EXECUTED\nrelease_signature=NOT_EXECUTED\n' "$GITHUB_SHA" "$JOBLY_BUILD_HOST" > "$RUNNER_TEMP/jobly-android-provenance/qualification.txt"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
