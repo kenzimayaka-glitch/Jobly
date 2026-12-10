@@ -1,3 +1,10 @@
+# 10/12/2026 — J’IA première connexion : action permanente et qualification Web
+
+- 0ff3b45f : nouvelle séquence première connexion sur branche immersive, campagne Android 48595793562 déclenchée. Ajustement : CTA « Choisir mon espace JOBLY » dans footer collant en bas du viewport, sans attendre le rendu portrait ni la fin de l'entrée ; navigation et scroll préservés. Workflow ciblé Web typecheck + tests statiques, sans secrets, sans déploiement, en complément de la CI Android ; qualification visuelle et E2E hébergée toujours ouvertes.
+- Run 48594349041 OTP : vérifié SUCCESS 3/3. Run 48594507700 encore en cours au relevé. Aucune régression métier supposée résolue sans preuve.
+
+---
+
 # 10/12/2026 — Arbitrage propriétaire : remplacer l'animation J’IA de première connexion
 
 - Demande expresse : ancienne animation ne correspond plus aux enjeux actuels. Remplacement limité à screen jia-welcome de app/page.tsx ; WaterScene et JIA globales intactes. Audit ancien code : timer de 6s, 3 phrases, widget WaterScene avec prédiction /api/jia/predict et voix conditionnelle. Suppression de ce montage et timer pour l'accueil uniquement.

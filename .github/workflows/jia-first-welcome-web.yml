@@ -1,0 +1,30 @@
+name: JOBLY first welcome web qualification
+on:
+  push:
+    branches:
+      - work/jobly-native-immersive-360-20261210
+    paths:
+      - "components/jia/JiaFirstWelcome.tsx"
+      - "lib/jia/first-welcome.ts"
+      - "app/page.tsx"
+      - ".github/workflows/jia-first-welcome-web.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm typecheck
+      - run: node --experimental-strip-types --test scripts/jobly-native-immersive.test.mjs

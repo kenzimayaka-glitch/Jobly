@@ -68,10 +68,12 @@ export default function JiaFirstWelcome({language, onContinue, onBack}: {languag
               })}
             </div>
             <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-[#EAF2FF]"><ShieldCheck size={20} aria-hidden="true" className="shrink-0 text-[#FFD600]"/>{copy.control}</p>
-            <button type="button" onClick={onContinue} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD600] px-4 py-3 text-center font-extrabold text-[#111827] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">{copy.continue}<ArrowRight aria-hidden="true" size={19} className={language === "ar" ? "rotate-180" : ""}/></button>
           </div>
         </div>
-        <footer className="py-2 text-center text-xs text-[#EAF2FF]">© {new Date().getFullYear()} NAXA</footer>
+        <footer className="sticky bottom-0 z-10 -mx-5 bg-[#081B33] px-5 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 sm:-mx-8 sm:px-8">
+          <button type="button" onClick={onContinue} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD600] px-4 py-3 text-center font-extrabold text-[#111827] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">{copy.continue}<ArrowRight aria-hidden="true" size={19} className={language === "ar" ? "rotate-180" : ""}/></button>
+          <p className="mt-2 text-center text-xs text-[#EAF2FF]">© {new Date().getFullYear()} NAXA</p>
+        </footer>
       </div>
     </section>
   );
