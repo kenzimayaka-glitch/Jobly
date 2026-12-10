@@ -42,7 +42,7 @@ int main(int argc,char **argv){
  char text[2049]={0};size_t len=fread(text,1,sizeof(text),stdin);
  if(!len||len>=sizeof(text)||memchr(text,0,len)||ferror(stdin))return 3;
  text[len]=0;
- int rate=espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS,0,NULL,espeakINITIALIZE_PHONEME_EVENTS|espeakINITIALIZE_DONT_EXIT);
+ int rate=espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS,0,getenv("JOBLY_ESPEAK_DATA_PARENT"),espeakINITIALIZE_PHONEME_EVENTS|espeakINITIALIZE_DONT_EXIT);
  if(rate<=0||rate>48000)return 4;
  espeak_SetSynthCallback(callback);
  /* Fixed language and female variant; unsupported languages fail closed. */
