@@ -88,7 +88,10 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 result.toString().ifBlank { "{}" }
             } ?: "{}"
             if (closed) { proof = ""; throw IllegalStateException("Parcours fermé") }
-            NativeRecoveryReply(status, runCatching { JSONObject(body) }.getOrDefault(JSONObject()))
+            val parsed = JSONObject(body)
+            if (status in 200..299 && payload.optString("action") == "request" && proof.isEmpty())
+                throw IllegalStateException("Preuve de récupération absente")
+            NativeRecoveryReply(status, parsed)
         } finally { c.disconnect() }
     }
 }
@@ -138,7 +141,9 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                     message = body.optString("message").take(300).ifBlank { "Service indisponible. Réessayez." }
                     if (action == "reset" && result.status in listOf(401, 409)) { stage = "request"; password = ""; confirmation = "" }
                 } else when (action) {
-                    "request" -> { code = ""; stage = "verify"; message = "Si les informations correspondent à un compte, vous recevrez un e-mail de récupération." }
+                    "request" -> if (body.optString("message").isNotBlank()) {
+                        code = ""; stage = "verify"; message = "Si les informations correspondent à un compte, vous recevrez un e-mail de récupération."
+                    } else message = "Demande non confirmée."
                     "verify" -> {
                         if (mode == "identifier" && body.optString("identifier").isNotBlank()) {
                             recovered = body.optString("identifier").take(40); code = ""; stage = "done"; gateway.clear()
@@ -161,7 +166,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val compact = maxHeight < 420.dp
             Column(Modifier.fillMaxSize()) {
-            if (!compact) NativeAuthHero(motion, Modifier.heightIn(max = 240.dp))
+            NativeAuthHero(motion, compact = compact)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(when(stage) { "verify" -> "Vérifiez votre identité"; "reset" -> "Nouveau mot de passe"; "done" -> "Récupération terminée"; else -> "Retrouvez votre accès" }, style = MaterialTheme.typography.headlineSmall)

@@ -60,7 +60,7 @@ private val phrases = listOf(
 
 // The invitation scene deliberately has a neutral backdrop until the approved email photo exists.
 // No credential, role or account data is collected by this visual component.
-@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier) {
+@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false) {
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(owner) {
@@ -80,9 +80,10 @@ private val phrases = listOf(
     val locale = configuration.locales[0] ?: java.util.Locale.getDefault()
     val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
-    Box(modifier.fillMaxWidth().heightIn(min = 230.dp).background(AlphaDesign.DarkSurface)) {
+    val heroHeight = if (compact) 72.dp else 240.dp
+    Box(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
         Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
-            Box(Modifier.fillMaxWidth().height(240.dp).background(AlphaDesign.DarkSurface)) {
+            Box(Modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
                 approvedScenes[scene]?.let { drawable ->
                     Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Fit,
                         alpha = 0.95f, modifier = Modifier.fillMaxSize())
@@ -95,7 +96,7 @@ private val phrases = listOf(
             Text(stamp, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         // Decorative copy yields to readable controls when the font is very large.
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) frame.phrase?.let { index ->
+        if (!compact && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) frame.phrase?.let { index ->
             val talent = index % 2 == 0
             Text(buildAnnotatedString {
                 withStyle(SpanStyle(color = (if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF)).copy(alpha = frame.alpha))) {

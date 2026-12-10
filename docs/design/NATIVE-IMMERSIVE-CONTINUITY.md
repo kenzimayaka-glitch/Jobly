@@ -1,3 +1,14 @@
+# 10/12/2026 — Exécution stricte prompt maître : B2.2, B3.1, B7.2, QA
+
+- Prompt maître v1.0 intact ; source unique docs/design/JOBLY-PROMPT-MAITRE-IMMERSIVE-360-20261210.md. Base précédente 560b3b1b. Run 48587828567 = 3/3 SUCCESS, preuve technique B2.1 seulement.
+- 35b3b837 : récupération Android native avec API existante, challenge/grant chiffré en mémoire, OTP 6–10, distinction identifiant/mot de passe, confirmation serveur, réserve de révocation visible. Header date/heure et adaptation grand texte. Run 48591008982 relevé : privacy SUCCESS, APK et émulateur en cours.
+- c970ac98 : tiroir latéral des destinations secondaires déjà autorisées, page publique /download réellement native, cas APK installé, Web/PWA inchangé. Run 48591250421 déclenché, résultats non présumés.
+- Dernier lot QA : header compact sans recréer l'horloge lors du clavier/paysage ; refus de réponse JSON invalide et de demande sans preuve serveur ; test Compose sur gateway simulée (refus code, absence de confirmation reset, succès avec réserve révocation). Test laboratoire, PAS preuve envoi e-mail réel. Nouveau SHA et campagne à vérifier.
+- Compteur strict 4/117 routes codées Compose (3,42%), 2 partielles (racine et récupération), 111 non migrées. B1/B2/B3/B7 jaunes. Pas de déploiement production ni changement API/DB/secrets. Preview isolée bloquée par variables e2e spécifiques à e2e/recette ; ne pas tester IAM en production.
+- Reprise : qualifier révision exacte et test récupération simulée puis hébergée isolée, activation 6 chiffres + contact 6–10, consentement/inscription, onboarding, photo invitation mail (manquante), polices, footer juridique persistant, cloche vraie, zones visages, drawer complet selon guards, migrer les univers B4–B7. Exécuter le prompt jusqu'à preuve de parité ; ne pas déclarer vert sur code seul. Pas de contre-auditeur indépendant mobilisé dans cette passe.
+
+---
+
 # 10/12/2026 — B3.1 / B7.2 et durcissement B2.2
 
 - B3.1 : vrai tiroir latéral Material 3 (ModalNavigationDrawer) remplace le menu débordant sur mobile. Expose uniquement les racines secondaires déjà autorisées, fermeture quand rôle/visibilité change; quatre destinations principales et rail large intacts. Talent « Offres » conforme prompt. Pas d'ajout de droits. Tiroir global complet (CV, Campus, Event, Community, Mobility, profil, notifications) reste à auditer et raccorder selon guards, non déclaré fini.
