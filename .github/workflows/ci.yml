@@ -252,6 +252,9 @@ jobs:
       - name: Offline-first, encrypted backup and device-session regression tests
         run: pnpm test:offline-first
 
+      - name: Gmail PDF extraction — real synthetic CV
+        run: node --experimental-strip-types --test scripts/recruiter-pdf-runtime.test.mjs
+
       - name: Typecheck
         run: pnpm typecheck
 
