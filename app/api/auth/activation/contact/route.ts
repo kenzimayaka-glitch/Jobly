@@ -3,7 +3,8 @@ import {createClient} from "@supabase/supabase-js";
 import {adminClient} from "@/lib/server-auth";
 import {enforceApiRateLimit} from "@/lib/server-security";
 import {canonicalJoblyIdentifier} from "@/lib/identity-v2";
-import {MANAGED_ACTIVATION_ENABLED,isActivationCode} from "@/lib/managed-activation-policy";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
+import {isProviderEmailOtp} from "@/lib/recovery-policy";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(body:Record<string,unknown>,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -33,7 +34,7 @@ export async function POST(req:NextRequest){
    if(sent.error) console.warn("JOBLY_CONTACT_DELIVERY_UNCONFIRMED");
    return reply({message:generic});
   }
-  if(!isActivationCode(body.code))return invalid();
+  if(!isProviderEmailOtp(body.code))return invalid();
   const verified=await provider.auth.verifyOtp({email:owner.email!,token:body.code,type:"email"});
   if(verified.error||verified.data.user?.id!==owner.id||!verified.data.user.email_confirmed_at||!verified.data.session){
    if(verified.data.session)await provider.auth.signOut({scope:"local"});
