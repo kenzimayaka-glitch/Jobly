@@ -1170,3 +1170,8 @@ html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)
 @media(min-width:640px){.jobly-identity-hero{padding:32px 32px 20px;min-height:420px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.jobly-identity-stage{min-height:340px}}
 @media(max-width:359px){.jobly-identity-hero{padding:16px 10px 12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.jobly-identity-description{font-size:.8rem}}
 @media(prefers-reduced-motion:reduce){.jobly-identity-stage *{animation:none!important;transition:none!important}}
+
+/* Keep the portrait physically right even when the surrounding UI is RTL. */
+.jobly-identity-hero{direction:ltr}
+.jobly-identity-copy{grid-column:1;grid-row:1}
+.jobly-identity-search input:focus-visible,.jobly-identity-search button:focus-visible,.jobly-identity-assistant:focus-visible{outline:2px solid #0066ff;outline-offset:3px}

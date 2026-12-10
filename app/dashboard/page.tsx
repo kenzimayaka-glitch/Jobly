@@ -78,9 +78,20 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
+    let ownerAuthId:string|null=null;
+    const client=getSupabaseClient();
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+      if(event==="SIGNED_OUT"||(ownerAuthId!==null&&session?.user.id!==ownerAuthId)){
+        cancelled=true;
+        setData(null);setJobs(null);setApplications(null);setWelcomeBonus(null);
+        router.replace("/");
+      }
+    });
     (async () => {
-      const session = await getSupabaseClient().auth.getSession();
+      const session = await client.auth.getSession();
+      if(cancelled)return;
       if (!session.data.session) { router.replace("/"); return; }
+      ownerAuthId=session.data.session.user.id;
       const token = session.data.session.access_token;
       try {
         const [profileRes, jobsRes, applicationsRes, welcomeRes] = await Promise.all([
@@ -105,7 +116,7 @@ export default function DashboardPage() {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; subscription.unsubscribe(); };
   }, [router]);
 
   const profileCompletion = useMemo(() => {

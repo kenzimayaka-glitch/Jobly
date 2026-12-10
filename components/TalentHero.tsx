@@ -75,7 +75,7 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
         }
         if(active){
           publish(cutout,true);
-          if(!played.current){played.current=true;setAnimating(true);}
+          if(!played.current){played.current=true;if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setAnimating(true);}
         }
       }catch{/* keep authentic original or neutral empty state; never log signed URLs */}
     };
@@ -87,7 +87,7 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
   },[key,photoUrl,heroPhotoUrl,ownerKey]);
   const current=portrait?.key===key?portrait:null;
   return <section className="jobly-identity-hero" aria-label={en?"Your professional space":"Votre espace professionnel"}>
-    <div className="jobly-identity-copy">
+    <div className="jobly-identity-copy" dir="auto">
       <p className="jobly-identity-greeting">{en?"Welcome":"Bonjour"}{firstName?", "+firstName:""} !</p>
       <h1>{en?"Your career deserves a real copilot.":"Votre carrière mérite un vrai copilote."}</h1>
       <p className="jobly-identity-description">{en?"Find opportunities, grow your skills and move forward with confidence.":"Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités."}</p>

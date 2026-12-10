@@ -1,3 +1,9 @@
+# 10/12/2026 — B4.1 complément confidentialité et accessibilité
+- [6c3756e8](https://github.com/kenzimayaka-glitch/Jobly/commit/6c3756e8cbbbcbbd731266fb4952bac5487fd7a5) publié, [Android 48656112053](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48656112053) queued au relevé, Web non retourné. API /profile relue : id interne et URL signées propriétaire confirmés par source, pas par essai réel.
+- Complément : purge des données affichées au changement de session/déconnexion et refus de résultats asynchrones tardifs, portrait physiquement à droite même RTL, animation non déclenchée si réduction motion, focus visible. Test statique ajouté. Le mode clair conserve le hero signature nuit sur le reste de l'interface claire ; adaptation et contraste à qualifier sur appareil. Nouvelle CI requise.
+- Maquette approuvée archivée textuellement dans prompt v1.3 ; pas de binaire ajouté ni preuve de rendu hébergé. Détourage local et fidélité des bords non certifiés visuellement ; pas de changement PROD/API/DB.
+---
+
 # 10/12/2026 — B4.1 : JOBLY Immersive Identity 360° approuvé, prompt v1.3
 - Mandat propriétaire : validation explicite de la maquette grand portrait droit, fond supprimé, visage/corps intacts, contours fins bleu/jaune, verre/profondeur, séquence unique 950ms, trois points à la place du petit avatar. Maquette illustrative (non capture réelle) ; image binaire non ajoutée au dépôt, spécification écrite figée dans prompt v1.3. Ne pas reprendre logo/chiffres/tabs fictifs de maquette.
 - 104e5946 Android [48652977413](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48652977413) SUCCESS ; Web [48652977430](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48652977430) FAILURE TS2339 BottomNav labelKey sur union. Correction annotation NavItem[] sans modifier droits/destinations.
