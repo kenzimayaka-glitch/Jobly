@@ -86,6 +86,54 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
     return()=>{active=false;controller.abort();subscription.unsubscribe();urls.forEach(URL.revokeObjectURL);};
   },[key,photoUrl,heroPhotoUrl,ownerKey]);
   const current=portrait?.key===key?portrait:null;
+  const stageRef=useRef<HTMLDivElement>(null);
+  const cutoutReady=Boolean(current?.cutout);
+  useEffect(()=>{
+    const stage=stageRef.current;
+    if(!stage||!cutoutReady)return;
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const dataSaver=window.matchMedia("(prefers-reduced-data: reduce)");
+    const connection=(navigator as Navigator & {connection?:EventTarget & {saveData?:boolean}}).connection;
+    let frame=0,visible=false;
+    const reset=()=>{
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;
+      stage.style.removeProperty("--identity-depth");
+      stage.style.removeProperty("--identity-angle");
+    };
+    const schedule=()=>{
+      if(!visible||document.hidden||motion.matches||dataSaver.matches||connection?.saveData){reset();return;}
+      if(frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        const rect=stage.getBoundingClientRect();
+        const viewport=window.innerHeight;
+        // Bidirectional, bounded and scroll-driven only: no idle animation loop.
+        const progress=Math.max(-1,Math.min(1,(viewport/2-(rect.top+rect.height/2))/Math.max(1,viewport/2)));
+        stage.style.setProperty("--identity-depth",String(progress));
+        stage.style.setProperty("--identity-angle",String(progress*1.2)+"deg");
+      });
+    };
+    if(typeof IntersectionObserver==="undefined")return;
+    const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);schedule();});
+    observer.observe(stage);
+    window.addEventListener("scroll",schedule,{passive:true,capture:true});
+    window.addEventListener("resize",schedule,{passive:true});
+    document.addEventListener("visibilitychange",schedule);
+    motion.addEventListener("change",schedule);
+    dataSaver.addEventListener("change",schedule);
+    connection?.addEventListener("change",schedule);
+    return()=>{
+      observer.disconnect();
+      window.removeEventListener("scroll",schedule,true);
+      window.removeEventListener("resize",schedule);
+      document.removeEventListener("visibilitychange",schedule);
+      motion.removeEventListener("change",schedule);
+      dataSaver.removeEventListener("change",schedule);
+      connection?.removeEventListener("change",schedule);
+      reset();
+    };
+  },[cutoutReady,key]);
   return <section className="jobly-identity-hero" aria-label={en?"Your professional space":"Votre espace professionnel"}>
     <div className="jobly-identity-copy" dir="auto">
       <p className="jobly-identity-greeting">{en?"Welcome":"Bonjour"}{firstName?", "+firstName:""} !</p>
@@ -93,7 +141,7 @@ export default function TalentHero({photoUrl,heroPhotoUrl,firstName="",ownerKey,
       <p className="jobly-identity-description">{en?"Find opportunities, grow your skills and move forward with confidence.":"Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités."}</p>
       {alpha&&<Link href="/ai/companion" className="jobly-identity-assistant"><Sparkles size={18} aria-hidden="true"/>{en?"Talk to J’IA":"Parler à J’IA"}</Link>}
     </div>
-    <div className={"jobly-identity-stage"+(current?.cutout?" is-cutout":"")+(current?.cutout&&animating?" is-revealing":"")} data-testid="talent-identity-stage" onAnimationEnd={e=>{if(e.animationName==="jobly-identity-reveal")setAnimating(false);}}>
+    <div ref={stageRef} className={"jobly-identity-stage"+(current?.cutout?" is-cutout":"")+(current?.cutout&&animating?" is-revealing":"")} data-testid="talent-identity-stage" onAnimationEnd={e=>{if(e.animationName==="jobly-identity-reveal")setAnimating(false);}}>
       <div className="jobly-identity-halo" aria-hidden="true"/>
       <div className="jobly-identity-glass" aria-hidden="true"/>
       <div className="jobly-identity-glass second" aria-hidden="true"/>
