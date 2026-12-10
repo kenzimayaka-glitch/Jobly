@@ -23,7 +23,7 @@ async function api(route,actor=null,method="GET",body){
  if(actor){headers.authorization="Bearer "+actor.token;headers["x-jobly-device-id"]="bulk-"+actor.id;}
  if(body!==undefined)headers["content-type"]="application/json";
  const res=await fetch(base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:"manual",signal:AbortSignal.timeout(30000)});
- return {status:res.status,data:await res.json().catch(()=>null)};
+ return {status:res.status,data:await res.json().catch(()=>null),headers:res.headers};
 }
 async function uploadPhoto(actor,bytes,mime,kind="profile",filename="fixture.bin"){
  const form=new FormData();form.append("kind",kind);form.append("photo",new Blob([bytes],{type:mime}),filename);
@@ -141,6 +141,14 @@ try{
   await expected("notification cannot be listed by another account","/api/notifications",200,observer,"GET",undefined,x=>x?.count===0);
   await expected("notification cannot be marked read by another account","/api/notifications",404,observer,"PATCH",{id:notificationId});
   await expected("notification unauthenticated mutation denied","/api/notifications",401,null,"PATCH",{id:notificationId});
+  await expected("malformed notification UUID rejected","/api/notifications",400,talent,"PATCH",{id:"not-a-uuid"});
+  await expected("unknown notification UUID rejected","/api/notifications",404,talent,"PATCH",{id:randomUUID()});
+  await check("notification private responses are never cached",async()=>{
+   for(const [actor,method,body,status] of [[talent,"GET",undefined,200],[null,"GET",undefined,401],[talent,"PATCH",{id:"invalid"},400],[observer,"PATCH",{id:notificationId},404]]){
+    const r=await api("/api/notifications",actor,method,body);
+    assert.equal(r.status,status);assert.match(r.headers.get("cache-control")||"",/no-store/);
+   }
+  });
   await check("notification read persists and replay is idempotent",async()=>{
    const first=await api("/api/notifications",talent,"PATCH",{id:notificationId});
    assert.equal(first.status,200);assert.ok(first.data.notification.readAt);
@@ -148,6 +156,27 @@ try{
    assert.equal(second.status,200);assert.equal(second.data.notification.readAt,first.data.notification.readAt);
    const list=await api("/api/notifications",talent);
    assert.equal(list.status,200);assert.equal(list.data.notifications[0].readAt,first.data.notification.readAt);
+  });
+  // Exercise the native provider proof on an owned disposable E2E identity.
+  // generateLink returns an OTP for custom delivery; it does not send mail.
+  // Never log any token, link, session, or provider response.
+  await check("native recovery OTP is owner-bound and single-use without external delivery",async()=>{
+   const identity=await db.auth.admin.getUserById(observer.authId);
+   assert.ok(!identity.error&&identity.data.user?.email===observer.email&&identity.data.user?.app_metadata?.e2e_ci_run===run,"Fixture identity not confirmed");
+   const generated=await db.auth.admin.generateLink({type:"recovery",email:observer.email});
+   assert.ok(!generated.error&&generated.data.user?.id===observer.authId,"Native recovery proof generation failed");
+   const otp=generated.data.properties?.email_otp;
+   assert.ok(typeof otp==="string"&&/^[0-9]{6}$/.test(otp),"Native six-digit proof unavailable");
+   const verifier=createClient(url,pub,opts);
+   try{
+    const verified=await verifier.auth.verifyOtp({email:observer.email,token:otp,type:"recovery"});
+    assert.ok(!verified.error&&verified.data.user?.id===observer.authId&&Boolean(verified.data.session),"Native recovery proof verification failed");
+    const replay=await verifier.auth.verifyOtp({email:observer.email,token:otp,type:"recovery"});
+    assert.ok(Boolean(replay.error)&&!replay.data.session,"Native recovery proof replay was not rejected");
+   }finally{
+    const revoked=await verifier.auth.signOut({scope:"local"});
+    assert.ok(!revoked.error,"Disposable recovery session revocation failed");
+   }
   });
   await check("another account cannot retrieve private owner photo",async()=>{
    const own=await api("/api/auth/profile-photo",observer);assert.equal(own.status,200);assert.equal(own.data.url,null);
