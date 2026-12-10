@@ -968,7 +968,11 @@ class MainActivity : ComponentActivity() {
                         if (nativeLoginState != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null) return
                         val country = body.optString("country").takeIf { it in NativeSignupDetailsContract.countries } ?: return
                         nativeSignupDetailsChannel = NativeLoginChannel(nonce, view.url.orEmpty(), replyProxy)
-                        nativeSignupDetails = NativeSignupDetailsState(nonce, country)
+                        val prefill = body.optJSONObject("details")?.let { value ->
+                            NativeSignupDetailsInput(value.optString("firstName").take(120), value.optString("lastName").take(120),
+                                value.optString("phone").filter { it in '0'..'9' }.take(15), country, value.optString("email").take(254))
+                        }
+                        nativeSignupDetails = NativeSignupDetailsState(nonce, country, initial = prefill)
                         root.visibility = View.INVISIBLE; alphaOpening = false
                         return
                     }

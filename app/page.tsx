@@ -590,7 +590,9 @@ export default function Home() {
           const d = JSON.parse(raw);
           if (d.firstName) setFirstName(d.firstName);
           if (d.lastName) setLastName(d.lastName);
-          if (d.phone) setPhone(d.phone);
+          const savedCountry = COUNTRIES.find(item=>item.code===d.country);
+          if (savedCountry) setCountry(savedCountry);
+          if (typeof d.phone==="string") setPhone(savedCountry&&d.phone.startsWith(savedCountry.dialCode)?d.phone.slice(savedCountry.dialCode.length):d.phone);
         } catch {}
       };
       const SAFE_SCREENS: Screen[] = ["login", "signup", "forgot", "reset-sent"];
@@ -850,7 +852,7 @@ export default function Home() {
   function openNativeDetails(){
     const bridge=nativeDetailsBridge();if(!bridge||!nativeDetailsAvailable||busy||signupRequestInFlight.current)return;
     const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;
-    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code}));}catch{nativeDetailsNonce.current=null;}
+    try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code,details:{firstName:firstName.slice(0,120),lastName:lastName.slice(0,120),phone:phone.slice(0,15),email:email.slice(0,254)}}));}catch{nativeDetailsNonce.current=null;}
   }
   async function verifySignupOtp() {
     if (otpInFlight.current) return;

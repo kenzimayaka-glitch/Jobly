@@ -1,3 +1,10 @@
+# 10/12/2026 — B2.5 complément : reprise des saisies et recette Compose
+
+- Après acd6d17e : préremplissage natif à partir des champs Web non secrets, sélection pays avec LazyColumn, restauration brouillon E.164 sans double indicatif et avec pays mémorisé. Test Compose vérifie refus initial, préremplissage, téléphone CM avec zéro initial, payload exact, validation pays et e-mail. Ne déclenche aucun OTP réel.
+- Qualification du nouveau SHA attendue. Opt-in inscription initiale puis retour vers OTP existant, pas encore de shell unique entre toutes étapes. Aucune nouvelle route entièrement migrée ni modification des secrets/prod.
+
+---
+
 # 10/12/2026 — B2.5 reprise stricte et inscription initiale
 
 - Arbitrage J’IA accepté par propriétaire, prompt maître inchangé. Révision 64145b60 : 48596000091 Web typecheck SUCCESS ; 48595999591 Android 3/3 SUCCESS. Run 48594349041 3/3 SUCCESS. Runs intermédiaires 48594507700 et 48595793562 : instrumentation NativeActivationFlowTest intermittente (titre confirmation e-mail absent après clic setup) ; 48594507700 APK Maven 429. Dernier SHA vert ne prouve pas disparition durable. Test activation : ciblage des champs éditables, remplacement explicite des valeurs, assertions et séquence inchangées. Nouvelle recette requise.
