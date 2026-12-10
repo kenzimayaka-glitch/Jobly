@@ -224,9 +224,9 @@
       "source": "app/auth/activation/page.tsx",
       "blob": "e8b9133c59f3fd75fa496eaba087aa3531e8fe25",
       "bulk": "B2",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "android": "PARTIAL_NATIVE_ACTIVATION_OPT_IN_PENDING_INTEGRATION",
+      "roleApiActions": "managed invited account; POST activation six-digit code, PUT identifier/password/confirmation, POST activation/contact request/verify provider 6–10 digit email OTP; server flags and grants retained",
+      "proof": "NativeActivationScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; isolated hosted E2E pending"
     },
     {
       "route": "/auth/callback",

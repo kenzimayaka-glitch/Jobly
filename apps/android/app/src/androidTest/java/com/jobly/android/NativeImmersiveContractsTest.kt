@@ -47,6 +47,25 @@ class NativeImmersiveContractsTest {
         assertNull(NativeRecoveryContract.proof("other=abc.def.ghi"))
         assertNull(NativeRecoveryContract.proof("jobly_recovery_v2=invalid"))
     }
+    @Test fun activationKeepsTemporaryAndProviderCodesDistinct() {
+        val origin = "https://jobly.example"
+        assertTrue(NativeActivationContract.accepts("$origin/auth/activation", origin))
+        assertFalse(NativeActivationContract.accepts("$origin/auth/activation?next=x", origin))
+        assertFalse(NativeActivationContract.accepts("https://evil.example/auth/activation", origin))
+        assertEquals("JB-NOM", NativeActivationContract.canonical(" jb-nom "))
+        assertNull(NativeActivationContract.canonical("JB-A"))
+        assertTrue(NativeActivationContract.temporaryCode("123456"))
+        assertFalse(NativeActivationContract.temporaryCode("1234567"))
+        assertTrue(NativeActivationContract.emailCode("1234567890"))
+        assertFalse(NativeActivationContract.emailCode("12345"))
+        assertFalse(NativeActivationContract.password("        "))
+        assertEquals("PUT", ActivationAction.SETUP.method)
+        assertEquals("/api/auth/activation/contact", ActivationAction.VERIFY_EMAIL.path)
+        val grant = "12345678-1234-1234-1234-123456789012." + "a".repeat(64)
+        assertEquals(grant, NativeActivationContract.grant("jobly_activation_v2=$grant; HttpOnly; Secure"))
+        assertNull(NativeActivationContract.grant("jobly_recovery_v2=$grant"))
+        assertEquals("", NativeActivationContract.grant("jobly_activation_v2=; Max-Age=0"))
+    }
     @Test fun photoAndPhraseShareOneClockWithoutCrossSceneText() {
         for (i in 0..6) {
             val start = i * 5000L

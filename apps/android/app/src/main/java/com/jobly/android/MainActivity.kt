@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private var nativePublicRoute by mutableStateOf<String?>(null)
     private var nativeLoginState by mutableStateOf<NativeLoginState?>(null)
     private var nativeRecovery by mutableStateOf<NativeRecoveryGateway?>(null)
+    private var nativeActivation by mutableStateOf<NativeActivationGateway?>(null)
     private var nativeLoginChannel: NativeLoginChannel? = null
     private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
@@ -106,12 +107,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativeActivation != null -> Unit // Compose owns activation back handling.
                     nativeRecovery != null -> Unit // Compose BackHandler owns recovery and blocks navigation while a request is active.
                     nativeLoginState != null -> if (nativeLoginState?.busy != true) closeNativeLogin() else Unit
                     nativePublicRoute != null -> leaveNativePublicPage(back = true)
@@ -393,6 +395,7 @@ class MainActivity : ComponentActivity() {
                 )
                 installNativeLoginBridge(this)
                 installNativeRecoveryBridge(this)
+                installNativeActivationBridge(this)
                 bridgeAvailable = true
             } else {
                 bridgeAvailable = false
@@ -429,6 +432,7 @@ class MainActivity : ComponentActivity() {
                     super.onPageStarted(view, url, favicon)
                     closeNativeLogin()
                     closeNativeRecovery()
+                    closeNativeActivation()
                     syncNativePublicRoute(url)
                     alphaNavigation.hide()
                     alphaNonce = null
@@ -441,6 +445,7 @@ class MainActivity : ComponentActivity() {
                     super.doUpdateVisitedHistory(view, url, isReload)
                     if (nativeLoginChannel?.url != url) closeNativeLogin()
                     if (!NativeRecoveryContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeRecovery()
+                    if (!NativeActivationContract.accepts(url, baseUri.scheme + "://" + baseUri.authority)) closeNativeActivation()
                     syncNativePublicRoute(url)
                 }
 
@@ -873,7 +878,7 @@ class MainActivity : ComponentActivity() {
                     if (applicationMode || assistantMode || !NativeLoginContract.accepts(url, origin)) return
                     when (body.optString("type")) {
                         "open" -> {
-                            if (nativeLoginChannel != null) return
+                            if (nativeLoginChannel != null || nativeRecovery != null || nativeActivation != null) return
                             nativeLoginChannel = NativeLoginChannel(nonce, url, replyProxy)
                             nativeLoginState = NativeLoginState(nonce)
                             root.visibility = View.INVISIBLE
@@ -911,13 +916,34 @@ class MainActivity : ComponentActivity() {
                     isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
                     val origin = baseUri.scheme + "://" + baseUri.authority
                     if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
-                        applicationMode || assistantMode || nativeRecovery != null || nativeLoginState != null ||
+                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeLoginState != null ||
                         !NativeRecoveryContract.accepts(view.url.orEmpty(), origin)) return
                     nativeRecovery = NativeRecoveryApi(origin)
                     root.visibility = View.INVISIBLE
                     alphaOpening = false
                 }
             })
+    }
+    private fun installNativeActivationBridge(view: WebView) {
+        WebViewCompat.addWebMessageListener(view, "joblyNativeActivation", allowedJoblyOrigins,
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
+                    isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
+                    val origin = baseUri.scheme + "://" + baseUri.authority
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
+                        applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null ||
+                        nativeLoginState != null || !NativeActivationContract.accepts(view.url.orEmpty(), origin)) return
+                    nativeActivation = NativeActivationApi(origin)
+                    root.visibility = View.INVISIBLE
+                    alphaOpening = false
+                }
+            })
+    }
+    private fun closeNativeActivation() {
+        val activation = nativeActivation ?: return
+        activation.clear()
+        nativeActivation = null
+        if (::root.isInitialized) root.visibility = View.VISIBLE
     }
     private fun closeNativeRecovery() {
         val recovery = nativeRecovery ?: return

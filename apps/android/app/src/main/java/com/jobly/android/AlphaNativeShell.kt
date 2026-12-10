@@ -28,11 +28,12 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     onBack: () -> Unit, nativePublicRoute: String? = null, onPublicHome: () -> Unit = {},
     nativeLoginState: NativeLoginState? = null, onNativeLogin: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onNativeLoginClose: () -> Unit = {}, nativeRecovery: NativeRecoveryGateway? = null,
-    onRecoveryClose: () -> Unit = {}, onRecoveryLogin: () -> Unit = {}) {
+    onRecoveryClose: () -> Unit = {}, onRecoveryLogin: () -> Unit = {},
+    nativeActivation: NativeActivationGateway? = null, onActivationClose: () -> Unit = {}, onActivationLogin: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null) navigation.state else null
+            val state = if (nativePublicRoute == null && nativeLoginState == null && nativeRecovery == null && nativeActivation == null) navigation.state else null
             val fontScale = LocalDensity.current.fontScale
             val navHeight = if (fontScale > 1.3f) 104.dp else 84.dp
             val haptic = LocalHapticFeedback.current
@@ -87,6 +88,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             }
             if (nativeLoginState != null) NativeLoginScreen(nativeLoginState, motion, onNativeLogin, onNativeLoginClose)
             if (nativeRecovery != null) NativeRecoveryScreen(nativeRecovery, motion, onRecoveryClose, onRecoveryLogin)
+            if (nativeActivation != null) NativeActivationScreen(nativeActivation, motion, onActivationClose, onActivationLogin)
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }

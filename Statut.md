@@ -1,3 +1,11 @@
+# 10/12/2026 — B2.3 activation native selon prompt maître
+
+- Reprise 05dd0e9a. Au relevé : 48591008982 et 48591250421 privacy + APK SUCCESS, émulateurs en cours ; 48591555903 privacy SUCCESS, APK/émulateur en cours. Pas de confusion avec 48587828567 (3/3).
+- Lecture contrats activation POST/PUT et contact POST, policies V2 et récupération. Construction NativeActivationScreen.kt + gateway HTTPS natif, origine exacte/route sans query ni fragment, aucun redirect, grant jobly_activation_v2 uniquement en mémoire et envoyé seulement au PUT, code temporaire 6 chiffres distinct OTP fournisseur 6–10. Setup trois champs avec préfixe JB- fixe, aucune ressaisie ancien secret ; confirmation contact obligatoire, état final uniquement sur activated=true, mode reprise contact, renvoi, erreurs, chargement, header persistant intra-parcours compact, retour contrôlé. Opt-in depuis Web FR compatible, flag original conservé, aucune modification IAM, base, secrets ou production. Tests de contrat ajoutés, nouvelle CI à vérifier.
+- 4/117 routes entièrement codées, 3 partielles (racine, recovery, activation), 110 autres non migrées. B2 demeure jaune, pas de preuve E2E réelle. Prochain lot inscription/OTP, onboarding, footer et langues, environnement preview isolé, contre-audit. La 7e photo invitation mail n'est pas remplacée par une photo trompeuse. 
+
+---
+
 # 10/12/2026 — Checkpoint qualification prompt maître
 
 Révision code 00d1fb947b18f8eea457979a2d186aea4b4d893f (sélection du champ éditable dans le test Compose, pas de modification de règles métier). Run [48591555903](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48591555903) : [{"name":"privacy-tests","id":149312547679,"status":"in_progress","conclusion":null},{"name":"android-debug-build","id":149312548258,"status":"in_progress","conclusion":null},{"name":"android-emulator-smoke","id":149312548304,"status":"in_progress","conclusion":null}]. Run intermédiaire 48591493275 (e7a6cb39) en cours au contrôle ; 48591008982 et 48591250421 privacy SUCCESS, APK et émulateur en cours. Ne pas confondre campagnes et SHA. L'ancien 48587828567 reste SUCCESS 3/3. 4/117 routes codées intégralement, deux partielles, 111 restantes hors de ces deux partielles ; pas de qualification complète ni de déploiement. Contre-audit indépendant, photo invitation email et environnement de recette isolé restent ouverts. 
