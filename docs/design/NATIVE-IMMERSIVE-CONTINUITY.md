@@ -1,3 +1,11 @@
+# 10/12/2026 — Checkpoint B2.5 (arbitrage J’IA validé)
+
+- Dernière qualification J’IA 64145b60 : Web 48596000091 SUCCESS + Android 48595999591 3/3 SUCCESS. Arbitrage propriétaire consigné, prompt maître inchangé. Pas de déploiement ni validation visuelle réelle.
+- acd6d17e : formulaire identification natif, catalogue pays et API OTP préservés, test parité ; Web 48606717973 SUCCESS ; Android 48606717900 au relevé [{"name":"privacy-tests","status":"completed","conclusion":"success"},{"name":"android-debug-build","status":"in_progress","conclusion":null},{"name":"android-emulator-smoke","status":"in_progress","conclusion":null}]. 759ddd92 : préremplissage, correctif brouillon, LazyColumn pays et test Compose ; campagnes propres au SHA [{"id":48606952372,"name":"JOBLY first welcome web qualification","status":"in_progress","conclusion":null},{"id":48606952385,"name":"Android J'IA WebView","status":"in_progress","conclusion":null}]. Aucun résultat non observé déclaré vert.
+- Réserves : instabilité test activation (ancien runs 48594507700 / 48595793562) et Maven 429 ; test renforcé sans suppression d'assertions, nouvelle vérification nécessaire. Inscription initiale FR opt-in, 4/117 intégralement codées, 3 partielles, 110 restantes. Identité finale/consentement/photo/Google onboarding, choix univers, enveloppe unique, autres langues, 7e photo, preview isolée, E2E réel et audit indépendant ouverts. Production, IAM, DB, secrets intacts.
+
+---
+
 # 10/12/2026 — B2.5 complément : reprise des saisies et recette Compose
 
 - Après acd6d17e : préremplissage natif à partir des champs Web non secrets, sélection pays avec LazyColumn, restauration brouillon E.164 sans double indicatif et avec pays mémorisé. Test Compose vérifie refus initial, préremplissage, téléphone CM avec zéro initial, payload exact, validation pays et e-mail. Ne déclenche aucun OTP réel.
