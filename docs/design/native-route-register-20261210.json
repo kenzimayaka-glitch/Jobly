@@ -405,8 +405,8 @@
       "blob": "53de1fdb4a029a59324abe7bbf7de7aeb503b1c5",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated GET /api/applications and per-ID mutation, existing filtering and refresh, /jobs entry; preserve owner restrictions, statuses and error handling. Source-level contract only.",
+      "proof": "Source review: app/candidatures/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/career-brain",
@@ -450,8 +450,8 @@
       "blob": "fdc2539504a4c2ddb4186cbb3a08f3aca8993f9c",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Shared useCareerOs GET /api/career-os?lang with bearer, existing discoverability setting /api/talent/discoverability and links GPS/Gap/Readiness/Radar/market/Campus. Single source of career state, no parallel metrics.",
+      "proof": "Source review: app/career-os/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/career/recruitment360/[applicationId]",
@@ -539,7 +539,7 @@
       "source": "app/ecosystem/page.tsx",
       "blob": "24c1433c0bde9aec62d8931926271270c846a98d",
       "bulk": "B4",
-      "android": "PARTIAL_NATIVE_LOGIN_AND_SIGNUP_OTP_PENDING_INTEGRATION",
+      "android": "PARTIAL_NATIVE_ECOSYSTEM_SELECTOR_PENDING_INTEGRATION",
       "roleApiActions": "Existing choice Talent /dashboard, Recruiter /recruiter, Partner /partner, remembers last ecosystem ID locally (not authorization); institution /institution guarded by destination; mode=switcher existing presentation; no API in selector. Bon Plan flag currently unused in selector, do not invent access. Responsive scrolling and native button semantics preserved; Compose migration pending. Native Compose selector FR through exact route bridge: three original cards and Institution, exact official images, single selection; Web handler stores existing last ecosystem and navigates. Other options preserve Web header, account/notification controls; no authorization or entitlements granted.",
       "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration."
     },
@@ -657,8 +657,8 @@
       "blob": "77251accd197600362eeaea25c22938f0a604054",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "JoblyOfferFeed: authenticated GET jobs scoped by market/countries, applications list, sources ingestion/reprocess, batch-check, prepare application POST, CV-share, batch preparation and review state. Preserve consent and existing server guards; audit side-effectful ingestion, external sharing and submission idempotency before native migration. No new automatic actions.",
+      "proof": "Source review: app/jobs/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/join",
@@ -801,8 +801,8 @@
       "blob": "2fbdb9fab435f0719bed88caad9042b4ec000c75",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Android Alpha PartnerDashboard paymentOnly and legacy commissions history, authenticated profile/commission endpoints; display payable/paid/pending, billing-dependent Mobile Money, no simulated transfer or payment grant.",
+      "proof": "Source review: app/partner/payment/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/partner/profile",
@@ -819,8 +819,8 @@
       "blob": "ceda04f070396cc498d770c93896ced5cc90f5ea",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Android Alpha PartnerDashboard referralOnly and legacy referral view; authenticated profile, commissions through shared workspace, referral link copy, no authorization from local state.",
+      "proof": "Source review: app/partner/referral/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/partner/settings",
@@ -873,8 +873,8 @@
       "blob": "3560121065238119743fc5cea29a79c4fffd8cda",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated application and jobs lists, per-ID pipeline status mutation, refresh and Recruitment360 links. Preserve company ownership and transitions; cross-view consistency and error rollback to qualify.",
+      "proof": "Source review: app/recruiter/ats/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/recruiter/candidatures",
@@ -882,8 +882,8 @@
       "blob": "73fea8aedf2b1949580dd2623310d52e88ec477e",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated /api/recruiter/applications, Gmail import POST, Gmail connect settings, accept/reject sends email via existing recruiter Gmail then PATCH per ID; review risk of partial completion and duplicate email if PATCH fails. No real email sent in audit. Preserve explicit consent.",
+      "proof": "Source review: app/recruiter/candidatures/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/recruiter/discover/[token]",
@@ -918,8 +918,8 @@
       "blob": "3f9efe3e2231a8648ec01307167b9bba4766d86a",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Authenticated /api/recruiter/jobs plus /api/recruiter/applications?markViewed=0; refresh, create, listings and job details. Preserve markViewed=0 semantics and company scope.",
+      "proof": "Source review: app/recruiter/jobs/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
     },
     {
       "route": "/recruiter/listings",
