@@ -28,11 +28,24 @@ export function writeSignupDraft(fields:SignupFields) {
     window.sessionStorage.setItem(TAB_KEY,id);
   } catch {}
 }
+function currentRaw():string|null {
+  const raw=window.localStorage.getItem(SIGNUP_DRAFT_KEY);
+  if(!raw)return null;
+  let id:string|undefined;
+  try { const value=JSON.parse(raw); if(typeof value?.id==="string")id=value.id; } catch {}
+  // Lazily delete expired, legacy or malformed records; do not delete a valid
+  // draft merely because it belongs to a different account or tab.
+  if(!id || !parseSignupDraft(raw,{id})){
+    if(window.localStorage.getItem(SIGNUP_DRAFT_KEY)===raw)window.localStorage.removeItem(SIGNUP_DRAFT_KEY);
+    return null;
+  }
+  return raw;
+}
 export function readSignupDraft(email:string) {
-  try { return parseSignupDraft(window.localStorage.getItem(SIGNUP_DRAFT_KEY),{email:normalize(email)}); } catch { return null; }
+  try { return parseSignupDraft(currentRaw(),{email:normalize(email)}); } catch { return null; }
 }
 export function readPendingSignupDraft() {
-  try { return parseSignupDraft(window.localStorage.getItem(SIGNUP_DRAFT_KEY),{id:window.sessionStorage.getItem(TAB_KEY)||undefined}); } catch { return null; }
+  try { return parseSignupDraft(currentRaw(),{id:window.sessionStorage.getItem(TAB_KEY)||undefined}); } catch { return null; }
 }
 export function clearSignupDraft(email:string) {
   try {

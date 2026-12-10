@@ -159,6 +159,7 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [googleSetup, setGoogleSetup] = useState(false);
+  const [editIdentity, setEditIdentity] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -186,7 +187,8 @@ export default function OnboardingPage() {
       } else {
         try {
           const pending = readSignupDraft(data.session.user.email || "");
-          if (pending) setDraft({firstName:pending.firstName,lastName:pending.lastName,phone:pending.phone,country:pending.country});
+          if (pending && pending.firstName.trim() && pending.lastName.trim() && pending.phone.trim() && pending.country) setDraft({firstName:pending.firstName,lastName:pending.lastName,phone:pending.phone,country:pending.country});
+          else setEditIdentity(true);
         } catch {}
       }
       setUsername(typeof metadata.username === "string" ? metadata.username : "");
@@ -307,7 +309,7 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        {googleSetup && (
+        {(googleSetup || editIdentity) && (
           <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
             <label className="block">
               <span className="mb-1 block text-[11px] font-extrabold text-[#0A1931]">Prénom</span>

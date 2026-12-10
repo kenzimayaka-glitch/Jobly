@@ -234,8 +234,8 @@
       "blob": "f990f49e84f62fc945f3a66bce22d50224dc307d",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public callback only; Supabase exchangeCodeForSession or verifyOtp token_hash, authenticated identity-status gate, Google setup to /onboarding?source=google, optional recruiter Gmail connect and local safe next; error/back; never cache callback or transfer tokens to native.",
+      "proof": "app/auth/callback/page.tsx source audit; native deep link/session integration not qualified"
     },
     {
       "route": "/auth/recovery",
@@ -252,8 +252,8 @@
       "blob": "d2c9b8d3279f2048342a9befc96a45ffc4da0ddc",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Recovery-specific proof only, not ordinary session; updatePassword via existing provider, validate password, return to login, terms/privacy; online required.",
+      "proof": "app/auth/reset-password/page.tsx source audit; legacy link recovery E2E and native migration pending"
     },
     {
       "route": "/bons-plans/mobility",
@@ -522,8 +522,8 @@
       "blob": "8258aca9f9ea19fcb9a14800a85254b1a20b8490",
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public landing shared with applications; discovery copy and CTA back to root, no API; Android public page routed only on exact trusted origin.",
+      "proof": "NativePublicPages.kt and app/decouvrir-jobly/page.tsx source review; exact visual/copy and device parity pending"
     },
     {
       "route": "/download",
@@ -666,8 +666,8 @@
       "blob": "bb98517fe1c9e9e300e3c142f358adc527f8f7c5",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public redirect; preserves encoded ref query from share/referral to /; no API or independent native screen required, canonical alias to root; verify Android deep link preserves parameters.",
+      "proof": "app/join/page.tsx source audit; Android redirect parity pending"
     },
     {
       "route": "/legal/privacy",
@@ -675,8 +675,8 @@
       "blob": "a3d6f91bd2283b09ad7ca15ae3d84aa39d62d9b8",
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public legal document, nine sections, date, return root; no API; existing legal contact reservation preserved; offline asset policy to qualify.",
+      "proof": "NativePublicPages.kt, app/legal/privacy/page.tsx, legal parity assertions; legal/commercial validation pending"
     },
     {
       "route": "/legal/terms",
@@ -684,8 +684,8 @@
       "blob": "aee48c242796ab02a6e415fdadc0f811753a4da0",
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public legal document, nine sections, date, return root; no API; existing legal contact reservation preserved; offline asset policy to qualify.",
+      "proof": "NativePublicPages.kt, app/legal/terms/page.tsx, legal parity assertions; legal/commercial validation pending"
     },
     {
       "route": "/market-intelligence",
@@ -729,8 +729,8 @@
       "blob": "84d85152643ba895a88308c978302a22c6a7c8cc",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Verified session required, Google metadata or email-bound draft, missing identity can be re-entered; username availability/suggest, complete-signup, provider password update, optional profile-photo, consent; journey then J’IA and ecosystem; online required, no success on partial upload.",
+      "proof": "app/onboarding/page.tsx source audit; Compose, session rotation, retry and E2E pending"
     },
     {
       "route": "/opportunities",
@@ -756,8 +756,8 @@
       "blob": "092bbbc2ce02fadc896143b32244851255d275a0",
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_LOGIN_AND_SIGNUP_OTP_PENDING_INTEGRATION",
-      "roleApiActions": "LOGIN: existing loginWithUsernamePassword -> POST /api/auth/username/login -> existing session-manager; remaining entry flows WebView",
-      "proof": "NativeLoginScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx, contracts; existing session provider; isolated hosted qualification pending; first J’IA welcome replaced on web/PWA/hybrid Android, native Compose welcome not migrated; initial signup details native opt-in via existing OTP request, all 249 country/dial entries"
+      "roleApiActions": "Public entry/login via existing username login and session manager; signup details and provider OTP request/verify/resend; confirmed matching email before setup; username check/suggest, complete-signup, password update and optional photo with consent; Google, recovery, journey, J’IA and ecosystem; Android opt-in FR partial, identity completion still Web. Offline no auth success.",
+      "proof": "NativeLoginScreen.kt, NativeSignupDetailsScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx; baseline 30ac9ade 4/4 CI; d44ba81a pending exact qualification, hosted E2E pending"
     },
     {
       "route": "/partner/kyc",

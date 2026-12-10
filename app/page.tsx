@@ -590,14 +590,15 @@ export default function Home() {
       const restoreDraft = (verifiedEmail?: string) => {
         try {
           const d = verifiedEmail ? readSignupDraft(verifiedEmail) : readPendingSignupDraft();
-          if (!d) return;
+          if (!d) return false;
           if (!verifiedEmail) setEmail(d.email);
           if (d.firstName) setFirstName(d.firstName);
           if (d.lastName) setLastName(d.lastName);
           const restoredCountry=COUNTRIES.find(c=>c.code===d.country);
           if(restoredCountry)setCountry(restoredCountry);
           if(typeof d.phone==="string")setPhone(restoredCountry&&d.phone.startsWith(restoredCountry.dialCode)?d.phone.slice(restoredCountry.dialCode.length):d.phone.replace(/\D/g,""));
-        } catch {}
+          return Boolean(restoredCountry && d.firstName.trim() && d.lastName.trim() && d.phone.trim());
+        } catch { return false; }
       };
       const SAFE_SCREENS: Screen[] = ["login", "signup", "forgot", "reset-sent"];
       if (SAFE_SCREENS.includes(restored)) {
@@ -610,8 +611,8 @@ export default function Home() {
           const { data } = await getSupabaseClient().auth.getSession();
           if (data.session?.user?.email) {
             setEmail(data.session.user.email);
-            restoreDraft(data.session.user.email);
-            setScreen("signup-password");
+            if (restoreDraft(data.session.user.email)) setScreen("signup-password");
+            else window.location.replace("/onboarding");
           } else {
             setScreen("login");
           }
