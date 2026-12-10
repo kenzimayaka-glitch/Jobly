@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {legacyAppearanceAt,msToNextAppearance} from "./appearance-rotation";
 
 /**
- * Tenues de J'IA, choisies selon l'heure locale de la personne (pas l'heure serveur) :
- *   06:00–16:00  veste bleue     (blue)
- *   16:00–17:00  débardeur jaune (yellow)
- *   17:00–22:00  veste blanche   (white)
- *   22:00–06:00  débardeur jaune (yellow)
+ * Rotation pseudo-aléatoire commune Web/Android toutes les 5 heures,
+ * sans répétition immédiate. Les trois ensembles historiques ne sont pas
+ * le catalogue Ultra complet. L'ancien helper horaire reste pour compatibilité.
  *
  * Chaque tenue est un jeu de calques autonome dans public/jia/outfits/<outfit>/, recalé sur
  * le même canevas partagé (1408×1472) pour que rig et clips restent à la bonne échelle.
@@ -60,24 +59,22 @@ export function outfitForHour(hour: number): Outfit {
   return "yellow"; // 22h–6h
 }
 
-/** Tenue réellement affichable : celle du créneau si ses assets sont prêts, sinon repli sur le bleu. */
-function resolveOutfit(hour: number): Outfit {
-  const wanted = outfitForHour(hour);
-  return OUTFIT_ASSETS_READY[wanted] ? wanted : "blue";
-}
-
-/**
- * Tenue courante de J'IA, recalculée chaque minute (pas de rechargement de page nécessaire
- * pour voir le changement à l'heure pile). Toujours "blue" pendant le premier rendu serveur
- * pour éviter un écart d'hydratation ; la vraie tenue s'applique juste après le montage.
- */
+/** @deprecated outfitForHour is a historical schedule, not the runtime policy. */
 export function useOutfit(): Outfit {
   const [outfit, setOutfit] = useState<Outfit>("blue");
   useEffect(() => {
-    const tick = () => setOutfit(resolveOutfit(new Date().getHours()));
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      clearTimeout(timer);
+      const now=Date.now();
+      const wanted=legacyAppearanceAt(now);
+      setOutfit(OUTFIT_ASSETS_READY[wanted] ? wanted : "blue");
+      timer=setTimeout(tick,Math.min(60_000,msToNextAppearance(now)));
+    };
     tick();
-    const id = window.setInterval(tick, 60_000);
-    return () => window.clearInterval(id);
+    window.addEventListener("focus",tick);
+    document.addEventListener("visibilitychange",tick);
+    return () => { clearTimeout(timer);window.removeEventListener("focus",tick);document.removeEventListener("visibilitychange",tick); };
   }, []);
   return outfit;
 }

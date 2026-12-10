@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
@@ -40,7 +41,7 @@ internal object NativeJiaWelcomeCopy {
     )
     val languages = values.keys
     fun copy(language:String) = values[language] ?: values.getValue("fr")
-    fun outfit(hour:Int):String = when(hour) { in 6..15 -> "blue"; in 17..21 -> "white"; else -> "yellow" }
+    fun outfitAt(ms:Long):String = NativeJiaAppearanceRotation.at(ms)
 }
 private data class PortraitRect(val x:Float,val y:Float,val w:Float,val h:Float)
 private val portraitRects = mapOf(
@@ -89,7 +90,13 @@ internal fun welcomeLayers(outfit:String):List<String> = buildList {
 }
 @Composable internal fun NativeJiaWelcomeScreen(language:String,motion:Boolean,onContinue:()->Unit,onBack:()->Unit) {
     val copy=NativeJiaWelcomeCopy.copy(language)
-    val outfit=remember { NativeJiaWelcomeCopy.outfit(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
+    val outfit by produceState(NativeJiaWelcomeCopy.outfitAt(System.currentTimeMillis())) {
+        while(true) {
+            val now=System.currentTimeMillis()
+            value=NativeJiaWelcomeCopy.outfitAt(now)
+            delay(minOf(60_000L,NativeJiaAppearanceRotation.untilNext(now)))
+        }
+    }
     val entrance=remember { Animatable(if(motion) 0f else 1f) }
     LaunchedEffect(motion) { if(motion) entrance.animateTo(1f,tween(340)) else entrance.snapTo(1f) }
     CompositionLocalProvider(LocalLayoutDirection provides if(language=="ar")LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -101,7 +108,7 @@ internal fun welcomeLayers(outfit:String):List<String> = buildList {
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).graphicsLayer { alpha=entrance.value },verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Surface(Modifier.align(Alignment.CenterHorizontally).widthIn(max=280.dp).fillMaxWidth(),shape=RoundedCornerShape(28.dp),color=AlphaDesign.Sapphire) {
-                        WelcomePortrait(outfit,Modifier.fillMaxWidth().padding(12.dp))
+                        key(outfit) { WelcomePortrait(outfit,Modifier.fillMaxWidth().padding(12.dp)) }
                     }
                     Text(copy.kicker,color=AlphaDesign.Cyan,style=MaterialTheme.typography.labelLarge)
                     Text(copy.title,Modifier.semantics { heading() },style=MaterialTheme.typography.headlineLarge)

@@ -1,3 +1,11 @@
+# 10/12/2026 — B2.7 / A04 : rotation J’IA 5 h, mandat propriétaire
+
+- 9385a0d1 Android [48620144098](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48620144098) SUCCESS ; aucune campagne Web associée retournée au contrôle (ne pas extrapoler).
+- Prompt maître v1.1 amendé uniquement pour la rotation d'apparence : cinq heures absolues, pseudo-aléatoire, sans répétition immédiate, stabilité reload, même créneau Web/PWA/Android. Ancien horaire fixe retiré du runtime ; helper historique conservé pour compatibilité. Algorithmes TS/Kotlin avec 24 vecteurs de parité et assertions de stabilité. Aucun identifiant utilisateur. Les ensembles historiques 2D bleu/blanc/jaune sont les seuls actuellement raccordés ; l'accueil Compose et le hook Web utilisent la même politique.
+- Catalogue de reprise assets/jia/ultra/appearance-catalog.json : 116 références uniques indexées par empreinte (96 photos, 20 vidéos), 97 JPG source, aucune catégorie/tenue/coiffure inventée, 0 combinaison Ultra qualifiée. Chaque référence reste à classifier visuellement ; assets non republiés. Les trois GLB historiques restent non qualifiés. Invariant visage/morphologie/carnation, aucun remplacement du moteur Ultra par 2D. Les 33 calques de présentation restent distincts de la cible Ultra.
+- Réserves : test de la transition graphique sur appareil, qualification du nouveau SHA, classification complète des références, génération/validation des modules et rig, cohérence visage. B2/B3 et A04 restent jaunes. Pas de déploiement, modification API/DB/IAM/secrets, ni intervention sur le moteur Ultra.
+---
+
 # 10/12/2026 — B2.7 : accueil J’IA Compose, conservation du personnage officiel
 
 - B2.6 : 6e441f2f qualifié techniquement 4/4 sur SHA exact : [Android 48614586482](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48614586482) SUCCESS, [Web 48614586564](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48614586564) SUCCESS. dedc2090 également 4/4 SUCCESS (48614389734, 48614389768). Aucun OTP réel ni preuve positive hébergée de création complète revendiqués.

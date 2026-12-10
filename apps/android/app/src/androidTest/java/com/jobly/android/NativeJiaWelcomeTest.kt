@@ -33,10 +33,14 @@ class NativeJiaWelcomeTest {
                 assets.open("jia/outfits/$outfit/$layer.webp").use { assertTrue(it.read()!=-1) }
             }
         }
-        assertEquals("blue",NativeJiaWelcomeCopy.outfit(6))
-        assertEquals("yellow",NativeJiaWelcomeCopy.outfit(16))
-        assertEquals("white",NativeJiaWelcomeCopy.outfit(17))
-        assertEquals("yellow",NativeJiaWelcomeCopy.outfit(22))
+        val expected=listOf("blue","yellow","white","yellow","blue","white","blue","yellow","white","yellow","blue","white","blue","yellow","white","yellow","white","blue","white","blue","yellow","blue","white","yellow")
+        val interval=NativeJiaAppearanceRotation.INTERVAL_MS
+        assertEquals(expected,expected.indices.map { NativeJiaWelcomeCopy.outfitAt(it*interval) })
+        for(i in 0..2000) {
+            assertEquals(NativeJiaWelcomeCopy.outfitAt(i*interval),NativeJiaWelcomeCopy.outfitAt((i+1)*interval-1))
+            assertNotEquals(NativeJiaWelcomeCopy.outfitAt(i*interval),NativeJiaWelcomeCopy.outfitAt((i+1)*interval))
+        }
+        assertEquals(1L,NativeJiaAppearanceRotation.untilNext(interval-1))
         assertEquals(setOf("fr","en","ar","pt","es","sw"),NativeJiaWelcomeCopy.languages)
         for(language in NativeJiaWelcomeCopy.languages) assertEquals(4,NativeJiaWelcomeCopy.copy(language).features.size)
     }
