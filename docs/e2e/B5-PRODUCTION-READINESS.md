@@ -1,3 +1,35 @@
+# 10/12/2026 — B2/B3/B4 hébergés 168/168 : défauts Gmail et Ultra clos sur le périmètre testé
+
+Candidat applicatif 5846a89c38eb79c5b3c94b64a4855ea74db83f0f, Vercel dpl_7Af1xcBLkHALcjQbHgJCAYrXbMr5, URL https://jobly-c0651-elqt2pnpp-portfolio-5555.vercel.app, target preview/null, READY confirmé. Configuration e2e/recette, révision de qualification CI ceafdc5fc218eb4665fd9797172e26f9043b3fbe. Ce relevé remplace les états en cours du précédent checkpoint, sans supprimer l'historique.
+
+## Preuves hébergées définitives du lot
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48567260843 SUCCESS : 3 jobs exécutés sur 3 SUCCESS, Android skipped intentionnel et exclu du dénominateur. Total 168/168 assertions, 0 échec, trois cleanupVerified=true.
+- B2 job 149225333657 : 73/73 PASS à 14:27:32 UTC. Photo UI consentement et reload PASS, notification propriétaire visible et isolée PASS. Gmail POST /api/recruiter/gmail/import : anonyme HTTP 401 à 14:27:18 UTC, Talent HTTP 403, Partenaire HTTP 403 à 14:27:19 UTC, trois messages métier exacts vérifiés. Défaut DOMMatrix lors du chargement statique pdf-parse fermé pour les refus d'accès; le parseur est chargé dynamiquement après autorisation et validation PDF. Ne pas assimiler ceci à un import PDF réel positif par recruteur Premium/Pro : aucun compte Gmail réel ni token Google utilisé, import autorisé et compatibilité du parseur au moment de son exécution restent à qualifier avec fixture/connexion autorisée. Aucun mail émis.
+- B3 job 149225334567 : 53/53 PASS à 14:26:58 UTC. POST /api/jia/timed-voice anonyme 401, langue non supportée 400, texte trop long 400; six synthèses authentifiées FR EN AR PT ES SW HTTP 200 chacune, profils, WAV, signal et phonèmes validés sur Vercel. Pas de simulation. Ecoute humaine et appareil physique non qualifiés.
+- B4 job 149225334534 : 42/42 PASS à 14:26:39 UTC. UI institution authentifiée limitée au programme propre, isolation et révocation, nettoyage.
+- OIDC préflights exacts 401 JSON avant fixtures aux tentatives 8 (B2), 10 (B3), 10 (B4). Aucune désactivation protection. Régressions photo, institution, notification in-app et voix requalifiées sur ce nouveau candidat.
+
+## CI et Ultra
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48567260716 4/4 SUCCESS : Typecheck & production build 149225520762; migrations Admin360 149225519995 et JIA conversation 149225520837; Ultra full decode 149225521039. Seconde preuve Ultra : FFmpeg/FFprobe 6.1.1-3ubuntu5, technicalPass=true, errors=[], 20/20 vidéos, 2500 images intégralement décodées, 220 images de revue temporaires, manifest SHA256 f76f7b32249e583df10718858691cc015a21083334b2160465401e92b9031b61. Pas de publication média, visualReview=pending. Première preuve 48567090113 job 149224735998 identique et SUCCESS, build de cette première campagne annulé puis remplacé par 4/4 ci-dessus. Reconstruction historique 65/65 distincte, asset final/releaseReady non qualifié.
+Identity V2 48567260768, Security Core 48567260818, Afrique 48567260920 : chacun 1/1 SUCCESS. B1 de cette révision CI 48567260904 encore pending, aucun job retourné au dernier relevé : ne pas lui attribuer un 19/19 anticipé. Dernière B1 terminée 48563439617 19/19 sur révision précédente. B234 laboratoire précédent f2acf7c5 48563329692 13/13, runtime 157/157 et cleanups; voix dédiée 7/7. Sur nouvelle CI ceafdc5f hors B1, 10/10 jobs exécutés verts (3 hosted +4 build +3 singletons), Android skipped. Ne pas additionner des révisions distinctes pour fabriquer un score global de complétude.
+
+## Registre de reprise
+| Chantier | Statut et critère restant |
+|---|---|
+| F01 photos/institution | VERT hébergé 5846a89c |
+| F02 notifications in-app | VERT hébergé 5846a89c |
+| F02 OTP | VERT génération/vérification native 8 chiffres et refus rejeu laboratoire/recette; JAUNE activation flag et réception externe autorisée |
+| F03 voix | VERT API réelle six langues hébergée; écoute humaine et appareil physique non attestés |
+| F03 Android | VERT build debug précédent; JAUNE appareil physique, release et accès preview sur téléphone; APK précédent ne cible pas ce nouveau candidat |
+| F03 Ultra | VERT décodage/qualification technique; JAUNE asset final, revue humaine esthétique/physique, releaseReady=false |
+| Gmail | VERT contrôle d'accès 401/403/403; import positif PDF recruteur autorisé distinct NON QUALIFIÉ |
+| B1 dernière CI | EN ATTENTE; dernière preuve antérieure 19/19 |
+| F03-NATIVE | NON ENGAGÉ migration métier intégrale |
+| F04 production | NON ENGAGÉ promotion et smoke/rollback |
+Priorité de reprise : vérifier B1 puis qualifier les réserves externes/positives et validations humaines/physiques restantes sans refaire les corrections fermées. Aucune régression nouvelle observée dans les jobs terminés de cette passe. Pas de modification de code, relance, configuration, DB, production ou fournisseur payant durant ce contrôle. Checkpoint [skip ci].
+
+---
+
 # 10/12/2026 — Double priorité Ultra/Gmail : Ultra technique VERT, Gmail corrigé et requalification hébergée lancée
 
 Acquis consolidés : B1 48563439617 désormais 19/19 SUCCESS; B234 48563329692 13/13, runtime 157/157 (68+49+40, trois cleanups), Identity/Security/Afrique verts sur révisions documentées. Voix hébergée sur f2acf7c5 READY : 48563438935 B3 53/53 PASS, six POST authentifiés FR EN AR PT ES SW 200, anonyme 401, langue/taille invalides 400, cleanupVerified=true. Aucun fournisseur payant supplémentaire. Ces preuves restent attachées à leur SHA; nouvelle preview en requalification.
