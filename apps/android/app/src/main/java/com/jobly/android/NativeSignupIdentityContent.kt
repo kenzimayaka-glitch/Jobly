@@ -17,7 +17,7 @@ internal class NativeSignupIdentityInput(val identifier:String,val password:Stri
 internal object NativeSignupIdentityContract {
     fun valid(input:NativeSignupIdentityInput):Boolean =
         NativeActivationContract.canonical(input.identifier) != null &&
-            input.password.codePointCount(0,input.password.length) in 8..64 &&
+            Character.codePointCount(input.password,0,input.password.length) in 8..64 &&
             input.password.toByteArray(Charsets.UTF_8).size <= 72 &&
             input.password.any { !it.isWhitespace() } &&
             input.password == input.confirmation && input.privacyAccepted
@@ -33,8 +33,8 @@ internal object NativeSignupIdentityContract {
     val input=NativeSignupIdentityInput(identifier,password,confirmation,consent)
     Text("Créez votre accès JOBLY",style=MaterialTheme.typography.headlineSmall)
     Text("Votre adresse e-mail a été vérifiée. Choisissez vos accès.")
-    OutlinedTextField(identifier,{identifier=it.filterNot { ch->ch.isWhitespace() }.take(40);edited=true},
-        Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,label={Text("Identifiant")},placeholder={Text("JB-NOM")})
+    OutlinedTextField(identifier.removePrefix("JB-"),{identifier="JB-"+it.filterNot { ch->ch.isWhitespace() }.take(37);edited=true},
+        Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,label={Text("Identifiant")},prefix={Text("JB-")},placeholder={Text("NOM")})
     OutlinedTextField(password,{password=it.take(128)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,
         label={Text("Mot de passe")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),visualTransformation=PasswordVisualTransformation())
     OutlinedTextField(confirmation,{confirmation=it.take(128)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,

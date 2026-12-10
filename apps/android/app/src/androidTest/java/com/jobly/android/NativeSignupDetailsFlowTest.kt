@@ -44,4 +44,20 @@ class NativeSignupDetailsFlowTest {
             assertEquals(NativeSignupDetailsInput("Test","Profil","0612345678","CM","test@example.invalid"),returned)
         }
     }
+    @Test fun finalIdentityRequiresConfirmationAndConsent() {
+        var submitted = false
+        compose.setContent { AlphaDesignTheme("light") {
+            NativeSignupDetailsScreen(NativeSignupDetailsState("identity-test","CM",
+                otp=NativeSignupOtpState("identity-test",verified=true),identityEnabled=true,identity=true,
+                identitySuggestion="JB-TEST"),false,{}, {},onIdentitySubmit={submitted=NativeSignupIdentityContract.valid(it)})
+        } }
+        compose.onNodeWithText("Créer mon compte").performScrollTo().assertIsNotEnabled()
+        compose.onNode(hasText("Mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("abcdefgh")
+        compose.onNode(hasText("Confirmer le mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("abcdefgh")
+        compose.onNodeWithText("Créer mon compte").performScrollTo().assertIsNotEnabled()
+        assertFalse(NativeSignupIdentityContract.valid(NativeSignupIdentityInput("JB-TEST","abcdefgh","abcdefgh",false)))
+        assertFalse(NativeSignupIdentityContract.valid(NativeSignupIdentityInput("JB-TEST","abcdefgh","different",true)))
+        assertTrue(NativeSignupIdentityContract.valid(NativeSignupIdentityInput("JB-TEST","abcdefgh","abcdefgh",true)))
+        compose.runOnIdle { assertFalse(submitted) }
+    }
 }

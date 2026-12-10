@@ -846,7 +846,7 @@ export default function Home() {
         const data=JSON.parse(String(event.data));
         const nonce=nativeDetailsNonce.current;
         if(!nonce||data.nonce!==nonce)return;
-        const send=(type:string,message?:string)=>{if(nativeDetailsNonce.current===nonce)bridge.postMessage(JSON.stringify({type,nonce,message}));};
+        const send=(type:string,message?:string)=>{if(nativeDetailsNonce.current===nonce){try{bridge.postMessage(JSON.stringify({type,nonce,message}));}catch{/* document no longer available */}}};
         if(signupRequestInFlight.current||otpInFlight.current||signupFinishInFlight.current)return;
         if(data.type==="cancel"||data.type==="continue"){
           if(nativeDetailsVerified.current)goTo("signup-password");
