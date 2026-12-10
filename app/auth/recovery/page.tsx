@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {useIdentityLanguage,IdentityLanguageToggle} from "@/components/IdentityLanguage";
 import AuthExperienceShell from "@/components/AuthExperienceShell";
-import { validateRecoveryPassword, isRecoveryCode } from "@/lib/recovery-policy";
+import { validateRecoveryPassword, isRecoveryCode, EMAIL_OTP_MAX_LENGTH } from "@/lib/recovery-policy";
 
 const field = "h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500";
 const primary = "h-[52px] w-full rounded-2xl bg-[#FFDE00] font-extrabold text-[#0A1931] disabled:opacity-50";
@@ -23,7 +23,7 @@ export default function RecoveryPage() {
     if (busy) return;
     setBusy(true); setMessage("");
     try {
-      if (action === "verify" && !isRecoveryCode(code)) throw new Error("Saisissez six chiffres.");
+      if (action === "verify" && !isRecoveryCode(code)) throw new Error(t("Saisissez le code de 6 à 10 chiffres reçu par e-mail.","Enter the 6–10 digit code received by email."));
       if (action === "reset") {
         const invalid = validateRecoveryPassword(password);
         if (invalid) throw new Error(invalid);
@@ -56,7 +56,7 @@ export default function RecoveryPage() {
         <label>{t("Adresse e-mail","Email address")}<input className={field} required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
         <button className={primary} disabled={busy}>{t("Recevoir le code","Receive code")}</button>
       </>}
-      {stage==="verify" && <><label>{t("Code à 6 chiffres","Six-digit code")}<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} required maxLength={6}/></label><button className={primary} disabled={busy}>{t("Vérifier","Verify")}</button><button type="button" disabled={busy} onClick={()=>void submit("request")}>{t("Renvoyer le code","Resend code")}</button></>}
+      {stage==="verify" && <><label>{t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")}<input className={field} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,EMAIL_OTP_MAX_LENGTH))} required maxLength={EMAIL_OTP_MAX_LENGTH}/></label><button className={primary} disabled={busy}>{t("Vérifier","Verify")}</button><button type="button" disabled={busy} onClick={()=>void submit("request")}>{t("Renvoyer le code","Resend code")}</button></>}
       {stage==="reset" && <><label>{t("Nouveau mot de passe","New password")}<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><label>{t("Confirmer le mot de passe","Confirm password")}<input className={field} type={visible?"text":"password"} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} required/></label><button type="button" onClick={()=>setVisible(!visible)}>{visible?t("Masquer","Hide"):t("Afficher","Show")} {t("les mots de passe","passwords")}</button><p className="text-sm">{t("8 caractères minimum.","At least 8 characters.")}</p><button className={primary} disabled={busy}>{t("Enregistrer","Save")}</button></>}
       {stage==="done" && recovered && <p>{t("Votre identifiant :","Your identifier:")} <strong>{recovered}</strong></p>}
       {message && <p role="status" aria-live="polite" className="text-sm">{message}</p>}
