@@ -1,3 +1,9 @@
+# 11/12/2026 — Reprise CI B4.4 et activation
+- CI 48676564020 compile SUCCESS (correction TS2345) ; 48676564089 privacy SUCCESS, APK/émulateur en cours au relevé. 48676422521 APK FAILURE : import CompositionLocalProvider absent dans NativeJobDetailScreen.kt ; correction poussée 9d8d4cdc.
+- CI 48675552865 : APK/privacy SUCCESS, émulateur 37/38 ; NativeActivationFlowTest ne trouve pas le titre de confirmation e-mail après configuration. Attente bornée de 5 secondes ajoutée sans supprimer les assertions ni modifier la sécurité (e4c7c5b9). Hypothèse de synchronisation à vérifier, cause métier non exclue.
+- Reprise suivante : vérifier CI des nouveaux SHA, diagnostiquer si activation encore rouge ; raccorder détail natif via adapter owner-bound et garde route/source/id/nonce, puis transition et revue candidature. B4.4 non clos ; B4.2 laboratoire vert, hébergé/visuel ouverts. Parallaxe v1.5 conservé, aucune production modifiée.
+---
+
 # 11/12/2026 — Relevé qualification fiche d’offre
 - [CI 48675552865](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48675552865) : android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
 - [CI 48676422521](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676422521) : privacy-tests SUCCESS ; android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS.
