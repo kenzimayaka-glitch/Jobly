@@ -3,7 +3,7 @@
     "deploymentEnabled": false
   },
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "bash scripts/jia-voice/build-hosted.sh && pnpm build",
+  "buildCommand": "bash scripts/jia-voice/build-hosted.sh && node --experimental-strip-types --test scripts/recruiter-pdf-runtime.test.mjs && pnpm build",
   "framework": "nextjs",
   "crons": [
     {
