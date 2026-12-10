@@ -16,6 +16,7 @@ assert.ok(pub.startsWith("sb_publishable_"));
 const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const db=createClient(url,key,opts),run=randomUUID(),checks=[],actors=[];
 let cleanup=true,browser;
+const notificationFixtures=[], institutionFixtures=[];
 async function check(id,fn){try{await fn();checks.push({id,status:"PASS"});}catch(e){checks.push({id,status:"FAIL",reason:e?.code==="ERR_ASSERTION"?"Assertion failed: "+String(e.message).slice(0,120):"Execution failed"});}}
 async function api(route,actor=null,method="GET",body){
  const headers={"x-real-ip":"127.0.0.1"};
@@ -128,6 +129,30 @@ try{
   await expected("own applications empty","/api/applications",200,talent,"GET",undefined,x=>Array.isArray(x?.applications)&&x.applications.length===0);
   await expected("invalid application rejected","/api/applications",400,talent,"POST",{},null);
   await expected("notifications scoped empty","/api/notifications",200,talent,"GET",undefined,x=>x?.count===0&&x.notifications.length===0);
+  const observer=await provision("PARTNER");
+  checks.push({id:"real disposable notification observer",status:"PASS"});
+  const notificationId=randomUUID();
+  notificationFixtures.push({id:notificationId,userId:talent.id});
+  await check("notification fixture persisted in-app only",async()=>{
+   const r=await db.from("Notification").insert({id:notificationId,userId:talent.id,type:"SYSTEM",title:"QA "+run,body:"Synthetic in-app notification",channels:{inApp:true,email:false,push:false}});
+   assert.equal(r.error,null);
+  });
+  await expected("notification owner receives unread item","/api/notifications",200,talent,"GET",undefined,x=>x?.count===1&&x.notifications[0].id===notificationId&&x.notifications[0].readAt===null);
+  await expected("notification cannot be listed by another account","/api/notifications",200,observer,"GET",undefined,x=>x?.count===0);
+  await expected("notification cannot be marked read by another account","/api/notifications",404,observer,"PATCH",{id:notificationId});
+  await expected("notification unauthenticated mutation denied","/api/notifications",401,null,"PATCH",{id:notificationId});
+  await check("notification read persists and replay is idempotent",async()=>{
+   const first=await api("/api/notifications",talent,"PATCH",{id:notificationId});
+   assert.equal(first.status,200);assert.ok(first.data.notification.readAt);
+   const second=await api("/api/notifications",talent,"PATCH",{id:notificationId});
+   assert.equal(second.status,200);assert.equal(second.data.notification.readAt,first.data.notification.readAt);
+   const list=await api("/api/notifications",talent);
+   assert.equal(list.status,200);assert.equal(list.data.notifications[0].readAt,first.data.notification.readAt);
+  });
+  await check("another account cannot retrieve private owner photo",async()=>{
+   const own=await api("/api/auth/profile-photo",observer);assert.equal(own.status,200);assert.equal(own.data.url,null);
+   const denied=await api("/api/auth/profile-photo?userId="+talent.id,observer);assert.equal(denied.status,404);
+  });
   await expected("talent denied recruiter workspace","/api/recruiter/jobs",403,talent);
   await expected("CV missing controlled","/api/talent/cv/original",404,talent);
   await expected("batch empty rejected","/api/applications/batch",400,talent,"POST",{offers:[]});
@@ -166,6 +191,24 @@ try{
   await expected("unknown mobility request denied","/api/mobility/request?requestId="+randomUUID(),404,talent);
   await expected("Mobility free account cannot open request","/api/mobility/request",403,talent,"POST",{});
   await expected("Mobility institution membership required","/api/institution/mobility/dashboard",403,talent);
+  const institutionId=randomUUID(),foreignInstitutionId=randomUUID(),memberId=randomUUID(),programId=randomUUID(),foreignProgramId=randomUUID();
+  const member={id:memberId,institutionId,userId:talent.id,role:"VIEWER",active:true};
+  const ownInstitution={id:institutionId,name:"QA institution "+run},foreignInstitution={id:foreignInstitutionId,name:"QA foreign institution "+run};
+  institutionFixtures.push({institution:ownInstitution,programId,memberId,userId:talent.id},{institution:foreignInstitution,programId:foreignProgramId});
+  await check("isolated draft institution fixtures",async()=>{
+   const institutions=await db.from("Institution").insert([ownInstitution,foreignInstitution]);assert.equal(institutions.error,null);
+   const programs=await db.from("MobilityProgram").insert([{id:programId,institutionId,code:"QA-"+run,name:"QA draft",status:"DRAFT"},{id:foreignProgramId,institutionId:foreignInstitutionId,code:"QA-foreign-"+run,name:"QA foreign draft",status:"DRAFT"}]);assert.equal(programs.error,null);
+   const membership=await db.from("InstitutionMember").insert(member);assert.equal(membership.error,null);
+  });
+  await expected("institution viewer denied","/api/institution/mobility/dashboard",403,talent);
+  await check("institution test-only membership becomes active administrator",async()=>{
+   const r=await db.from("InstitutionMember").update({role:"INSTITUTION_ADMIN"}).eq("id",memberId).eq("institutionId",institutionId).eq("userId",talent.id).select("id").single();assert.equal(r.error,null);assert.equal(r.data.id,memberId);
+  });
+  await expected("institution positive dashboard scoped to own draft program","/api/institution/mobility/dashboard",200,talent,"GET",undefined,x=>x?.institutions?.length===1&&x.institutions[0].id===institutionId&&x?.programs?.length===1&&x.programs[0].id===programId&&x.kpis.programCount===1&&x.kpis.committedAmount===0&&x.requests.length===0&&x.allocations.length===0);
+  await check("institution membership revoked for same session",async()=>{
+   const r=await db.from("InstitutionMember").update({active:false}).eq("id",memberId).eq("institutionId",institutionId).eq("userId",talent.id).select("id").single();assert.equal(r.error,null);assert.equal(r.data.id,memberId);
+   assert.equal((await api("/api/institution/mobility/dashboard",talent)).status,403);
+  });
   await expected("Mobility admin role required","/api/mobility/admin/providers",403,talent);
   await expected("Mobility admin pass denied","/api/mobility/admin/generate-pass",403,talent,"POST",{});
   await expected("Mobility own provider absent","/api/mobility/partner/me",200,talent,"GET",undefined,x=>x?.provider===null);
@@ -226,6 +269,25 @@ try{
 }catch{checks.push({id:"execution prerequisite",status:"FAIL"});}
 finally{
  await browser?.close().catch(()=>{cleanup=false;});
+ for(const f of notificationFixtures){
+  try{
+   const del=await db.from("Notification").delete().eq("id",f.id).eq("userId",f.userId);assert.equal(del.error,null);
+   const left=await db.from("Notification").select("id").eq("id",f.id).maybeSingle();assert.equal(left.error,null);assert.equal(left.data,null);
+  }catch{cleanup=false;}
+ }
+ for(const f of institutionFixtures){
+  try{
+   const current=await db.from("Institution").select("name").eq("id",f.institution.id).maybeSingle();assert.equal(current.error,null);
+   if(current.data){assert.equal(current.data.name,f.institution.name);
+    if(f.memberId){const d=await db.from("InstitutionMember").delete().eq("id",f.memberId).eq("institutionId",f.institution.id).eq("userId",f.userId);assert.equal(d.error,null);}
+    const p=await db.from("MobilityProgram").delete().eq("id",f.programId).eq("institutionId",f.institution.id);assert.equal(p.error,null);
+    const d=await db.from("Institution").delete().eq("id",f.institution.id).eq("name",f.institution.name);assert.equal(d.error,null);
+   }
+   const left=await db.from("Institution").select("id").eq("id",f.institution.id).maybeSingle();assert.equal(left.error,null);assert.equal(left.data,null);
+   const program=await db.from("MobilityProgram").select("id").eq("id",f.programId).maybeSingle();assert.equal(program.error,null);assert.equal(program.data,null);
+   if(f.memberId){const m=await db.from("InstitutionMember").select("id").eq("id",f.memberId).maybeSingle();assert.equal(m.error,null);assert.equal(m.data,null);}
+  }catch{cleanup=false;}
+ }
  for(const a of actors){
   try{
    await a.client?.auth.signOut({scope:"local"}).catch(()=>{});
@@ -260,7 +322,7 @@ finally{
   }catch{cleanup=false;}
  }
 }
-checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===(bulk==="B3"?2:1)?"PASS":"FAIL"});
-const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API and anonymous browser baseline; not full positive workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
+checks.push({id:"cleanup-confirmed",status:cleanup&&actors.length===(bulk==="B4"?1:2)?"PASS":"FAIL"});
+const report={bulk,sha:process.env.GITHUB_SHA,environment:"JOBLY-E2E",scope:"bounded runtime API including in-app notification ownership/read and institutional membership; anonymous browser baseline; no external provider or financial workflows",checks,cleanupVerified:cleanup,passed:checks.filter(x=>x.status==="PASS").length,failed:checks.filter(x=>x.status==="FAIL").length};
 await mkdir("artifacts/e2e",{recursive:true});await writeFile("artifacts/e2e/"+bulk.toLowerCase()+"-parallel-runtime.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));if(report.failed)process.exitCode=1;
