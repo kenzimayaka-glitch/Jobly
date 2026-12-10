@@ -65,4 +65,18 @@ jobs:
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/runtime_candidate.py -- "$OUT"
           node --input-type=module -e 'import {readFileSync} from "node:fs";import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const d=parseGlb(readFileSync(process.argv[1]));const errors=ultraStructuralErrors(d);const e=JSON.parse(readFileSync(process.argv[2]));console.log("JIA_RUNTIME_GATE "+JSON.stringify({structure:errors,visibleMotionQualified:e.visibleMotionQualified,releaseReady:false}));if(errors.length||!e.visibleMotionQualified)process.exitCode=1;' "$OUT/jia-runtime-unqualified.glb" "$OUT/runtime-evidence-private.json"
           node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-ultra-runtime.test.mjs
+      - name: Record distinct structural and human release gates
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          import {spawnSync} from "node:child_process";
+          const runtime=JSON.parse(readFileSync("assets/jia/ultra/runtime-candidate.json","utf8"));
+          const release=JSON.parse(readFileSync("assets/jia/ultra/release-candidate.json","utf8"));
+          const gate=spawnSync(process.execPath,["scripts/jia-ultra-qualify.mjs"],{encoding:"utf8",maxBuffer:1024*1024});
+          if(gate.status!==0)throw Error("Source inventory gate failed");
+          const result=JSON.parse(gate.stdout);
+          if(release.status==="blocked"&&(runtime.asset!==null||runtime.sha256!==null||result.releaseReady))throw Error("Blocked model must not be activated");
+          if(release.status==="approved"&&!result.releaseReady)throw Error("Approval is incomplete");
+          console.log(JSON.stringify({commit:process.env.GITHUB_SHA,structuralAndVisibleMotion:"PASS",inventory:"PASS",releaseReady:result.releaseReady,releaseStatus:release.status,humanReview:release.review?.reviewer?"RECORDED":"NOT_RECORDED",physicalDevice:release.review?.physicalDeviceFluidity===true?"RECORDED":"NOT_RECORDED",privateMediaPublished:false}));
+          JS
       # Intentionally no artifacts, screenshots, or facial geometry uploaded.
