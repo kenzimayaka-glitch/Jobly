@@ -280,11 +280,11 @@ internal object NativeSignupDetailsContract {
     }
     fun validEmail(value: String) = value.length <= 254 && value.trim().matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}"))
 }
-internal data class NativeSignupDetailsState(val nonce: String, val country: String = "CM", val busy: Boolean = false, val error: String = "", val otp: NativeSignupOtpState? = null, val initial: NativeSignupDetailsInput? = null)
+internal data class NativeSignupDetailsState(val nonce: String, val country: String = "CM", val busy: Boolean = false, val error: String = "", val otp: NativeSignupOtpState? = null, val initial: NativeSignupDetailsInput? = null, val identityEnabled: Boolean = false, val identity: Boolean = false, val identitySuggestion: String = "")
 internal data class NativeSignupDetailsInput(val firstName: String, val lastName: String, val phone: String, val country: String, val email: String)
 @Composable internal fun NativeSignupDetailsScreen(state: NativeSignupDetailsState, motion: Boolean, onSubmit: (NativeSignupDetailsInput) -> Unit, onClose: () -> Unit,
     onVerify: (String) -> Unit = {}, onResend: () -> Unit = {}, onContinue: () -> Unit = {},
-    onDraftClose: (NativeSignupDetailsInput) -> Unit = { onClose() }) {
+    onDraftClose: (NativeSignupDetailsInput) -> Unit = { onClose() }, onIdentitySubmit: (NativeSignupIdentityInput) -> Unit = {}) {
     var firstName by remember(state.nonce) { mutableStateOf(state.initial?.firstName.orEmpty()) }
     var lastName by remember(state.nonce) { mutableStateOf(state.initial?.lastName.orEmpty()) }
     var phone by remember(state.nonce) { mutableStateOf(state.initial?.phone.orEmpty()) }
@@ -295,10 +295,10 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
     val countries = remember { NativeSignupDetailsContract.countries.entries.sortedBy { Locale("",it.key).getDisplayCountry(Locale.FRENCH) } }
     val otp = state.otp
     val formScroll = rememberScrollState()
-    LaunchedEffect(otp != null, otp?.verified) { formScroll.scrollTo(0) }
+    LaunchedEffect(otp != null, otp?.verified, state.identity) { formScroll.scrollTo(0) }
     val busy = state.busy || otp?.busy == true
     fun currentDraft() = NativeSignupDetailsInput(firstName,lastName,phone,country,email)
-    BackHandler { if (!busy) { if (otp?.verified == true) onContinue() else if (otp == null) onDraftClose(currentDraft()) else onClose() } }
+    BackHandler { if (!busy) { if (state.identity) onClose() else if (otp?.verified == true) onContinue() else if (otp == null) onDraftClose(currentDraft()) else onClose() } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -306,7 +306,9 @@ internal data class NativeSignupDetailsInput(val firstName: String, val lastName
                 Column(Modifier.fillMaxSize()) {
                     NativeAuthHero(motion, compact = compact)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (otp != null) {
+                        if (state.identity && otp?.verified == true && state.identityEnabled) {
+                            NativeSignupIdentityContent(state.nonce,state.identitySuggestion,state.busy,state.error,onIdentitySubmit,onClose)
+                        } else if (otp != null) {
                             NativeSignupOtpContent(otp, motion, onVerify, onResend, onContinue, onClose)
                         } else {
                         Text("Créer votre compte", style = MaterialTheme.typography.headlineSmall)

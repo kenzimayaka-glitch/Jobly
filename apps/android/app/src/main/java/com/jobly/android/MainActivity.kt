@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { closeNativeSignupDetails(true) }, { closeNativeSignupDetails(draft = it) }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -980,7 +980,12 @@ class MainActivity : ComponentActivity() {
                     if (nativeSignupDetailsChannel?.nonce != nonce || state.nonce != nonce) return
                     when(body.optString("type")) {
                         "accepted" -> if (state.busy && state.otp == null) nativeSignupDetails = state.copy(busy = false, error = "", otp = NativeSignupOtpState(nonce))
-                        "verified" -> state.otp?.takeIf { it.busy }?.let { nativeSignupDetails = state.copy(otp = it.copy(busy = false, verified = true, message = "")) }
+                        "verified" -> state.otp?.takeIf { it.busy }?.let { nativeSignupDetails = state.copy(otp = it.copy(busy = false, verified = true, message = ""), identityEnabled = body.optBoolean("identityEnabled")) }
+                        "suggestion" -> if (state.identityEnabled && state.otp?.verified == true) {
+                            NativeActivationContract.canonical(body.optString("message"))?.let { nativeSignupDetails = state.copy(identitySuggestion = it) }
+                        }
+                        "identity-error" -> if (state.identity && state.busy) nativeSignupDetails = state.copy(busy = false, error = "La création du compte n’a pas pu être finalisée. Vérifiez vos informations et réessayez, ou utilisez les autres options.")
+                        "finished" -> if (state.identity && state.busy && state.otp?.verified == true) clearNativeSignupDetails()
                         "resent" -> state.otp?.takeIf { it.busy }?.let { nativeSignupDetails = state.copy(otp = it.copy(busy = false, message = "Un nouveau code a été demandé.", resetVersion = it.resetVersion + 1)) }
                         "error" -> if (state.otp?.busy == true) nativeSignupDetails = state.copy(otp = state.otp.copy(busy = false, message = NativeSignupOtpContract.error(body.optString("message"))))
                             else if (state.busy) nativeSignupDetails = state.copy(busy = false, error = "Impossible d’envoyer le code. Vérifiez vos informations ou réessayez.")
@@ -1014,6 +1019,26 @@ class MainActivity : ComponentActivity() {
             if (action == "verify") payload.put("code",code)
             channel.reply.postMessage(payload.toString())
         }.onFailure { nativeSignupDetails = state.copy(otp = otp.copy(message = "Connexion indisponible. Réessayez.")) }
+    }
+    private fun advanceNativeSignupDetails() {
+        val state = nativeSignupDetails ?: return
+        if (state.busy || state.otp?.verified != true) return
+        if (state.identityEnabled) nativeSignupDetails = state.copy(identity = true,error = "")
+        else closeNativeSignupDetails(true)
+    }
+    private fun submitNativeSignupIdentity(input: NativeSignupIdentityInput) {
+        val state = nativeSignupDetails ?: return
+        val channel = nativeSignupDetailsChannel ?: return
+        if (!state.identity || !state.identityEnabled || state.otp?.verified != true || state.busy ||
+            state.nonce != channel.nonce || channel.url != webView.url || applicationMode || assistantMode ||
+            !NativeSignupIdentityContract.valid(input)) return
+        nativeSignupDetails = state.copy(busy = true,error = "")
+        runCatching {
+            val payload = JSONObject().put("type","finish").put("nonce",channel.nonce)
+                .put("identifier",input.identifier).put("password",input.password).put("confirmation",input.confirmation)
+                .put("privacyAccepted",input.privacyAccepted)
+            channel.reply.postMessage(payload.toString())
+        }.onFailure { nativeSignupDetails = state.copy(error = "Connexion indisponible. Réessayez.") }
     }
     private fun closeNativeSignupDetails(advance: Boolean = false, draft: NativeSignupDetailsInput? = null) {
         val state = nativeSignupDetails ?: return

@@ -489,6 +489,7 @@ export default function Home() {
   const signupRequestInFlight = useRef(false);
   const signupFinishInFlight = useRef(false);
   const nativeDetailsEmail = useRef("");
+  const nativeDetailsInput = useRef<SignupDetails | null>(null);
   const nativeDetailsVerified = useRef(false);
   const nativeOtpNonce = useRef<string | null>(null);
   const otpInFlight = useRef(false);
@@ -846,7 +847,7 @@ export default function Home() {
         const nonce=nativeDetailsNonce.current;
         if(!nonce||data.nonce!==nonce)return;
         const send=(type:string,message?:string)=>{if(nativeDetailsNonce.current===nonce)bridge.postMessage(JSON.stringify({type,nonce,message}));};
-        if(signupRequestInFlight.current||otpInFlight.current)return;
+        if(signupRequestInFlight.current||otpInFlight.current||signupFinishInFlight.current)return;
         if(data.type==="cancel"||data.type==="continue"){
           if(nativeDetailsVerified.current)goTo("signup-password");
           else if(nativeDetailsEmail.current)goTo("signup-otp");
@@ -857,15 +858,31 @@ export default function Home() {
               if(selected){setFirstName(v.firstName);setLastName(v.lastName);setPhone(v.phone.replace(/\D/g,""));setCountry(selected);setEmail(v.email);}
             }
           }
-          nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;return;
+          nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsInput.current=null;nativeDetailsVerified.current=false;return;
         }
         if(data.type==="submit"&&!nativeDetailsEmail.current){
           const v=data.details;
           if(!v||!["firstName","lastName","phone","country","email"].every(k=>typeof v[k]==="string")||v.firstName.length>120||v.lastName.length>120||v.phone.length>15||v.email.length>254)return;
           void startSignup(v,(message)=>send("error",message),(acceptedEmail)=>{
             if(nativeDetailsNonce.current!==nonce)return;
-            nativeDetailsEmail.current=acceptedEmail;send("accepted");
+            nativeDetailsEmail.current=acceptedEmail;nativeDetailsInput.current=v;send("accepted");
           });return;
+        }
+        if(data.type==="finish"){
+          const d=nativeDetailsInput.current;
+          if(!JOBLY_IDENTITY_V2||!nativeDetailsVerified.current||!d||!nativeDetailsEmail.current||
+             typeof data.identifier!=="string"||data.identifier.length>40||typeof data.password!=="string"||
+             typeof data.confirmation!=="string"||data.password.length>128||data.confirmation.length>128||data.privacyAccepted!==true){
+            send("identity-error");return;
+          }
+          const selected=COUNTRIES.find(c=>c.code===d.country);
+          if(!selected){send("identity-error");return;}
+          const raw=d.phone.replace(/\D/g,"");
+          const digits=raw.length>1&&raw.startsWith("0")?raw.slice(1):raw;
+          void finishSignup({firstName:d.firstName,lastName:d.lastName,email:nativeDetailsEmail.current,phone:selected.dialCode+digits,
+            country:d.country,username:data.identifier,password:data.password,passwordConfirmation:data.confirmation,privacyAccepted:true,photo:null},
+            ()=>send("identity-error"),()=>send("finished"),true);
+          return;
         }
         if(!nativeDetailsEmail.current||nativeDetailsVerified.current||!["verify","resend"].includes(data.type))return;
         if(data.type==="verify"&&!isProviderEmailOtp(data.code))return;
@@ -877,19 +894,23 @@ export default function Home() {
               const verified=await verifyEmailOtp(email,data.code);
               if(!verified.session||verified.session.user.email?.trim().toLowerCase()!==email.trim().toLowerCase())throw new Error("Code incorrect ou expiré.");
               if(nativeDetailsNonce.current!==nonce)return;
-              nativeDetailsVerified.current=true;setOtp("");send("verified");
+              nativeDetailsVerified.current=true;setOtp("");
+              bridge.postMessage(JSON.stringify({type:"verified",nonce,identityEnabled:JOBLY_IDENTITY_V2}));
+              if(JOBLY_IDENTITY_V2&&nativeDetailsInput.current){
+                void suggestJoblyIdentifier(nativeDetailsInput.current.lastName).then(value=>send("suggestion",value)).catch(()=>{});
+              }
             }else{await requestEmailOtp(email);setOtp("");send("resent");}
           }catch{send("error",data.type==="verify"?"Code incorrect ou expiré.":"Impossible de renvoyer le code.");}
           finally{otpInFlight.current=false;setBusy(false);}
         })();
       }catch{/* no personal data logged */}
     };
-    return()=>{const nonce=nativeDetailsNonce.current;nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;bridge.onmessage=null;if(nonce){try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}}};
+    return()=>{const nonce=nativeDetailsNonce.current;nativeDetailsNonce.current=null;nativeDetailsEmail.current="";nativeDetailsInput.current=null;nativeDetailsVerified.current=false;bridge.onmessage=null;if(nonce){try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}}};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[screen,displayLanguage]);
   function openNativeDetails(){
     const bridge=nativeDetailsBridge();if(!bridge||!nativeDetailsAvailable||busy||signupRequestInFlight.current)return;
-    const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;nativeDetailsEmail.current="";nativeDetailsVerified.current=false;
+    const nonce=window.crypto.randomUUID();nativeDetailsNonce.current=nonce;nativeDetailsEmail.current="";nativeDetailsInput.current=null;nativeDetailsVerified.current=false;
     try{bridge.postMessage(JSON.stringify({type:"open",nonce,country:country.code,details:{firstName:firstName.slice(0,120),lastName:lastName.slice(0,120),phone:phone.slice(0,15),email:email.slice(0,254)}}));}catch{nativeDetailsNonce.current=null;}
   }
   async function verifySignupOtp() {
@@ -958,22 +979,31 @@ export default function Home() {
   function acceptCrop(file: File) {
     setPhoto(file); setPreview(URL.createObjectURL(file)); setCropSource("");
   }
-  async function finishSignup() {
+  async function finishSignup(input = {firstName,lastName,email,phone:phoneE164,country:country.code,username,password,passwordConfirmation,privacyAccepted,photo},
+    report?: (message:string)=>void, onComplete?: ()=>void, requireVerifiedOwner=false) {
     if (signupFinishInFlight.current) return;
+    const {firstName,lastName,email,phone:phoneE164,country:countryCode,username,password,passwordConfirmation,privacyAccepted,photo}=input;
+    const fail=(message:string)=>{setMessage(message);report?.(message);};
     // Verrouille immédiatement le bouton pour éviter les doubles soumissions
     // et valide localement les trois prérequis avant tout appel réseau.
-    if (!validUsername) return setMessage("Choisis un username non vide (40 caractères maximum).");
-    if (passwordError) return setMessage(passwordError);
-    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return setMessage(ui.passwordMismatch);
-    if (!privacyAccepted) return setMessage("Tu dois accepter la politique de confidentialité.");
+    if (!username.trim() || username.trim().length>40) return fail("Choisis un identifiant non vide (40 caractères maximum).");
+    const validation=validatePassword(password);
+    if (validation) return fail(validation);
+    if (JOBLY_IDENTITY_V2 && password !== passwordConfirmation) return fail(ui.passwordMismatch);
+    if (!privacyAccepted) return fail("Tu dois accepter la politique de confidentialité.");
     signupFinishInFlight.current = true;
     setBusy(true); setMessage("");
     try {
+      if(requireVerifiedOwner){
+        const {data}=await getSupabaseClient().auth.getSession();
+        if(!data.session||data.session.user.email?.trim().toLowerCase()!==email.trim().toLowerCase()||!data.session.user.email_confirmed_at)
+          throw new Error("Session de vérification indisponible.");
+      }
       // La vérification d'unicité est toujours refaite au moment critique :
       // l'état affiché "disponible" peut être devenu obsolète entre-temps.
       const usernameAvailable = await checkUsernameAvailable(username.trim());
       if (!usernameAvailable) {
-        setMessage(translations[displayLanguage].usernameTaken);
+        fail(translations[displayLanguage].usernameTaken);
         return;
       }
       // Vérification HIBP uniquement à la validation finale (pas à chaque frappe),
@@ -983,7 +1013,7 @@ export default function Home() {
       // est créé AVANT updateUser({ password }), pour ne plus dépendre d'un
       // jeton potentiellement tourné/invalidé par le changement de mot de
       // passe (cause du "Session requise après vérification de l'e-mail.").
-      await completeSignupProfile({ firstName, lastName, email, phone: phoneE164, country: country.code, username, privacyAccepted });
+      await completeSignupProfile({ firstName, lastName, email, phone: phoneE164, country: countryCode, username, privacyAccepted });
       const { error } = await (await import("../lib/supabase")).getSupabaseClient().auth.updateUser({ password, data: { first_name: firstName.trim(), last_name: lastName.trim(), username: username.trim() } });
       if (error) throw new Error(error.message);
       if (photo) {
@@ -995,9 +1025,11 @@ export default function Home() {
         if (!response.ok) throw new Error(body.message || "La photo n'a pas pu être enregistrée.");
       }
       clearSignupDraft(email);
+      setUsername(username);setPassword("");setPasswordConfirmation("");
+      onComplete?.();
       setJourneyIndex(0);
       goTo("journey");
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible de finaliser le compte."); } finally { signupFinishInFlight.current = false; setBusy(false); }
+    } catch (e) { fail(e instanceof Error ? e.message : "Impossible de finaliser le compte."); } finally { signupFinishInFlight.current = false; setBusy(false); }
   }
   async function forgot() { if (!email.includes("@")) return setMessage("Entre l'adresse e-mail associée à ton compte."); setBusy(true); setMessage(""); try { await requestPasswordReset(email); goTo("reset-sent"); } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer l'e-mail de récupération."); } finally { setBusy(false); } }
 
@@ -1228,7 +1260,7 @@ export default function Home() {
               <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#FFD60A]" />
               <span>{translations[displayLanguage].accept}</span>
             </label>
-            <button type="button" onClick={finishSignup} disabled={busy} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-50">{busy ? ui.creating : translations[displayLanguage].signup + " →"}</button>
+            <button type="button" onClick={()=>void finishSignup()} disabled={busy} aria-busy={busy} className="flex h-[54px] w-full items-center justify-center rounded-2xl bg-[#FFD60A] text-[14px] font-extrabold text-[#0A1931] shadow-[0_10px_24px_rgba(255,214,10,0.22)] transition hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-50">{busy ? ui.creating : translations[displayLanguage].signup + " →"}</button>
             {message && <div role="alert" aria-live="assertive" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-[12px] font-semibold leading-5 text-red-700">{message}</div>}
           </div>
         </AuthExperienceShell>
