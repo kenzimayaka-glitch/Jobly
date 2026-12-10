@@ -2,12 +2,11 @@ package com.jobly.android
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -50,7 +49,7 @@ class NativeRecoveryFlowTest {
         compose.onNodeWithText("Code invalide").assertExists()
         compose.onNodeWithText("Nouveau mot de passe").assertDoesNotExist()
         compose.onNodeWithText("Vérifier", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Nouveau mot de passe").performScrollTo().performTextInput("testpass123")
+        compose.onNode(hasText("Nouveau mot de passe") and hasSetTextAction()).performScrollTo().performTextInput("testpass123")
         compose.onNodeWithText("Confirmer le mot de passe").performScrollTo().performTextInput("testpass123")
         compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
         compose.onNodeWithText("Modification non confirmée.").assertExists()
