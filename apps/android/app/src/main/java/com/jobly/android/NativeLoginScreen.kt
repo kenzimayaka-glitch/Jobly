@@ -77,7 +77,7 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     Text(if (state.busy) "Connexion en cours…" else "Se connecter")
                 }
                 TextButton(onClick = { password = ""; reveal = false; onClose() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
                     Text("Autres options de connexion")
                 }
                 Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA",

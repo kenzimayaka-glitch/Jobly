@@ -1,3 +1,12 @@
+# 10/12/2026 — B2.2, récupération native + corrections UI prompt maître
+
+- B2.1 run 48587828567 (ed6a78c5) SUCCESS 3/3 (privacy, émulateur, APK); intégration hébergée non prouvée.
+- Lecture exacte prompt maître sections E/G/I/J, lib/recovery-policy.ts, app/auth/recovery/page.tsx, app/api/auth/recovery/route.ts et lib/server-recovery.ts. Récupération native Compose FR en option sur client compatible et flag serveur/client activé : demande e-mail, mode identifiant/mot de passe, code fournisseur 6–10, nouveau mot de passe + confirmation sans ancien secret, renvoi, état serveur et réserve de révocation. Transport HTTPS direct vers API existante, sans redirection, cookie de preuve chiffrée limité à la requête récupération et mémoire, pas de stockage natif, aucun nouveau droit ni modification IAM. Tests contrat ajoutés. Retour Web conservé. Aucun test réel d'envoi/réinitialisation ni validation sur appareil physique exécuté.
+- Header KYC : date/heure locale réelle, actualisée au premier plan; textes décoratifs omis si police >1,3, logo conservé; blocage retour connexion pendant soumission. Enveloppe récupération conserve la même instance du header entre étapes. Ne pas déclarer enveloppe persistante entre toutes routes KYC : encore ouverte. Invitation mail, cloche, zones visages, polices, autres langues, activation native, onboarding et OAuth ouverts.
+- Compteur strict inchangé 3/117, deux routes partielles. B2 reste jaune. Aucune production, configuration secret, API ni DB modifiée; isolation preview toujours nécessaire. Prochain lot : qualification B2.2 et activation native + B3 drawer, puis couverture par page.
+
+---
+
 # 10/12/2026 — Reprise B2.1 : code ed6a78c53af019f005b0af68cccdf5aed4981cbd
 
 - Campagne précédente 48585060548 : 3/3 SUCCESS, tests privacy, instrumentation émulateur, APK debug signé. 

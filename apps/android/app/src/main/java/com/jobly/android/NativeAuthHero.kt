@@ -74,6 +74,11 @@ private val phrases = listOf(
         val start = SystemClock.elapsedRealtime() - elapsed
         while (true) { elapsed = (SystemClock.elapsedRealtime() - start) % NativeAuthTimeline.CYCLE_MS; delay(50) }
     }
+    var wallTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(resumed) { if (resumed) while (true) { wallTime = System.currentTimeMillis(); delay(1000) } }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val locale = configuration.locales[0] ?: java.util.Locale.getDefault()
+    val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
     Box(modifier.fillMaxWidth().heightIn(min = 230.dp).background(AlphaDesign.DarkSurface)) {
         Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
@@ -85,8 +90,12 @@ private val phrases = listOf(
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color.Transparent, Color(0xE6081B33)))))
             }
         }
-        Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier.align(Alignment.TopStart).padding(14.dp).width(110.dp).height(36.dp))
-        frame.phrase?.let { index ->
+        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier.width(110.dp).height(36.dp))
+            Text(stamp, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        // Decorative copy yields to readable controls when the font is very large.
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) frame.phrase?.let { index ->
             val talent = index % 2 == 0
             Text(buildAnnotatedString {
                 withStyle(SpanStyle(color = (if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF)).copy(alpha = frame.alpha))) {

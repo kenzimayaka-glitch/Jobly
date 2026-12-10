@@ -32,6 +32,21 @@ class NativeImmersiveContractsTest {
         assertEquals("Mot de passe incorrect.", NativeLoginContract.error("Mot de passe incorrect."))
         assertEquals("Connexion impossible. Réessayez.", NativeLoginContract.error("unexpected private detail"))
     }
+    @Test fun recoveryContractKeepsServerProofScopeAndCodePolicy() {
+        val origin = "https://jobly.example"
+        assertTrue(NativeRecoveryContract.accepts("$origin/auth/recovery", origin))
+        for (url in listOf("$origin/auth/recovery?next=x", "$origin/auth/recovery#token", "https://evil.example/auth/recovery", "$origin/auth/activation")) assertFalse(NativeRecoveryContract.accepts(url, origin))
+        assertFalse(NativeRecoveryContract.code("12345"))
+        assertTrue(NativeRecoveryContract.code("123456"))
+        assertTrue(NativeRecoveryContract.code("1234567890"))
+        assertFalse(NativeRecoveryContract.code("12345678901"))
+        assertFalse(NativeRecoveryContract.password("1234567"))
+        assertTrue(NativeRecoveryContract.password("12345678"))
+        assertEquals("abc.def.ghi", NativeRecoveryContract.proof("jobly_recovery_v2=abc.def.ghi; HttpOnly; Secure"))
+        assertEquals("", NativeRecoveryContract.proof("jobly_recovery_v2=; Max-Age=0"))
+        assertNull(NativeRecoveryContract.proof("other=abc.def.ghi"))
+        assertNull(NativeRecoveryContract.proof("jobly_recovery_v2=invalid"))
+    }
     @Test fun photoAndPhraseShareOneClockWithoutCrossSceneText() {
         for (i in 0..6) {
             val start = i * 5000L

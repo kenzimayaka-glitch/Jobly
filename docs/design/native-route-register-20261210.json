@@ -242,9 +242,9 @@
       "source": "app/auth/recovery/page.tsx",
       "blob": "5d9dbdd32d6a30d608b2cb5f473b578330eca1e6",
       "bulk": "B2",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "android": "PARTIAL_NATIVE_RECOVERY_OPT_IN_PENDING_INTEGRATION",
+      "roleApiActions": "public recovery request/verify/reset, password/identifier modes; POST /api/auth/recovery, feature flag, scoped encrypted HttpOnly server proof; existing Web fallback and login",
+      "proof": "NativeRecoveryScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; CI pending; isolated hosted client needed"
     },
     {
       "route": "/auth/reset-password",
