@@ -52,7 +52,9 @@ private val screens=listOf("Accueil","Offres","Candidatures","J’IA")
        Text("APERÇU ALPHA · DONNÉES NON CONNECTÉES",style=MaterialTheme.typography.labelMedium)
        Text(key,style=MaterialTheme.typography.headlineLarge)
        if(key=="Accueil"){Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF0A1931))){Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Votre prochain chapitre",color=Color.White,style=MaterialTheme.typography.headlineMedium);Text("Un espace conçu autour de votre carrière.",color=Color.White);Button(onClick=openReal){Text("Ouvrir JOBLY")}}}
-        NativeAuthHero(motion = true)
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val motion = runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }.getOrDefault(false)
+        NativeAuthHero(motion = motion)
         Text("Aperçu du haut de page KYC — formulaire réel non migré ; photo d’invitation manquante.",style=MaterialTheme.typography.bodySmall)
         screens.drop(1).forEach{item->ElevatedCard(onClick={go(item)},modifier=Modifier.fillMaxWidth()){Text(item,style=MaterialTheme.typography.titleMedium,modifier=Modifier.padding(20.dp))}}}
        else{if(key=="J’IA") Button(onClick=openFilament){Text("Laboratoire Filament Alpha")};Text("Aperçu de navigation. Les données métier restent dans l’application JOBLY existante.");Button(onClick=openReal){Text("Ouvrir l’espace JOBLY")}}
