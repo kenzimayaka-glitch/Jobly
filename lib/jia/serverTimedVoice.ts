@@ -12,7 +12,7 @@ export function resolveTimedVoiceBinary():string|null{
 export async function synthesizeTimedVoice(binary:string,text:string,lang:VoiceLanguage,signal?:AbortSignal):Promise<TimedVoicePayload>{
  if(!isAbsolute(binary)||!text.trim()||Buffer.byteLength(text,"utf8")>2048||text.includes("\0")||!isVoiceLanguage(lang)||signal?.aborted)throw Error("Voice unavailable");
  return new Promise((resolve,reject)=>{
-  const child=spawn(binary,[lang],{shell:false,stdio:["pipe","pipe","pipe"],signal,env:{...process.env,...(binary===resolve(process.cwd(),"runtime/jia-voice/jia-timed-voice")?{JOBLY_ESPEAK_DATA_PARENT:dirname(binary)}:{})}});
+  const child=spawn(binary,[lang],{shell:false,stdio:["pipe","pipe","pipe"],signal,env:{PATH:"/usr/bin:/bin",LANG:"C.UTF-8",...(binary===resolve(process.cwd(),"runtime/jia-voice/jia-timed-voice")?{JOBLY_ESPEAK_DATA_PARENT:dirname(binary)}:process.env.JOBLY_ESPEAK_DATA_PARENT?{JOBLY_ESPEAK_DATA_PARENT:process.env.JOBLY_ESPEAK_DATA_PARENT}:{})}});
   const audio:Buffer[]=[];const track:Buffer[]=[];let bytes=0,eventsBytes=0,settled=false;
   const timer=setTimeout(()=>fail(),8000);
   function fail(){if(settled)return;settled=true;clearTimeout(timer);child.kill("SIGKILL");reject(Error("Voice unavailable"));}
