@@ -45,10 +45,12 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
     var reveal by remember(state.nonce) { mutableStateOf(false) }
     var keepSession by remember(state.nonce) { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()
-            .verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            NativeAuthHero(motion)
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(16.dp),
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val compact = maxHeight < 420.dp
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            NativeAuthHero(motion, compact = compact)
+            Column(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Connexion", style = MaterialTheme.typography.headlineSmall)
                 OutlinedTextField(identifier, { identifier = it.take(80) }, Modifier.fillMaxWidth(),
@@ -80,8 +82,10 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
                     Text("Autres options de connexion")
                 }
-                NativeKycFooter(enabled = !state.busy)
             }
+            }
+            }
+            NativeKycFooter(enabled = !state.busy)
         }
     }
 }

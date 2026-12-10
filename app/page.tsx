@@ -870,6 +870,7 @@ export default function Home() {
           if (data.type === "verify") {
             const verified = await verifyEmailOtp(email, data.code!);
             if (!verified.session || verified.session.user.email?.trim().toLowerCase() !== email.trim().toLowerCase()) throw new Error("Code incorrect ou expiré.");
+            if (nativeOtpNonce.current !== nonce) return;
             nativeOtpVerified.current = true; setOtp(""); send("verified");
           } else { await requestEmailOtp(email); setOtp(""); send("resent"); }
         } catch { send("error", data.type === "verify" ? "Code incorrect ou expiré." : "Impossible de renvoyer le code."); }

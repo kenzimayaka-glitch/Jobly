@@ -1,3 +1,11 @@
+# 10/12/2026 — B2.4 complément UI et qualification
+
+- 48592601594 vérifié SUCCESS 3/3. Six campagnes antérieures 18/18 contrôles techniques réussis, aucune qualification hébergée complète implicite.
+- 18c88ed2 run 48594349041 déclenché. Complément : test Compose OTP 10 chiffres, bouton initial désactivé, état erreur sans succès, continuation explicite seulement sur état confirmé simulé. Garde nonce après réponse tardive. Login adopte formulaire défilable séparé, header compact et footer permanent comme activation/recovery/OTP ; recette petits écrans et clavier encore nécessaire.
+- Pas de nouvelles routes intégralement natives ; 4/117 + 3 partielles. Inscription initiale, identité finale, Google/onboarding, choix d'univers et shell persistant entre routes restent ouverts. Pas de production, pas de changement de politiques ni secrets.
+
+---
+
 # 10/12/2026 — B2.4 inscription : vérification OTP native et accueil J’IA silencieux
 
 - Reprise f29756ef. 48591555903 et 48592416137 SUCCESS 3/3 ; 48592601594 privacy/APK SUCCESS, instrumentation encore en cours au relevé.
