@@ -32,54 +32,6 @@ import {
   CheckCircleIcon,
 } from "../components/AuthIcons";
 
-// Petit "plouf" d'eau douce, synthétisé (pas de fichier audio à charger) :
-// un souffle de bruit filtré passe-bas + un léger "pitch drop" sinusoïdal,
-// le tout très bas en volume pour rester discret et agréable.
-function playDropletSplashSound() {
-  if (typeof window === "undefined") return;
-  try {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx: AudioContext = new Ctx();
-    const now = ctx.currentTime;
-
-    // Corps du "plouf" : sinus qui plonge rapidement en fréquence.
-    const tone = ctx.createOscillator();
-    tone.type = "sine";
-    tone.frequency.setValueAtTime(520, now);
-    tone.frequency.exponentialRampToValueAtTime(120, now + 0.22);
-    const toneGain = ctx.createGain();
-    toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
-    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-    tone.connect(toneGain).connect(ctx.destination);
-
-    // Voile d'eau : bruit blanc court, filtré très doux (passe-bas).
-    const bufferSize = Math.floor(ctx.sampleRate * 0.28);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    const noiseFilter = ctx.createBiquadFilter();
-    noiseFilter.type = "lowpass";
-    noiseFilter.frequency.value = 900;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.05, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-    noise.connect(noiseFilter).connect(noiseGain).connect(ctx.destination);
-
-    tone.start(now);
-    tone.stop(now + 0.34);
-    noise.start(now);
-    noise.stop(now + 0.3);
-    setTimeout(() => ctx.close().catch(() => {}), 600);
-  } catch {
-    // Silencieux si l'audio est bloqué par le navigateur : l'animation
-    // visuelle reste complète sans le son.
-  }
-}
-
 type Screen = "welcome" | "login" | "signup" | "signup-otp" | "signup-password" | "journey" | "jia-welcome" | "forgot" | "reset-sent";
 type Language = "fr" | "en";
 type CropState = { scale: number; x: number; y: number };
@@ -532,6 +484,10 @@ export default function Home() {
   const [nativeLoginAvailable, setNativeLoginAvailable] = useState(false);
   const nativeLoginNonce = useRef<string | null>(null);
   const loginInFlight = useRef(false);
+  const [nativeOtpAvailable, setNativeOtpAvailable] = useState(false);
+  const nativeOtpNonce = useRef<string | null>(null);
+  const otpInFlight = useRef(false);
+  const nativeOtpVerified = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -774,11 +730,11 @@ export default function Home() {
     if (screen !== "jia-welcome") return;
     setJiaLine(0);
     setDropLanded(true);
-    const tImpact = setTimeout(() => playDropletSplashSound(), 1100);
+    // The welcome sequence is silent by default (prompt maître H).
     const t1 = setTimeout(() => setJiaLine(1), 2400);
     const t2 = setTimeout(() => setJiaLine(2), 3800);
     const t4 = setTimeout(() => { window.location.assign("/ecosystem"); }, 6000);
-    return () => { clearTimeout(tImpact); clearTimeout(t1); clearTimeout(t2); clearTimeout(t4); };
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t4); };
   }, [screen]);
   const reset = () => { setMessage(""); setBusy(false); setResendBusy(false); setOtp(""); };
 
@@ -794,7 +750,7 @@ export default function Home() {
     const supabase = getSupabaseClient();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const sessionEmail = session?.user?.email?.trim().toLowerCase();
-      if (sessionEmail && sessionEmail === email.trim().toLowerCase()) {
+      if (sessionEmail && sessionEmail === email.trim().toLowerCase() && !otpInFlight.current && !nativeOtpVerified.current) {
         goTo("signup-password");
         setMessage("E-mail vérifié (lien ouvert dans un autre onglet). Choisis maintenant ton username et ton mot de passe.");
       }
@@ -875,18 +831,59 @@ export default function Home() {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Impossible d'envoyer le code."); } finally { setBusy(false); }
   }
   async function verifySignupOtp() {
+    if (otpInFlight.current) return;
     if (!isProviderEmailOtp(otp)) return setMessage("Entre le code de 6 à 10 chiffres reçu par e-mail.");
-    setBusy(true); setMessage("");
-    try { await verifyEmailOtp(email, otp); goTo("signup-password"); setMessage("E-mail vérifié. Choisis maintenant ton username et ton mot de passe."); }
+    otpInFlight.current = true; setBusy(true); setMessage("");
+    try { await verifyEmailOtp(email, otp); goTo("signup-password"); setMessage("E-mail vérifié. Choisis maintenant ton identifiant et ton mot de passe."); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Code incorrect ou expiré."); }
-    finally { setBusy(false); }
+    finally { otpInFlight.current = false; setBusy(false); }
   }
   async function resendSignupOtp() {
+    if (otpInFlight.current) return;
     if (!isValidEmail(email)) return setMessage("Entre une adresse e-mail valide.");
-    setResendBusy(true); setMessage("");
+    otpInFlight.current = true; setResendBusy(true); setMessage("");
     try { await requestEmailOtp(email); setOtp(""); setMessage("Un nouveau code vient d'être envoyé."); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Impossible de renvoyer le code."); }
-    finally { setResendBusy(false); }
+    finally { otpInFlight.current = false; setResendBusy(false); }
+  }
+  function nativeOtpBridge(): NativeLoginBridge | undefined { return (window as unknown as {joblyNativeSignupOtp?: NativeLoginBridge}).joblyNativeSignupOtp; }
+  useEffect(() => {
+    const bridge = nativeOtpBridge();
+    const permitted = screen === "signup-otp" && displayLanguage === "fr" && isValidEmail(email) && typeof bridge?.postMessage === "function" && typeof window.crypto?.randomUUID === "function" && window.top === window && location.pathname === "/" && ["", "?screen=login", "?screen=signup"].includes(location.search) && !location.hash;
+    setNativeOtpAvailable(permitted);
+    if (!permitted || !bridge) return;
+    bridge.onmessage = (event) => {
+      let data: {type?: string; nonce?: string; code?: string};
+      try { data = JSON.parse(String(event.data)); } catch { return; }
+      if (!data || !nativeOtpNonce.current || data.nonce !== nativeOtpNonce.current || otpInFlight.current) return;
+      const nonce = nativeOtpNonce.current;
+      const send = (type: string, message?: string) => { if (nativeOtpNonce.current === nonce) bridge.postMessage(JSON.stringify({type, nonce, message})); };
+      if (data.type === "cancel" || data.type === "continue") {
+        if (nativeOtpVerified.current) { nativeOtpVerified.current = false; goTo("signup-password"); setMessage("E-mail vérifié. Choisis ton identifiant et ton mot de passe."); }
+        nativeOtpNonce.current = null; return;
+      }
+      if (nativeOtpVerified.current || (data.type !== "verify" && data.type !== "resend")) return;
+      if (data.type === "verify" && !isProviderEmailOtp(data.code)) return;
+      otpInFlight.current = true; setBusy(true); setMessage("");
+      void (async () => {
+        try {
+          if (data.type === "verify") {
+            const verified = await verifyEmailOtp(email, data.code!);
+            if (!verified.session || verified.session.user.email?.trim().toLowerCase() !== email.trim().toLowerCase()) throw new Error("Code incorrect ou expiré.");
+            nativeOtpVerified.current = true; setOtp(""); send("verified");
+          } else { await requestEmailOtp(email); setOtp(""); send("resent"); }
+        } catch { send("error", data.type === "verify" ? "Code incorrect ou expiré." : "Impossible de renvoyer le code."); }
+        finally { otpInFlight.current = false; setBusy(false); }
+      })();
+    };
+    return () => { const nonce = nativeOtpNonce.current; nativeOtpNonce.current = null; nativeOtpVerified.current = false; bridge.onmessage = null; if (nonce) { try { bridge.postMessage(JSON.stringify({type:"close",nonce})); } catch {} } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, displayLanguage, email]);
+  function openNativeOtp() {
+    const bridge = nativeOtpBridge();
+    if (!bridge || !nativeOtpAvailable || busy || resendBusy || otpInFlight.current) return;
+    const nonce = window.crypto.randomUUID(); nativeOtpNonce.current = nonce;
+    try { bridge.postMessage(JSON.stringify({type:"open",nonce})); } catch { nativeOtpNonce.current = null; }
   }
   function choosePhoto(file: File | undefined) {
     if (!file) return;
@@ -1098,6 +1095,7 @@ export default function Home() {
           footer={<p className="text-center text-[12px] text-[#8792A2]">{ui.emailLinked}</p>}
         >
           <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); verifySignupOtp(); }}>
+            {nativeOtpAvailable && <button type="button" disabled={busy || resendBusy} onClick={openNativeOtp} className="min-h-12 text-blue-700 underline">Vérification sur Android</button>}
             <div className="relative rounded-2xl border border-[#DDE5EF] bg-[#F8FAFC] p-3 transition focus-within:border-[#2457A7] focus-within:ring-4 focus-within:ring-[#2457A7]/10 dark:border-white/10 dark:bg-white/5">
               <div className="grid gap-1" style={{gridTemplateColumns:`repeat(${Math.max(EMAIL_OTP_MIN_LENGTH,otp.length)}, minmax(0, 1fr))`}} aria-hidden="true">
                 {Array.from({ length: Math.max(EMAIL_OTP_MIN_LENGTH,otp.length) }, (_, index) => (
@@ -1243,6 +1241,7 @@ export default function Home() {
       {screen === "jia-welcome" && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-[#020410]">
           <WaterScene />
+          <button type="button" onClick={() => window.location.assign("/ecosystem")} className="absolute right-4 top-4 z-20 min-h-12 rounded-full px-5 text-white">Passer</button>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,transparent_0%,rgba(2,4,16,0.08)_48%,rgba(2,4,16,0.42)_100%)]" />
           <div className="relative z-10 flex h-full flex-col items-center justify-end px-8 pb-[12vh] text-center">
             <AnimatePresence mode="wait">

@@ -1,3 +1,13 @@
+# 10/12/2026 — B2.4 inscription : vérification OTP native et accueil J’IA silencieux
+
+- Reprise f29756ef. 48591555903 et 48592416137 SUCCESS 3/3 ; 48592601594 privacy/APK SUCCESS, instrumentation encore en cours au relevé.
+- Lecture app/page.tsx, lib/auth.ts, app/onboarding/page.tsx et app/join/page.tsx : préserver OTP fournisseur 6–10, état session, inscription pays/téléphone, profil créé avant updateUser, consentement, photo facultative, parcours Google et lien e-mail. Ne pas reconstruire ces services.
+- NativeSignupOtpScreen Compose : option FR après demande de code sur racine exacte, canal isolé main-frame/origine/nonce, secret OTP mémoire uniquement et replyProxy, validation via verifyEmailOtp existant, vérification session/e-mail, gate concurrent partagé, renvoi, état succès seulement après preuve serveur, animation orbite indicative 650ms désactivable, poursuite vers identifiant/mot de passe, footer partagé. Web fallback intact. Aucun token transmis au natif, aucun changement IAM. Écran initial et final inscription et onboarding encore WebView : route / reste partielle. Aucun test hébergé ni appareil physique.
+- Accueil J’IA : suppression son autoplay, bouton Passer direct vers /ecosystem, animation visuelle existante préservée. Pas de modification de droits.
+- Compteur 4/117 entièrement codées, 3 partielles, 110 non migrées. Prompt maître inchangé. Nouvelle campagne CI à vérifier, ensuite inscription complète, onboarding, shell graphique et isolation preview. Aucun changement production, secrets ou DB. 
+
+---
+
 # 10/12/2026 — Mandat accordé : checkpoint B2.3 activation et footer
 
 - B2.2 run 48591008982 et B3.1/B7.2 run 48591250421 : vérifiés SUCCESS 3/3 chacun (privacy, APK debug, instrumentation). Run 48591555903 : privacy et APK SUCCESS, émulateur encore en cours au relevé. Qualification technique seule, pas de parcours IAM réel hébergé.

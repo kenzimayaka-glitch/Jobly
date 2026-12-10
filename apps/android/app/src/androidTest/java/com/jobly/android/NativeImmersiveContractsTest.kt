@@ -66,6 +66,17 @@ class NativeImmersiveContractsTest {
         assertNull(NativeActivationContract.grant("jobly_recovery_v2=$grant"))
         assertEquals("", NativeActivationContract.grant("jobly_activation_v2=; Max-Age=0"))
     }
+    @Test fun signupOtpUsesProviderRangeAndExactRoot() {
+        val origin = "https://jobly.example"
+        assertTrue(NativeSignupOtpContract.accepts("$origin/?screen=signup", origin))
+        assertFalse(NativeSignupOtpContract.accepts("$origin/?ref=other", origin))
+        assertFalse(NativeSignupOtpContract.accepts("$origin/auth/activation", origin))
+        assertFalse(NativeSignupOtpContract.accepts("https://evil.example/", origin))
+        assertFalse(NativeSignupOtpContract.code("12345"))
+        assertTrue(NativeSignupOtpContract.code("123456"))
+        assertTrue(NativeSignupOtpContract.code("1234567890"))
+        assertFalse(NativeSignupOtpContract.code("12345678901"))
+    }
     @Test fun photoAndPhraseShareOneClockWithoutCrossSceneText() {
         for (i in 0..6) {
             val start = i * 5000L
