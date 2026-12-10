@@ -8,7 +8,7 @@ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relkind IN ('r','p')
 UNION ALL
 SELECT 'column',table_name||'.'||column_name,
-       md5(jsonb_build_array(data_type,udt_name,is_nullable,column_default,character_maximum_length,numeric_precision,numeric_scale)::text)
+       md5(jsonb_build_array(data_type,udt_name,is_nullable,column_default,character_maximum_length,numeric_precision,numeric_scale,datetime_precision)::text)
 FROM information_schema.columns WHERE table_schema='public'
 UNION ALL
 SELECT 'policy',schemaname||'.'||tablename||'.'||policyname,
@@ -21,16 +21,21 @@ UNION ALL
 SELECT 'rpc',p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',
        md5(pg_get_functiondef(p.oid))
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-WHERE n.nspname='public' AND p.prokind='f'
+WHERE n.nspname='public' AND p.prokind IN ('f','p')
 AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e')
 UNION ALL
 SELECT 'constraint',c.relname||':'||con.contype::text||':'||md5(pg_get_constraintdef(con.oid)),con.convalidated::text
 FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
 JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
 UNION ALL
-SELECT 'grant',table_name||'.'||grantee||'.'||privilege_type,is_grantable
-FROM information_schema.table_privileges WHERE table_schema='public'
-AND grantee IN ('anon','authenticated','service_role','PUBLIC')
+SELECT 'grant',c.relname||'.'||r.rolname||'.'||p.privilege,'true'
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+CROSS JOIN pg_roles r CROSS JOIN (VALUES ('SELECT'),('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER')) p(privilege)
+WHERE n.nspname='public' AND c.relkind IN ('r','p') AND r.rolname IN ('anon','authenticated','service_role')
+AND has_table_privilege(r.oid,c.oid,p.privilege)
+UNION ALL
+SELECT 'index',t.relname||':'||md5(regexp_replace(pg_get_indexdef(ix.indexrelid,0,true),'^(CREATE (UNIQUE )?INDEX) .+? ON ','\1 <name> ON ')),concat(ix.indisunique,'|',ix.indisprimary,'|',ix.indisvalid)
+FROM pg_index ix JOIN pg_class t ON t.oid=ix.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public'
 UNION ALL
 SELECT 'country',code,md5(jsonb_build_array(name,flag,region,primary_languages,enabled)::text)
 FROM public."JoblyCountry"
