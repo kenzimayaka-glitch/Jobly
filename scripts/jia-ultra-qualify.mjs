@@ -1,5 +1,6 @@
 import {readFileSync,readdirSync,existsSync,realpathSync} from "node:fs";
 import {resolve,relative,sep} from "node:path";
+import {appearanceReleaseErrors} from "./jia-appearance-release-gate.mjs";
 import {gitBlobSha1,sha256,parseGlb,glbStructure,ultraStructuralErrors,jpegDimensions,REVIEW_KEYS} from "./jia-ultra-asset-core.mjs";
 const root=process.cwd(),manifestPath="assets/jia/ultra/reference-manifest.json",manifestBytes=readFileSync(manifestPath),manifest=JSON.parse(manifestBytes),release=JSON.parse(readFileSync("assets/jia/ultra/release-candidate.json"));
 const errors=[],seen=new Set(),photos=[],videos=[];
@@ -24,5 +25,18 @@ if(release.referenceManifestSha256!==sha256(manifestBytes))releaseErrors.push("A
 if(!REVIEW_KEYS.every(k=>release.review?.[k]===true)||!release.review?.reviewer||!release.review?.evidence)releaseErrors.push("Incomplete documented human visual and rights review");
 if(typeof release.asset!=="string"||!/^public\/jia\/ultra\/[\w.-]+\.glb$/.test(release.asset))releaseErrors.push("No dedicated Ultra GLB");
 else{try{const p=realpathSync(release.asset);if(!p.startsWith(resolve(root,"public/jia/ultra")+sep))throw Error("Asset outside Ultra directory");const b=readFileSync(p);if(sha256(b)!==release.assetSha256)throw Error("Asset hash mismatch");releaseErrors.push(...ultraStructuralErrors(parseGlb(b)));}catch(e){releaseErrors.push(e.message);}}
+// No private original or unqualified wardrobe can satisfy the real release command.
+try {
+ const catalogueBytes=readFileSync("assets/jia/ultra/appearance-catalog.json");
+ releaseErrors.push(...appearanceReleaseErrors(JSON.parse(catalogueBytes),manifest,release,sha256(catalogueBytes),look=>{
+  if(typeof look.asset!=="string"||!/^public\/jia\/ultra\/[\w.-]+\.glb$/.test(look.asset))throw Error("Invalid dedicated GLB path");
+  const p=realpathSync(look.asset);
+  if(!p.startsWith(resolve(root,"public/jia/ultra")+sep))throw Error("Asset outside Ultra directory");
+  const bytes=readFileSync(p);
+  if(sha256(bytes)!==look.assetSha256)throw Error("Asset hash mismatch");
+  const structural=ultraStructuralErrors(parseGlb(bytes));
+  if(structural.length)throw Error(structural.join("; "));
+ }));
+}catch(e){releaseErrors.push("Appearance catalogue invalid: "+e.message);}
 console.log(JSON.stringify({counts,photoDimensions:[...new Set(photos.map(p=>p.width+"x"+p.height))],models,inventoryErrors:errors,releaseReady:errors.length===0&&releaseErrors.length===0,releaseErrors},null,2));
 if(errors.length||(process.argv.includes("--release")&&releaseErrors.length))process.exitCode=1;
