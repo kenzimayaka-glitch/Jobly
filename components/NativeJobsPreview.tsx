@@ -60,7 +60,7 @@ export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMor
          if(!live.current||session?.data.session?.user.id!==ch.owner||latest.current.owner!==ch.owner||!exact()){close();return;}
          if(body.action==="ready"){ch.ready=true;window.clearTimeout(ch.timer);setConnected(true);return;}
          if(!ch.ready)return;
-         if(body.action==="more"&&body.value===""&&latest.current.snapshot.hasMore&&!latest.current.snapshot.loading){await latest.current.onMore();return;}
+         if(body.action==="more"&&body.value===""){if(latest.current.snapshot.hasMore&&!latest.current.snapshot.loading)await latest.current.onMore();else await send(ch,"update").catch(()=>{if(channel.current===ch)close();});return;}
          if(body.action==="navigate"&&ch.allowed.has(body.value)){close(false);router.push(body.value);return;}
          if(body.action==="web"&&body.value==="")close(false);
       };
