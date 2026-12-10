@@ -7,9 +7,14 @@ export function normalizeRecoveryEmail(value: unknown): string {
   const email = value.trim().toLowerCase();
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
 }
-export function isRecoveryCode(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9]{6}$/.test(value);
+// Provider email OTP length is configurable (6–10). Temporary managed
+// activation codes remain exactly six digits in managed-activation-policy.
+export const EMAIL_OTP_MIN_LENGTH = 6;
+export const EMAIL_OTP_MAX_LENGTH = 10;
+export function isProviderEmailOtp(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9]{6,10}$/.test(value);
 }
+export const isRecoveryCode = isProviderEmailOtp;
 export function validateRecoveryPassword(password: string): string | null {
   if ([...password].length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
   if ([...password].length > 64 || new TextEncoder().encode(password).length > 72) return "Le mot de passe est trop long.";
