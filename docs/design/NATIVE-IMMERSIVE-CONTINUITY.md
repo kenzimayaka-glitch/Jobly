@@ -1,3 +1,11 @@
+# 10/12/2026 — Reconciliation des travaux simultanés
+
+- Arbitrage J’IA de première connexion accepté ; 64145b60 qualifié Web 48596000091 (1/1) et Android 48595999591 (3/3), sans déploiement ni preuve visuelle hébergée. Prompt maître inchangé.
+- Ref a avancé pendant la construction vers acd6d17e puis 759ddd92 et bc35eba3. Alternative locale 38bdf057 non publiée pour éviter duplication : les travaux inscription initiale, catalogue 249 et préremplissage déjà intégrés sont conservés. Aucun force-push. L'enveloppe continue entre les étapes et la restitution des modifications sur annulation volontaire demeurent à vérifier/compléter.
+- Complément activation : réinitialisation du scroll et libération du focus à chaque changement d'étape, sans toucher au serveur ni aux assertions. Nouvelle CI requise. Réserve intermittence et Maven 429 maintenues jusqu'à nouvelle preuve. 4/117 routes entièrement codées, 3 partielles. Pas de production, DB, IAM ou secrets modifiés.
+
+---
+
 # 10/12/2026 — Checkpoint B2.5 (arbitrage J’IA validé)
 
 - Dernière qualification J’IA 64145b60 : Web 48596000091 SUCCESS + Android 48595999591 3/3 SUCCESS. Arbitrage propriétaire consigné, prompt maître inchangé. Pas de déploiement ni validation visuelle réelle.

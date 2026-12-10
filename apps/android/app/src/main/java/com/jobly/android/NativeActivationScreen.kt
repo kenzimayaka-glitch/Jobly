@@ -3,13 +3,14 @@ package com.jobly.android
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -123,6 +124,9 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val scroll = remember(stage) { ScrollState(0) }
+    LaunchedEffect(stage) { focus.clearFocus(force = true) }
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
     BackHandler { if (!busy) onClose() }
     fun submit(action: ActivationAction) {
@@ -188,7 +192,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                 val compact = maxHeight < 420.dp
                 Column(Modifier.fillMaxSize()) {
                     NativeAuthHero(motion, compact = compact)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(when(stage) { "setup" -> "Activez votre accès"; "contact" -> "Confirmez votre e-mail"; "done" -> "Compte activé"; else -> "Première connexion" }, style = MaterialTheme.typography.headlineSmall)
                         if (stage != "done") {
