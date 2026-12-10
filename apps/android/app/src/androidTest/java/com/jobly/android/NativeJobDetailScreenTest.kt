@@ -1,6 +1,7 @@
 package com.jobly.android
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,7 +24,7 @@ class NativeJobDetailScreenTest {
         var opened=false
         compose.setContent{AlphaDesignTheme("light"){NativeJobDetailScreen(NativeJobDetailData(offer),"fr",{opened=true},{})}}
         compose.onNodeWithText("Ingénieur").assertIsDisplayed()
-        compose.onNodeWithText("Ouvrir toutes les fonctionnalités").performClick()
+        compose.onNodeWithTag("native-job-detail-full").performClick()
         compose.runOnIdle{assertTrue(opened)}
     }
 }

@@ -175,13 +175,12 @@ function JobDetailInner() {
   const [detailMatch,setDetailMatch]=useState<{route:string;value:DetailMatch}|null>(null);
   const detailRoute=source+":"+params.id;
   useEffect(()=>{
-    let live=true,observed=false;setDetailMatch(null);setMatchOpen(false);
+    let live=true,observed=false,timer:number|undefined;setDetailMatch(null);setMatchOpen(false);
     const client=getSupabaseClient();
-    const sync=(owner:string|null)=>{if(!live)return;const value=owner&&source?readDetailMatch(owner,params.id,source):null;setDetailMatch(value?{route:detailRoute,value}:null);if(!owner)clearDetailMatches();};
+    const sync=(owner:string|null)=>{if(!live)return;window.clearTimeout(timer);const value=owner&&source?readDetailMatch(owner,params.id,source):null;setDetailMatch(value?{route:detailRoute,value}:null);if(!owner)clearDetailMatches();if(value)timer=window.setTimeout(()=>{setDetailMatch(null);setMatchOpen(false);},Math.max(0,value.expiresAt-Date.now()));};
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{observed=true;sync(session?.user.id??null);});
     void client.auth.getSession().then(({data})=>{if(!observed)sync(data.session?.user.id??null);}).catch(()=>{if(!observed)sync(null);});
     const revoke=()=>{clearDetailMatches();setDetailMatch(null);setMatchOpen(false);};window.addEventListener("jobly:device-session-revoked",revoke);
-    const timer=window.setTimeout(revoke,120000);
     return()=>{live=false;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.clearTimeout(timer);};
   },[params.id,source,detailRoute]);
   const activeMatch=detailMatch?.route===detailRoute?detailMatch.value:null;
@@ -322,9 +321,10 @@ function JobDetailInner() {
     other: canonicalSection(normalizedSections.other),
   };
   // Recruiter and older discovery records may only have detailSections.
-  for(const section of ["description","missions","profile","education","experience","skills","qualities","benefits","application"] as const){
+  for(const section of ["description","missions","profile","experience","skills","qualities","benefits","application"] as const){
     if(!sectionValues[section].length)sectionValues[section]=mergeSection(section);
   }
+  if(!sectionValues.education.length)sectionValues.education=Array.from(new Set([...canonicalSection(apiSections.education),...mergeSection("formation")]));
   if(!sectionValues.description.length&&typeof job.description==="string"&&job.description.trim())sectionValues.description=[job.description.trim()];
   const sectionLabels: Record<string, string> = {
     summary: "En bref", description: "Présentation de l'offre", missions: "Missions et responsabilités",

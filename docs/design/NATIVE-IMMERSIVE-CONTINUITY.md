@@ -1,3 +1,7 @@
+# 11/12/2026 — Contre-audit B4.4 avant qualification
+- Correction préventive du contrat section : formation est la clé historique de JobDetailSections ; éducation canonique reprend education/formation sans régression. Échéance du score affiché alignée sur l'expiration absolue du handoff mémoire, test Compose ciblé par tag unique. SHA précédent 594b809d, nouvelles campagnes nécessaires. Aucun changement API/PROD.
+---
+
 # 11/12/2026 — B4.4 : fiche offre, score et entreprise
 - 48674774336 3/3 SUCCESS ; 48675552619 Web SUCCESS ; 48675552865 privacy SUCCESS, APK/émulateur en cours au relevé. Ne pas confondre preuves des SHA.
 - Audit : détail public ne renvoie pas le score personnalisé ; ancien zéro par défaut trompeur. Handoff mémoire 120s depuis catalogue authentifié, propriétaire + source/id, aucun stockage ni valeur personnelle de critère, score absent si aucun critère évalué ou lien direct sans contexte. Pas de second moteur. Révocation et changement de session nettoient l’affichage. Récupération détail abortable lors de navigation. Sections historiques/récruteur rétablies via detailSections ; contrat/modality fallback ; description entreprise uniquement si fournie. Expiration archive plateforme incluse dans garde candidature. Aucun nouveau backend ou envoi.

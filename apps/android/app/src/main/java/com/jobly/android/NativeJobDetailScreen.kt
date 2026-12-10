@@ -50,7 +50,7 @@ internal object NativeJobDetailCopy {
                 Text(data.offer.title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                 data.offer.company?.let{Text(it,style=MaterialTheme.typography.titleMedium)}
                 if(data.offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
+                OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-full")){Text(label("full"))}
             }
             if(data.facts.isNotEmpty())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){data.facts.forEach{Text(it)}}}}
             item{Card(Modifier.fillMaxWidth()){
