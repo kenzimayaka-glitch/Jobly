@@ -77,9 +77,15 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 .flatMap { it.value.orEmpty() }.forEach { NativeRecoveryContract.proof(it)?.let { value -> proof = value } }
             val stream = if (status in 200..299) c.inputStream else c.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use {
-                val buffer = CharArray(8192)
-                val count = it.read(buffer)
-                if (count < 0) "{}" else String(buffer, 0, count)
+                val buffer = CharArray(1024)
+                val result = StringBuilder()
+                while (true) {
+                    val count = it.read(buffer)
+                    if (count < 0) break
+                    require(result.length + count <= 8192) { "Réponse trop longue" }
+                    result.append(buffer, 0, count)
+                }
+                result.toString().ifBlank { "{}" }
             } ?: "{}"
             if (closed) { proof = ""; throw IllegalStateException("Parcours fermé") }
             NativeRecoveryReply(status, runCatching { JSONObject(body) }.getOrDefault(JSONObject()))
@@ -152,7 +158,10 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            NativeAuthHero(motion, Modifier.heightIn(max = 240.dp))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val compact = maxHeight < 420.dp
+            Column(Modifier.fillMaxSize()) {
+            if (!compact) NativeAuthHero(motion, Modifier.heightIn(max = 240.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(when(stage) { "verify" -> "Vérifiez votre identité"; "reset" -> "Nouveau mot de passe"; "done" -> "Récupération terminée"; else -> "Retrouvez votre accès" }, style = MaterialTheme.typography.headlineSmall)
@@ -185,6 +194,8 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 }
                 TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Retour à la connexion") }
                 if (stage != "done") TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Autres options de récupération") }
+            }
+            }
             }
             Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA", Modifier.align(Alignment.CenterHorizontally).padding(8.dp), style = MaterialTheme.typography.bodySmall)
         }

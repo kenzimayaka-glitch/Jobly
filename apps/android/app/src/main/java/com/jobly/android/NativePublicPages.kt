@@ -40,6 +40,8 @@ internal object NativePublicRoutes {
         NativePublicSection("8. Évolution des conditions", "Les présentes conditions peuvent être mises à jour lorsque le service évolue. La date de dernière mise à jour est affichée en haut de cette page."),
         NativePublicSection("9. Contact", "Pour toute question relative à ces conditions, utilisez le canal de contact officiellement communiqué par JOBLY. Les coordonnées juridiques de l'exploitant seront précisées avant la mise en production commerciale.")
     ), "Document produit pour la version actuelle de JOBLY. Il doit être relu et complété avec l'identité juridique de l'exploitant, ses coordonnées et le droit applicable avant une exploitation commerciale définitive."),
+    "/download" to NativePublicDocument("Jobly, partout avec vous.", null,
+        listOf(NativePublicSection("", "JOBLY est installé sur cet appareil. Retrouvez vos opportunités, votre carrière et vos candidatures directement dans l’application.")), null),
     "/decouvrir-jobly" to NativePublicDocument("Cette candidature a été préparée avec Jobly.", null,
         listOf(NativePublicSection("", "Jobly est le Career OS qui aide les talents à préparer, personnaliser et suivre leurs candidatures tout en gardant la décision finale entre leurs mains.")), null)
     )
@@ -82,6 +84,9 @@ internal object NativePublicRoutes {
                     }
                 }
                 document.note?.let { note -> item { Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                if (route == "/download") item {
+                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ouvrir JOBLY") }
+                }
                 if (route == "/decouvrir-jobly") item {
                     Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Découvrir Jobly →") }
                 }

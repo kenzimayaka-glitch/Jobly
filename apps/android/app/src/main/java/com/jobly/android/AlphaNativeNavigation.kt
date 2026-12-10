@@ -11,7 +11,7 @@ internal data class AlphaNavSnapshot(val role: String, val tab: String?, val rou
 
 internal object AlphaRoutes {
     val tabs = mapOf(
-        "talent" to listOf(AlphaTab("/dashboard", "Accueil", "Home", "⌂"), AlphaTab("/jobs", "Emplois", "Jobs", "▣"), AlphaTab("/ai/companion", "J’IA", "J’IA", "✦"), AlphaTab("/candidatures", "Candidatures", "Applications", "✓"), AlphaTab("/career-os", "Carrière", "Career", "◉")),
+        "talent" to listOf(AlphaTab("/dashboard", "Accueil", "Home", "⌂"), AlphaTab("/jobs", "Offres", "Jobs", "▣"), AlphaTab("/ai/companion", "J’IA", "J’IA", "✦"), AlphaTab("/candidatures", "Candidatures", "Applications", "✓"), AlphaTab("/career-os", "Carrière", "Career", "◉")),
         "recruiter" to listOf(AlphaTab("/recruiter", "Accueil", "Home", "⌂"), AlphaTab("/recruiter/jobs", "Offres", "Jobs", "▣"), AlphaTab("/recruiter/talents", "Talents", "Talent", "♧"), AlphaTab("/recruiter/candidatures", "Candidatures", "Applications", "✓"), AlphaTab("/recruiter/ats", "ATS", "ATS", "▦")),
         "partner" to listOf(AlphaTab("/partner", "Accueil", "Home", "⌂"), AlphaTab("/partner/referral", "Parrainage", "Referrals", "↗"), AlphaTab("/partner/payment", "Paiements", "Payments", "▤")),
         "admin" to listOf(AlphaTab("/admin", "Accueil", "Home", "•"), AlphaTab("/admin/accounts", "Comptes", "Accounts", "•"), AlphaTab("/admin/workspaces", "Opérations", "Operations", "•"), AlphaTab("/admin/finance", "Finances", "Finance", "•"), AlphaTab("/admin/analytics", "Pilotage", "Analytics", "•")),

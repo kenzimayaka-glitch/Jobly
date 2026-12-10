@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 
@@ -42,9 +43,27 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     onNavigate(it)
                 }
             }
+            val drawer = rememberDrawerState(DrawerValue.Closed)
+            val scope = rememberCoroutineScope()
+            val drawerAvailable = !wide && state != null && !keyboardVisible && AlphaRoutes.secondaryTabs(state.role).isNotEmpty()
+            LaunchedEffect(state?.role, drawerAvailable) { drawer.snapTo(DrawerValue.Closed) }
+            ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawerAvailable && drawer.isOpen,
+                drawerContent = {
+                    if (drawerAvailable && state != null) ModalDrawerSheet {
+                        Column(Modifier.fillMaxHeight().widthIn(max = 320.dp).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (state.lang == "en") "More" else "Autres espaces", style = MaterialTheme.typography.titleLarge)
+                            AlphaRoutes.secondaryTabs(state.role).forEach { tab ->
+                                NavigationDrawerItem(label = { Text(if (state.lang == "en") tab.en else tab.fr) },
+                                    selected = state.tab == tab.root, icon = { AlphaTabIcon(tab.root) },
+                                    onClick = { scope.launch { drawer.close(); select(tab.root) } })
+                            }
+                        }
+                    }
+                }) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                if (!wide && state != null && !keyboardVisible && AlphaRoutes.secondaryTabs(state.role).isNotEmpty()) {
-                    key(state.role) { AlphaSecondaryMenu(state, select) }
+                if (drawerAvailable && state != null) {
+                    key(state.role) { AlphaSecondaryMenu(state) { scope.launch { drawer.open() } } }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (wide && state != null && !keyboardVisible) {
@@ -64,6 +83,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                         AlphaNavDisplay(state, Modifier.fillMaxWidth().height(navHeight), false, motion, select, onBack)
                     }
                 }
+            }
             }
             if (nativeLoginState != null) NativeLoginScreen(nativeLoginState, motion, onNativeLogin, onNativeLoginClose)
             if (nativeRecovery != null) NativeRecoveryScreen(nativeRecovery, motion, onRecoveryClose, onRecoveryLogin)
@@ -96,23 +116,14 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             }
         } })
 }
-@Composable private fun AlphaSecondaryMenu(state: AlphaNavSnapshot, onSelect: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val secondary = AlphaRoutes.secondaryTabs(state.role)
-    val selected = secondary.firstOrNull { it.root == state.tab }
+@Composable private fun AlphaSecondaryMenu(state: AlphaNavSnapshot, onOpen: () -> Unit) {
+    val selected = AlphaRoutes.secondaryTabs(state.role).firstOrNull { it.root == state.tab }
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("☰")
             Spacer(Modifier.width(8.dp))
             Text(selected?.let { if (state.lang == "en") it.en else it.fr }
                 ?: if (state.lang == "en") "More" else "Autres espaces")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            secondary.forEach { tab ->
-                DropdownMenuItem(text = { AlphaTabLabel(tab, state.lang) },
-                    leadingIcon = { AlphaTabIcon(tab.root) },
-                    onClick = { expanded = false; onSelect(tab.root) })
-            }
         }
     }
 }

@@ -530,9 +530,9 @@
       "source": "app/download/page.tsx",
       "blob": "80a5a7f1e05f4bbb476f5c0e49595895e8be4039",
       "bulk": "B7",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
+      "roleApiActions": "public; Web/PWA install prompt and root navigation; installed Android APK displays already-installed state and opens root; no API",
+      "proof": "NativePublicPages.kt, NativePublicPagesTest.kt, Web install unchanged; CI pending"
     },
     {
       "route": "/ecosystem",

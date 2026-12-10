@@ -1,3 +1,12 @@
+# 10/12/2026 — B3.1 / B7.2 et durcissement B2.2
+
+- B3.1 : vrai tiroir latéral Material 3 (ModalNavigationDrawer) remplace le menu débordant sur mobile. Expose uniquement les racines secondaires déjà autorisées, fermeture quand rôle/visibilité change; quatre destinations principales et rail large intacts. Talent « Offres » conforme prompt. Pas d'ajout de droits. Tiroir global complet (CV, Campus, Event, Community, Mobility, profil, notifications) reste à auditer et raccorder selon guards, non déclaré fini.
+- B7.2 : /download réellement codée en Compose dans launcher, cas APK déjà installé et action Ouvrir JOBLY vers racine; comportement installation navigateur/PWA inchangé. Test route exacte, query refusée et ouverture launcher. Compteur code 4/117 (3,42%), deux routes partielles; qualification en attente.
+- B2.2 durcissement : lecture JSON bornée mais intégrale, refus redirections maintenu; zone de formulaire récupération indépendante et header décoratif omis si hauteur insuffisante (clavier/paysage). Contrats et tests CI ajoutés. Ne pas déclarer résolution de tous critères d'accessibilité ni enveloppe persistante multi-routes.
+- Aucun changement API, base, production ou fournisseur. CI nouvelle révision requise, puis preview isolée avec configuration de laboratoire et APK correspondant. 
+
+---
+
 # 10/12/2026 — B2.2, récupération native + corrections UI prompt maître
 
 - B2.1 run 48587828567 (ed6a78c5) SUCCESS 3/3 (privacy, émulateur, APK); intégration hébergée non prouvée.
