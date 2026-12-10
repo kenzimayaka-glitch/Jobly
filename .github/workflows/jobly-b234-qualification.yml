@@ -131,6 +131,13 @@ jobs:
       - run: |
           npm install --prefix .e2e-tools --no-save --no-package-lock playwright@1.65.0
           node .e2e-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Provision real local voice provider for authenticated B3 route
+        if: matrix.bulk == 'B3'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libespeak-ng-dev espeak-ng
+          bash scripts/jia-voice/provision.sh "$RUNNER_TEMP/jia-timed-voice"
+          echo "JIA_TIMED_VOICE_BINARY=$RUNNER_TEMP/jia-timed-voice" >> "$GITHUB_ENV"
       - name: Run bounded API/browser qualification on dedicated E2E only
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
