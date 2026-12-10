@@ -71,6 +71,7 @@ dependencies {
 
     // A04-P2 isolated Alpha GPU laboratory; no production dependency yet.
     debugImplementation("com.google.android.filament:filament-utils-android:1.68.5")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.12.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test:runner:1.6.2")
