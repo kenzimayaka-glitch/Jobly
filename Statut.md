@@ -1,3 +1,30 @@
+# 10/12/2026 — 15h48 Douala — BULK P01–P04 : 31/31 jobs, 174/174 assertions hébergées, réserves externes explicites
+
+Ce checkpoint remplace les états « en cours » du BULK précédent, historique intégral conservé. Candidat applicatif da669d217976212008d7de7aaa6b9f449b2cd0f2, Vercel dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR, https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app, target preview/null, READY confirmé. CI de qualification 24b4bceca7f73f3db335e238eedd42a3eb0fdc45 : 30/30 jobs SUCCESS (B1 19, hosted/APK 4, build 4, Identity/Security/Afrique 3). Reconstruction privée indépendante 50ea3b30 1/1 SUCCESS, soit 31/31 sur les sept campagnes de ce BULK, zéro échec, zéro attente. Ne pas assimiler à 100% GO LIVE ni additionner aux campagnes historiques.
+
+## 1. Preuves de recettes hébergées
+
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48570324741 : 4/4 SUCCESS, 174/174 assertions applicatives B2/B3/B4, trois cleanupVerified=true.
+- B2 149236277433 : 79/79 PASS, 0 FAIL, cleanup=true à 14:43:36 UTC. OTP natif owner-bound et usage unique sans livraison externe PASS. Gmail POST anonyme 401, Talent 403, Partenaire 403, trois refus conformes. Six nouvelles assertions identité : activation cross-origin 403 et identifiant invalide 400; recovery cross-origin 403, verify sans challenge 400, reset sans grant 401; adresse synthétique absente confirmée, demande générique 200 avec cookie scellé HttpOnly/Secure/SameSite Strict/no-store et verify 400. Flags activation/récupération effectivement actifs sur preview isolée; aucun e-mail réel envoyé ou reçu. F02 activation garde API VERT, activation positive complète et livraison externe encore JAUNES. Artefact rapport 16417007187.
+- B3 149236277241 : 53/53 PASS, 0 FAIL, cleanup=true à 14:42:28 UTC. POST timed-voice anonyme 401, langue/taille invalides 400, FR EN AR PT ES SW six HTTP 200 authentifiés, WAV/phonèmes/profils réels. Rapport 16416942084. Ecoute humaine et appareil réel non attestés.
+- B4 149236276810 : 42/42 PASS, 0 FAIL, cleanup=true à 14:42:14 UTC. UI institution propre, isolation, révocation qualifiées. Rapport 16415873937.
+- APK 149236276407 : BUILD SUCCESSFUL en 2m57, apksigner vérifié, archive [16416658151](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48570324741/artifacts/16416658151), 23 846 401 octets, digest archive sha256:9abe82d9aae605e5c319ad14a2cda6a7a7e2346e6e11ca069669648719371451, expiration 17/12/2026 14:42:18 UTC. APK debug exact da669d21 et host preview, SHA256SUMS et qualification.txt inclus, aucun secret OIDC embarqué. physical=NOT_EXECUTED, release=NOT_EXECUTED. Ne pas confondre archive digest et hash APK individuel. Accès effectif preview depuis téléphone protégé non testé.
+
+## 2. CI et PDF
+
+B1 48570324860 19/19 SUCCESS. Build 48570325111 4/4 SUCCESS (typecheck/build 149236485030, migrations JIA 149236484539, Admin 149236485268, vidéo Ultra 149236485183). Le test réel CanvasFactory/PDFParse sur CV synthétique passe 3/3 en CI (14:39:42 UTC), et précédemment 3/3 dans build Vercel de da669d21. Extraction texte, rejet signature/taille, PDF corrompu; import Gmail autorisé réel et exécution du parseur au runtime serverless non attestés. Contrôle d'accès Gmail VERT, parseur build VERT, import positif end-to-end JAUNE. Identity 48570324814, Security 48570324785, Afrique 48570325099 chacun 1/1 SUCCESS. Ultra vidéo 20/20, 2500 frames décodées, 220 temporaires, technicalPass=true, errors=[], FFmpeg 6.1.1-3ubuntu5. Anciennes preuves 168/168 et 157/157 conservées distinctement.
+
+## 3. Ultra reconstruction privée
+
+Run https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48569997015, job 149235093109 SUCCESS sur 50ea3b305f2f03b13f0b1a619097f21b90ebb0a8. 46 tests Python et 19 runtime PASS. 14 maillages, 38 os, 13 morphes visage et 13 cou; structure=[], visibleMotionQualified=true. Empreinte du GLB éphémère 1fd3bd5fa7c3f4ab879a5e2f9083bbc89496fddfd56bc6a84d3ae3106b4bb97c. Log final 14:41:20 UTC : structuralAndVisibleMotion=PASS, inventory=PASS, releaseReady=false, releaseStatus=blocked, humanReview=NOT_RECORDED, physicalDevice=NOT_RECORDED, privateMediaPublished=false. L'empreinte n'est pas une preuve de disponibilité d'un fichier, celui-ci est supprimé à la fin du workflow. Aucune approbation esthétique, aucun asset final activé. La prochaine revue privée doit disposer du candidat exact et lier les preuves humaines au hash effectivement revu; ne pas prétendre pouvoir revoir le fichier éphémère supprimé.
+
+## 4. Registre de reprise
+
+F01 photos/institution VERT hébergé. F02 notifications in-app et vérification native OTP VERT; activation flags et gardes hébergés VERT; activation positive et réception externe réelle JAUNES. Gmail contrôle accès et parseur synthétique VERT; connexion autorisée et import réel positif JAUNES. F03 Android APK exact VERT; appareil physique et release JAUNES. F03 voix six langues VERT hébergé; écoute humaine JAUNE. F03 Ultra structure/décodage VERT, revue esthétique, asset final et release bloqués JAUNES. F03-NATIVE migration métier intégrale distincte NON ENGAGÉE. F04 production NON ENGAGÉE.
+Prochain chantier : exécuter les preuves positives sur une boîte de test explicitement autorisée (OTP + Gmail, sans lire messages personnels), tester l'APK sur appareil réel via accès légitime, préparer une revue privée de modèle disponible et hashé, puis F04 sur mandat et critères remplis. Aucun nouveau défaut rouge identifié dans les sept campagnes terminées. Aucune modification code/config/DB, relance, promotion PROD, nouveau service payant ou publication de média dans ce contrôle documentaire. [skip ci]
+
+---
+
 # 10/12/2026 — BULK final P01–P04 engagé : preuves 168/168 consolidées et nouvelles qualifications
 
 ## Référence acquise
