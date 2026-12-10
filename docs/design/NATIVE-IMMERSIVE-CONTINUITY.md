@@ -1,3 +1,8 @@
+# 10/12/2026 — Relevé CI du raccordement Talent
+- [efdaf217](https://github.com/kenzimayaka-glitch/Jobly/commit/efdaf217ae4f12d0b5d8d8046f4a3d1ab1915e71) : [48665178770](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48665178770), privacy SUCCESS, APK et émulateur en cours. Les deux campagnes antérieures 48664279137 et 48664497867 ont privacy et APK SUCCESS, émulateurs en cours. Ne pas extrapoler ces résultats au nouveau SHA.
+- Point de reprise : portrait mémoire uniquement, masque alpha et contours, révélation unique 950 ms sans parallaxe, parité des actions ADMIN/compte et tests E2E avant bascule automatique. L'aperçu natif explicite reste réversible ; pas de qualification visuelle ni de production déclarée.
+---
+
 # 10/12/2026 — B4.2 : raccordement authentifié de l’aperçu Talent Compose
 - Relevé avant reprise : 48664279137 privacy/APK SUCCESS, émulateur en cours ; 48664497867 privacy SUCCESS, APK/émulateur en cours. Pas de qualification intégrale.
 - NativeTalentPreview déclenché explicitement depuis dashboard Android : profil authentifié déjà chargé, relecture session, concordance avec propriétaire de la navigation Alpha, route exacte /dashboard et origine principale, nonce dédié, message 8192 caractères max et parseur strict. Snapshot minimal (prénom, trois KPI, trois offres max, bonus), aucune transmission token/photo/URL signée, pas de stockage. Zéro distinct d’indisponible. Compose affiche les données via AlphaNativeShell ; actions/recherche q et bonus renvoyés au routeur Web existant avec allowlist et relecture session ; navigation, déconnexion, révocation et arrêt effacent l’overlay. Retour Web explicite ; pas de remplacement automatique. Logo officiel utilisé.
