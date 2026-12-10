@@ -24,11 +24,13 @@ import androidx.navigation3.ui.NavDisplay
 @Composable
 internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, themeMode: String,
     opening: Boolean, motion: Boolean, onOpeningComplete: () -> Unit, onNavigate: (String) -> Unit,
-    onBack: () -> Unit, nativePublicRoute: String? = null, onPublicHome: () -> Unit = {}) {
+    onBack: () -> Unit, nativePublicRoute: String? = null, onPublicHome: () -> Unit = {},
+    nativeLoginState: NativeLoginState? = null, onNativeLogin: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    onNativeLoginClose: () -> Unit = {}) {
     AlphaDesignTheme(themeMode) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val state = if (nativePublicRoute == null) navigation.state else null
+            val state = if (nativePublicRoute == null && nativeLoginState == null) navigation.state else null
             val fontScale = LocalDensity.current.fontScale
             val navHeight = if (fontScale > 1.3f) 104.dp else 84.dp
             val haptic = LocalHapticFeedback.current
@@ -62,6 +64,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                     }
                 }
             }
+            if (nativeLoginState != null) NativeLoginScreen(nativeLoginState, motion, onNativeLogin, onNativeLoginClose)
             AnimatedVisibility(visible = opening && motion, exit = fadeOut(tween(350))) {
                 AlphaOpening(alphaDark(themeMode), onOpeningComplete)
             }

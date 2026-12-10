@@ -755,9 +755,9 @@
       "source": "app/page.tsx",
       "blob": "092bbbc2ce02fadc896143b32244851255d275a0",
       "bulk": "B2",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "android": "PARTIAL_NATIVE_LOGIN_OPT_IN_PENDING_INTEGRATION",
+      "roleApiActions": "LOGIN: existing loginWithUsernamePassword -> POST /api/auth/username/login -> existing session-manager; remaining entry flows WebView",
+      "proof": "NativeLoginScreen.kt, MainActivity.kt dedicated reply channel, app/page.tsx explicit opt-in; CI pending; compatible hosted client required"
     },
     {
       "route": "/partner/kyc",

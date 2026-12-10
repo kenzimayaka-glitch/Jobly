@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
     private var alphaThemeMode by mutableStateOf("system")
     private var alphaOpening by mutableStateOf(false)
     private var nativePublicRoute by mutableStateOf<String?>(null)
+    private var nativeLoginState by mutableStateOf<NativeLoginState?>(null)
+    private var nativeLoginChannel: NativeLoginChannel? = null
+    private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
     private val baseUrl: String by lazy { BuildConfig.JOBLY_BASE_URL.trimEnd('/') }
     private val baseUri: Uri by lazy { Uri.parse(baseUrl) }
     private val allowedJoblyOrigins: Set<String> by lazy { setOf(baseUri.scheme + "://" + baseUri.authority) }
@@ -102,12 +105,13 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { closeNativeLogin() }) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    nativeLoginState != null -> closeNativeLogin()
                     nativePublicRoute != null -> leaveNativePublicPage(back = true)
                     assistantMode -> returnToApplicationForm()
                     applicationMode -> returnToJobly()
@@ -385,6 +389,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
+                installNativeLoginBridge(this)
                 bridgeAvailable = true
             } else {
                 bridgeAvailable = false
@@ -419,6 +424,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    closeNativeLogin()
                     syncNativePublicRoute(url)
                     alphaNavigation.hide()
                     alphaNonce = null
@@ -429,6 +435,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                     super.doUpdateVisitedHistory(view, url, isReload)
+                    if (nativeLoginChannel?.url != url) closeNativeLogin()
                     syncNativePublicRoute(url)
                 }
 
@@ -841,6 +848,62 @@ class MainActivity : ComponentActivity() {
         alphaNonce = nonce
         publishAlphaPalette()
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
+    }
+
+    // Dedicated origin-scoped channel, not the generic JS bridge or evaluateJavascript.
+    // No native session/token cache; the existing web IAM remains the session authority.
+    private fun installNativeLoginBridge(view: WebView) {
+        WebViewCompat.addWebMessageListener(view, "joblyNativeLogin", allowedJoblyOrigins,
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
+                    isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin)) return
+                    val raw = message.data ?: return
+                    if (raw.length > 1024) return
+                    val body = runCatching { JSONObject(raw) }.getOrNull() ?: return
+                    val nonce = body.optString("nonce")
+                    if (!NativeLoginContract.validNonce(nonce)) return
+                    val url = view.url.orEmpty()
+                    val origin = baseUri.scheme + "://" + baseUri.authority
+                    if (applicationMode || assistantMode || !NativeLoginContract.accepts(url, origin)) return
+                    when (body.optString("type")) {
+                        "open" -> {
+                            if (nativeLoginChannel != null) return
+                            nativeLoginChannel = NativeLoginChannel(nonce, url, replyProxy)
+                            nativeLoginState = NativeLoginState(nonce)
+                            root.visibility = View.INVISIBLE
+                            alphaOpening = false
+                        }
+                        "error" -> if (nativeLoginChannel?.nonce == nonce && nativeLoginState?.busy == true) {
+                            nativeLoginState = NativeLoginState(nonce, error = NativeLoginContract.error(body.optString("message")))
+                        }
+                        "close" -> if (nativeLoginChannel?.nonce == nonce) closeNativeLogin()
+                    }
+                }
+            })
+    }
+
+    private fun submitNativeLogin(identifier: String, secret: String, keep: Boolean) {
+        val channel = nativeLoginChannel ?: return
+        val state = nativeLoginState ?: return
+        val origin = baseUri.scheme + "://" + baseUri.authority
+        if (state.busy || state.nonce != channel.nonce || webView.url != channel.url ||
+            applicationMode || assistantMode || !NativeLoginContract.accepts(channel.url, origin) ||
+            !NativeLoginContract.validIdentifier(identifier) || secret.isEmpty()) return
+        nativeLoginState = state.copy(busy = true, error = null)
+        // replyProxy is bound to the trusted main-frame document that opened this channel.
+        // Never interpolate credentials into JS, put them in a URL, or persist them.
+        runCatching {
+            channel.reply.postMessage(JSONObject().put("type", "submit").put("nonce", channel.nonce)
+                .put("identifier", identifier).put("secret", secret).put("keep", keep).toString())
+        }.onFailure { nativeLoginState = state.copy(error = "Connexion impossible. Réessayez.") }
+    }
+
+    private fun closeNativeLogin() {
+        if (nativeLoginChannel == null && nativeLoginState == null) return
+        nativeLoginChannel = null
+        nativeLoginState = null
+        if (::root.isInitialized) root.visibility = View.VISIBLE
     }
 
     private fun syncNativePublicRoute(url: String) {

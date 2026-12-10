@@ -529,6 +529,9 @@ export default function Home() {
   const [dropLanded, setDropLanded] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [rememberMe, setRememberMeState] = useState(false);
+  const [nativeLoginAvailable, setNativeLoginAvailable] = useState(false);
+  const nativeLoginNonce = useRef<string | null>(null);
+  const loginInFlight = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -800,7 +803,67 @@ export default function Home() {
   }, [screen, email]);
 
   async function google() { setBusy(true); setMessage(""); try { await signInWithGoogle(); } catch (e) { setMessage(e instanceof Error ? e.message : "Connexion Google impossible."); setBusy(false); } }
-  async function login() { if (!validUsername) return setMessage("Entre un username valide (1 à 40 caractères)."); if (!password) return setMessage("Entre ton mot de passe."); setBusy(true); setMessage(""); try { setRememberMe(rememberMe); await loginWithUsernamePassword(username, password); const afterLogin = window.sessionStorage.getItem("jobly:after-login"); if (afterLogin) { window.sessionStorage.removeItem("jobly:after-login"); window.location.assign(afterLogin); } else { window.location.assign((window.localStorage.getItem("jobly:last-ecosystem") === "recruiter") ? "/recruiter" : (window.localStorage.getItem("jobly:last-ecosystem") === "partner") ? "/partner" : (window.localStorage.getItem("jobly:last-ecosystem") === "talent") ? "/career-brain" : "/ecosystem"); } } catch (e) { setMessage(e instanceof Error ? e.message : "Connexion impossible."); } finally { setBusy(false); } }
+  async function login(input?: { identifier: string; secret: string; keep: boolean; onError: (message: string) => void }) {
+    const id = (input?.identifier ?? username).trim();
+    const secret = input?.secret ?? password;
+    const report = (value: string) => { setMessage(value); input?.onError(value); };
+    if (!id || id.length > 40) return report("Entre un username valide (1 à 40 caractères).");
+    if (!secret) return report("Entre ton mot de passe.");
+    if (loginInFlight.current) return report("Connexion en cours.");
+    loginInFlight.current = true;
+    setBusy(true); setMessage("");
+    try {
+      setRememberMe(input?.keep ?? rememberMe);
+      await loginWithUsernamePassword(id, secret);
+      const afterLogin = window.sessionStorage.getItem("jobly:after-login");
+      if (afterLogin) { window.sessionStorage.removeItem("jobly:after-login"); window.location.assign(afterLogin); }
+      else { window.location.assign((window.localStorage.getItem("jobly:last-ecosystem") === "recruiter") ? "/recruiter" : (window.localStorage.getItem("jobly:last-ecosystem") === "partner") ? "/partner" : (window.localStorage.getItem("jobly:last-ecosystem") === "talent") ? "/career-brain" : "/ecosystem"); }
+    } catch (e) { report(e instanceof Error ? e.message : "Connexion impossible."); }
+    finally { loginInFlight.current = false; setBusy(false); }
+  }
+
+  // Android opts in explicitly from the current login screen. Browser and old APK paths remain unchanged.
+  type NativeLoginBridge = { postMessage: (data: string) => void; onmessage: ((event: MessageEvent) => void) | null };
+  function nativeLoginBridge(): NativeLoginBridge | undefined {
+    return (window as unknown as { joblyNativeLogin?: NativeLoginBridge }).joblyNativeLogin;
+  }
+  useEffect(() => {
+    const bridge = nativeLoginBridge();
+    const permitted = screen === "login" && displayLanguage === "fr" && typeof bridge?.postMessage === "function" &&
+      typeof window.crypto?.randomUUID === "function" && window.top === window &&
+      location.pathname === "/" && (location.search === "" || location.search === "?screen=login") && !location.hash;
+    setNativeLoginAvailable(permitted);
+    if (!permitted || !bridge) return;
+    bridge.onmessage = (event) => {
+      try {
+        const data = JSON.parse(String(event.data));
+        if (data.type !== "submit" || !nativeLoginNonce.current || data.nonce !== nativeLoginNonce.current ||
+            typeof data.identifier !== "string" || typeof data.secret !== "string" || typeof data.keep !== "boolean") return;
+        const nonce = data.nonce as string;
+        const report = (message: string) => {
+          if (nativeLoginNonce.current === nonce) bridge.postMessage(JSON.stringify({ type: "error", nonce, message }));
+        };
+        void login({ identifier: data.identifier, secret: data.secret, keep: data.keep, onError: report });
+      } catch { /* Ignore malformed messages; never log credentials. */ }
+    };
+    return () => {
+      const nonce = nativeLoginNonce.current;
+      nativeLoginNonce.current = null;
+      bridge.onmessage = null;
+      if (nonce) { try { bridge.postMessage(JSON.stringify({ type: "close", nonce })); } catch {} }
+    };
+    // Input is explicitly supplied for native submissions; use the same existing session path.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, displayLanguage]);
+
+  function openNativeLogin() {
+    const bridge = nativeLoginBridge();
+    if (!bridge || loginInFlight.current || busy || !nativeLoginAvailable) return;
+    const nonce = window.crypto.randomUUID();
+    nativeLoginNonce.current = nonce;
+    try { bridge.postMessage(JSON.stringify({ type: "open", nonce })); }
+    catch { nativeLoginNonce.current = null; }
+  }
   async function startSignup() {
     if (!firstName.trim() || !lastName.trim()) return setMessage("Nom et prénom sont obligatoires.");
     if (!isValidEmail(email)) return setMessage("Entre une adresse e-mail valide.");
@@ -961,6 +1024,7 @@ export default function Home() {
               {busy ? ui.signing : `${translations[displayLanguage].login} →`}
             </button>
 
+            {nativeLoginAvailable && <button type="button" disabled={busy} onClick={openNativeLogin} className="jobly-login-recover text-center">Connexion Android</button>}
             {process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true" && <a href="/auth/activation" className="jobly-login-recover text-center">{ui.temporary}</a>}
             <div className="jobly-login-divider" aria-hidden="true">
               <span className="jobly-login-divider-line" />

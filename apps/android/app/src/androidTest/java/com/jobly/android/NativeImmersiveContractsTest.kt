@@ -17,6 +17,21 @@ class NativeImmersiveContractsTest {
         assertEquals("/ai/companion", AlphaRoutes.secondaryTabs("talent").single().root)
         assertEquals("/recruiter/ats", AlphaRoutes.secondaryTabs("recruiter").single().root)
     }
+    @Test fun nativeLoginOnlyAcceptsExactTrustedEntryAndValidInput() {
+        val origin = "https://jobly.example"
+        assertTrue(NativeLoginContract.accepts("$origin/", origin))
+        assertTrue(NativeLoginContract.accepts("$origin/?screen=login", origin))
+        for (url in listOf("http://jobly.example/", "https://jobly.example.evil/",
+            "https://evil@jobly.example/", "$origin/auth/callback", "$origin/?screen=login&next=x",
+            "$origin/#token", "$origin/?screen=journey")) {
+            assertFalse(url, NativeLoginContract.accepts(url, origin))
+        }
+        assertTrue(NativeLoginContract.validIdentifier(" JB-NOM "))
+        assertFalse(NativeLoginContract.validIdentifier(" "))
+        assertFalse(NativeLoginContract.validIdentifier("a".repeat(41)))
+        assertEquals("Mot de passe incorrect.", NativeLoginContract.error("Mot de passe incorrect."))
+        assertEquals("Connexion impossible. Réessayez.", NativeLoginContract.error("unexpected private detail"))
+    }
     @Test fun photoAndPhraseShareOneClockWithoutCrossSceneText() {
         for (i in 0..6) {
             val start = i * 5000L
