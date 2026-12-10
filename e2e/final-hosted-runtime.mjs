@@ -7,22 +7,22 @@ import {pathToFileURL} from "node:url";
 import path from "node:path";
 import {createClient} from "@supabase/supabase-js";
 import sharp from "sharp";
+import {hostedHeaders} from "./hosted-access.mjs";
 const bulk=process.argv[2],ref="ofqqrryamslxoqkklraw",url="https://"+ref+".supabase.co",base="https://jobly-c0651-nthus33kw-portfolio-5555.vercel.app";
 assert.ok(["B2","B3","B4"].includes(bulk));
 assert.equal(process.env.E2E_PROJECT_REF,ref);assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,url);assert.equal(process.env.E2E_BASE_URL,base);
 const key=process.env.SUPABASE_SECRET_KEY||"",pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"";
 if(key.startsWith("eyJ")){const payload=JSON.parse(Buffer.from(key.split(".")[1],"base64url"));assert.equal(payload.ref,ref);assert.equal(payload.role,"service_role");}else assert.ok(key.startsWith("sb_secret_"));
 assert.ok(pub.startsWith("sb_publishable_"));
-const bypass=process.env.VERCEL_AUTOMATION_BYPASS_SECRET||"";
-const hostedHeaders=()=>bypass?{"x-vercel-protection-bypass":bypass}:{};
-const hostedFetch=(route,init={})=>{const target=new URL(route,base);assert.equal(target.origin,base);return fetch(target,{...init,redirect:"manual",headers:{...hostedHeaders(),...init.headers}});};
+// OIDC identity is acquired on demand and refreshed before expiry.
+const hostedFetch=async(route,init={})=>{const target=new URL(route,base);assert.equal(target.origin,base);return fetch(target,{...init,redirect:"manual",headers:{...await hostedHeaders(),...init.headers}});};
 const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const db=createClient(url,key,opts),run=randomUUID(),checks=[],actors=[];
 let cleanup=true,browser;
 const notificationFixtures=[], institutionFixtures=[];
 async function check(id,fn){try{await fn();checks.push({id,status:"PASS"});}catch(e){checks.push({id,status:"FAIL",reason:e?.code==="ERR_ASSERTION"?"Assertion failed (details redacted)":"Execution failed (details redacted)"});}}
 async function api(route,actor=null,method="GET",body){
- const headers=hostedHeaders();
+ const headers=await hostedHeaders();
  if(actor){headers.authorization="Bearer "+actor.token;headers["x-jobly-device-id"]="bulk-"+actor.id;}
  if(body!==undefined)headers["content-type"]="application/json";
  const res=await fetch(base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:"manual",signal:AbortSignal.timeout(30000)});
@@ -30,7 +30,7 @@ async function api(route,actor=null,method="GET",body){
 }
 async function uploadPhoto(actor,bytes,mime,kind="profile",filename="fixture.bin"){
  const form=new FormData();form.append("kind",kind);form.append("photo",new Blob([bytes],{type:mime}),filename);
- const headers={...hostedHeaders(),...(actor?{authorization:"Bearer "+actor.token,"x-jobly-device-id":"bulk-"+actor.id}:{})};
+ const headers={...await hostedHeaders(),...(actor?{authorization:"Bearer "+actor.token,"x-jobly-device-id":"bulk-"+actor.id}:{})};
  const res=await fetch(base+"/api/auth/profile-photo",{method:"POST",headers,body:form,redirect:"manual",signal:AbortSignal.timeout(30000)});
  return {status:res.status,data:await res.json().catch(()=>null)};
 }
@@ -47,13 +47,17 @@ async function openBrowser(){const {chromium}=await import(pathToFileURL(path.re
 async function hostedContext(viewport,actor=null){
  browser=browser||await openBrowser();
  const context=await browser.newContext({viewport,serviceWorkers:"block"});
- await context.route("**/*",route=>{
+ await context.route("**/*",async route=>{
    const origin=new URL(route.request().url()).origin;
-   if(origin===base)return route.continue({headers:{...route.request().headers(),...hostedHeaders()}});
+   if(origin===base){
+    // Use a real upstream response, never follow redirects with the identity header.
+    const response=await route.fetch({headers:{...route.request().headers(),...await hostedHeaders()},maxRedirects:0,timeout:30000});
+    return route.fulfill({response});
+   }
    if(actor&&origin===url)return route.continue();
    return route.abort();
  });
- if(actor){const session=(await actor.client.auth.getSession()).data.session;assert.ok(session);await context.addInitScript(({origin,key,session})=>{if(location.origin===origin&&!localStorage.getItem(key)){localStorage.setItem(key,JSON.stringify(session));localStorage.setItem("jobly-remember-me","1");}}, {origin:base,key:"sb-"+ref+"-auth-token",session});}
+ if(actor){const session=(await actor.client.auth.getSession()).data.session;assert.ok(session);await context.addInitScript(({origin,key,session})=>{if(location.origin===origin&&!sessionStorage.getItem("jobly-e2e-initial-seed")){sessionStorage.setItem("jobly-e2e-initial-seed","1");localStorage.setItem(key,JSON.stringify(session));localStorage.setItem("jobly-remember-me","1");}}, {origin:base,key:"sb-"+ref+"-auth-token",session});}
  return context;
 }
 async function authenticatedPage(actor,route,fn){
@@ -81,7 +85,7 @@ const config={
 try{
  // Fail closed before any fixture creation if platform access is unavailable.
  const gate=await api("/api/auth/profile-photo");assert.equal(gate.status,401);
- assert.ok(gate.data&&typeof gate.data==="object","Vercel protection is not application auth");
+ assert.equal(gate.data?.message,"Session requise.","Vercel protection is not application auth");
  const pre=await db.auth.admin.listUsers({page:1,perPage:1});assert.equal(pre.error,null);
  for(const [route,method] of config.guards)await expected("anonymous "+method+" "+route,route,401,null,method,method==="POST"?{}:undefined);
  const talent=await provision("TALENT");checks.push({id:"real disposable Auth TALENT",status:"PASS"});
