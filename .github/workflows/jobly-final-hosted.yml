@@ -13,7 +13,7 @@ env:
   E2E_PROJECT_REF: ofqqrryamslxoqkklraw
   NEXT_PUBLIC_SUPABASE_URL: https://ofqqrryamslxoqkklraw.supabase.co
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y
-  E2E_BASE_URL: https://jobly-c0651-29jbimx0q-portfolio-5555.vercel.app
+  E2E_BASE_URL: https://jobly-c0651-elqt2pnpp-portfolio-5555.vercel.app
 jobs:
   hosted:
     name: "${{ matrix.bulk }} — hosted API and authenticated browser"
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bulk: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["B2","B3","B4"]' || '["B3"]') }}
+        bulk: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["B2","B3","B4"]' || '["B2","B3","B4"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: f2acf7c5edff71d30a59386396ea2affc018ac3f
+          ref: 5846a89c38eb79c5b3c94b64a4855ea74db83f0f
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,7 +92,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jobly-preview-apk"
           cp "$apk" "$RUNNER_TEMP/jobly-preview-apk/"
           (cd "$RUNNER_TEMP/jobly-preview-apk" && sha256sum app-debug.apk > SHA256SUMS)
-          printf 'commit=f2acf7c5edff71d30a59386396ea2affc018ac3f\npreview=%s\nphysical=NOT_EXECUTED\nrelease=NOT_EXECUTED\n' "$E2E_BASE_URL" > "$RUNNER_TEMP/jobly-preview-apk/qualification.txt"
+          printf 'commit=5846a89c38eb79c5b3c94b64a4855ea74db83f0f\npreview=%s\nphysical=NOT_EXECUTED\nrelease=NOT_EXECUTED\n' "$E2E_BASE_URL" > "$RUNNER_TEMP/jobly-preview-apk/qualification.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: jobly-hosted-preview-debug-apk
