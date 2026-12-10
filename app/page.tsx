@@ -880,7 +880,7 @@ export default function Home() {
           let nativePhoto:File|null=null;
           try {
             if(data.photoJpeg!==undefined){
-              if(typeof data.photoJpeg!=="string"||data.photoJpeg.length>699052||!data.photoJpeg.length||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data.photoJpeg))throw Error("invalid photo");
+              if(typeof data.photoJpeg!=="string"||data.photoJpeg.length>699052||!data.photoJpeg.length||data.photoJpeg.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(data.photoJpeg))throw Error("invalid photo");
               const binary=atob(data.photoJpeg);
               if(binary.length<4||binary.length>512*1024||binary.charCodeAt(0)!==255||binary.charCodeAt(1)!==216||binary.charCodeAt(binary.length-2)!==255||binary.charCodeAt(binary.length-1)!==217)throw Error("invalid JPEG");
               nativePhoto=new File([Uint8Array.from(binary,ch=>ch.charCodeAt(0))],"profile.jpg",{type:"image/jpeg"});

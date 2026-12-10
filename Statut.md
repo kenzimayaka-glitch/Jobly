@@ -1,3 +1,9 @@
+# 10/12/2026 — Checkpoint B3.2 vert CI et durcissement B2.8
+- Code 36261228 : [48651617777](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48651617777) 3/3 SUCCESS (privacy, APK, instrumentation). Sélecteur natif partiel qualifié techniquement ; E2E hébergé, header et i18n encore ouverts.
+- [e30c5bc5](https://github.com/kenzimayaka-glitch/Jobly/commit/e30c5bc5580140a0709bbebf118ee3f2ce127e3a) : sélection et recadrage natifs photo facultative, CI non visible au dernier relevé. Complément : validation base64 linéaire et taille divisible par 4, dialogue recadrage défilable ; registre / enrichi. Nouvelle CI exacte nécessaire.
+- Propositions apparition du grand portrait Talent soumises à choix utilisateur ; aucun style imposé ni animation nouvelle déployée. Priorités indépendantes restantes : caméra HD, Google, E2E reprise photo/OTP, migration B4–B7, A04 Ultra, B8/B9. Aucun changement PROD ni API/DB/IAM.
+---
+
 # 10/12/2026 — B2.8 photo native + propositions accueil Talent
 - Reprise 89952a8c (docs), code 36261228 : [Android 48651617777](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48651617777) APK/privacy SUCCESS, instrumentation en cours au relevé. B3.2 non déclaré fermé.
 - B2.8 : sélection système Android GetContent (URI content, sans permission stockage large), décodage borné 48MP/1536px, orientation EXIF (ImageDecoder >=28, fallback API24), recadrage carré avec zoom et positions, confirmation/annulation/retrait, JPEG <=512 KiB, mémoire uniquement, métadonnées retirées par réencodage. Photo facultative attachée à la finalisation V2 après OTP, bridge même nonce/origine/étape, base64 borné, vérification JPEG côté Web puis endpoint privé existant. Serveur normalise et impose consentement publication distinct. Aucun changement API/DB/IAM. Tests crop/JPEG et statique ajoutés. Caméra haute définition, Google, sélection réelle sur appareil, reprise après échec partiel et qualification CI/E2E restent ouverts. 

@@ -15,6 +15,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -126,7 +128,7 @@ internal object NativeProfilePhoto {
     val current=source
     if(current!=null){
         AlertDialog(onDismissRequest={if(!loading)source=null},title={Text("Recadrer la photo")},text={
-            Column{
+            Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())){
                 val preview by produceState<Bitmap?>(null,current,zoom,x,y){
                     value=withContext(Dispatchers.Default){NativeProfilePhoto.square(current,zoom,x,y,256)}
                 }
