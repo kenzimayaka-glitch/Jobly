@@ -513,8 +513,8 @@
       "blob": "e48e5f7070b234398e94cb1e06126e7b69fc2ef6",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Existing authenticated /api/profile, /api/jobs, /api/applications, /api/talent/ai-bonus (welcome bonus existing side effect), profile completion real, recommendations and all original actions. Shared TalentHero in Alpha and legacy Web: right portrait, three-dot account menu, local alpha-only cutout, original fallback; Compose migration and actual device/hosted privacy/visual E2E pending.",
-      "proof": "app/dashboard/page.tsx, components/TalentHero.tsx, AlphaCandidateOverview.tsx, PageHeader.tsx; owner approved visual concept, source construction only; exact CI pending."
+      "roleApiActions": "Existing authenticated /api/profile, /api/jobs, /api/applications, /api/talent/ai-bonus (welcome bonus existing side effect), profile completion real, recommendations and all original actions. Shared TalentHero in Alpha and legacy Web: right portrait, three-dot account menu, local alpha-only cutout, original fallback; Compose migration and actual device/hosted privacy/visual E2E pending. B4.2: four authenticated independent no-store reads; no invented unavailable counts, compatibility fallback, place or remote modality. Existing first-visit bonus POST and all destinations retained. Native view must preserve these distinctions; fixed portrait depth without scroll-linked transforms.",
+      "proof": "app/dashboard/page.tsx, components/TalentHero.tsx, AlphaCandidateOverview.tsx, PageHeader.tsx; owner approved visual concept, source construction only; exact CI pending. B4.2 source hardening; CI and Compose integration pending."
     },
     {
       "route": "/decouvrir-jobly",

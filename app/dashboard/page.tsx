@@ -94,21 +94,27 @@ export default function DashboardPage() {
       ownerAuthId=session.data.session.user.id;
       const token = session.data.session.access_token;
       try {
-        const [profileRes, jobsRes, applicationsRes, welcomeRes] = await Promise.all([
-          fetch("/api/profile", { headers: { Authorization: `Bearer ${token}` } }),
-          fetch("/api/jobs", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
-          fetch("/api/applications", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
-          fetch("/api/talent/ai-bonus", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }),
-        ]);
+        // Each authorized read fails independently; unavailable is not zero.
+        const readDashboard = async <T,>(path: string): Promise<T | null> => {
+          try {
+            const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+            return response.ok ? await response.json() as T : null;
+          } catch { return null; }
+        };
         const [profileBody, jobsBody, applicationsBody, welcomeBody] = await Promise.all([
-          profileRes.json().catch(() => null), jobsRes.json().catch(() => null), applicationsRes.json().catch(() => null),
-          welcomeRes.json().catch(() => null),
+          readDashboard<ProfileData>("/api/profile"),
+          readDashboard<JobsResponse>("/api/jobs"),
+          readDashboard<ApplicationsResponse>("/api/applications"),
+          readDashboard<{remaining:number; firstDashboardVisit:boolean; message:string|null}>("/api/talent/ai-bonus"),
         ]);
         if (!cancelled) {
-          if (profileRes.ok) setData(profileBody);
-          if (jobsRes.ok) setJobs(jobsBody);
-          if (applicationsRes.ok) setApplications(applicationsBody);
-          if (welcomeRes.ok) { setWelcomeBonus(welcomeBody); if (welcomeBody?.firstDashboardVisit) void fetch("/api/talent/ai-bonus", { method: "POST", headers: { Authorization: `Bearer ${token}` } }); }
+          if (profileBody) setData(profileBody);
+          if (jobsBody) setJobs(jobsBody);
+          if (applicationsBody) setApplications(applicationsBody);
+          if (welcomeBody) {
+            setWelcomeBonus(welcomeBody);
+            if (welcomeBody.firstDashboardVisit) void fetch("/api/talent/ai-bonus", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+          }
         }
       } catch {
         // The dashboard remains navigable even if one backend request is temporarily unavailable.
@@ -132,9 +138,9 @@ export default function DashboardPage() {
 
   const firstName = data?.user.displayName?.split(" ")[0] || "";
   const topJobs = jobs?.jobs?.filter((job) => job.matchPercent >= 50).slice(0, 3) ?? [];
-  const applicationsCount = applications?.counters?.envoyees ?? 0;
-  const visibleJobCount = jobs?.totalAvailable ?? 0;
-  const availableOffersLabel = `${visibleJobCount} offre${visibleJobCount > 1 ? "s" : ""} disponible${visibleJobCount > 1 ? "s" : ""} aujourd’hui`;
+  const applicationsCount = applications?.counters?.envoyees ?? null;
+  const visibleJobCount = jobs?.totalAvailable ?? null;
+  const availableOffersLabel = visibleJobCount === null ? "Nombre d’offres indisponible" : `${visibleJobCount} offre${visibleJobCount > 1 ? "s" : ""} disponible${visibleJobCount > 1 ? "s" : ""} aujourd’hui`;
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -187,7 +193,7 @@ export default function DashboardPage() {
                 <button key={item.href} type="button" onClick={() => router.push(item.href)} className="group min-w-0 rounded-[18px] border border-[#DCE5F1] bg-white p-2.5 text-left shadow-[0_8px_22px_rgba(7,27,69,.055)] transition-all hover:-translate-y-0.5 hover:border-[#FFE135] active:scale-[.98] sm:rounded-[22px] sm:p-4">
                   <span className={`grid h-10 w-10 place-items-center rounded-2xl ${tone} sm:h-12 sm:w-12`}><QuickIcon id={item.icon}/></span>
                   <strong className="mt-2 block truncate text-[11px] font-black sm:mt-3 sm:text-sm">{item.title}</strong>
-                  <span className="mt-1 hidden min-h-8 text-[10px] leading-4 text-[#5D6C83] sm:block">{item.title === "Offres" ? availableOffersLabel : item.title === "Mes candidatures" ? "+" + applicationsCount + " candidatures" : item.title === "Mon CV" ? "Votre CV Jobly" : "Votre parcours professionnel"}</span>
+                  <span className="mt-1 hidden min-h-8 text-[10px] leading-4 text-[#5D6C83] sm:block">{item.title === "Offres" ? availableOffersLabel : item.title === "Mes candidatures" ? (applicationsCount === null ? "Nombre indisponible" : applicationsCount + " candidatures") : item.title === "Mon CV" ? "Votre CV Jobly" : "Votre parcours professionnel"}</span>
                   <span className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D9E2F0] text-sm font-black text-[#22448B] sm:mt-3 sm:h-8 sm:w-8 sm:text-lg">→</span>
                 </button>
               );
@@ -196,7 +202,7 @@ export default function DashboardPage() {
 
           <button type="button" onClick={() => router.push("/jobs?focus=match")} className="mt-5 w-full rounded-[26px] border border-[#DCE8F4] bg-gradient-to-r from-[#EFFCF7] via-white to-[#FFFBE4] p-5 text-left shadow-[0_12px_32px_rgba(7,27,69,.07)] transition-all hover:-translate-y-0.5 hover:border-[#FFE135] sm:p-6">
             <div className="flex items-center gap-4 sm:gap-6">
-              <ScoreRing value={jobs?.jobs?.length ? Math.round(jobs.jobs.reduce((sum, job) => sum + job.matchPercent, 0) / jobs.jobs.length) : profileCompletion} size={112} label="Compatibilité" />
+              {jobs?.jobs?.length ? <ScoreRing value={Math.round(jobs.jobs.reduce((sum, job) => sum + job.matchPercent, 0) / jobs.jobs.length)} size={112} label="Compatibilité" /> : <div className="grid h-28 w-28 shrink-0 place-content-center rounded-full border-2 border-[#DCE5F1] bg-white text-center text-xs font-semibold" aria-label="Compatibilité indisponible"><span className="text-2xl">—</span><span>Indisponible</span></div>}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -211,7 +217,7 @@ export default function DashboardPage() {
           </button>
 
           <section className="mt-6">
-            <div className="flex items-end justify-between gap-3"><div><h2 className="font-heading text-xl font-black">Les offres qui vous correspondent</h2><p className="mt-1 text-xs text-[#64748B]">{visibleJobCount > 0 ? availableOffersLabel + "." : "Aucune offre disponible pour le moment."}</p></div><button type="button" onClick={() => router.push("/jobs")} className="shrink-0 text-xs font-black text-[#0057B8]">Voir tout →</button></div>
+            <div className="flex items-end justify-between gap-3"><div><h2 className="font-heading text-xl font-black">Les offres qui vous correspondent</h2><p className="mt-1 text-xs text-[#64748B]">{visibleJobCount === null ? availableOffersLabel : visibleJobCount > 0 ? availableOffersLabel + "." : "Aucune offre disponible pour le moment."}</p></div><button type="button" onClick={() => router.push("/jobs")} className="shrink-0 text-xs font-black text-[#0057B8]">Voir tout →</button></div>
             {topJobs.length > 0 ? (
               <div ref={carouselRef} className="mt-3 -mx-1 overflow-x-auto overflow-y-hidden pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <div className="flex w-max gap-3 pr-4">
@@ -224,8 +230,8 @@ export default function DashboardPage() {
                           <CompanyLogo companyName={job.company?.name} logoUrl={job.company?.logoUrl} domain={job.company?.domain} website={job.company?.website} size={50} />                          <span className="min-w-0 truncate text-[11px] font-bold text-[#667085]">{job.company?.name || "Employeur non précisé"}</span>
                         </div>
                         <strong className="mt-3 block line-clamp-2 text-sm font-black leading-5 text-[#1A2B4C]">{job.title}</strong>
-                        <div className="mt-2 flex items-center gap-1 truncate text-[10px] text-[#5D6C83]"><span aria-hidden>⌖</span><span>{job.location || "Yaoundé, Cameroun"}</span></div>
-                        <div className="mt-1 flex items-center gap-1 truncate text-[10px] text-[#5D6C83]"><span aria-hidden>💼</span><span>{contractLabel(job.contractType)}{remote ? ` · ${remote}` : " · Télétravail partiel"}</span></div>
+                        <div className="mt-2 flex items-center gap-1 truncate text-[10px] text-[#5D6C83]"><span aria-hidden>⌖</span><span>{job.location || "Lieu non précisé"}</span></div>
+                        <div className="mt-1 flex items-center gap-1 truncate text-[10px] text-[#5D6C83]"><span aria-hidden>💼</span><span>{contractLabel(job.contractType)}{remote ? ` · ${remote}` : " · Modalité non précisée"}</span></div>
                         <div className="mt-2 flex items-center justify-between">
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF8EA] px-2.5 py-1 text-[10px] font-black text-[#08733E]"><span aria-hidden>✓</span>{job.matchPercent}% match</span>
                           <span className="grid h-7 w-7 place-items-center rounded-full border border-[#D9E2F0] text-sm font-black text-[#0057B8]" aria-hidden>↻</span>
@@ -236,7 +242,7 @@ export default function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-3 rounded-[22px] border-2 border-dashed border-[#BFD0E8] bg-[#F7FAFF] p-6 text-center"><p className="text-sm font-bold">Les offres apparaîtront ici dès qu'elles seront disponibles.</p><button type="button" onClick={() => router.push("/jobs")} className="mt-3 rounded-full bg-[#0057B8] px-5 py-2.5 text-xs font-black text-white">Explorer les offres →</button></div>
+              <div className="mt-3 rounded-[22px] border-2 border-dashed border-[#BFD0E8] bg-[#F7FAFF] p-6 text-center"><p className="text-sm font-bold">{jobs === null ? "Les recommandations sont momentanément indisponibles." : "Aucune recommandation disponible pour le moment."}</p><button type="button" onClick={() => router.push("/jobs")} className="mt-3 rounded-full bg-[#0057B8] px-5 py-2.5 text-xs font-black text-white">Explorer les offres →</button></div>
             )}
           </section>
 
