@@ -647,9 +647,9 @@
       "source": "app/jobs/[id]/page.tsx",
       "blob": "3a78670e63cc5c92c5842f281a81eb3ee0365caa",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "android": "PARTIAL_NATIVE_JOB_DETAIL_PRESENTATION_PENDING_ADAPTER",
+      "roleApiActions": "B4.4: public existing detail GET /api/jobs/[id]?source; canonical sections with legacy fallback, company description if returned, expiration including platform archive, source routes preserved, existing apply/WhatsApp/email/external/prepare J’IA/share unchanged except expiry guard. Authenticated catalogue score handoff owner+source+id, 120s memory only, no candidate values, unknown score remains unavailable on direct link. Compose detail scaffold with sections/facts/company/score criteria and explicit full/back callbacks, six languages UI, no adapter yet, no mutation. Shared transitions and live personalized detail computation pending.",
+      "proof": "NativeJobDetailScreen.kt, NativeJobDetailScreenTest.kt, job-detail-match-handoff.ts, Web detail and catalogue source changes; static/instrumentation qualification pending."
     },
     {
       "route": "/jobs",

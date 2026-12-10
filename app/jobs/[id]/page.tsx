@@ -22,6 +22,7 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import {useAlphaFavorites} from "@/components/useAlphaFavorites";
+import {detailPercent,readDetailMatch,clearDetailMatches,type DetailMatch} from "@/lib/job-detail-match-handoff";
 import TalentBackground from "@/components/TalentBackground";
 import CompanyLogo from "@/components/CompanyLogo";
 import JoblyOfferWatermark from "@/components/JoblyOfferWatermark";
@@ -125,9 +126,9 @@ function DetailSection({
   );
 }
 
-function MatchModal({ job, onClose }: { job: Job; onClose: () => void }) {
-  const score = Math.max(0, Math.min(100, Number(job.matchPercent ?? 0)));
-  const items: MatchItem[] = Array.isArray(job.matchBreakdown) ? job.matchBreakdown : [];
+function MatchModal({ match, onClose }: { match: DetailMatch|null; onClose: () => void }) {
+  const score = match?.score ?? null;
+  const items = match?.criteria ?? [];
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#0D1726]/55 p-0 backdrop-blur-[3px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-label="Détail de la correspondance">
@@ -138,18 +139,18 @@ function MatchModal({ job, onClose }: { job: Job; onClose: () => void }) {
         </div>
         <div className="max-h-[calc(88dvh-86px)] overflow-y-auto p-6">
           <div className="flex items-center gap-5 rounded-2xl bg-[#F7FAFF] p-5">
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-[7px] border-[#FFD60A] bg-white text-xl font-black text-[#17212B]">{score}%</div>
-            <div><p className="font-black text-[#17212B]">{score >= 80 ? "Très bonne correspondance" : score >= 60 ? "Bonne correspondance" : "Correspondance à examiner"}</p><p className="mt-1 text-sm leading-6 text-slate-500">Le score synthétise les éléments de votre profil comparés aux critères disponibles dans l’offre.</p></div>
+            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-[7px] border-[#FFD60A] bg-white text-xl font-black text-[#17212B]">{score===null?"—":score+"%"}</div>
+            <div><p className="font-black text-[#17212B]">{score===null?"Correspondance indisponible":score >= 80 ? "Très bonne correspondance" : score >= 60 ? "Bonne correspondance" : "Correspondance à examiner"}</p><p className="mt-1 text-sm leading-6 text-slate-500">Le score, lorsqu’il est disponible, synthétise les critères évalués dans le catalogue authentifié. {match?.confidence!=null&&`Confiance : ${match.confidence} %.`}</p></div>
           </div>
           {items.length > 0 ? (
             <div className="mt-6 space-y-2">
               {items.map((item) => {
                 const status = item.status === "MATCH" ? "Correspond" : item.status === "PARTIAL" ? "Partiel" : item.status === "MISMATCH" ? "À renforcer" : "Non renseigné";
                 const tone = item.status === "MATCH" ? "text-emerald-700 bg-emerald-50" : item.status === "MISMATCH" ? "text-amber-800 bg-amber-50" : "text-slate-600 bg-slate-100";
-                return <div key={item.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-extrabold text-[#17212B]">{item.label}</p>{(item.expectedValue || item.candidateValue) && <p className="mt-1 text-xs leading-5 text-slate-500">{item.candidateValue ? `Votre profil : ${item.candidateValue}` : ""}{item.expectedValue ? ` · Offre : ${item.expectedValue}` : ""}</p>}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tone}`}>{status}</span></div></div>;
+                return <div key={item.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-4"><div><p className="text-sm font-extrabold text-[#17212B]">{item.label}</p>{item.expectedValue && <p className="mt-1 text-xs leading-5 text-slate-500">{item.expectedValue ? `Offre : ${item.expectedValue}` : ""}</p>}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tone}`}>{status}</span></div></div>;
               })}
             </div>
-          ) : <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-500">Le détail des critères n’est pas disponible pour cette offre. Le score reste indicatif.</div>}
+          ) : <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-500">Le détail des critères n’est pas disponible. Consultez le catalogue authentifié pour actualiser la correspondance.</div>}
         </div>
       </div>
     </div>
@@ -171,18 +172,34 @@ function JobDetailInner() {
   const key=source+":"+params.id;const saved=alpha?favorites.saved.has(key):legacySaved;
   const toggleFavorite=()=>{if(alpha){if(!favorites.toggle(key))return;}else setSaved(v=>!v);};
   const [shared, setShared] = useState(false);
+  const [detailMatch,setDetailMatch]=useState<{route:string;value:DetailMatch}|null>(null);
+  const detailRoute=source+":"+params.id;
+  useEffect(()=>{
+    let live=true,observed=false;setDetailMatch(null);setMatchOpen(false);
+    const client=getSupabaseClient();
+    const sync=(owner:string|null)=>{if(!live)return;const value=owner&&source?readDetailMatch(owner,params.id,source):null;setDetailMatch(value?{route:detailRoute,value}:null);if(!owner)clearDetailMatches();};
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{observed=true;sync(session?.user.id??null);});
+    void client.auth.getSession().then(({data})=>{if(!observed)sync(data.session?.user.id??null);}).catch(()=>{if(!observed)sync(null);});
+    const revoke=()=>{clearDetailMatches();setDetailMatch(null);setMatchOpen(false);};window.addEventListener("jobly:device-session-revoked",revoke);
+    const timer=window.setTimeout(revoke,120000);
+    return()=>{live=false;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.clearTimeout(timer);};
+  },[params.id,source,detailRoute]);
+  const activeMatch=detailMatch?.route===detailRoute?detailMatch.value:null;
 
   useEffect(() => {
+    setLoading(true);setJob(null);setError("");
+    const controller=new AbortController();
     if (!params.id || (source !== "discovery" && source !== "recruiter")) {
       setError("Lien d’offre invalide.");
       setLoading(false);
       return;
     }
-    fetch(`/api/jobs/${encodeURIComponent(params.id)}?source=${encodeURIComponent(source)}`)
+    fetch(`/api/jobs/${encodeURIComponent(params.id)}?source=${encodeURIComponent(source)}`,{signal:controller.signal,cache:"no-store"})
       .then(async (r) => { const b = await r.json(); if (!r.ok) throw Error(b.message || "Offre introuvable."); return b.job; })
-      .then(setJob)
-      .catch((e) => setError(e instanceof Error ? e.message : "Offre introuvable."))
-      .finally(() => setLoading(false));
+      .then(value=>{if(!controller.signal.aborted)setJob(value);})
+      .catch((e) => {if(!controller.signal.aborted)setError(e instanceof Error ? e.message : "Offre introuvable.");})
+      .finally(() => {if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
   }, [params.id, source]);
 
   function whatsappPhone(profile: any) {
@@ -223,6 +240,7 @@ function JobDetailInner() {
   }
 
   async function apply() {
+    if (deadlineExpired||busy)return;
     if (applicationLink) { openExternalApplication(applicationLink); return; }
     if (phoneChannel) return openWhatsApp();
     if (emailChannel) return openEmail();
@@ -253,16 +271,16 @@ function JobDetailInner() {
   const phoneChannel = Boolean(job.applicationProfile?.applicationPhone || job.applicationProfile?.phone || job.applicationProfile?.phoneNumbers?.length);
   const applicationLink = safeExternalUrl(job.applicationProfile?.applicationUrl || job.applicationProfile?.applyUrl);
   const sourceLink = safeExternalUrl(job.sourceUrl || job.applicationProfile?.sourceUrl);
-  const contract = normalized?.contractType || null;
-  const remoteMode = normalized?.remoteMode || null;
+  const contract = normalized?.contractType || job.contractType || job.contract || null;
+  const remoteMode = normalized?.remoteMode || job.remoteMode || null;
   const remote = remoteMode === "YES" ? "Télétravail" : remoteMode === "PARTIAL" ? "Hybride" : remoteMode === "NO" ? "Présentiel" : null;
   const normalizedSalary = normalized?.salary;
   const salaryMin = normalizedSalary?.min ?? null;
   const salaryMax = normalizedSalary?.max ?? null;
   const salaryCurrency = normalizedSalary?.currency || "XAF";
-  const deadlineValue = normalized?.deadline || null;
+  const deadlineValue = normalized?.deadline || job.deadline || null;
   const deadline = deadlineValue ? new Date(deadlineValue).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null;
-  const deadlineExpired = Boolean(job.deadlineExpired);
+  const deadlineExpired = job.deadlineExpired===true || job.platformExpired===true || job.offerStatus==="EXPIRED";
   const tags: string[] = Array.isArray(job.tags) ? job.tags : [];
   const parsedFromDescription = parseJobDetailSections(normalizedIdentity.description, displayTitle);
   const apiSections = job.detailSections && typeof job.detailSections === "object" ? job.detailSections : {};
@@ -271,7 +289,7 @@ function JobDetailInner() {
     ...(Array.isArray(parsedFromDescription[key]) ? parsedFromDescription[key] : []),
   ].map((v) => cleanLine(String(v))).filter(Boolean)));
   const canonicalSection = (values: unknown) => Array.isArray(values) ? values.map((v) => cleanLine(String(v))).filter(Boolean) : [];
-  const canonicalApplication = canonicalSection(normalized?.application);
+  const canonicalApplication = canonicalSection(normalized?.application).length?canonicalSection(normalized?.application):mergeSection("application");
   const applicationText = canonicalApplication.join("\n");
   const applicationEmail = String(
     job.applicationProfile?.applicationEmail ||
@@ -303,6 +321,11 @@ function JobDetailInner() {
     application: canonicalSection(normalizedSections.application?.length ? normalizedSections.application : canonicalApplication),
     other: canonicalSection(normalizedSections.other),
   };
+  // Recruiter and older discovery records may only have detailSections.
+  for(const section of ["description","missions","profile","education","experience","skills","qualities","benefits","application"] as const){
+    if(!sectionValues[section].length)sectionValues[section]=mergeSection(section);
+  }
+  if(!sectionValues.description.length&&typeof job.description==="string"&&job.description.trim())sectionValues.description=[job.description.trim()];
   const sectionLabels: Record<string, string> = {
     summary: "En bref", description: "Présentation de l'offre", missions: "Missions et responsabilités",
     profile: "Profil recherché", requirements: "Conditions et exigences", education: "Formation",
@@ -325,7 +348,7 @@ function JobDetailInner() {
       return { key, title: String(descriptor?.label || sectionLabels[key] || key), kind, items: sectionValues[key] || [] };
     });
   const presentationLayout = String(aiPresentation.layout || "STRUCTURED").toUpperCase();
-  const matchScore = Math.max(0, Math.min(100, Number(job.matchPercent ?? 0)));
+  const matchScore = detailPercent(activeMatch?.score);
   const normalizedLocationLabel = Array.isArray(normalized?.location)
     ? normalized.location.filter(Boolean).join(" · ")
     : typeof normalized?.location === "string" ? normalized.location.trim() : String(job.location || "").trim();
@@ -391,7 +414,7 @@ function JobDetailInner() {
 
               <div className="mt-6">
                 <button type="button" onClick={() => setMatchOpen(true)} className="group flex w-full items-center justify-between rounded-2xl border border-[#DDE6F5] bg-[#F7FAFF] p-4 text-left transition hover:border-[#BFCDE5]">
-                  <div><p className="text-[10px] font-black uppercase tracking-[1.4px] text-slate-400">Correspondance avec votre profil</p><div className="mt-1 flex items-center gap-2"><span className="text-2xl font-black text-[#17212B]">{matchScore}%</span><span className="rounded-full bg-[#FFF4A8] px-2 py-1 text-[10px] font-black text-[#735F00]">Voir le détail</span></div></div>
+                  <div><p className="text-[10px] font-black uppercase tracking-[1.4px] text-slate-400">Correspondance avec votre profil</p><div className="mt-1 flex items-center gap-2"><span className="text-2xl font-black text-[#17212B]">{matchScore===null?"—":matchScore+"%"}</span><span className="rounded-full bg-[#FFF4A8] px-2 py-1 text-[10px] font-black text-[#735F00]">Voir le détail</span></div></div>
                   <ChevronRight size={19} className="text-slate-400 transition group-hover:translate-x-0.5"/>
                 </button>
               </div>
@@ -405,6 +428,7 @@ function JobDetailInner() {
             <div className={company ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
               {company && <DetailSection title="Nom de l'entreprise">
                 <p className="text-[15px] font-extrabold leading-7 text-[#22448B]">{company}</p>
+                {typeof job.company?.description==="string"&&job.company.description.trim()&&<p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-slate-600">{job.company.description}</p>}
               </DetailSection>}
               {displayTitle && <DetailSection title="Intitulé du poste">
                 <p className="text-[15px] font-extrabold leading-7 text-[#17212B]">{displayTitle}</p>
@@ -459,7 +483,7 @@ function JobDetailInner() {
         </div>
       </div>
       <BottomNav active="/jobs"/>
-      {matchOpen && <MatchModal job={job} onClose={() => setMatchOpen(false)}/>}
+      {matchOpen && <MatchModal match={activeMatch} onClose={() => setMatchOpen(false)}/>}
     </main>
   );
 }

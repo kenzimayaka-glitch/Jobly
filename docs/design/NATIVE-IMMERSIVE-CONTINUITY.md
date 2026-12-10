@@ -1,3 +1,9 @@
+# 11/12/2026 — B4.4 : fiche offre, score et entreprise
+- 48674774336 3/3 SUCCESS ; 48675552619 Web SUCCESS ; 48675552865 privacy SUCCESS, APK/émulateur en cours au relevé. Ne pas confondre preuves des SHA.
+- Audit : détail public ne renvoie pas le score personnalisé ; ancien zéro par défaut trompeur. Handoff mémoire 120s depuis catalogue authentifié, propriétaire + source/id, aucun stockage ni valeur personnelle de critère, score absent si aucun critère évalué ou lien direct sans contexte. Pas de second moteur. Révocation et changement de session nettoient l’affichage. Récupération détail abortable lors de navigation. Sections historiques/récruteur rétablies via detailSections ; contrat/modality fallback ; description entreprise uniquement si fournie. Expiration archive plateforme incluse dans garde candidature. Aucun nouveau backend ou envoi.
+- NativeJobDetailScreen : socle Compose en lecture, titres, faits, score et confiance, critères, entreprise, sections paragraphes/puces/étapes, délai, avertissement gratuité, retour complet. Six langues pour libellés UI, contenu métier source intact. Non raccordé au vrai détail, shared transition et qualification réelle ouvertes. Reprise : CI, adapter owner-bound détail, actions explicites et parité, préparation/revue candidature. B4.2 hébergé/visuel/TalkBack toujours ouvert. Parallaxe v1.5 inchangé ; aucune modification production.
+---
+
 # 11/12/2026 — Relevé CI actions catalogue et panier
 - [CI 48674774336](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774336) : privacy-tests SUCCESS ; android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS.
 - [CI 48674774407](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48674774407) : compile SUCCESS.

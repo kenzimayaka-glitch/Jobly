@@ -1,0 +1,78 @@
+package com.jobly.android
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+/** B4 detail presentation contract. No network, matching engine, sharing or submission.
+ * The future owner-bound adapter must supply already verified data from the existing detail. */
+internal data class NativeJobDetailSection(val key:String,val title:String,val kind:String,val items:List<String>)
+internal data class NativeJobCriterion(val id:String,val title:String,val status:String,val score:Int?=null,val required:Boolean=false)
+internal data class NativeJobDetailData(val offer:NativeJobsOffer,val companyDescription:String?=null,val facts:List<String> = emptyList(),
+    val sections:List<NativeJobDetailSection> = emptyList(),val criteria:List<NativeJobCriterion> = emptyList(),
+    val confidence:Int?=null,val deadline:String?=null,val truncated:Boolean=false)
+internal object NativeJobDetailContract {
+    fun valid(data:NativeJobDetailData)=NativeJobsContract.route(data.offer)!=null&&data.offer.title.isNotBlank()&&
+        data.sections.size<=18&&data.criteria.size<=40&&data.facts.size<=8&&data.sections.all{it.kind in setOf("paragraph","bullets","steps")&&it.items.size<=12}&&
+        data.criteria.all{it.status in setOf("MATCH","PARTIAL","MISMATCH","UNKNOWN")}
+}
+internal object NativeJobDetailCopy {
+    private val languages=listOf("fr","en","ar","pt","es","sw")
+    private val rows=mapOf(
+        "detail" to listOf("Détail de l’offre","Listing details","تفاصيل الوظيفة","Detalhes da vaga","Detalles de la oferta","Maelezo ya kazi"),
+        "company" to listOf("Entreprise","Company","الشركة","Empresa","Empresa","Kampuni"),
+        "match" to listOf("Correspondance avec votre profil","Profile match","التوافق مع ملفك","Compatibilidade com o perfil","Compatibilidad con tu perfil","Ulinganifu na wasifu wako"),
+        "confidence" to listOf("Confiance","Confidence","الثقة","Confiança","Confianza","Uhakika"),
+        "deadline" to listOf("Date limite","Deadline","الموعد النهائي","Prazo","Fecha límite","Tarehe ya mwisho"),
+        "MATCH" to listOf("Correspond","Matches","مطابق","Corresponde","Coincide","Inalingana"),
+        "PARTIAL" to listOf("Partiel","Partial","جزئي","Parcial","Parcial","Kwa sehemu"),
+        "MISMATCH" to listOf("À renforcer","Needs improvement","يحتاج إلى تحسين","A melhorar","Por mejorar","Inahitaji kuboreshwa"),
+        "UNKNOWN" to listOf("Non renseigné","Not provided","غير محدد","Não indicado","No indicado","Haijatajwa"),
+        "safe" to listOf("Postuler est gratuit. Ne versez aucun frais de recrutement.","Applying is free. Never pay recruitment fees.","التقديم مجاني. لا تدفع رسوم التوظيف.","Candidatar-se é gratuito. Não pague taxas de recrutamento.","Postular es gratis. No pagues tasas de contratación.","Kuomba kazi ni bure. Usilipe ada za kuajiriwa."))
+    fun text(key:String,lang:String)=rows[key]?.get(languages.indexOf(lang).coerceAtLeast(0))?:NativeJobsCopy.text(key,lang)
+}
+@Composable internal fun NativeJobDetailScreen(data:NativeJobDetailData,lang:String,onFull:()->Unit,onBack:()->Unit,modifier:Modifier=Modifier){
+    fun label(k:String)=NativeJobDetailCopy.text(k,lang)
+    CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
+        LazyColumn(modifier.fillMaxSize().testTag("native-job-detail").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+            item{
+                OutlinedButton(onClick=onBack,modifier=Modifier.heightIn(min=48.dp)){Text(NativeTalentCopy.text("Emplois",lang))}
+                Text(label("detail"),style=MaterialTheme.typography.labelLarge)
+                Text(data.offer.title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
+                data.offer.company?.let{Text(it,style=MaterialTheme.typography.titleMedium)}
+                if(data.offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
+            }
+            if(data.facts.isNotEmpty())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){data.facts.forEach{Text(it)}}}}
+            item{Card(Modifier.fillMaxWidth()){
+                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(label("match"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
+                    Text(NativeTalentHomeContract.percent(data.offer.match),style=MaterialTheme.typography.headlineLarge)
+                    if(data.offer.match==null)Text(label("unknown"))
+                    else LinearProgressIndicator(progress={data.offer.match.coerceIn(0,100)/100f},modifier=Modifier.fillMaxWidth())
+                    data.confidence?.let{Text(label("confidence")+" : "+NativeTalentHomeContract.percent(it))}
+                    data.criteria.forEach{criterion->Text(criterion.title,style=MaterialTheme.typography.titleSmall);Text(label(criterion.status)+" · "+NativeTalentHomeContract.percent(criterion.score))}
+                }
+            }}
+            if(!data.companyDescription.isNullOrBlank())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("company"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium);Text(data.companyDescription)}}}
+            items(data.sections,key={it.key}){section->
+                Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(section.title,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
+                    section.items.forEachIndexed{i,line->Text(when(section.kind){"steps"->"${i+1}. $line";"bullets"->"• $line";else->line})}
+                }}
+            }
+            data.deadline?.let{date->item{Text(label("deadline")+" : "+date)}}
+            if(data.truncated)item{Text(label("partial"))}
+            item{Text(label("safe"));OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}}
+        }
+    }
+}

@@ -13,6 +13,7 @@ import PageHeader from "@/components/PageHeader";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import {useAlphaFavorites} from "@/components/useAlphaFavorites";
 import NativeJobsPreview from "@/components/NativeJobsPreview";
+import {publishDetailMatches,clearDetailMatches} from "@/lib/job-detail-match-handoff";
 import {useI18n} from "@/lib/i18n";
 import { cleanCompanyName, cleanJobTitle, cleanJobDescription, cleanDisplayText } from "@/lib/jobContent";
 import ScoreRing from "@/components/ScoreRing";
@@ -152,7 +153,7 @@ export function JoblyOfferFeed() {
     const sync=(session:{user:{id:string};access_token:string}|null)=>{
       if(cancelled||redirecting)return;
       if(!session || (ownerRef.current!==null&&ownerRef.current!==session.user.id)){
-        redirecting=true;ownerRef.current=null;++feedRequestVersionRef.current;
+        redirecting=true;ownerRef.current=null;++feedRequestVersionRef.current;clearDetailMatches();
         setLoadedOwner(null);setToken(null);setJobs([]);setApplied(new Set());setApplicationReadyKeys(new Set());setApplicationStateOwner(null);basketRef.current=new Set();setBasket(new Set());setBasketOwner(null);setBasketHistory([]);setPreparedBulk([]);
         setFeedMeta({totalAvailable:null,matchingCount:null});setSessionLoading(true);router.replace("/");return;
       }
@@ -267,6 +268,7 @@ export function JoblyOfferFeed() {
   }, [token, hasMore, nextPage, marketScope, targetCountryInput]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(()=>{if(loadedOwner&&ownerRef.current===loadedOwner&&!loading&&!refreshing)publishDetailMatches(loadedOwner,jobs);},[loadedOwner,jobs,loading,refreshing]);
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const el = (e.target as HTMLElement | null)?.closest?.("button,a,[role='button']") as HTMLElement | null;
