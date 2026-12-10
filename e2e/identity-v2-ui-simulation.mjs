@@ -24,13 +24,13 @@ async function exercise(locale,width){
   const json=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(url.pathname==="/api/auth/activation"){
    const body=req.postDataJSON();
-   if(req.method()==="POST"){expected(body,["identifier","code"]);return json({verified:true,identifier:"JB-TEST"});}
+   if(req.method()==="POST"){expected(body,["identifier","code"]);assert.equal(body.code,"012345");return json({verified:true,identifier:"JB-TEST"});}
    expected(body,["identifier","password","confirmation"]);assert.equal(body.identifier,"JB-CHANGED");assert.equal(body.password,body.confirmation);setupSeen=true;return json({configured:true,identifier:body.identifier});
   }
-  if(url.pathname==="/api/auth/activation/contact"){const body=req.postDataJSON();if(body.action==="request")return json({message:"Code demandé."});verified=true;return json({activated:true});}
+  if(url.pathname==="/api/auth/activation/contact"){const body=req.postDataJSON();if(body.action==="request")return json({message:"Code demandé."});assert.equal(body.code,locale==="en-US"?"0123456789":"06543210");verified=true;return json({activated:true});}
   if(url.pathname==="/api/auth/recovery"){
    const body=req.postDataJSON();if(body.action==="request")return json({message:"Demande enregistrée."});
-   if(body.action==="verify"){expected(body,["action","code"]);return json({verified:true});}
+   if(body.action==="verify"){expected(body,["action","code"]);assert.equal(body.code,locale==="en-US"?"0123456789":"012345");return json({verified:true});}
    expected(body,["action","password","confirmation"]);assert.equal(body.password,body.confirmation);resetSeen=true;return json({changed:true,revocationConfirmed:true});
   }
   return json({},401);
@@ -54,14 +54,14 @@ async function exercise(locale,width){
   await page.locator('form button:not([type])').first().click();
   await page.locator('form input[autocomplete="username"]').waitFor();
   await page.locator('form button:not([type])').first().click();
-  await page.locator('input[autocomplete="one-time-code"]').fill("654321");
+  await page.locator('input[autocomplete="one-time-code"]').fill(locale==="en-US"?"0123456789":"06543210");
   await page.locator('form button:not([type])').first().click();
   await page.getByRole("heading",{name:locale==="en-US"?"Account activated":"Compte activé",exact:true}).waitFor();
   assert.ok(setupSeen&&verified);
   await page.goto(base+"/auth/recovery");
   await page.locator('input[type="email"]').fill("synthetic@example.invalid");
   await page.locator('form button:not([type])').first().click();
-  await page.locator('input[autocomplete="one-time-code"]').fill("012345");
+  await page.locator('input[autocomplete="one-time-code"]').fill(locale==="en-US"?"0123456789":"012345");
   await page.locator('form button:not([type])').first().click();
   await page.locator('input[autocomplete="new-password"]').first().waitFor();
   assert.equal(await page.locator("form input").count(),2);
