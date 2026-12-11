@@ -74,6 +74,7 @@ export default function CandidaturesPage() {
   const timelinePreview=useRef<(()=>void)|null>(null);
   const previewEpoch=useRef(0);
   const patchBusy=useRef(false);
+  const nativeLocked=useRef(new Set<string>());
 
   const load = useCallback(async (t: string) => {
     const epoch=sessionEpoch.current;
@@ -102,8 +103,8 @@ export default function CandidaturesPage() {
     return()=>{live=false;previewEpoch.current++;timelinePreview.current?.();sessionEpoch.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);};
   }, [router, load]);
 
-  async function patch(id: string, payload: Record<string, unknown>) {
-    if (!token||!ownerRef.current||patchBusy.current) return;
+  async function patch(id: string, payload: Record<string, unknown>, native=false) {
+    if (!token||!ownerRef.current||patchBusy.current||nativeLocked.current.has(id)) return;
     const owner=ownerRef.current;const epoch=sessionEpoch.current;
     patchBusy.current=true;setSavingId(id);
     setNotice(null);
@@ -111,6 +112,7 @@ export default function CandidaturesPage() {
       const fresh=await getSupabaseClient().auth.getSession();
       if(sessionEpoch.current!==epoch||fresh.data.session?.user.id!==owner||ownerRef.current!==owner)return;
       const accessToken=fresh.data.session.access_token;
+      if(native)nativeLocked.current.add(id);
       const res = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -123,10 +125,22 @@ export default function CandidaturesPage() {
         if(sessionEpoch.current===epoch)setNotice(body.message || "Mise à jour impossible.");
         return;
       }
+      if(native){
+        const fresh=await getSupabaseClient().auth.getSession();
+        if(sessionEpoch.current!==epoch||fresh.data.session?.user.id!==owner)return;
+        const response=await fetch("/api/applications",{cache:"no-store",headers:{Authorization:"Bearer "+fresh.data.session.access_token}});
+        const read=await response.json().catch(()=>({})),latest=await getSupabaseClient().auth.getSession();
+        if(sessionEpoch.current!==epoch||latest.data.session?.user.id!==owner)return;
+        const actual=Array.isArray(read.applications)?read.applications.find((a:Application)=>a.id===id):null;
+        const expectedStatus=payload.proofUrl?"SUBMITTED":payload.interviewAt?"INTERVIEW":payload.status;
+        const exact=!!actual&&actual.status===expectedStatus&&Object.entries(payload).every(([key,value])=>key==="interviewAt"?Date.parse(actual.interviewAt||"")===Date.parse(String(value)):(actual as unknown as Record<string,unknown>)[key]===value);
+        if(response.ok&&body.application?.id===id&&exact){setApps(read.applications);setCounters(read.counters||{envoyees:0,vues:0,entretien:0});nativeLocked.current.delete(id);setNotice("Mise à jour confirmée par le serveur.");return;}
+        setNotice("Résultat incertain. Actualisez le suivi avant une nouvelle action.");return;
+      }
       await load(accessToken);
       if(sessionEpoch.current===epoch)setNotice("Mise à jour confirmée par le serveur.");
     } catch {
-      if(sessionEpoch.current===epoch)setNotice("Erreur réseau, réessaie.");
+      if(sessionEpoch.current===epoch)setNotice(native?"Résultat incertain. Vérifiez le suivi avant une nouvelle action.":"Erreur réseau, réessaie.");
     } finally {
       patchBusy.current=false;
       if(sessionEpoch.current===epoch)setSavingId(null);
@@ -136,7 +150,7 @@ export default function CandidaturesPage() {
   async function openNativeTimeline(app:Application){
     const owner=ownerRef.current;const route="/candidatures";
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
-    if(!alpha||!bridge||!owner||location.pathname+location.search!==route||!apps.some(a=>a.id===app.id)||!/^[A-Za-z0-9_-]{1,160}$/.test(app.id))return;
+    if(!alpha||!bridge||!owner||nativeLocked.current.has(app.id)||location.pathname+location.search!==route||!apps.some(a=>a.id===app.id)||!/^[A-Za-z0-9_-]{1,160}$/.test(app.id))return;
     const epoch=sessionEpoch.current;const attempt=++previewEpoch.current;
     const {data}=await getSupabaseClient().auth.getSession().catch(()=>({data:{session:null}}));
     if(sessionEpoch.current!==epoch||previewEpoch.current!==attempt||data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
@@ -164,7 +178,7 @@ export default function CandidaturesPage() {
       const fresh=await getSupabaseClient().auth.getSession();
       if(timelinePreview.current!==close||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||fresh.data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
       close();if(review){router.push("/applications/review/"+encodeURIComponent(app.id));return;}
-      if(payload)await patch(app.id,payload);
+      if(payload)await patch(app.id,payload,true);
     }catch{if(timelinePreview.current===close)close();}};
     timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}

@@ -169,3 +169,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash apps/android/scripts/connected-instrumentation.sh
+
+      - name: Upload individual Android instrumentation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-android-instrumentation-results
+          path: |
+            apps/android/app/build/outputs/androidTest-results/connected/
+            apps/android/app/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 14

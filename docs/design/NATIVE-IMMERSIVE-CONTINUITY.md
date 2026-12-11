@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : qualification des 52 routes et sécurisation candidatures
+
+- Base 06a09fe1296b0833c6e05c9912998845d5a2178a. B6 48858769212 SUCCESS, B7 48858769433 SUCCESS, B8 48858769214 SUCCESS ; Android 48858769197 en cours au relevé.
+- Qualification : matrice exacte des 52 routes construites (20 intégrales à qualifier, 32 partielles) dans NativeRouteAdmissionTest.kt, 52 cas paramétrés d'admission/route et limites négatives (origine, propriétaire, rôle selon famille), contrôle de correspondance au registre. Exécution dans la recette instrumentée existante ; publication des XML/rapports de tests comme artefact CI. Admission ne vaut ni validation écran/action, ni parité, ni recette hébergée. Les autres tests existants restent actifs, 65 fallback hors construction. Aucune promotion.
+- /applications/review/[id] : confirmation native désormais précédée d'une relecture autoritative des documents/destinataire/objet/état, refus si modifiés, relecture post-POST et retour à la synthèse Compose lorsque l'envoi est confirmé. Verrou d'incertitude pour empêcher un renvoi dans la session ; aucun email réel envoyé.
+- /candidatures : mutations Android suivies d'une relecture de la candidature exacte (ID, statut et champ modifié), verrou en cas de résultat incertain. Pas d'auto-rejeu. Modifications des deux points d'entrée partagés nécessaires au chemin Android, comportement Web existant conservé sauf blocage d'une écriture après tentative native incertaine. Tests de contrat ajoutés et empreintes de sources réconciliées. Nouveau candidat à qualifier. Restent la liste native exhaustive, CV officiel, Career et les recettes hébergées/physiques.
+
+---
+
 # 11/12/2026 — PASS 01 Android : protection création unique et relance B6
 
 - Base 01801c90ea636712c2bf6fa2a2a3f4197927e060. Correction du risque de remplacement concurrent d'un dossier prestataire par le nouveau flux Android : en-tête opt-in create-only, refus 409 si profil existant, insertion uniquement (pas d'update). Le parcours partagé sans en-tête conserve son contrat précédent. Modification API strictement nécessaire à la sécurité du nouveau client Android ; empreinte exacte réconciliée dans le registre. Le comportement concurrent en base dépend aussi de l'unicité userId et doit être testé en environnement autorisé.

@@ -213,7 +213,7 @@
     {
       "route": "/applications/review/[id]",
       "source": "app/applications/review/[id]/page.tsx",
-      "blob": "9acf631f3fbab4622a440c343e254cbd2e85a4d2",
+      "blob": "a6c283fafe94fe327fbf7c1c0eddbe10bd111fc9",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
@@ -414,7 +414,7 @@
     {
       "route": "/candidatures",
       "source": "app/candidatures/page.tsx",
-      "blob": "971424531eb2aac37b14739f5441ffbf21985df4",
+      "blob": "c1226ac0d328748f15eb1a09c6765e55111b4816",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "Authenticated GET /api/applications and per-ID mutation, existing filtering and refresh, /jobs entry; preserve owner restrictions, statuses and error handling. Source-level contract only.",
@@ -2261,6 +2261,6 @@
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié. PASS 01 : deux empreintes page réconciliées sur cc5e0d33 (adaptations d'entrée Android Mobility et CV uniquement) ; aucune promotion de statut. PASS 01 : empreinte API Mobility réconciliée pour la protection create-only Android ; contrat existant sans en-tête préservé."
+    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié. PASS 01 : deux empreintes page réconciliées sur cc5e0d33 (adaptations d'entrée Android Mobility et CV uniquement) ; aucune promotion de statut. PASS 01 : empreinte API Mobility réconciliée pour la protection create-only Android ; contrat existant sans en-tête préservé. PASS 01 qualification : 2 empreintes page réconciliées (raccordements Android candidatures), matrice de 52 admissions instrumentées, aucune promotion."
   }
 }

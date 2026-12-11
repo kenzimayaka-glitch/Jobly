@@ -642,3 +642,17 @@ test("Mobility registration role is restricted to a single dashboard, and operat
   assert.ok(pending.rows.every(row=>row.category==="INFO"&&row.href===null));
  }finally{globalThis.fetch=old;}
 });
+
+
+test("Android qualification admission matrix covers every coded and partial route exactly once",()=>{
+ const r=JSON.parse(read("docs/design/native-route-register-20261210.json")),expected=r.pages.filter(x=>!x.android.includes("FALLBACK")).map(x=>x.route).sort();
+ const testFile=read("apps/android/app/src/androidTest/java/com/jobly/android/NativeRouteAdmissionTest.kt");
+ const actual=[...testFile.matchAll(/arrayOf\("([^"]+)","[^"]+","[^"]+","[^"]+"\)/g)].map(x=>x[1]).sort();
+ assert.deepEqual(actual,expected);assert.equal(new Set(actual).size,actual.length);assert.equal(actual.length,52);
+ assert.match(testFile,/matchesB6Owner\("other-owner"/);assert.match(testFile,/nav.reset\(\)/);
+});
+test("Android application submit and tracking require authoritative confirmation and lock uncertain writes",()=>{
+ const r=read("app/applications/review/[id]/page.tsx"),t=read("app/candidatures/page.tsx");
+ assert.match(r,/await confirmNative\(edited\)/);assert.match(r,/before.application.tailoredCvText!==data.application.tailoredCvText/);assert.match(r,/after\?\.application.status==="SUBMITTED"/);assert.match(r,/nativeUncertain.current=true/);
+ assert.match(t,/if\(payload\)await patch\(app.id,payload,true\)/);assert.match(t,/nativeLocked.current.add\(id\)/);assert.match(t,/body.application\?\.id===id&&exact/);
+});
