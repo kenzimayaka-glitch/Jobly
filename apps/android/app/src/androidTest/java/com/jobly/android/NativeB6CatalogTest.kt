@@ -60,6 +60,20 @@ class NativeB6CatalogTest {
         assertTrue(NativeB6CatalogContract.permits(plans,"mobility",""))
         assertFalse(NativeB6CatalogContract.permits(plans,"createEvent",""))
     }
+    @Test fun nativeMobilityPassStatesNeverExposeAnUnverifiedCode(){
+        val route="/bons-plans/mobility/talent/pass"
+        val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Pass").put("summary","").put("passState","LOCKED")
+        val locked=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertTrue(NativeB6CatalogContract.permits(locked,"passRefresh",""))
+        assertFalse(NativeB6CatalogContract.permits(locked,"passRefresh","foreign"))
+        body.put("passCode","JOBLY-MOB-"+"a".repeat(32))
+        assertNull(NativeB6CatalogContract.parse(body,route))
+        body.remove("passCode");body.put("passState","EXHAUSTED").put("passUsages",0)
+        assertNotNull(NativeB6CatalogContract.parse(body,route))
+        body.put("passUsages",1);assertNull(NativeB6CatalogContract.parse(body,route))
+        body.remove("passUsages");body.put("passState","UNAVAILABLE")
+        assertNotNull(NativeB6CatalogContract.parse(body,route))
+    }
     @Test fun publicPassRequiresExactCodeAndPositiveIntegerUsage(){
         val code="JOBLY-MOB-"+"a".repeat(32)
         val wrong="JOBLY-MOB-"+"b".repeat(32)

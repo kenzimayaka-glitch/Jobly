@@ -31,7 +31,7 @@ internal object NativePartnerReferralContract {
 // A render-only component; the session-bound bridge must supply a fresh projection.
 // No clipboard access, navigation, or mutation occurs automatically.
 @Composable
-internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit,onShare:((String)->Unit)?=null,kyc:String?=null){
+internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit,onShare:((String)->Unit)?=null,kyc:String?=null,onBack:(()->Unit)?=null){
     val en=lang=="en"
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Text(if(en)"My referral link" else "Mon lien de parrainage",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
@@ -54,6 +54,7 @@ internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String
             Text(if(en)"Detection is not currently available. No commission is credited without a confirmed eligible subscription." else "La détection est actuellement indisponible. Aucune commission n’est créditée sans inscription éligible confirmée.")
             OutlinedButton(onClick={},enabled=false,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(en)"Scanner unavailable" else "Scanner indisponible")}
         }}
+        if(onBack!=null)OutlinedButton(onClick=onBack,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(en)"Back to partner workspace" else "Retour à l’espace partenaire")}
         OutlinedButton(onClick=onWeb,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
             Text(if(en)"Full workspace" else "Espace complet")
         }

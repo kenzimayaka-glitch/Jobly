@@ -14,7 +14,7 @@ const money=(v:unknown,c:unknown)=>{const n=finite(v);return n===null?"—":n.to
 export const mobilityPrefix="/bons-plans/mobility/talent/";
 export const nativeExtraRoute=(route:string)=>route==="/events/create"||route==="/bons-plans/mobility"||["status","programs","pass","request"].some(x=>route===mobilityPrefix+x);
 export async function fetchNativeExtra(route:string,opts:RequestInit){
- const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[]}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
+ const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[];passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
  const add=(id:string,category:string,title:string,detail:string)=>{if(!idPattern.test(id)||!title||result.rows.some(x=>x.id===id)||result.rows.length>=100){result.truncated=true;return;}result.rows.push({id,category,title:clean(title,300),detail:clean(detail),href:null,memberCount:null,postCount:null});};
  if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparation du brouillon. La publication exige une validation explicite dans le formulaire complet.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,"");return {snapshot:result,requestId:null};}
  if(route==="/bons-plans/mobility"||route===mobilityPrefix+"request"){
@@ -35,13 +35,16 @@ export async function fetchNativeExtra(route:string,opts:RequestInit){
  }
  if(route===mobilityPrefix+"pass"){
   result.heading="Mon Mobility Pass";
-  const r=await fetch("/api/mobility/pass",opts);if(!r.ok)throw Error("pass");
-  const p=obj(obj(await r.json()).pass);
-  if(!Object.keys(p).length){result.allowed=false;result.summary="Pass verrouillé — financement à vérifier.";return {snapshot:result,requestId:null};}
-  if(typeof p.passCode!=="string"||!/^JOBLY-MOB-[0-9a-f]{32}$/.test(p.passCode)||typeof p.passUsages!=="number"||!Number.isInteger(p.passUsages)||p.passUsages<0)throw Error("pass invalid");
-  result.summary=p.passCode+" · "+p.passUsages+" usage(s) disponible(s)";
-  if(p.passUsages>0){const m=QRCode.create(passUrl(p.passCode),{errorCorrectionLevel:"M"}).modules;result.qr=Array.from({length:m.size},(_,r)=>Array.from({length:m.size},(_,c)=>m.get(r,c)?"1":"0").join(""));}
-  else result.allowed=false;
+  try{
+   const r=await fetch("/api/mobility/pass",opts);if(!r.ok)throw Error("pass");
+   const body=obj(await r.json());
+   if(!Object.hasOwn(body,"pass"))throw Error("pass schema");
+   if(body.pass===null){result.allowed=false;result.passState="LOCKED";return {snapshot:result,requestId:null};}
+   const p=obj(body.pass);
+   if(typeof p.passCode!=="string"||!/^JOBLY-MOB-[0-9a-f]{32}$/.test(p.passCode)||typeof p.passUsages!=="number"||!Number.isSafeInteger(p.passUsages)||p.passUsages<0||p.passUsages>2147483647)throw Error("pass invalid");
+   if(p.passUsages>0){const m=QRCode.create(passUrl(p.passCode),{errorCorrectionLevel:"M"}).modules;result.qr=Array.from({length:m.size},(_,r)=>Array.from({length:m.size},(_,c)=>m.get(r,c)?"1":"0").join(""));result.passState="READY";result.passCode=p.passCode;result.passUsages=p.passUsages;}
+   else{result.allowed=false;result.passState="EXHAUSTED";result.passUsages=0;}
+  }catch{result.allowed=false;result.passState="UNAVAILABLE";delete result.qr;delete result.passCode;delete result.passUsages;}
   return {snapshot:result,requestId:null};
  }
  result.heading=route.endsWith("/programs")?"Programmes Mobility":"Suivi Mobility";

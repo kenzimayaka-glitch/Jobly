@@ -15,7 +15,7 @@ class NativeEcosystemTest {
     @get:Rule val compose=createComposeRule()
     @Test fun choiceIsExplicitAndSingleFlight(){
         val actions=mutableListOf<String>()
-        compose.setContent { AlphaDesignTheme("light"){NativeEcosystemScreen(false){actions.add(it)}} }
+        compose.setContent { AlphaDesignTheme("light"){NativeEcosystemScreen(false,{actions.add(it)})} }
         compose.runOnIdle { assertTrue(actions.isEmpty()) }
         compose.onNodeWithText("Talent").performScrollTo().performClick()
         compose.onNodeWithText("Recruiter").performScrollTo().performClick()

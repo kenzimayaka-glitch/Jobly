@@ -349,7 +349,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "Owner-authenticated /api/mobility/pass, QR; no client grant.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.; 11 Dec bulk: dedicated Compose four-state secure Pass view, explicit owner-revalidated refresh, exact code and QR only for READY; instrumentation and hosted proof pending.",
       "baselineBlob": "25c131d84e87ef65e410eae58c6a782064cfb3e3"
     },
     {
@@ -558,7 +558,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_ECOSYSTEM_SELECTOR_PENDING_INTEGRATION",
       "roleApiActions": "Existing choice Talent /dashboard, Recruiter /recruiter, Partner /partner, remembers last ecosystem ID locally (not authorization); institution /institution guarded by destination; mode=switcher existing presentation; no API in selector. Bon Plan flag currently unused in selector, do not invent access. Responsive scrolling and native button semantics preserved; Compose migration pending. Native Compose selector FR through exact route bridge: three original cards and Institution, exact official images, single selection; Web handler stores existing last ecosystem and navigates. Other options preserve Web header, account/notification controls; no authorization or entitlements granted.",
-      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration.; six-language native selector RTL and delayed handshake; header/parity/hosted evidence pending.",
+      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration.; six-language native selector RTL and delayed handshake; header/parity/hosted evidence pending.; 11 Dec bulk: instrumentation corrected for six-language signature without weakening assertions.",
       "baselineBlob": "24c1433c0bde9aec62d8931926271270c846a98d"
     },
     {
@@ -833,7 +833,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.; 11 Dec bulk: known refused payout update reopens native with canonical read and explicit refusal; unknown outcome still requires reload."
     },
     {
       "route": "/partner/profile",
@@ -842,7 +842,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.",
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.; 11 Dec bulk: known refused payout update reopens native with canonical read and explicit refusal; unknown outcome still requires reload.",
       "baselineBlob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb"
     },
     {
@@ -852,7 +852,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace referralOnly and /api/partner/profile; share/copy existing link.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; native KYC status owner-scoped, referral code, copy/share, unavailable email scanning explicitly represented without simulation; default opening attempted; hosted and interactive parity pending."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; native KYC status owner-scoped, referral code, copy/share, unavailable email scanning explicitly represented without simulation; default opening attempted; hosted and interactive parity pending.; 11 Dec bulk: native back to partner workspace using exact route and owner recheck."
     },
     {
       "route": "/partner/settings",
