@@ -294,7 +294,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
       const requestId=crypto.randomUUID(),applicationId=offer[0].id;
       localStorage.setItem(key,JSON.stringify({id:requestId,applicationId}));
       close();setBusy(true);
-      const result=await submitNativeMobilityRequest(draft,applicationId,requestId,fresh.access_token);
+      const result=await submitNativeMobilityRequest(draft,applicationId,requestId,fresh.access_token,async()=>active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner);
       if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner)return;
       if(result.state==="confirmed"){
        localStorage.setItem("jobly-mobility-request",JSON.stringify({id:requestId}));localStorage.removeItem(key);router.push(mobilityPrefix+"status");return;
