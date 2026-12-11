@@ -118,3 +118,28 @@ export function validateMobilityDraft(value:string){
   return {depart:d.depart as CameroonCityKey,arrivee:d.arrivee as CameroonCityKey,housing:d.housing};
  }catch{return null;}
 }
+
+// A native submission uses the existing canonical server contract. Read-after-write is
+// mandatory; a missing response is uncertain, not permission to repeat a POST.
+export const nativeMobilityAttemptKey=(owner:string)=>"jobly-native-mobility-pending:"+owner;
+export async function verifyNativeMobilityRequest(id:string,applicationId:string,token:string){
+ if(!idPattern.test(id)||!idPattern.test(applicationId))return false;
+ const r=await fetch("/api/mobility/request?requestId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error"});
+ if(!r.ok)return false;
+ const d=obj(await r.json()),request=obj(d.request),decision=obj(d.decision);
+ const categories=new Set(rows(d.costs).map(x=>x.category));
+ return request.id===id&&request.applicationId===applicationId&&request.salarySource==="RECRUITER_OFFER"&&categories.has("TRANSPORT")&&categories.has("HOUSING")&&categories.has("INSTALLATION")&&typeof decision.id==="string"&&!!decision.id;
+}
+export async function submitNativeMobilityRequest(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string,requestId:string,token:string){
+ const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
+ const offer=await fetch("/api/matches/last-accepted",{headers,cache:"no-store",redirect:"error"});
+ if(!offer.ok)return {state:"refused" as const};
+ const selected=obj(obj(await offer.json()).application);
+ if(selected.id!==applicationId||!selected.recruiterJobId)return {state:"refused" as const};
+ const r=await fetch("/api/mobility/request",{method:"POST",headers,cache:"no-store",redirect:"error",body:JSON.stringify({requestId,applicationId,departKey:draft.depart,arriveeKey:draft.arrivee,typeLocal:draft.housing})});
+ if([400,401,403,404,422].includes(r.status))return {state:"refused" as const};
+ if(r.status!==201)return {state:"uncertain" as const};
+ const data=obj(await r.json());
+ if(obj(data.request).id!==requestId||!(await verifyNativeMobilityRequest(requestId,applicationId,token)))return {state:"uncertain" as const};
+ return {state:"confirmed" as const};
+}
