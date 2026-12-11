@@ -87,7 +87,7 @@ export default function RequestPage() {
         <h1 className="mt-4 text-3xl font-black">Rejoindre l'emploi obtenu</h1>
         <p className="mt-2 text-sm text-slate-500">Le salaire de référence est lu depuis l'offre recruteur acceptée. Il ne peut pas être saisi ou modifié par le Talent.</p>
 
-        <NativeB6CatalogPreview route="/bons-plans/mobility/talent/request" onMobilityDraft={draft=>{setDepart(draft.depart);setArrivee(draft.arrivee);setType(draft.housing);setStep(3);}}/>
+        <NativeB6CatalogPreview route="/bons-plans/mobility/talent/request" onMobilityDraft={(draft,applicationId)=>{if(application?.id!==applicationId){setMessage("L’offre a changé. Actualisez le dossier avant de continuer.");return;}setDepart(draft.depart);setArrivee(draft.arrivee);setType(draft.housing);setStep(3);}}/>
         <div className="mt-5 rounded-2xl border bg-white p-4">
           {loadingApplication ? (
             <p className="text-sm text-slate-500">Vérification de l'offre acceptée…</p>
