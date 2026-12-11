@@ -125,7 +125,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     snapshot=makeCatalog(route,data,institutions);
    }
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
-   const expiresAt=started+120000;if(expiresAt<=Date.now())throw Error("expired");
+   const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
@@ -134,7 +134,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
     if(msg.action==="eventDraft"&&route==="/events/create"&&typeof msg.value==="string"){
-     const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft)return;
+     const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft||!snapshot.rows.some(row=>row.category==="DOMAIN"&&row.id===draft.domain))return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      close();onEventDraft(draft);return;
