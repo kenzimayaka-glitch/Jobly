@@ -77,7 +77,7 @@ class NativeB6CatalogTest {
             assertFalse(NativeB6CatalogContract.permits(progress,"catalogRefresh",""));assertTrue(NativeB6CatalogContract.permits(progress,"web",""))
             val state=requireNotNull(NativeB6CatalogContract.parse(body,route))
             assertTrue(NativeB6CatalogContract.permits(state,"catalogRefresh",""))
-            for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate","mobilityDraft","baDraft","institutionLogout","commissionPage"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
+            for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate","mobilityDraft","mobilitySubmit","baDraft","institutionLogout","commissionPage"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
             assertNull(NativeB6CatalogContract.parse(JSONObject(body.toString()).put("allowed",true),route))
         }
     }
@@ -182,6 +182,10 @@ class NativeB6CatalogTest {
         val data=NativeB6Catalog("/bons-plans/mobility/talent/request",listOf(city,offer),false,true,false)
         val v=JSONObject().put("depart","DOUALA").put("arrivee","DOUALA").put("housing","STUDIO")
         assertTrue(NativeB6CatalogContract.permits(data,"mobilityDraft",v.toString()))
+        assertTrue(NativeB6CatalogContract.permits(data,"mobilitySubmit",v.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(providerWriteLocked=true),"mobilitySubmit",v.toString()))
+        assertNotNull(NativeB6MobilityFormContract.point(city.copy(detail="{\"lat\":4.05,\"lng\":9.7}")))
+        assertNull(NativeB6MobilityFormContract.point(city.copy(detail="{\"lat\":91,\"lng\":9.7}")))
         assertFalse(NativeB6CatalogContract.permits(data.copy(rows=listOf(city),allowed=false),"mobilityDraft",v.toString()))
         assertFalse(NativeB6CatalogContract.permits(data,"mobilityDraft",v.put("salary",500000).toString()))
         assertFalse(NativeB6CatalogContract.permits(data,"mobilityDraft",v.remove("salary").let{v.put("depart","UNKNOWN").toString()}))
