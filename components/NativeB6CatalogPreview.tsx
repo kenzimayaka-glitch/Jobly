@@ -236,7 +236,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      return;
     }
     if((msg.action==="baDraft"&&baRoute(route))||(msg.action==="paymentDraft"&&paymentRoute(route))){
-     if(typeof msg.value!=="string"||!snapshot.allowed||!snapshot.rows.some(r=>r.category===(msg.action==="baDraft"?"BA_DRAFT":"PAYMENT_DRAFT")))return;
+     if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category===(msg.action==="baDraft"?"BA_DRAFT":"PAYMENT_DRAFT")))return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      if(msg.action==="baDraft"){const d=parseBaDraft(msg.value);if(!d||!onBaDraft)return;close();onBaDraft(d);}
