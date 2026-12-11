@@ -175,4 +175,22 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-projection-full").performClick()
         compose.runOnIdle{assertEquals("web",action)}
     }
+
+    @Test fun radarRejectsUnknownSourceDuplicateAndInvalidScore(){
+        val offer=JSONObject().put("id","offer-1").put("source","discovery").put("title","Fixture offer").put("score",null as Any?).put("expiresAt",System.currentTimeMillis()+60000)
+        val row=JSONObject().put("kind","radar").put("rows",JSONArray()).put("offers",JSONArray().put(offer)).put("goals",JSONArray().put("Fixture goal")).put("sampleSize",1).put("truncated",false)
+        val data=requireNotNull(NativeCareerProjectionContract.parse(row,"/opportunity-radar"))
+        assertEquals("/jobs/offer-1?source=discovery",data.radarOffers.single().route)
+        assertNull(data.radarOffers.single().score)
+        assertNull(NativeCareerProjectionContract.parse(row,"/career-gap"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(row.toString()).put("offers",JSONArray().put(offer).put(offer)).put("sampleSize",2),"/opportunity-radar"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(row.toString()).put("offers",JSONArray().put(JSONObject(offer.toString()).put("source","external"))),"/opportunity-radar"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(row.toString()).put("offers",JSONArray().put(JSONObject(offer.toString()).put("score",101))),"/opportunity-radar"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(row.toString()).put("offers",JSONArray().put(JSONObject(offer.toString()).put("token","forbidden"))),"/opportunity-radar"))
+        var selected:String?=null
+        compose.setContent{AlphaDesignTheme("light"){NativeCareerProjectionScreen(data,"fr",{}, {selected=it})}}
+        compose.onNodeWithTag("native-career-projection").performScrollToIndex(2)
+        compose.onNodeWithTag("native-radar-offer-discovery-offer-1").performClick()
+        compose.runOnIdle{assertEquals("/jobs/offer-1?source=discovery",selected)}
+    }
 }
