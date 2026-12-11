@@ -84,19 +84,19 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const clear=()=>{attempt.current++;preview.current?.();};
     const client=getSupabaseClient();
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||session?.user.id!==career.owner)clear();});
-    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);
-    return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);};
+    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
+    return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
   },[career.owner,route,c,lang,feed.owner,feed.jobs,feed.receivedAt]);
   async function openNativeProjection(){
     const expected=career.owner;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
-    if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||location.pathname+location.search!==route)return;
+    if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||!navigator.onLine||location.pathname+location.search!==route||location.hash)return;
     const radar=kind==="radar";
     if(radar&&(feed.owner!==expected||feed.status!=="ready"||feed.receivedAt===null))return;
     const expiresAt=radar?(feed.receivedAt??0)+120000:0;
     if(radar&&expiresAt<=Date.now()){void feed.reload();return;}
     const seq=++attempt.current;
-    const active=()=>attempt.current===seq&&location.pathname+location.search===route;
+    const active=()=>attempt.current===seq&&navigator.onLine&&location.pathname+location.search===route&&!location.hash;
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
     if(!active()||session?.data.session?.user.id!==expected)return;
     preview.current?.();
@@ -129,9 +129,11 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
         const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected||expiresAt<=Date.now()||(chosen.expiresAt??Infinity)<=Date.now())return;
         const target="/jobs/"+chosen.id+"?source="+chosen.source;requestNativeDetail(expected,target);close();router.push(target);return;
       }
-      if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action)||destinations[msg.action]===route)return;
+      if(!connected||typeof msg.action!=="string")return;
+      const target=msg.action==="primaryCta"?cta.primary:msg.action==="secondaryCta"?cta.secondary:Object.prototype.hasOwnProperty.call(destinations,msg.action)?destinations[msg.action]:null;
+      if(!target||target===route)return;
       const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
-      close();router.push(destinations[msg.action]);
+      close();router.push(target);
     }catch{if(preview.current===close)close();}};
     preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:payload,expiresAt}));}catch{close();}
