@@ -669,11 +669,11 @@
     {
       "route": "/jobs/[id]",
       "source": "app/jobs/[id]/page.tsx",
-      "blob": "2cac51d52b595c579e645d92bce6cdc84fe21376",
+      "blob": "bfeb707b2f2ca6687d0ad7e7944870a495d588e0",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_JOB_DETAIL_PRESENTATION_PENDING_ADAPTER",
       "roleApiActions": "B4.4: public existing detail GET /api/jobs/[id]?source; canonical sections with legacy fallback, company description if returned, expiration including platform archive, source routes preserved, existing apply/WhatsApp/email/external/prepare J’IA/share unchanged except expiry guard. Authenticated catalogue score handoff owner+source+id, 120s memory only, no candidate values, unknown score remains unavailable on direct link. Compose detail scaffold with sections/facts/company/score criteria and explicit full/back callbacks, six languages UI, no adapter yet, no mutation. Shared transitions and live personalized detail computation pending.",
-      "proof": "NativeJobDetailScreen.kt, NativeJobDetailScreenTest.kt, job-detail-match-handoff.ts, Web detail and catalogue source changes; static/instrumentation qualification pending.",
+      "proof": "NativeJobDetailScreen.kt, NativeJobDetailScreenTest.kt, job-detail-match-handoff.ts, Web detail and catalogue source changes; static/instrumentation qualification pending.; B4 native explicit Apply/Favorite/Share actions, existing canonical handlers with owner/nonce/route revalidation; native submission not implied. Interaction and full visual parity remain pending.",
       "baselineBlob": "3a78670e63cc5c92c5842f281a81eb3ee0365caa"
     },
     {
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "eb10339c9196196337cc5992a83d8f1dbd925f11",
-    "tree": "a9225d3face8f513c810b7391e23d56fa630af4f",
+    "commit": "1d1b6f6ca87403cbdc70bd4a8ae08fd96c1cec66",
+    "tree": "c01e2832d4f2137800ee9f42624c0494646e68c1",
     "verifiedPages": 117,
     "verifiedApis": 218,
-    "updatedBlobHashes": 2,
-    "qualification": "Source API and profile page blobs reconciled; no qualification implied."
+    "updatedBlobHashes": 1,
+    "qualification": "Exact detail page hash reconciled; qualification pending."
   }
 }

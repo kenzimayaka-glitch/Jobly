@@ -45,6 +45,11 @@ class NativeTalentBridgeTest {
         compose.waitUntil(10_000){answer.get()!=null}
         assertTrue("Unexpected synthetic bridge response",predicate(answer.get().orEmpty()))
     }
+    private fun awaitFixtureScript(js:String){
+        val result=AtomicReference(false)
+        compose.waitUntil(20_000){compose.runOnUiThread{webView().evaluateJavascript(js){result.set(it=="true")}};result.get()}
+        script(js)
+    }
     private fun waitForDocument(route:String="/dashboard"){
         // A real HTTPS navigation served entirely by instrumentation, not a synthetic
         // history URL assigned by loadDataWithBaseURL. The production message listeners
@@ -97,7 +102,7 @@ class NativeTalentBridgeTest {
         </script>"""
         loadFixture(fixture)
         waitForDocument()
-        script("Boolean(document.title==='isolated fixture' && window.joblyAndroid && window.joblyNativeTalent)")
+        awaitFixtureScript("Boolean(document.title==='isolated fixture' && window.joblyAndroid && window.joblyNativeTalent && Array.isArray(window.received) && typeof window.alphaReady==='boolean')")
         script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_SYNC',payload:{owner:'$owner',role:'talent',route:'/dashboard',lang:'en',nonce:'alpha-fixture-1234567890'}}));true")
         val ready=AtomicReference(false)
         compose.waitUntil(10_000){
@@ -136,7 +141,7 @@ class NativeTalentBridgeTest {
         </script>"""
         loadFixture(fixture,"/jobs")
         waitForDocument("/jobs")
-        script("Boolean(document.title==='jobs fixture' && window.joblyAndroid && window.joblyNativeJobs)")
+        awaitFixtureScript("Boolean(document.title==='jobs fixture' && window.joblyAndroid && window.joblyNativeJobs && Array.isArray(window.received) && typeof window.alphaReady==='boolean')")
         script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_SYNC',payload:{owner:'$owner',role:'talent',route:'/jobs',lang:'en',nonce:'alpha-jobs-fixture-123456'}}));true")
         fun awaitJs(js:String){
             val result=AtomicReference(false)
@@ -174,7 +179,7 @@ class NativeTalentBridgeTest {
           window.snapshot={offer:{id:'job-1',source:'discovery',title:'Fixture detail',match:72},facts:[],sections:[],criteria:[],truncated:false};
         </script>"""
         loadFixture(fixture,route);waitForDocument(route)
-        script("Boolean(document.title==='detail fixture' && window.joblyAndroid && window.joblyNativeJobs)")
+        awaitFixtureScript("Boolean(document.title==='detail fixture' && window.joblyAndroid && window.joblyNativeJobs && Array.isArray(window.received) && typeof window.alphaReady==='boolean')")
         script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_SYNC',payload:{owner:'$owner',role:'talent',route:'$route',lang:'en',nonce:'alpha-detail-fixture-123456'}}));true")
         fun awaitJs(js:String){
             val result=AtomicReference(false)

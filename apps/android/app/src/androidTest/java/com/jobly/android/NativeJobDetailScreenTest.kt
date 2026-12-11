@@ -17,6 +17,15 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NativeJobDetailScreenTest {
+    @Test fun detailActionsRejectExpiredOrUnavailableOffers(){
+        val offer=NativeJobsOffer("fixture","discovery","Fixture",expired=false)
+        val detail=NativeJobDetailData(offer,canApply=true,saved=false,canShare=true)
+        org.junit.Assert.assertTrue(NativeJobDetailContract.permits(detail,"detailApply"))
+        org.junit.Assert.assertTrue(NativeJobDetailContract.permits(detail,"detailFavorite"))
+        org.junit.Assert.assertFalse(NativeJobDetailContract.permits(detail.copy(offer=offer.copy(expired=true)),"detailApply"))
+        org.junit.Assert.assertFalse(NativeJobDetailContract.permits(detail.copy(saved=null),"detailFavorite"))
+        org.junit.Assert.assertFalse(NativeJobDetailContract.permits(detail,"submit"))
+    }
     @get:Rule val compose=createComposeRule()
     private val offer=NativeJobsOffer("offer-1","recruiter","Ingénieur",match=null)
     @Test fun routeAndPresentationBounds(){

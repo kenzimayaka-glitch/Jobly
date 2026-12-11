@@ -35,7 +35,7 @@ internal object NativeJobsSnapshot{
 /** B4.4: bounded presentation only, reuses catalogue offer validation. */
 internal object NativeJobDetailSnapshot {
     fun parse(o:JSONObject):NativeJobDetailData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("offer","companyDescription","facts","sections","criteria","confidence","deadline","truncated")})
+        require(o.keys().asSequence().all{it in setOf("offer","companyDescription","facts","sections","criteria","confidence","deadline","truncated","canApply","saved","canShare")})
         val row=o.getJSONObject("offer")
         val wrapped=JSONObject().put("offers",JSONArray().put(row)).put("loading",false).put("error",false).put("hasMore",false).put("truncated",false).put("favoritesReady",false)
         val offer=requireNotNull(NativeJobsSnapshot.parse(wrapped)?.offers?.singleOrNull())
@@ -47,6 +47,6 @@ internal object NativeJobDetailSnapshot {
         require(ss.distinctBy{it.key}.size==ss.size)
         val criteria=o.getJSONArray("criteria");require(criteria.length()<=40)
         val cs=(0 until criteria.length()).map{i->val s=criteria.getJSONObject(i);require(s.keys().asSequence().all{it in setOf("id","title","status","score","required")});NativeJobCriterion(requireNotNull(str(s.get("id"),100)),requireNotNull(str(s.get("title"),180)),requireNotNull(str(s.get("status"),20)),percent(s.opt("score")),s.getBoolean("required"))}
-        NativeJobDetailData(offer,str(o.opt("companyDescription"),1600),strings(o.getJSONArray("facts"),8,240),ss,cs,percent(o.opt("confidence")),str(o.opt("deadline"),120),o.getBoolean("truncated")).also{require(NativeJobDetailContract.valid(it))}
+        NativeJobDetailData(offer,str(o.opt("companyDescription"),1600),strings(o.getJSONArray("facts"),8,240),ss,cs,percent(o.opt("confidence")),str(o.opt("deadline"),120),o.getBoolean("truncated"),if(o.has("canApply"))o.get("canApply") as Boolean else false,if(o.isNull("saved"))null else o.get("saved") as Boolean,if(o.has("canShare"))o.get("canShare") as Boolean else false).also{require(NativeJobDetailContract.valid(it));require(!it.canApply||it.offer.expired!=true)}
     }.getOrNull()
 }

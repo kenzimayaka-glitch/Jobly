@@ -25,8 +25,9 @@ internal data class NativeJobDetailSection(val key:String,val title:String,val k
 internal data class NativeJobCriterion(val id:String,val title:String,val status:String,val score:Int?=null,val required:Boolean=false)
 internal data class NativeJobDetailData(val offer:NativeJobsOffer,val companyDescription:String?=null,val facts:List<String> = emptyList(),
     val sections:List<NativeJobDetailSection> = emptyList(),val criteria:List<NativeJobCriterion> = emptyList(),
-    val confidence:Int?=null,val deadline:String?=null,val truncated:Boolean=false)
+    val confidence:Int?=null,val deadline:String?=null,val truncated:Boolean=false,val canApply:Boolean=false,val saved:Boolean?=null,val canShare:Boolean=false)
 internal object NativeJobDetailContract {
+    fun permits(data:NativeJobDetailData,action:String):Boolean=when(action){ "web","back"->true; "detailApply"->data.canApply&&data.offer.expired!=true; "detailFavorite"->data.saved!=null; "detailShare"->data.canShare; else->false }
     fun valid(data:NativeJobDetailData)=NativeJobsContract.route(data.offer)!=null&&data.offer.title.isNotBlank()&&
         data.sections.size<=18&&data.criteria.size<=40&&data.facts.size<=8&&data.sections.all{it.kind in setOf("paragraph","bullets","steps")&&it.items.size<=12}&&
         data.criteria.all{it.status in setOf("MATCH","PARTIAL","MISMATCH","UNKNOWN")}
@@ -43,10 +44,14 @@ internal object NativeJobDetailCopy {
         "PARTIAL" to listOf("Partiel","Partial","جزئي","Parcial","Parcial","Kwa sehemu"),
         "MISMATCH" to listOf("À renforcer","Needs improvement","يحتاج إلى تحسين","A melhorar","Por mejorar","Inahitaji kuboreshwa"),
         "UNKNOWN" to listOf("Non renseigné","Not provided","غير محدد","Não indicado","No indicado","Haijatajwa"),
+        "apply" to listOf("Postuler","Apply","قدّم طلبك","Candidatar-se","Postular","Omba kazi"),
+        "save" to listOf("Ajouter aux favoris","Save listing","حفظ الوظيفة","Guardar vaga","Guardar oferta","Hifadhi kazi"),
+        "unsave" to listOf("Retirer des favoris","Remove favorite","إزالة من المفضلة","Remover favorito","Quitar favorito","Ondoa kipendwa"),
+        "share" to listOf("Partager","Share","مشاركة","Compartilhar","Compartir","Shiriki"),
         "safe" to listOf("Postuler est gratuit. Ne versez aucun frais de recrutement.","Applying is free. Never pay recruitment fees.","التقديم مجاني. لا تدفع رسوم التوظيف.","Candidatar-se é gratuito. Não pague taxas de recrutamento.","Postular es gratis. No pagues tasas de contratación.","Kuomba kazi ni bure. Usilipe ada za kuajiriwa."))
     fun text(key:String,lang:String)=rows[key]?.get(languages.indexOf(lang).coerceAtLeast(0))?:NativeJobsCopy.text(key,lang)
 }
-@Composable internal fun NativeJobDetailScreen(data:NativeJobDetailData,lang:String,onFull:()->Unit,onBack:()->Unit,modifier:Modifier=Modifier){
+@Composable internal fun NativeJobDetailScreen(data:NativeJobDetailData,lang:String,onFull:()->Unit,onBack:()->Unit,modifier:Modifier=Modifier,onAction:(String)->Unit={}){
     fun label(k:String)=NativeJobDetailCopy.text(k,lang)
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
         LazyColumn(modifier.fillMaxSize().testTag("native-job-detail").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -56,6 +61,9 @@ internal object NativeJobDetailCopy {
                 Text(data.offer.title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                 data.offer.company?.let{Text(it,style=MaterialTheme.typography.titleMedium)}
                 if(data.offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
+                if(data.canApply)Button(onClick={onAction("detailApply")},enabled=NativeJobDetailContract.permits(data,"detailApply"),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-apply")){Text(label("apply"))}
+                if(data.saved!=null)OutlinedButton(onClick={onAction("detailFavorite")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-favorite")){Text(label(if(data.saved) "unsave" else "save"))}
+                if(data.canShare)OutlinedButton(onClick={onAction("detailShare")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-share")){Text(label("share"))}
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-full")){Text(label("full"))}
             }
             if(data.facts.isNotEmpty())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){data.facts.forEach{Text(it)}}}}

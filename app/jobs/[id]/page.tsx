@@ -386,11 +386,25 @@ function JobDetailInner() {
     const nonce=crypto.randomUUID();const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):null;
     const pct=(v:unknown)=>{const n=detailPercent(v);return n===null?null:Math.round(n);};
     const match=activeMatch&&activeMatch.expiresAt>Date.now()?activeMatch:null;
-    const snapshot={offer:{id:params.id,source,title:clean(displayTitle,240),company:clean(company,180),location:clean(normalizedLocationLabel,180),contract:clean(contract,80),remote:clean(remote,80),match:pct(match?.score),expired:deadlineExpired},companyDescription:clean(job?.company?.description,1600),facts:headerFacts.map(x=>clean(x.value,240)??"").filter(Boolean),sections:displaySections.slice(0,18).map(s=>({key:s.key,title:clean(s.title,180),kind:s.kind,items:s.items.slice(0,12).map(x=>clean(x,1600)??"").filter(Boolean)})),criteria:(match?.criteria??[]).map(x=>({id:clean(x.id,100),title:clean(x.label,180),status:x.status,score:pct(x.score),required:x.required})),confidence:pct(match?.confidence),deadline:clean(deadline,120),truncated:displaySections.some(s=>s.items.length>12||s.items.some(x=>x.length>1600))||String(job?.company?.description??"").length>1600};
+    const snapshot={canApply:!busy&&!deadlineExpired&&Boolean(emailChannel||phoneChannel||applicationLink||sourceLink),saved:favorites.ready?saved:null,canShare:true,offer:{id:params.id,source,title:clean(displayTitle,240),company:clean(company,180),location:clean(normalizedLocationLabel,180),contract:clean(contract,80),remote:clean(remote,80),match:pct(match?.score),expired:deadlineExpired},companyDescription:clean(job?.company?.description,1600),facts:headerFacts.map(x=>clean(x.value,240)??"").filter(Boolean),sections:displaySections.slice(0,18).map(s=>({key:s.key,title:clean(s.title,180),kind:s.kind,items:s.items.slice(0,12).map(x=>clean(x,1600)??"").filter(Boolean)})),criteria:(match?.criteria??[]).map(x=>({id:clean(x.id,100),title:clean(x.label,180),status:x.status,score:pct(x.score),required:x.required})),confidence:pct(match?.confidence),deadline:clean(deadline,120),truncated:displaySections.some(s=>s.items.length>12||s.items.some(x=>x.length>1600))||String(job?.company?.description??"").length>1600};
     const send=(type:string)=>bridge.postMessage(JSON.stringify({type,nonce,owner,lang:document.documentElement.lang.split("-")[0]||"fr",...(type==="open"?{snapshot,expiresAt:match?.expiresAt??0}:{})}));
     let timer:number|undefined;
     const close=()=>{window.clearTimeout(timer);try{send("close");}catch{} if(bridge.onmessage===receive)bridge.onmessage=null;detailBridge.current=null;};
-    const receive=(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce)return;if(reply.action==="ready")window.clearTimeout(timer);if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");}}catch{close();}};
+    let connected=false,handling=false;
+    const exact=()=>generation===detailGeneration.current&&window.location.pathname+window.location.search===route&&!window.location.hash;
+    const receive=async(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce||!exact()||detailBridge.current?.close!==close)return;
+      if(reply.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+      if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");return;}
+      if(!connected||handling||reply.value!==""||!["detailApply","detailFavorite","detailShare"].includes(reply.action))return;
+      if(reply.action==="detailApply"&&!snapshot.canApply||reply.action==="detailFavorite"&&snapshot.saved===null||reply.action==="detailShare"&&!snapshot.canShare)return;
+      handling=true;
+      const fresh=await getSupabaseClient().auth.getSession().catch(()=>null);
+      if(!exact()||detailBridge.current?.close!==close||fresh?.data.session?.user.id!==owner){close();return;}
+      close();
+      if(reply.action==="detailApply")await apply();
+      else if(reply.action==="detailFavorite")toggleFavorite();
+      else if(reply.action==="detailShare")await shareOffer();
+    }catch{close();}};
     detailBridge.current={close};bridge.onmessage=receive;timer=window.setTimeout(close,3000);try{send("open");}catch{close();}
   }
 
