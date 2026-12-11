@@ -162,4 +162,38 @@ class NativeTalentBridgeTest {
         script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_RESET',payload:{}}));true")
         compose.waitUntil(10_000){!visible("Fixture engineer")&&!visible("Fixture second")}
     }
+
+    @Test fun trustedDetailRejectsWrongOwnerAndOfferAndClearsOnReset(){
+        assumeTrue(BuildConfig.JOBLY_BASE_URL.trimEnd('/')==base && Build.VERSION.SDK_INT>=26)
+        val route="/jobs/job-1?source=discovery"
+        val fixture="""<!doctype html><meta charset="utf-8"><title>detail fixture</title><body>Local detail fixture</body>
+        <script>
+          window.received=[];window.alphaReady=false;
+          joblyNativeJobs.onmessage=e=>received.push(JSON.parse(e.data));
+          window.addEventListener('jobly:alpha-native-ready',()=>alphaReady=true);
+          window.snapshot={offer:{id:'job-1',source:'discovery',title:'Fixture detail',match:72},facts:[],sections:[],criteria:[],truncated:false};
+        </script>"""
+        loadFixture(fixture,route);waitForDocument(route)
+        script("Boolean(document.title==='detail fixture' && window.joblyAndroid && window.joblyNativeJobs)")
+        script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_SYNC',payload:{owner:'$owner',role:'talent',route:'$route',lang:'en',nonce:'alpha-detail-fixture-123456'}}));true")
+        fun awaitJs(js:String){
+            val result=AtomicReference(false)
+            compose.waitUntil(10_000){compose.runOnUiThread{webView().evaluateJavascript(js){result.set(it=="true")}};result.get()}
+        }
+        awaitJs("alphaReady===true")
+        fun open(id:String)="joblyNativeJobs.postMessage(JSON.stringify({type:'open',owner:'$id',nonce:'$nonce',lang:'en',snapshot:window.snapshot,expiresAt:Date.now()+60000}));true"
+        script(open("other-owner"))
+        script("snapshot.offer.id='wrong-job';"+open(owner))
+        script("snapshot.offer.id='job-1';"+open(owner))
+        awaitJs("received.filter(x=>x.action==='ready'&&x.nonce==='$nonce').length===1")
+        compose.waitUntil(10_000){visible("Fixture detail")}
+        script("joblyNativeJobs.postMessage(JSON.stringify({type:'close',owner:'$owner',nonce:'wrong-nonce-1234567890'}));true")
+        compose.waitForIdle();assertTrue(visible("Fixture detail"))
+        compose.onNodeWithTag("native-job-detail-full").performClick()
+        awaitJs("received.some(x=>x.action==='web'&&x.nonce==='$nonce')")
+        compose.waitUntil(10_000){!visible("Fixture detail")}
+        script(open(owner));compose.waitUntil(10_000){visible("Fixture detail")}
+        script("joblyAndroid.postMessage(JSON.stringify({type:'ALPHA_NAV_RESET',payload:{}}));true")
+        compose.waitUntil(10_000){!visible("Fixture detail")}
+    }
 }
