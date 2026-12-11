@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/ui/AppShell";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 
@@ -67,6 +68,7 @@ export default function CommunitiesPage() {
 
   return (
     <AppShell role="talent" active="/career-brain" title={t("community.page.title")} eyebrow="JOBLY COMMUNITY" width="lg">
+      <NativeB6CatalogPreview route="/communities"/>
       <section className="mb-6 rounded-[28px] bg-gradient-to-br from-[#FFF1A8] via-[#FFD95A] to-[#FFE135] p-6 sm:p-8">
         <p className="text-[11px] font-black uppercase tracking-[.16em] text-[#645000]">{t("community.page.eyebrow")}</p>
         <h1 className="mt-2 text-3xl font-black tracking-tight text-[#0B1F4B]">{t("community.page.title")}</h1>
