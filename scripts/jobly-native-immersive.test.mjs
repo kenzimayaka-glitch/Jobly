@@ -304,7 +304,8 @@ test("B6 catalogs use owner-bound route and nonce, fresh canonical GET and no to
  assert.match(a,/NativeB6CatalogContract.permits\(catalog,action,value\)/);
  assert.match(a,/nativeB6Catalog=null;nativeJobsOwner=null/);
  for(const term of ['"/api/campus/opportunities"','"/api/campus/institutions"','"/api/community"','cache:"no-store"','jobly:device-session-revoked','fresh?.user.id!==owner','expiresAt<=Date.now()','snapshot.rows.some'])assert.ok(w.includes(term),term);
- assert.doesNotMatch(w,/localStorage|sessionStorage|method:\s*"POST"/);
+ assert.doesNotMatch(w,/localStorage|sessionStorage/);
+ assert.doesNotMatch(w.slice(0,w.indexOf('if(detail?.kind==="communities"&&(msg.action==="join"||msg.action==="publish"))')),/method:\s*"POST"/);
  assert.match(read("app/campus/page.tsx"),/NativeB6CatalogPreview route="\/campus"/);
  assert.match(read("app/communities/page.tsx"),/NativeB6CatalogPreview route="\/communities"/);
 });
@@ -320,4 +321,22 @@ test("B6 native Events and Bons Plans remain read-only and the public Pass check
  assert.doesNotMatch(p,/SharedPreferences|FileOutputStream|Authorization|access_token|setRequestProperty\("Cookie"/);
  assert.match(read(k+"NativePublicPages.kt"),/NativePublicPassContract.code\(it\)!=null/);
  assert.match(read(k+"AlphaNativeShell.kt"),/NativePublicPassScreen\(nativePublicRoute/);
+});
+
+test("B6 native detail only allows exact Event and Community routes and explicit membership/publication",()=>{
+ const n=read(k+"NativeB6CatalogScreen.kt"),a=read(k+"MainActivity.kt"),w=read("components/NativeB6CatalogPreview.tsx");
+ for(const term of ['fun communityDetail','fun eventDetail','route!="/events/create"','data.membership=="NONE"','data.membership=="MEMBER"','value.length<=4000','confirm=true'])assert.ok(n.includes(term),term);
+ assert.match(a,/NativeB6CatalogContract.acceptsRoute\(route\)/);
+ assert.match(w,/item.id!==detail.id\|\|item.status!=="PUBLISHED"/);
+ assert.match(w,/p.communityId!==detail.id\|\|p.status!=="PUBLISHED"/);
+ assert.match(w,/item.membershipRole==="BANNED"/);
+ assert.match(w,/inFlight.current\|\|uncertain.current/);
+ assert.match(w,/snapshot.membership!=="NONE"/);
+ assert.match(w,/snapshot.membership!=="MEMBER"/);
+ assert.match(w,/fetch\("\/api\/community\/"\+detail.id\+\(join\?"\/membership":"\/posts"\)/);
+ assert.equal((w.match(/method:"POST"/g)||[]).length,1);
+ assert.match(w,/uncertain.current=true/);
+ assert.match(read("app/communities/[id]/page.tsx"),/onCommunityChanged=\{\(\)=>setReloadVersion/);
+ assert.match(read("app/events/[id]/page.tsx"),/NativeB6CatalogPreview route=/);
+ assert.match(read(k+"AlphaNativeNavigation.kt"),/NativeB6CatalogContract.acceptsRoute\(route\)/);
 });
