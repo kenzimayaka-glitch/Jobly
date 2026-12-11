@@ -144,4 +144,35 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-career-full").performClick()
         compose.runOnIdle{assertEquals("web",action)}
     }
+
+    @Test fun careerProjectionsRejectWrongRouteAndInvalidScores(){
+        val rows=JSONArray().put(JSONObject().put("title","Fixture step").put("detail","Fixture action").put("done",false))
+        val gps=JSONObject().put("kind","gps").put("readiness",65.5).put("currentLevel",2).put("targetLevel",3).put("gapCount",2).put("rows",rows).put("truncated",false)
+        val projection=requireNotNull(NativeCareerProjectionContract.parse(gps,"/career-gps"))
+        assertEquals(65.5,projection.readiness!!,0.0)
+        assertEquals(false,projection.rows.single().done)
+        assertNull(NativeCareerProjectionContract.parse(gps,"/career-gap"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(gps.toString()).put("readiness",101),"/career-gps"))
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(gps.toString()).put("token","forbidden"),"/career-gps"))
+        val gap=JSONObject().put("kind","gap").put("rows",JSONArray().put(JSONObject().put("title","Fixture gap"))).put("truncated",false)
+        assertNull(requireNotNull(NativeCareerProjectionContract.parse(gap,"/career-gap")).readiness)
+        val readiness=JSONObject().put("kind","readiness").put("rows",JSONArray().put(JSONObject().put("title","Fixture dimension").put("score",70.25))).put("truncated",false)
+        assertEquals(70.25,requireNotNull(NativeCareerProjectionContract.parse(readiness,"/readiness")).rows.single().score!!,0.0)
+        val nav=AlphaNativeNavigation()
+        assertTrue(nav.sync("owner-1","talent","/career-gps","fr"))
+        assertTrue(nav.matchesCareerProjectionOwner("owner-1","/career-gps"))
+        assertFalse(nav.matchesCareerProjectionOwner("owner-2","/career-gps"))
+        assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gap"))
+        nav.reset();assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gps"))
+    }
+    @Test fun nativeGapProjectionShowsRecordedRowAndExplicitFallback(){
+        val row=NativeCareerProjection("gap",null,null,null,1,null,listOf(NativeCareerRow("Fixture gap",null,null,null)),false)
+        var action:String?=null
+        compose.setContent{AlphaDesignTheme("light"){NativeCareerProjectionScreen(row,"fr",{action=it})}}
+        compose.onNodeWithTag("native-career-projection").performScrollToIndex(3)
+        compose.onNodeWithText("Fixture gap").assertIsDisplayed()
+        compose.onNodeWithTag("native-career-projection").performScrollToIndex(4)
+        compose.onNodeWithTag("native-projection-full").performClick()
+        compose.runOnIdle{assertEquals("web",action)}
+    }
 }
