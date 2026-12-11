@@ -84,12 +84,13 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   const projectionState=career.status==="error"||(projectionRadar&&feed.status==="error")?"error":career.status!=="ready"||!c||(projectionRadar&&(feed.status!=="ready"||feed.owner!==career.owner||feed.receivedAt===null))?"loading":"ready";
   const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":kind==="radar"?"/opportunity-radar":null;
   useEffect(()=>{
-    const clear=()=>{attempt.current++;preview.current?.();};
+    const clear=()=>{attempt.current++;preview.current?.();autoOpened.current=null;};
     const client=getSupabaseClient();
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||session?.user.id!==career.owner)clear();});
-    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
-    return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
-  },[career.owner,route,c,lang,career.status,projectionRadar?feed.owner:null,projectionRadar?feed.jobs:null,projectionRadar?feed.receivedAt:null,projectionRadar?feed.status:null]);
+    const reconnect=()=>{if(alpha&&route){autoOpened.current=null;void Promise.all([career.reload(),...(projectionRadar?[feed.reload()]:[])]);}};
+    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);window.addEventListener("online",reconnect);
+    return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);window.removeEventListener("online",reconnect);};
+  },[alpha,career.owner,route,c,lang,career.status,projectionRadar?feed.owner:null,projectionRadar?feed.jobs:null,projectionRadar?feed.receivedAt:null,projectionRadar?feed.status:null]);
   async function openNativeProjection(){
     const expected=career.owner;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;

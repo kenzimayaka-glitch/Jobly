@@ -84,7 +84,7 @@ internal object NativeCareerProjectionContract {
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
-                item{AlphaImmersiveHeading(title,label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"))}
+                item{AlphaImmersiveHeading(title,label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={onAction("careerJourney")},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Journey 360°")};OutlinedButton(onClick={onAction("refresh")},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text(label("Actualiser","Refresh"))}}}
                 if(data.kind=="radar"){
                     item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         Text(label("Objectifs professionnels","Career goals"),style=MaterialTheme.typography.titleMedium)
@@ -113,8 +113,8 @@ internal object NativeCareerProjectionContract {
                 }}}
                 item{Text(when(data.kind){"gps"->label("Feuille de route","Roadmap");"gap"->label("Priorités","Priorities");else->label("Dimensions de préparation","Readiness dimensions")},Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
                 if(data.rows.isEmpty())item{Text(label("Aucun élément à afficher","No items to display"))}
-                items(data.rows){row->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(if(data.kind=="gps"&&row.step!=null)label("Étape ","Step ")+row.step+" · "+row.title else row.title,style=MaterialTheme.typography.titleMedium)
+                items(data.rows.withIndex().toList()){indexed->val row=indexed.value;AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(if(data.kind=="gps"&&row.step!=null)label("Étape ","Step ")+row.step+" · "+row.title else if(data.kind=="gap") (indexed.index+1).toString()+" · "+row.title else row.title,style=MaterialTheme.typography.titleMedium)
                     row.detail?.let{Text(it)}
                     if(data.kind=="gps")Text(when(row.done){true->label("Terminée","Completed");false->label("À réaliser","Pending");null->label("État inconnu","Unknown status")})
                     if(data.kind=="readiness"){

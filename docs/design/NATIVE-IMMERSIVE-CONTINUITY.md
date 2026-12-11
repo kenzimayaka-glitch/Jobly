@@ -52,6 +52,15 @@
 
 ---
 
+# 11/12/2026 — Vague 1 Career : constructions Android et première contre-recette
+
+- Base 5f9a87255e34acae049e13c7b9c82846275dcdc8. Cinq routes exclusivement : /career-gps, /career-gap, /readiness, /opportunity-radar, /career-journey. Dernier candidat 1646353b : 160/160 instrumentation, BULKS 20 et 32 SUCCESS.
+- Construction effective : quatre analyses partagent accès rapides Journey/actualisation, ordre explicite des écarts, reprise de lecture réseau après reconnexion. Journey : handshake propriétaire automatique, états chargement/erreur/expiration et rapprochement de mutation en Compose, consultation des preuves déclarées/vérifiées et scénarios alternatifs, informations manquantes, relecture, reprise explicite de déclaration idempotente uniquement ; aucun nouveau droit, aucune preuve inventée, aucune mutation réelle.
+- Tests contrat et instrumentés ajoutés ; aucune compilation intermédiaire. Recettes du nouveau SHA déclenchées par push. Réserves : vérification du cycle de vie/reprise, limites de projection, parcours physiques/hébergés et parité exhaustive. Vague 1 OUVERTE tant que ces preuves ne sont pas obtenues ; pas de vague 2 ni promotion. Les cinq pages restent partielles au registre, 20 intégrales à qualifier.
+- Android exclusivement, deux adaptateurs TypeScript nécessaires au pont existant ; aucune refonte Web/PWA, aucun déploiement.
+
+---
+
 # 11/12/2026 — Qualification BULK 20 et recettes BULK 32 sans recompilation
 
 - Mandat propriétaire : qualifier les 20 routes Compose intégrales et lancer les recettes des 32 partielles simultanément ; ne pas recompiler systématiquement. Candidat applicatif figé 1646353b28e7e13329982a9bca87bb66b4b457c8, campagne Android 48863721723 : APK et confidentialité SUCCESS, instrumentation en cours au relevé. Artefact APK 16564169157. B8 48863721736 SUCCESS.

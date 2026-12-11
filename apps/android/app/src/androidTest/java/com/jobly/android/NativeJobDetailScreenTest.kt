@@ -142,6 +142,21 @@ class NativeJobDetailScreenTest {
         assertFalse(NativeApplicationTimelineContract.permits(sent.copy(status="OFFER"),"timelineDecision","REJECTED"))
     }
 
+    @Test fun journeyRecordedEvidenceAndScenariosAndRecoveryAreBounded(){
+        val evidence=JSONObject().put("id","e-1").put("title","Recorded evidence").put("verified",false).put("metric","Revenue").put("value",12.5)
+        val scenario=JSONObject().put("id","s-1").put("title","Alternative").put("targetRole","Engineer")
+        val payload=JSONObject().put("evidenceRows",JSONArray().put(evidence)).put("scenarioRows",JSONArray().put(scenario)).put("missingData",JSONArray().put("Education"))
+        val result=requireNotNull(NativeCareerJourneyContract.parse(payload))
+        assertEquals(false,result.evidenceRows.single().verified);assertEquals("Engineer",result.scenarioRows.single().targetRole);assertEquals(listOf("Education"),result.missingData)
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(payload.toString()).put("evidenceRows",JSONArray().put(JSONObject(evidence.toString()).put("storageUrl","private")))))
+        val recovery=requireNotNull(NativeCareerJourneyContract.parse(JSONObject().put("state","recovery").put("recoveryState","uncertain").put("canRetryEvidence",true)))
+        assertTrue(NativeCareerJourneyContract.permitsAction(recovery,"journeyRecoveryRetry"))
+        assertFalse(NativeCareerJourneyContract.permitsAction(recovery,"careerGps"))
+        assertFalse(NativeCareerJourneyContract.permits(recovery,JSONObject().put("action","REASSESS").toString()))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject().put("state","error").put("readiness",50)))
+        compose.setContent{AlphaDesignTheme("light"){NativeJourneyEvidenceCard(result.evidenceRows.single(),"fr")}}
+        compose.onNodeWithText("Non vérifiée").assertIsDisplayed()
+    }
     @Test fun careerJourneyUsesRecordedValuesAndRejectsPrivatePayload(){
         val row=JSONObject().put("readiness",65).put("gaps",3).put("missions",2).put("goals",1).put("followUp",false).put("nextAction","Fixture priority")
         val data=requireNotNull(NativeCareerJourneyContract.parse(row))

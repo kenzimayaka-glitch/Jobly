@@ -283,14 +283,23 @@ internal data class NativeJourneyMission(val id:String,val title:String,val obje
 internal data class NativeJourneyGoal(val id:String,val title:String,val description:String?)
 internal data class NativeJourneyRecommendation(val id:String,val title:String,val rationale:String?,val type:String?,val alternatives:List<String>)
 internal data class NativeJourneyReview(val id:String,val summary:String,val frequency:String?,val periodStart:String?,val periodEnd:String?,val completed:Int?,val pending:Int?)
-internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?,val missionRows:List<NativeJourneyMission> = emptyList(),val goalRows:List<NativeJourneyGoal> = emptyList(),val partial:Boolean=false,val recommendationRows:List<NativeJourneyRecommendation> = emptyList(),val reviewRows:List<NativeJourneyReview> = emptyList(),val reviewFrequency:String?=null,val canPeriodicReview:Boolean?=null)
+internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?,val missionRows:List<NativeJourneyMission> = emptyList(),val goalRows:List<NativeJourneyGoal> = emptyList(),val partial:Boolean=false,val recommendationRows:List<NativeJourneyRecommendation> = emptyList(),val reviewRows:List<NativeJourneyReview> = emptyList(),val reviewFrequency:String?=null,val canPeriodicReview:Boolean?=null,val evidenceRows:List<NativeJourneyEvidence> = emptyList(),val scenarioRows:List<NativeJourneyScenario> = emptyList(),val missingData:List<String> = emptyList(),val screenState:String="ready",val recoveryState:String?=null,val canRetryEvidence:Boolean=false)
 internal object NativeCareerJourneyContract {
-    val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar")
+    val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar","refresh","journeyRecoveryDismiss","journeyRecoveryRetry")
+    fun empty(state:String)=NativeCareerJourneyData(null,null,null,null,null,null,screenState=state)
+    fun permitsAction(data:NativeCareerJourneyData,action:String)=when(data.screenState){"ready"->action in actions&&action !in setOf("journeyRecoveryDismiss","journeyRecoveryRetry");"recovery"->action in setOf("web","refresh","journeyRecoveryDismiss")||action=="journeyRecoveryRetry"&&data.canRetryEvidence; "loading"->action=="web";else->action in setOf("web","refresh")}
     val transitions=mapOf("ACCEPT" to setOf("PROPOSED","DEFERRED"),"REFUSE" to setOf("PROPOSED","DEFERRED"),"DEFER" to setOf("PROPOSED","ACCEPTED","IN_PROGRESS"),"COMPLETE" to setOf("IN_PROGRESS","ACCEPTED"),"ABANDON" to setOf("ACCEPTED","IN_PROGRESS","DEFERRED"))
     fun allowed(status:String)=transitions.filterValues{status in it}.keys
     fun validText(v:String,max:Int)=v.isNotBlank()&&v.length<=max&&v.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'}
     fun parse(o:org.json.JSONObject):NativeCareerJourneyData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview")})
+        if(o.has("state")){
+            val state=o.get("state") as String;require(state in setOf("loading","error","recovery"))
+            if(state!="recovery"){require(o.keys().asSequence().toSet()==setOf("state"));return@runCatching empty(state)}
+            require(o.keys().asSequence().toSet()==setOf("state","recoveryState","canRetryEvidence"))
+            val recovery=o.get("recoveryState") as String;require(recovery in setOf("pending","rejected","uncertain"));val retry=o.get("canRetryEvidence") as Boolean
+            return@runCatching empty(state).copy(recoveryState=recovery,canRetryEvidence=retry&&recovery!="pending")
+        }
+        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview","evidenceRows","scenarioRows","missingData")})
         fun count(key:String,max:Int):Int?{val v=o.opt(key);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..max);return v.toInt()}
         val follow=o.opt("followUp");require(follow==null||follow==org.json.JSONObject.NULL||follow is Boolean)
         val next=o.opt("nextAction");require(next==null||next==org.json.JSONObject.NULL||next is String&&next.length<=1000&&next.none{it.isISOControl()})
@@ -327,10 +336,11 @@ internal object NativeCareerJourneyContract {
         require(recommendations.map{it.id}.distinct().size==recommendations.size&&reviews.map{it.id}.distinct().size==reviews.size)
         val canReview=o.opt("canPeriodicReview");require(canReview==null||canReview==org.json.JSONObject.NULL||canReview is Boolean)
         val frequency=txt(o,"reviewFrequency",16)?.also{require(it in frequencies)}
-        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String,missions,goals,o.optBoolean("partial",false),recommendations,reviews,frequency,canReview as? Boolean)
+        val extra=NativeJourneyDetailsContract.parse(o)
+        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String,missions,goals,o.optBoolean("partial",false),recommendations,reviews,frequency,canReview as? Boolean,extra.evidence,extra.scenarios,extra.missing)
     }.getOrNull()
     fun permits(data:NativeCareerJourneyData,raw:String):Boolean=runCatching{
-        require(raw.length<=6000);val o=org.json.JSONObject(raw);val action=o.getString("action")
+        require(data.screenState=="ready"&&raw.length<=6000);val o=org.json.JSONObject(raw);val action=o.getString("action")
         when(action){
             "CREATE_GOAL"->o.keys().asSequence().all{it in setOf("action","title","description")}&&validText(o.getString("title"),240)&&o.optString("description").length<=2000
             "CREATE_MISSION"->o.keys().asSequence().all{it in setOf("action","title","objective")}&&validText(o.getString("title"),240)&&validText(o.getString("objective"),2000)
@@ -347,6 +357,7 @@ internal object NativeCareerJourneyContract {
 @Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit={}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
+    if(data.screenState!="ready"){NativeJourneyRecoveryScreen(data,lang,onAction);return}
     var pending by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var form by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
@@ -370,7 +381,7 @@ internal object NativeCareerJourneyContract {
                     Text(label("Objectifs","Goals")+" : "+(data.goals?.toString()?:"—"))
                     Text(label("Suivi","Follow-up")+" : "+when(data.followUp){true->label("Activé","Enabled");false->label("Désactivé","Disabled");null->"—"})
                 }}}
-                item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"))}}}
+                item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"));if(data.missingData.isNotEmpty()){Text(label("Informations manquantes","Missing information"),style=MaterialTheme.typography.titleSmall);data.missingData.forEach{Text(it)}}}}}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-full")){Text(label("Ouvrir le parcours complet","Open full journey"))}}
                 item{Text(label("Mes objectifs","My goals"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
                 items(data.goalRows,key={"goal:"+it.id}){goal->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(goal.title,style=MaterialTheme.typography.titleMedium);goal.description?.let{Text(it)}}}}
@@ -409,6 +420,13 @@ internal object NativeCareerJourneyContract {
                     Text(label("Terminées","Completed")+" : "+(row.completed?.toString()?:"—"))
                     Text(label("En attente","Pending")+" : "+(row.pending?.toString()?:"—"))
                 }}}
+                item{Text(label("Preuves de terrain","Field evidence"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                if(data.evidenceRows.isEmpty())item{Text(label("Aucune preuve enregistrée","No recorded evidence"))}
+                items(data.evidenceRows,key={"evidence:"+it.id}){row->NativeJourneyEvidenceCard(row,lang)}
+                item{Text(label("Parcours alternatifs","Alternative pathways"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                if(data.scenarioRows.isEmpty())item{Text(label("Aucun scénario enregistré","No recorded scenarios"))}
+                items(data.scenarioRows,key={"scenario:"+it.id}){row->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(row.title,style=MaterialTheme.typography.titleMedium);row.targetRole?.let{Text(it)};Text(label("Scénario exploratoire","Exploratory scenario"),style=MaterialTheme.typography.labelMedium)}}}
+                item{OutlinedButton(onClick={onAction("refresh")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Actualiser le parcours","Refresh journey"))}}
                 if(data.partial)item{Text(label("Liste partielle : voir le parcours complet.","Partial list: see full journey."))}
                 item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","REASSESS"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Réévaluer avec J’IA","Reassess with J’IA"))}}
                 if(data.followUp!=null)item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",!data.followUp))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(data.followUp)label("Désactiver le suivi","Disable follow-up")else label("Activer le suivi","Enable follow-up"))}}

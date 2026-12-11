@@ -1171,6 +1171,8 @@ class MainActivity : ComponentActivity() {
                             nativeJobs=snapshot;nativeJobDetail=detailSnapshot;nativeReview=reviewSnapshot;nativeEditor=editorSnapshot;nativeTimeline=timelineSnapshot;nativeCvHub=cvHub;nativeCvDraft=if(cvHub)rawSnapshot.optJSONObject("draft")?.let{NativeCvHubContract.draft(it)}else null;nativeCareerJourney=journeySnapshot;nativeCareerProjection=projectionSnapshot;nativeB6Catalog=b6Snapshot;root.visibility=View.INVISIBLE;alphaOpening=false
                             if(b6)root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeB6Catalog!=null){val current=nativeB6Catalog;if(current?.route=="/bons-plans/mobility/talent/pass"){nativeB6Catalog=current.copy(allowed=false,qr=null,passCode=null,passUsages=null,passState="STALE")}else if(current!=null&&NativeB6CatalogContract.completeB6Route(current.route)){nativeB6Catalog=NativeB6Catalog(current.route,emptyList(),false,false,false,if(nativeJobsLang=="en")"Verification expired" else "Vérification expirée",if(nativeJobsLang=="en")"Refresh to verify current information." else "Actualisez pour vérifier les données actuelles.",providerWriteLocked=current.providerWriteLocked,loadFailure=true)}else clearNativeJobs()}},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
                             if(projectionSnapshot!=null&&expires-System.currentTimeMillis() !in 1L..120000L){clearNativeJobs();return}
+                            if(journeySnapshot!=null&&expires-System.currentTimeMillis() !in 1L..120000L){clearNativeJobs();return}
+                            if(journeySnapshot!=null)root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeCareerJourney!=null){nativeCareerJourney=if(nativeCareerJourney?.screenState=="recovery")nativeCareerJourney else NativeCareerJourneyContract.empty("expired")}},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
                             if(projectionSnapshot!=null)root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeCareerProjection!=null){nativeCareerProjection=NativeCareerProjectionContract.empty(projectionSnapshot.kind,"expired")}},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
                             if(detailSnapshot!=null&&expires>0)root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeJobDetail!=null)clearNativeJobs()},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
                             runCatching{replyProxy.postMessage(JSONObject().put("nonce",nonce).put("action","ready").put("value","").toString())}
@@ -1233,7 +1235,7 @@ class MainActivity : ComponentActivity() {
             if(ch.url!=webView.url||!alphaNavigation.matchesCareerJourneyOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
             val journey=nativeCareerJourney?:return
             if(action=="journeyMutation"){if(!NativeCareerJourneyContract.permits(journey,value))return}
-            else if(action !in NativeCareerJourneyContract.actions||value.isNotEmpty())return
+            else if(!NativeCareerJourneyContract.permitsAction(journey,action)||value.isNotEmpty())return
             clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
         }
         if(nativeCvHub){

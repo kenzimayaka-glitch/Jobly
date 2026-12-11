@@ -205,9 +205,9 @@ test("Career Journey native projection is owner-bound, factual and does not dupl
  const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx");
  assert.match(a,/alphaNavigation.matchesCareerJourneyOwner\(owner\)/);
  assert.match(a,/NativeCareerJourneyContract.parse\(rawSnapshot\)/);
- assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview"\)/);
+ assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview","evidenceRows","scenarioRows","missingData"\)/);
  assert.match(n,/count\("readiness",100\)/);
- assert.match(p,/data.journey.latestReadiness/);
+ assert.match(p,/record.journey\?\.latestReadiness/);
  assert.match(p,/session.user.id!==expected/);
  assert.match(p,/epochRef.current===epoch/);
  assert.match(p,/if\(saved\)setEvidenceFor\(null\)/);
@@ -255,7 +255,7 @@ test("Career Journey management actions are confirmed, bounded and routed to can
  assert.match(a,/NativeCareerJourneyContract.permits\(journey,value\)/);
  assert.match(p,/missionRows.some/);
  assert.match(p,/expectedStatus:raw.expectedStatus/);
- assert.match(p,/close\(\);await post\(payload,true\)/);
+ assert.match(p,/close\(\);autoOpened.current=null;await post\(payload,true\)/);
  assert.match(api,/expectedStatus: body.expectedStatus/);
  assert.match(engine,/patch.expectedStatus !== undefined && patch.expectedStatus !== mission.status/);
  assert.match(engine,/Object.prototype.hasOwnProperty.call\(transitions,action\)/);
@@ -285,8 +285,8 @@ test("Native Journey recommendations and periodic reviews use recorded data and 
  assert.match(n,/rows\("recommendationRows"\).also\{require\(it.size<=10\)\}/);
  assert.match(n,/rows\("reviewRows"\).also\{require\(it.size<=5\)\}/);
  assert.match(n,/"CREATE_REVIEW"->o.length\(\)==1&&data.canPeriodicReview==true&&data.followUp==true/);
- assert.match(p,/sourceRecommendations=Array.isArray\(data.recommendations\)/);
- assert.match(p,/sourceReviews=Array.isArray\(data.reviews\)/);
+ assert.match(p,/sourceRecommendations=Array.isArray\(record.recommendations\)/);
+ assert.match(p,/sourceReviews=Array.isArray\(record.reviews\)/);
  assert.match(p,/canPeriodicReview===true&&snapshot.followUp===true/);
  assert.match(p,/action:"CREATE_REVIEW",expectedFrequency:reviewFrequency/);
  assert.match(api,/if\(!rights.canPeriodicReview\)/);
@@ -690,4 +690,14 @@ test("Candidatures Android exposes native catalog, exact selection and read-only
  assert.match(n,/data.rows.any\{it.id==value\}/);assert.match(n,/rows.map\{it.id\}.distinct\(\)/);
  assert.match(p,/rows.some\(r=>r.id===msg.value\)/);assert.match(p,/document.documentElement.dataset.joblyNativeTabs!=="true"/);
  assert.match(m,/NativeApplicationCatalogContract.permits\(row.catalog,action,value\)/);
+});
+
+test("Wave 1 Journey reads recorded evidence and scenarios, automatic owner handshake and recovery locks",()=>{
+ const p=read("app/career-journey/page.tsx"),n=read(k+"NativeJobDetailScreen.kt"),d=read(k+"NativeJourneyDetails.kt"),m=read(k+"MainActivity.kt");
+ assert.match(p,/useNativeAlphaTabs\(alpha,"talent","\/career-journey",lang\)/);
+ assert.match(p,/recoveryRef.current!==recovery.payload/);
+ assert.match(n,/require\(data.screenState=="ready"&&raw.length<=6000\)/);
+ assert.match(d,/evidence.map\{it.id\}.distinct\(\)/);
+ assert.match(m,/NativeCareerJourneyContract.permitsAction\(journey,action\)/);
+ assert.match(p,/window.addEventListener\("online",online\)/);
 });

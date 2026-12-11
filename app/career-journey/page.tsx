@@ -5,11 +5,14 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useAndroidAlphaNavigation } from "@/components/useAndroidAlphaNavigation";
 import { useI18n } from "@/lib/i18n";
+import { useNativeAlphaTabs } from "@/components/useNativeAlphaTabs";
 
 type Journey = any;
 
 export default function CareerJourneyPage() {
   const router=useRouter();const alpha=useAndroidAlphaNavigation();const {lang}=useI18n();
+  const nativeReady=useNativeAlphaTabs(alpha,"talent","/career-journey",lang);
+  const autoOpened=useRef<string|null>(null);
   const ownerRef=useRef<string|null>(null);const epochRef=useRef(0);const loadSeq=useRef(0);const busyRef=useRef(false);const preview=useRef<(()=>void)|null>(null);const previewSeq=useRef(0);
   const [owner,setOwner]=useState<string|null>(null);
   const [data, setData] = useState<Journey | null>(null);
@@ -35,6 +38,7 @@ export default function CareerJourneyPage() {
     const epoch=epochRef.current;const sequence=++loadSeq.current;
     const active=()=>epochRef.current===epoch&&loadSeq.current===sequence&&ownerRef.current===expected;
     setLoading(true);setMessage("");
+    preview.current?.();
     try{
       const headers=await authHeaders(expected);if(!active())return;
       const res=await fetch("/api/career-journey",{headers,cache:"no-store"});
@@ -51,10 +55,11 @@ export default function CareerJourneyPage() {
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
     const revoke=()=>{clear();router.replace("/");};
     window.addEventListener("jobly:device-session-revoked",revoke);
-    const hide=()=>{previewSeq.current++;preview.current?.();};window.addEventListener("pagehide",hide);
+    const hide=()=>{previewSeq.current++;preview.current?.();autoOpened.current=null;};window.addEventListener("pagehide",hide);
+    const offline=()=>{hide();loadSeq.current++;setData(null);setLoading(false);};const online=()=>{if(ownerRef.current)void load();};window.addEventListener("offline",offline);window.addEventListener("online",online);
     const epoch=epochRef.current;
     void client.auth.getSession().then(({data})=>{if(!live||epochRef.current!==epoch)return;if(!data.session){clear();router.replace("/");return;}ownerRef.current=data.session.user.id;setOwner(data.session.user.id);void load();}).catch(()=>{if(live&&epochRef.current===epoch){clear();setMessage("Session indisponible.");}});
-    return()=>{live=false;recoveryRef.current=null;epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",hide);};
+    return()=>{live=false;recoveryRef.current=null;epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",hide);window.removeEventListener("offline",offline);window.removeEventListener("online",online);};
   },[router,load]);
 
   async function post(body:Record<string,unknown>,recover=false){
@@ -83,31 +88,39 @@ export default function CareerJourneyPage() {
   async function openNativeJourney(){
     const expected=ownerRef.current;const route="/career-journey";
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
-    if(!alpha||!bridge||!data?.journey||!expected||busyRef.current||recoveryRef.current||location.pathname+location.search!==route)return;
+    if(!alpha||!bridge||!expected||!navigator.onLine||preview.current||location.pathname+location.search!==route||location.hash)return;
+    const state=busy||loading?"loading":recovery?"recovery":data?.journey?"ready":"error";
+    const record=data??{};const journey=record.journey??{};
     const epoch=epochRef.current;const attempt=++previewSeq.current;
-    const active=()=>epochRef.current===epoch&&previewSeq.current===attempt&&ownerRef.current===expected&&location.pathname+location.search===route;
+    const active=()=>epochRef.current===epoch&&previewSeq.current===attempt&&ownerRef.current===expected&&navigator.onLine&&location.pathname+location.search===route&&!location.hash;
     try{await authHeaders(expected);}catch{return;}if(!active())return;
     preview.current?.();
     const count=(v:unknown)=>Array.isArray(v)&&v.length<=10000?v.length:null;
-    const readiness=data.journey.latestReadiness;
-    const snapshot={readiness:typeof readiness==="number"&&Number.isInteger(readiness)&&readiness>=0&&readiness<=100?readiness:null,gaps:count(data.journey.latestSnapshot?.gaps),missions:count(data.missions),goals:count(data.goals),followUp:typeof data.journey.consentFollowUp==="boolean"?data.journey.consentFollowUp:null,nextAction:typeof data.journey.latestSnapshot?.nextBestAction==="string"?data.journey.latestSnapshot.nextBestAction.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,1000):null};
+    const readiness=record.journey?.latestReadiness;
+    const snapshot={readiness:typeof readiness==="number"&&Number.isInteger(readiness)&&readiness>=0&&readiness<=100?readiness:null,gaps:count(journey.latestSnapshot?.gaps),missions:count(record.missions),goals:count(record.goals),followUp:typeof journey.consentFollowUp==="boolean"?journey.consentFollowUp:null,nextAction:typeof journey.latestSnapshot?.nextBestAction==="string"?journey.latestSnapshot.nextBestAction.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,1000):null};
     const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max):null;
     const validId=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
-    const sourceMissions=Array.isArray(data.missions)?data.missions:[];
-    const sourceGoals=Array.isArray(data.goals)?data.goals:[];
+    const sourceMissions=Array.isArray(record.missions)?record.missions:[];
+    const sourceGoals=Array.isArray(record.goals)?record.goals:[];
     const missionRows=sourceMissions.filter((m:any)=>m&&validId(m.id)&&clean(m.title,240)&&typeof m.status==="string"&&/^[A-Z_]{1,32}$/.test(m.status)).slice(0,20).map((m:any)=>({id:m.id,title:clean(m.title,240),objective:clean(m.objective,600),status:m.status,progress:typeof m.progressPercent==="number"&&Number.isInteger(m.progressPercent)&&m.progressPercent>=0&&m.progressPercent<=100?m.progressPercent:null}));
     const goalRows=sourceGoals.filter((g:any)=>g&&validId(g.id)&&clean(g.title,240)).slice(0,20).map((g:any)=>({id:g.id,title:clean(g.title,240),description:clean(g.description,600)}));
     const frequencies=["OFF","WEEKLY","MONTHLY"];
-    const reviewFrequency=frequencies.includes(data.journey.reviewFrequency)?data.journey.reviewFrequency:null;
-    const canPeriodicReview=typeof data.entitlements?.canPeriodicReview==="boolean"?data.entitlements.canPeriodicReview:null;
-    const sourceRecommendations=Array.isArray(data.recommendations)?data.recommendations:[];
-    const sourceReviews=Array.isArray(data.reviews)?data.reviews:[];
+    const reviewFrequency=frequencies.includes(journey.reviewFrequency)?journey.reviewFrequency:null;
+    const canPeriodicReview=typeof record.entitlements?.canPeriodicReview==="boolean"?record.entitlements.canPeriodicReview:null;
+    const sourceRecommendations=Array.isArray(record.recommendations)?record.recommendations:[];
+    const sourceReviews=Array.isArray(record.reviews)?record.reviews:[];
     const recommendationRows=sourceRecommendations.filter((r:any)=>r&&validId(r.id)&&clean(r.title,240)).slice(0,10).map((r:any)=>({id:r.id,title:clean(r.title,240),rationale:clean(r.rationale,1000),type:clean(r.type,40),alternatives:Array.isArray(r.alternatives)?r.alternatives.map((v:any)=>clean(typeof v==="string"?v:v?.label,240)).filter(Boolean).slice(0,3):[]}));
     const day=(v:unknown)=>typeof v==="string"&&Number.isFinite(Date.parse(v))?new Date(v).toISOString().slice(0,10):null;
     const reviewCount=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<=10000?v:null;
     const reviewRows=sourceReviews.filter((r:any)=>r&&validId(r.id)&&clean(r.summary,1000)).slice(0,5).map((r:any)=>({id:r.id,summary:clean(r.summary,1000),frequency:frequencies.includes(r.frequency)?r.frequency:null,periodStart:day(r.periodStart),periodEnd:day(r.periodEnd),completed:reviewCount(r.completedMissions),pending:reviewCount(r.pendingMissions)}));
-    const management={...snapshot,missionRows,goalRows,recommendationRows,reviewRows,reviewFrequency,canPeriodicReview,partial:recommendationRows.length!==sourceRecommendations.length||reviewRows.length!==sourceReviews.length||missionRows.length!==sourceMissions.length||goalRows.length!==sourceGoals.length||missionRows.some((m:any)=>m.title?.length===240||m.objective?.length===600)||goalRows.some((g:any)=>g.title?.length===240||g.description?.length===600)};
+    const sourceEvidence=Array.isArray(record.evidence)?record.evidence:[];
+    const sourceScenarios=Array.isArray(record.scenarios)?record.scenarios:[];
+    const evidenceRows=sourceEvidence.filter((e:any)=>e&&validId(e.id)&&clean(e.title,240)).slice(0,50).map((e:any)=>({id:e.id,title:clean(e.title,240),description:clean(e.description,2000),verified:typeof e.verified==="boolean"?e.verified:null,metric:clean(e.metadata?.metric,200),value:typeof e.metadata?.value==="number"&&Number.isFinite(e.metadata.value)&&Math.abs(e.metadata.value)<=1e12?e.metadata.value:null,unit:clean(e.metadata?.unit,30)}));
+    const scenarioRows=sourceScenarios.filter((s:any)=>s&&validId(s.id)&&clean(s.title,240)).slice(0,50).map((s:any)=>({id:s.id,title:clean(s.title,240),targetRole:clean(s.targetRole,240)}));
+    const missingData=Array.isArray(journey.latestSnapshot?.missingData)?journey.latestSnapshot.missingData.map((v:unknown)=>clean(v,400)).filter(Boolean).slice(0,50):[];
+    const management={...snapshot,evidenceRows,scenarioRows,missingData,missionRows,goalRows,recommendationRows,reviewRows,reviewFrequency,canPeriodicReview,partial:evidenceRows.length!==sourceEvidence.length||scenarioRows.length!==sourceScenarios.length||recommendationRows.length!==sourceRecommendations.length||reviewRows.length!==sourceReviews.length||missionRows.length!==sourceMissions.length||goalRows.length!==sourceGoals.length||missionRows.some((m:any)=>m.title?.length===240||m.objective?.length===600)||goalRows.some((g:any)=>g.title?.length===240||g.description?.length===600)};
     const destinations:Record<string,string>={careerOs:"/career-os",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
+    const expiresAt=Date.now()+120000;
     const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
     const receive=async(event:MessageEvent)=>{try{
@@ -115,6 +128,16 @@ export default function CareerJourneyPage() {
       if(msg.action!=="journeyMutation"&&msg.value!=="")return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(connected&&["refresh","journeyRecoveryDismiss","journeyRecoveryRetry"].includes(msg.action)&&msg.value===""){
+        await authHeaders(expected);if(preview.current!==close||!active()||busyRef.current)return;
+        if(msg.action==="journeyRecoveryRetry"&&(!recovery||recovery.owner!==expected||recovery.payload.action!=="ADD_EVIDENCE"||typeof recovery.payload.requestId!=="string"||recoveryRef.current!==recovery.payload||!data))return;
+        if(msg.action==="journeyRecoveryDismiss"&&(!recovery||recovery.owner!==expected||recovery.state==="pending"))return;
+        close();autoOpened.current=null;
+        if(msg.action==="journeyRecoveryRetry"){await post(recovery!.payload,true);return;}
+        if(msg.action==="journeyRecoveryDismiss"){recoveryRef.current=null;setRecovery(null);}
+        await load();return;
+      }
+      if(state!=="ready"||expiresAt<=Date.now())return;
       if(connected&&msg.action==="journeyMutation"){
         if(typeof msg.value!=="string"||msg.value.length>6000||busyRef.current)return;
         const raw=JSON.parse(msg.value);if(!raw||typeof raw!=="object"||Array.isArray(raw))return;
@@ -132,15 +155,23 @@ export default function CareerJourneyPage() {
         if(raw.action==="FOLLOW_UP"&&exact(["action","consentFollowUp"])&&typeof raw.consentFollowUp==="boolean"&&typeof snapshot.followUp==="boolean"&&raw.consentFollowUp!==snapshot.followUp)payload={consentFollowUp:raw.consentFollowUp};
         if(!payload)return;
         await authHeaders(expected);if(preview.current!==close||!active()||busyRef.current)return;
-        close();await post(payload,true);return;
+        close();autoOpened.current=null;await post(payload,true);return;
       }
       if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action))return;
       await authHeaders(expected);if(preview.current!==close||!active())return;
       close();router.push(destinations[msg.action]);
     }catch{if(preview.current===close)close();}};
     preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:management}));}catch{close();}
+    const payload=state==="ready"?management:state==="recovery"?{state,recoveryState:recovery!.state,canRetryEvidence:!!data&&recovery!.payload.action==="ADD_EVIDENCE"&&typeof recovery!.payload.requestId==="string"}:{state};
+    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:payload,expiresAt}));}catch{close();}
   }
+
+  useEffect(()=>{
+    if(!nativeReady||!owner||!navigator.onLine)return;
+    const key=owner+":"+lang+":"+(busy||loading?"loading":recovery?"recovery":"ready") + ":"+loadSeq.current;
+    const timer=window.setTimeout(()=>{if(autoOpened.current===key||preview.current)return;autoOpened.current=key;void openNativeJourney();},150);
+    return()=>{window.clearTimeout(timer);preview.current?.();};
+  },[nativeReady,owner,lang,loading,busy,data,recovery]);
 
   function recoveryPanel(){
     if(!recovery||recovery.owner!==owner||!owner)return null;
