@@ -2,6 +2,8 @@ package com.jobly.android
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import kotlinx.coroutines.delay
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -25,6 +27,7 @@ class NativeActivationFlowTest {
             override fun clear() { cleared = true }
             override suspend fun request(action: ActivationAction, body: JSONObject): NativeRecoveryReply {
                 actions.add(action)
+                delay(150)
                 return when(action) {
                     ActivationAction.VERIFY_TEMP -> {
                         assertEquals("123456", body.getString("code"))
@@ -48,6 +51,7 @@ class NativeActivationFlowTest {
         compose.onNode(hasText("Identifiant") and hasSetTextAction()).performScrollTo().performTextInput("JB-TEST")
         compose.onNodeWithText("Code temporaire (6 chiffres)").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("activation-stage-setup")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Activez votre accès").assertExists()
         compose.onNodeWithTag("activation-new-password").performScrollTo().performClick().performTextReplacement("testpass123")
         compose.onNodeWithTag("activation-confirm-password").performScrollTo().performClick().performTextReplacement("testpass123")
@@ -56,8 +60,11 @@ class NativeActivationFlowTest {
         compose.onNodeWithText("Confirmez votre e-mail").assertExists()
         compose.onNodeWithText("Compte activé").assertDoesNotExist()
         compose.onNodeWithText("Recevoir le code").performScrollTo().performClick()
-        compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").performScrollTo().performTextInput("12345678")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("activation-code-contact")).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").assertExists()
+        compose.onNodeWithTag("activation-code-contact").performScrollTo().performTextReplacement("12345678")
         compose.onNodeWithText("Confirmer", substring = false).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("activation-stage-done")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Compte activé", substring = false).assertExists()
         compose.runOnIdle { assertEquals(ActivationAction.values().toList(), actions); assertTrue(cleared) }
     }
