@@ -372,3 +372,13 @@ test("B6 Mobility estimate and request preserve canonical pricing, verified offe
  assert.doesNotMatch(n,/Authorization|requestMethod="POST"|SharedPreferences/);
  assert.match(read("app/bons-plans/mobility/page.tsx"),/NativeB6CatalogPreview route="\/bons-plans\/mobility"/);
 });
+
+test("B6 provider native flow uses verified provider roles and existing assignment RPC endpoints only",()=>{
+ const n=read(k+"NativeB6ProviderActions.kt"),a=read(k+"AlphaNativeNavigation.kt"),w=read("components/native-b6-provider.ts"),p=read("components/NativeB6CatalogPreview.tsx");
+ for(const term of ['provider.kycStatus!=="VERIFIED"','provider.status!=="ACTIVE"','role==="FINANCE"?"FINANCING":role','/api/mobility/partner/assignments','status==="IN_PROGRESS"','data.assignments.some'])assert.ok(w.includes(term),term);
+ assert.match(n,/!data.route.endsWith\("\/validations"\)/);
+ assert.match(a,/NativeB6ProviderContract.routes\[route\]/);
+ assert.match(p,/sendProviderAction\(req,fresh.access_token\)/);
+ assert.doesNotMatch(w,/\/api\/mobility\/partner\/validate|localStorage|sessionStorage/);
+ assert.match(read("components/mobility/PartnerAssignments.tsx"),/providerRoute\(pathname\)&&<NativeB6CatalogPreview/);
+});
