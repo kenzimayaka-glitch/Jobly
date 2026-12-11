@@ -21,7 +21,7 @@ internal object NativeB6CatalogContract {
     val routes=setOf("/campus","/communities","/events","/bons-plans")
     fun communityDetail(route:String)=Regex("^/communities/[A-Za-z0-9_-]{1,140}$").matches(route)
     fun eventDetail(route:String)=route!="/events/create"&&Regex("^/events/[A-Za-z0-9_-]{1,140}$").matches(route)
-    val mobilityRoutes=setOf("/bons-plans/mobility/talent/status","/bons-plans/mobility/talent/programs","/bons-plans/mobility/talent/pass")
+    val mobilityRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/bons-plans/mobility/talent/programs","/bons-plans/mobility/talent/pass")
     fun acceptsRoute(route:String)=route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route=="/events/create"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
@@ -62,12 +62,15 @@ internal object NativeB6CatalogContract {
         if(route.endsWith("/talent/programs"))require(rows.all{it.category in setOf("AVAILABLE","APPLIED","LOCKED")})
         if(route.endsWith("/talent/status"))require(rows.all{it.category in setOf("DONE","STEP","REPAYMENT")})
         if(route.endsWith("/talent/pass"))require(rows.isEmpty())
+        if(route=="/bons-plans/mobility")require(allowed&&rows.all{it.category=="CITY"})
+        if(route.endsWith("/talent/request"))require(rows.all{it.category in setOf("CITY","OFFER")}&&rows.count{it.category=="OFFER"}==(if(allowed)1 else 0))
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
         val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
         NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "mobilityDraft"->NativeB6MobilityFormContract.valid(data,value)
         "social"->NativeB6SocialContract.permits(data,value)
         "eventDraft"->data.route=="/events/create"&&data.allowed&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
@@ -97,7 +100,8 @@ internal object NativeB6CatalogContract {
     val detail=communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route=="/events/create"
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
-    val visible=if(data.route=="/events/create")emptyList() else data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
+    val mobilityForm=data.route=="/bons-plans/mobility"||data.route.endsWith("/talent/request")
+    val visible=if(data.route=="/events/create"||mobilityForm)emptyList() else data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
     Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp).testTag("native-b6-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -105,6 +109,7 @@ internal object NativeB6CatalogContract {
                     data.summary?.let{Text(it)}
                     data.qr?.let{NativeB6Qr(it)}
                     if(!detail)OutlinedTextField(value=query,onValueChange={query=it.take(200)},label={Text(label("Rechercher","Search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)}
+                if(mobilityForm)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
                 if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={category=c},label={Text(categoryLabel(c))})}
                 if((data.route=="/communities"||communityDetail)&&!data.allowed)item{Text(label("Abonnement actif requis pour accéder aux communautés.","An active subscription is required to access communities."));Button(onClick={onAction("subscribe","")}){Text(label("Abonnement","Subscription"))}}
@@ -121,7 +126,7 @@ internal object NativeB6CatalogContract {
                 if(eventDetail&&data.hasMedia)item{Text(label("Média disponible dans la vue complète.","Media available in full view."))}
                 if(eventDetail&&data.hasRegistration)item{Button(onClick={onAction("web","")}){Text(label("Inscription — vue complète","Registration — full view"))}}
                 if(data.institutionsUnavailable)item{Text(label("Annuaire institutionnel indisponible.","Institution directory unavailable."))}
-                if(visible.isEmpty()&&(!communityDetail||data.membership=="MEMBER")&&!eventDetail&&data.route!="/events/create"&&data.qr==null)item{Text(label("Aucun résultat","No results"))}
+                if(visible.isEmpty()&&(!communityDetail||data.membership=="MEMBER")&&!eventDetail&&data.route!="/events/create"&&data.qr==null&&!mobilityForm)item{Text(label("Aucun résultat","No results"))}
                 items(visible,key={it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(categoryLabel(row.category),style=MaterialTheme.typography.labelMedium);Text(row.title,style=MaterialTheme.typography.titleMedium);Text(row.detail)
                     row.memberCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
