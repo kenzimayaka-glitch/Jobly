@@ -291,3 +291,20 @@ test("toutes les routes Mobility historiques utilisent le raccordement B4 et non
  }
  assert.equal(routed,27);
 });
+
+
+test("B6: public Pass resets state by route code and rejects stale or mismatched replies",()=>{
+ const source=readFileSync(new URL("../app/pass/[code]/page.tsx",import.meta.url),"utf8");
+ for(const term of ["key={code}","new AbortController()","body.pass?.passCode !== code","body.pass?.status !== \"VALID\"","Number.isInteger(body.pass?.passUsages)","controller.abort()","no-referrer"])assert.ok(source.includes(term),term);
+});
+test("B6: transport validations reuse canonical assignments, never institutional subsidy authority",()=>{
+ const page=readFileSync(new URL("../app/bons-plans/mobility/partner/validations/page.tsx",import.meta.url),"utf8");
+ const shared=readFileSync(new URL("../components/mobility/PartnerAssignments.tsx",import.meta.url),"utf8");
+ assert.match(page,/PartnerAssignments.*validationOnly/);
+ assert.doesNotMatch(page,/PartnerUnavailable/);
+ for(const term of ['row.status === "IN_PROGRESS"','service?.serviceType === "TRANSPORT"','validationOnly ? []','window.confirm','/api/mobility/partner/assignments','setRows([]); setCodes({});'])assert.ok(shared.includes(term),term);
+ assert.doesNotMatch(shared,/\/api\/mobility\/partner\/validate/);
+ const api=readFileSync(new URL("../app/api/mobility/partner/assignments/route.ts",import.meta.url),"utf8");
+ assert.match(api,/mobility_consume_pass/);
+ assert.match(api,/p_actor_user_id/);
+});
