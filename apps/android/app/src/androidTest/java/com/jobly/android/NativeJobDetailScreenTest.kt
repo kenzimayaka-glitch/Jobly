@@ -193,4 +193,20 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-radar-offer-discovery-offer-1").performClick()
         compose.runOnIdle{assertEquals("/jobs/offer-1?source=discovery",selected)}
     }
+
+    @Test fun journeyManagementRejectsForeignMissionAndInvalidTransition(){
+        val mission=JSONObject().put("id","m-1").put("title","Fixture mission").put("status","PROPOSED").put("progress",0)
+        val row=JSONObject().put("missionRows",JSONArray().put(mission)).put("goalRows",JSONArray()).put("followUp",false)
+        val data=requireNotNull(NativeCareerJourneyContract.parse(row))
+        fun update(id:String,status:String,action:String)=JSONObject().put("action","UPDATE_MISSION").put("missionId",id).put("expectedStatus",status).put("missionAction",action).toString()
+        assertTrue(NativeCareerJourneyContract.permits(data,update("m-1","PROPOSED","ACCEPT")))
+        assertFalse(NativeCareerJourneyContract.permits(data,update("m-2","PROPOSED","ACCEPT")))
+        assertFalse(NativeCareerJourneyContract.permits(data,update("m-1","ACCEPTED","COMPLETE")))
+        assertFalse(NativeCareerJourneyContract.permits(data,update("m-1","PROPOSED","COMPLETE")))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject().put("action","CREATE_MISSION").put("title","Fixture").put("objective"," ").toString()))
+        assertTrue(NativeCareerJourneyContract.permits(data,JSONObject().put("action","CREATE_GOAL").put("title","Fixture goal").put("description","").toString()))
+        assertTrue(NativeCareerJourneyContract.permits(data,JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",true).toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",false).toString()))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("missionRows",JSONArray().put(mission).put(mission))))
+    }
 }
