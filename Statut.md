@@ -1,3 +1,10 @@
+# 11/12/2026 — B6 passe 11 complément Android : GPS et sélecteur documents
+- Contre-audit MainActivity : absence de gestion GeolocationPermissions et acceptTypes réduit au premier MIME. Ajout permission Android coarse/fine uniquement à la demande WebView depuis /partner/onboarding ou /partner/kyc exactes, origine HTTPS de base, mode externe refusé, callback sans mémorisation, révalidation URL au retour permission, annulation navigation/destruction ; pas de localisation en arrière-plan. Sélecteur Android supporte les MIME multiples ; périmètre BA JPEG/PNG/PDF, Events preuve JPEG/PNG/WebP/GIF/PDF, choix unique content URI pour ces routes et résultat lié à l'URL. Serveur conserve vérification signature/ownership. Tests Kotlin et statiques ajoutés.
+- Ceci raccorde les capacités système natives au formulaire Web existant ; pas encore écran Compose intégral GPS/fichiers/transmission ni preuve sur appareil physique. Autres parcours Web conservent sélection multi-documents. Pas de changement de production.
+- f7dd8f2c B6 trois jobs SUCCESS, B8 4/5 terminés SUCCESS, typecheck en cours ; privacy Android SUCCESS, Web/Android en cours. 56e840e0 Web SUCCESS, APK SUCCESS, émulateur en cours. Requalifier le nouveau SHA exact.
+
+---
+
 # 11/12/2026 — B6 passe 11 complément : commentaires et pièces privées
 - Lecture native des commentaires Community/Bons Plans via GET canoniques, ouverture volontaire, parent de snapshot, adhésion serveur, contrôle ID de chaque commentaire, projection minimale sans photos/identité technique/email, retour natif. Limite 100 signalée, écritures existantes conservées. Tests synthétiques et Kotlin ajoutés.
 - BA : réutilisation inspectEventMedia pour vérifier signature et MIME JPEG/PNG/PDF, extension issue du contenu, noms UUID, nettoyage recto si échec verso confirmé. Les uploads et enregistrement BA complet ne sont pas encore une transaction atomique ; ne pas déclarer P0 clos.

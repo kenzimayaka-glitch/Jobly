@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.GeolocationPermissions
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -95,6 +96,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var fallbackBanner: LinearLayout
     private lateinit var fallbackMessage: TextView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private var fileChooserUrl: String? = null
+    private var fileChooserRestricted = false
+    private data class PendingBaLocation(val url:String,val origin:String,val callback:GeolocationPermissions.Callback)
+    private var pendingBaLocation:PendingBaLocation?=null
 
     private var applicationMode = false
     private var assistantMode = false
@@ -318,6 +323,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.WHITE)
             settings.apply {
                 javaScriptEnabled = true
+                setGeolocationEnabled(true)
                 domStorageEnabled = true
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -478,6 +484,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    cancelDeviceInputs()
                     clearNativeTalent()
                     clearNativeJobs()
                     closeNativeLogin()
@@ -497,6 +504,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                     super.doUpdateVisitedHistory(view, url, isReload)
+                    if(isReload||fileChooserUrl?.let{it!=url}==true||pendingBaLocation?.let{it.url!=url}==true)cancelDeviceInputs()
                     if (nativeTalentChannel?.url != url || isReload) clearNativeTalent()
                     if (nativeJobsChannel?.url != url || isReload) clearNativeJobs()
                     if (nativeLoginChannel?.url != url) closeNativeLogin()
@@ -559,6 +567,16 @@ class MainActivity : ComponentActivity() {
             }
 
             webChromeClient = object : WebChromeClient() {
+                override fun onGeolocationPermissionsShowPrompt(origin:String?,callback:GeolocationPermissions.Callback?){
+                    if(origin==null||callback==null)return
+                    val url=this@MainActivity.webView.url.orEmpty();val expected=baseUri.scheme+"://"+baseUri.authority
+                    if(applicationMode||assistantMode||!NativeB6DeviceInputs.gps(url,origin,expected)){callback.invoke(origin,false,false);return}
+                    pendingBaLocation?.let{it.callback.invoke(it.origin,false,false)};pendingBaLocation=null
+                    if(hasBaLocationPermission()){callback.invoke(origin,true,false);return}
+                    pendingBaLocation=PendingBaLocation(url,origin,callback)
+                    runCatching{requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),REQUEST_BA_LOCATION_PERMISSION)}.onFailure{cancelBaLocation()}
+                }
+                override fun onGeolocationPermissionsHidePrompt(){cancelBaLocation()}
                 override fun onShowFileChooser(
                     webView: WebView?,
                     filePathCallback: ValueCallback<Array<Uri>>?,
@@ -566,20 +584,25 @@ class MainActivity : ComponentActivity() {
                 ): Boolean {
                     if (filePathCallback == null) return false
                     this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                    val url=webView?.url.orEmpty()
+                    val allowed=if(!applicationMode&&!assistantMode)NativeB6DeviceInputs.documents(url,baseUri.scheme+"://"+baseUri.authority) else null
+                    val requested=NativeB6DeviceInputs.mimeTypes(fileChooserParams?.acceptTypes)
+                    val accept=if(allowed!=null)allowed.filter{requested.isEmpty()||"*/*" in requested||it in requested||it.substringBefore("/")+"/*" in requested}.sorted() else requested
+                    if(allowed!=null&&accept.isEmpty()){filePathCallback.onReceiveValue(null);return true}
                     this@MainActivity.fileChooserCallback = filePathCallback
-                    val accept = fileChooserParams?.acceptTypes
-                        ?.firstOrNull { it.isNotBlank() && !it.contains(";") }
-                        ?.take(80) ?: "*/*"
+                    fileChooserUrl=url;fileChooserRestricted=allowed!=null
                     val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = accept
-                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                        type = if(accept.size==1)accept.single() else "*/*"
+                        if(accept.size>1)putExtra(Intent.EXTRA_MIME_TYPES,accept.toTypedArray())
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowed==null&&fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                     }
                     return try {
                         startActivityForResult(Intent.createChooser(intent, "Choisir un document"), FILE_CHOOSER_REQUEST)
                         true
                     } catch (_: ActivityNotFoundException) {
                         this@MainActivity.fileChooserCallback = null
+                        fileChooserUrl=null;fileChooserRestricted=false
                         filePathCallback.onReceiveValue(null)
                         false
                     }
@@ -590,6 +613,10 @@ class MainActivity : ComponentActivity() {
             overScrollMode = View.OVER_SCROLL_NEVER
         }
     }
+
+    private fun hasBaLocationPermission()=checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED
+    private fun cancelBaLocation(){val p=pendingBaLocation;pendingBaLocation=null;p?.callback?.invoke(p.origin,false,false)}
+    private fun cancelDeviceInputs(){cancelBaLocation();val cb=fileChooserCallback;fileChooserCallback=null;fileChooserUrl=null;fileChooserRestricted=false;cb?.onReceiveValue(null)}
 
     private fun requestPaymentSmsPermission() {
         if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -605,6 +632,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if(requestCode==REQUEST_BA_LOCATION_PERMISSION){val p=pendingBaLocation;pendingBaLocation=null;if(p!=null){val expected=baseUri.scheme+"://"+baseUri.authority;val allowed=!applicationMode&&!assistantMode&&p.url==webView.url&&NativeB6DeviceInputs.gps(p.url,p.origin,expected)&&hasBaLocationPermission();p.callback.invoke(p.origin,allowed,false)};return}
         if (requestCode != REQUEST_PAYMENT_SMS_PERMISSION) return
         val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
         Toast.makeText(
@@ -1580,15 +1608,17 @@ class MainActivity : ComponentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != FILE_CHOOSER_REQUEST) return
         val callback = fileChooserCallback
-        fileChooserCallback = null
+        val expectedUrl=fileChooserUrl;val restricted=fileChooserRestricted
+        fileChooserCallback = null;fileChooserUrl=null;fileChooserRestricted=false
         if (callback == null) return
+        if(expectedUrl!=webView.url){callback.onReceiveValue(null);return}
         val results = when {
             resultCode != RESULT_OK -> null
             data?.clipData != null -> Array(data.clipData!!.itemCount) { index -> data.clipData!!.getItemAt(index).uri }
             data?.data != null -> arrayOf(data.data!!)
             else -> null
         }
-        callback.onReceiveValue(results)
+        callback.onReceiveValue(if(restricted&&results?.let{it.size!=1||it.any{u->u.scheme!="content"}}==true)null else results)
     }
 
     override fun onDestroy() {
@@ -1597,7 +1627,7 @@ class MainActivity : ComponentActivity() {
         if (isChangingConfigurations) alphaNavigation.hide() else alphaNavigation.reset()
         alphaNonce = null
         if (this::webView.isInitialized) {
-            fileChooserCallback?.onReceiveValue(null)
+            cancelDeviceInputs()
             webView.stopLoading()
             webView.webChromeClient = null
             webView.webViewClient = WebViewClient()
@@ -1611,6 +1641,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val FILE_CHOOSER_REQUEST = 4201
         private const val REQUEST_PAYMENT_SMS_PERMISSION = 4202
+        private const val REQUEST_BA_LOCATION_PERMISSION = 4203
         private const val MAX_BRIDGE_MESSAGE_LENGTH = 12_000
         private const val MAX_SHARED_PAYMENT_SMS_LENGTH = 5_000
         private const val MAX_ANSWER_FIELDS = 10

@@ -436,3 +436,8 @@ test("B6 comment reader is route, snapshot and session bound",()=>{
  const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),h=read("components/native-b6-comments.ts");
  assert.ok(w.includes('snapshot.commentThread=await fetchCommentThread'));assert.ok(w.includes('msg.action==="commentsBack"'));assert.ok(n.includes('data.commentThread!=null'));assert.ok(h.includes('row[target.field]!==id'));
 });
+
+test("B6 device inputs are restricted to exact trusted BA and payment routes",()=>{
+ const a=read(k+"MainActivity.kt"),h=read(k+"NativeB6DeviceInputs.kt"),manifest=read("apps/android/app/src/main/AndroidManifest.xml");
+ assert.ok(a.includes("onGeolocationPermissionsShowPrompt"));assert.ok(a.includes("p.callback.invoke(p.origin,allowed,false)"));assert.ok(a.includes("Intent.EXTRA_MIME_TYPES"));assert.ok(a.includes("expectedUrl!=webView.url"));assert.ok(h.includes('"/partner/onboarding","/partner/kyc"'));assert.ok(manifest.includes("ACCESS_FINE_LOCATION"));assert.ok(!manifest.includes("ACCESS_BACKGROUND_LOCATION"));
+});
