@@ -25,6 +25,7 @@ export default function ApplicationReviewPage() {
   const generation=useRef(0);
   const inFlight=useRef(false);
   const preview=useRef<(()=>void)|null>(null);
+  const previewAttempt=useRef(0);
   const [nativeAvailable,setNativeAvailable]=useState(false);
   useEffect(()=>{setNativeAvailable(Boolean((window as unknown as {joblyNativeJobs?:unknown}).joblyNativeJobs));},[]);
 
@@ -36,6 +37,7 @@ export default function ApplicationReviewPage() {
     const clear=()=>{preview.current?.();generation.current++;controller.abort();setOwner(null);setData(null);setLetter("");setLoading(false);setSending(false);setResult(null);setError("Session modifiée. Revenez aux offres.");};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(expected&&session?.user.id!==expected))clear();});
     window.addEventListener("jobly:device-session-revoked",clear);
+    const hide=()=>{previewAttempt.current++;preview.current?.();};window.addEventListener("pagehide",hide);
     setData(null);setLetter("");setOwner(null);setResult(null);setError("");setLoading(true);setSending(false);
     void (async()=>{
       try{
@@ -54,32 +56,51 @@ export default function ApplicationReviewPage() {
       }catch(e){if(generation.current===epoch)setError(e instanceof Error?e.message:"Impossible de charger la préparation.");}
       finally{if(generation.current===epoch)setLoading(false);}
     })();
-    return()=>{preview.current?.();generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
+    return()=>{preview.current?.();generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",hide);};
   }, [params.id]);
 
-  const ready=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible."&&letter.trim()&&letter.length<=30000);
-  async function openPreview(){
+  const eligible=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible." );
+  const validLetter=(value:string)=>value.trim().length>0&&value.length<=30000;
+  const ready=eligible&&validLetter(letter);
+  async function openPreview(mode:"overview"|"editor"="overview"){
     const route="/applications/review/"+params.id;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
     if(!bridge||!data||!owner||sending||result||data.application.id!==params.id||location.pathname+location.search!==route)return;
-    const epoch=generation.current;const session=await getSupabaseClient().auth.getSession().catch(()=>null);
-    if(generation.current!==epoch||session?.data.session?.user.id!==owner||location.pathname+location.search!==route)return;
+    const epoch=generation.current;const attempt=++previewAttempt.current;const session=await getSupabaseClient().auth.getSession().catch(()=>null);
+    if(generation.current!==epoch||previewAttempt.current!==attempt||session?.data.session?.user.id!==owner||location.pathname+location.search!==route)return;
     preview.current?.();
     const nonce=crypto.randomUUID();const clean=(v:string,max:number)=>v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,max);
     const snapshot={id:params.id,title:clean(data.job.title,240),company:clean(data.job.company||"",180),status:clean(data.application.status,32),channel:clean(data.channel,32),hasLetter:!!letter.trim(),hasCv:!!data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible.",hasRecipient:!!data.recipient};
     let timer:number|undefined;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;preview.current=null;};
-    const receive=(event:MessageEvent)=>{try{const v=JSON.parse(String(event.data));if(v.nonce!==nonce)return;if(v.action==="ready")window.clearTimeout(timer);else if(v.action==="web"||v.action==="closed")close();}catch{close();}};
+    let connected=false;
+    const receive=async(event:MessageEvent)=>{
+      try{
+        const v=JSON.parse(String(event.data));
+        if(preview.current!==close||v.nonce!==nonce||generation.current!==epoch||previewAttempt.current!==attempt||location.pathname+location.search!==route)return;
+        if(v.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+        if(v.action==="web"||v.action==="closed"){close();return;}
+        if(mode!=="editor"||!connected||!["reviewDraft","reviewConfirm"].includes(v.action)||typeof v.value!=="string"||v.value.length>30000)return;
+        const edited=v.value as string;
+        const fresh=await getSupabaseClient().auth.getSession();
+        if(preview.current!==close||generation.current!==epoch||previewAttempt.current!==attempt||fresh.data.session?.user.id!==owner||location.pathname+location.search!==route)return;
+        if(v.action==="reviewConfirm"&&(!eligible||!validLetter(edited)))return;
+        close();setLetter(edited);
+        if(v.action==="reviewConfirm")await confirm(edited);
+      }catch{if(preview.current===close)close();}
+    };
+    const payload=mode==="editor"?{review:snapshot,letter,cv:data.application.tailoredCvText||"",recipient:data.recipient||"",subject:data.subject||"",eligible}:snapshot;
+    if(mode==="editor"&&(letter.length>30000||(data.application.tailoredCvText||"").length>120000||(data.recipient||"").length>254||(data.subject||"").length>1000))return;
     preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang:document.documentElement.lang.split("-")[0],snapshot}));}catch{close();}
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,mode,lang:document.documentElement.lang.split("-")[0],snapshot:payload}));}catch{close();}
   }
-  async function confirm() {
-    if (!ready||!data||!owner||inFlight.current||result) return;
+  async function confirm(edited=letter) {
+    if (!eligible||!validLetter(edited)||!data||!owner||inFlight.current||result) return;
     inFlight.current=true;const epoch=generation.current;setSending(true);setError("");
     try{
       const {data:{session}}=await getSupabaseClient().auth.getSession();
       if(generation.current!==epoch||session?.user.id!==owner)return;
-      const r=await fetch("/api/applications/"+encodeURIComponent(params.id)+"/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({letterText:letter})});
+      const r=await fetch("/api/applications/"+encodeURIComponent(params.id)+"/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({letterText:edited})});
       const body=await r.json().catch(()=>({}));
       if(generation.current!==epoch)return;
       if(!r.ok||body.submitted!==true)throw Error(body.message||"Envoi non confirmé. Vérifiez le suivi avant de réessayer.");
@@ -95,6 +116,7 @@ export default function ApplicationReviewPage() {
     <div className="mx-auto max-w-2xl">
       <button onClick={() => router.back()} className="mb-4 text-sm font-black text-[#22448B]">← Retour à l'offre</button>
       {nativeAvailable&&data&&owner&&!sending&&!result&&<button type="button" onClick={()=>void openPreview()} className="mb-3 min-h-12 w-full rounded-2xl border border-slate-200 bg-white p-3 text-sm font-bold">Aperçu natif de la candidature</button>}
+      {nativeAvailable&&data&&owner&&!sending&&!result&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&<button type="button" onClick={()=>void openPreview("editor")} className="mb-3 min-h-12 w-full rounded-2xl bg-[#22448B] p-3 text-sm font-bold text-white">Relire et modifier sur Android</button>}
       <section className="rounded-[28px] bg-white p-6 shadow-sm">
         <p className="text-[10px] font-black uppercase tracking-[1.8px] text-[#B59A00]">J’IA · traitement de candidature</p>
         <h1 className="mt-2 text-2xl font-black">{result==="submitted"||data?.application.status==="SUBMITTED"?"Candidature envoyée":result==="pendingProof"?"Envoi effectué, preuve en attente":data?.application.status==="SUBMITTING"?"Envoi en cours de traitement":ready?"Relisez votre candidature":"Candidature à vérifier"}</h1>
