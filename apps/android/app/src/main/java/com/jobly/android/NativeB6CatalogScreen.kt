@@ -15,18 +15,19 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
-internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false)
+internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null)
 internal object NativeB6CatalogContract {
     val routes=setOf("/campus","/communities","/events","/bons-plans")
     fun communityDetail(route:String)=Regex("^/communities/[A-Za-z0-9_-]{1,140}$").matches(route)
     fun eventDetail(route:String)=route!="/events/create"&&Regex("^/events/[A-Za-z0-9_-]{1,140}$").matches(route)
-    fun acceptsRoute(route:String)=route in routes||communityDetail(route)||eventDetail(route)
+    val mobilityRoutes=setOf("/bons-plans/mobility/talent/status","/bons-plans/mobility/talent/programs","/bons-plans/mobility/talent/pass")
+    fun acceptsRoute(route:String)=route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route=="/events/create"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
@@ -34,7 +35,7 @@ internal object NativeB6CatalogContract {
         val seen=mutableSetOf<String>()
         val rows=(0 until arr.length()).map{i->
             val row=arr.getJSONObject(i)
-            require(row.keys().asSequence().all{it in setOf("id","category","title","detail","href","memberCount","postCount")})
+            require(row.keys().asSequence().all{it in setOf("id","category","title","detail","href","memberCount","postCount","reacted","saved")})
             val id=txt(row,"id",180);require(idPattern.matches(id)&&seen.add(id))
             val category=txt(row,"category",100);val title=txt(row,"title",300);require(title.isNotBlank())
             val detail=txt(row,"detail",if(communityDetail(route)||eventDetail(route))4000 else 1000)
@@ -45,9 +46,11 @@ internal object NativeB6CatalogContract {
             }else if(route=="/communities")require(href=="/communities/"+id)
             else if(route=="/events")require(href=="/events/"+id)
             else require(href==null)
-            NativeB6Row(id,category,title,detail,href,count(row,"memberCount"),count(row,"postCount"))
+            fun flag(k:String):Boolean? {val v=row.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Boolean);return v}
+            val reacted=flag("reacted");val saved=flag("saved");require(reacted==null||communityDetail(route)||route=="/bons-plans");require(saved==null||route=="/bons-plans")
+            NativeB6Row(id,category,title,detail,href,count(row,"memberCount"),count(row,"postCount"),reacted,saved)
         }
-        val detail=communityDetail(route)||eventDetail(route)
+        val detail=communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route=="/events/create"
         val allowed=bool("allowed")
         val heading=if(detail)txt(o,"heading",300).also{require(it.isNotBlank())}else null
         val summary=if(detail)txt(o,"summary",4000)else null
@@ -57,9 +60,13 @@ internal object NativeB6CatalogContract {
         if(!detail)require(listOf("heading","summary","membership","hasMedia","hasRegistration").none{o.has(it)})
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
-        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration)
+        val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
+        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "social"->NativeB6SocialContract.permits(data,value)
+        "eventDraft"->data.route=="/events/create"&&NativeB6EventDraft.valid(value)
+        "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
         "web"->value.isEmpty()
         "navigate"->data.rows.any{it.href==value&&it.href!=null}&&(data.route!="/communities"||data.allowed)
         "cv"->data.route=="/campus"&&value.isEmpty()
@@ -83,7 +90,7 @@ internal object NativeB6CatalogContract {
     fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
     val eventDetail=NativeB6CatalogContract.eventDetail(data.route)
-    val detail=communityDetail||eventDetail
+    val detail=communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route=="/events/create"
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
     val visible=data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
@@ -92,7 +99,9 @@ internal object NativeB6CatalogContract {
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp).testTag("native-b6-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text(data.heading?:when(data.route){"/campus"->"JOBLY Campus";"/communities"->"JOBLY Community";"/events"->"JOBLY Events";else->"JOBLY Bons Plans"},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                     data.summary?.let{Text(it)}
+                    data.qr?.let{NativeB6Qr(it)}
                     if(!detail)OutlinedTextField(value=query,onValueChange={query=it.take(200)},label={Text(label("Rechercher","Search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)}
+                if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
                 if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={category=c},label={Text(categoryLabel(c))})}
                 if((data.route=="/communities"||communityDetail)&&!data.allowed)item{Text(label("Abonnement actif requis pour accéder aux communautés.","An active subscription is required to access communities."));Button(onClick={onAction("subscribe","")}){Text(label("Abonnement","Subscription"))}}
                 if(communityDetail&&data.allowed)item{
@@ -113,13 +122,15 @@ internal object NativeB6CatalogContract {
                     Text(categoryLabel(row.category),style=MaterialTheme.typography.labelMedium);Text(row.title,style=MaterialTheme.typography.titleMedium);Text(row.detail)
                     row.memberCount?.let{Text((if(communityDetail)label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
                     row.postCount?.let{Text((if(communityDetail)label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
+                    if((communityDetail&&data.membership=="MEMBER")||data.route=="/bons-plans")NativeB6SocialActions(data,row,lang,onAction)
                     if(row.href!=null&&data.allowed)Button(onClick={onAction("navigate",row.href)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Consulter","View"))}
                 }}}
                 if(data.truncated)item{Text(label("Résultats partiels. Consultez la vue complète.","Partial results. See full view."))}
                 if(data.route=="/campus"){item{OutlinedButton(onClick={onAction("cv","")}){Text(label("Mes CV","My CVs"))}};item{OutlinedButton(onClick={onAction("community","")}){Text(label("Communautés","Communities"))}};item{OutlinedButton(onClick={onAction("jobs","")}){Text(label("Toutes les offres","All jobs"))}}}
                 if(data.route=="/events")item{OutlinedButton(onClick={onAction("createEvent","")}){Text(label("Créer un événement","Create an event"))}}
                 if(data.route=="/bons-plans"){item{OutlinedButton(onClick={onAction("campus","")}){Text("Campus")}};item{OutlinedButton(onClick={onAction("community","")}){Text("Community")}};item{OutlinedButton(onClick={onAction("mobility","")}){Text("Mobility")}};item{OutlinedButton(onClick={onAction("events","")}){Text("Events")}}}
-                if(detail)item{OutlinedButton(onClick={onAction("backCatalog","")}){Text(label("Retour au catalogue","Back to catalog"))}}
+                if(data.route in NativeB6CatalogContract.mobilityRoutes){item{OutlinedButton(onClick={onAction("mobilityStatus","")}){Text(label("Suivi","Status"))}};item{OutlinedButton(onClick={onAction("mobilityPrograms","")}){Text(label("Programmes","Programs"))}};item{OutlinedButton(onClick={onAction("mobilityPass","")}){Text("Pass")}};item{OutlinedButton(onClick={onAction("mobilityRequest","")}){Text(label("Demande","Request"))}}}
+                if(communityDetail||eventDetail)item{OutlinedButton(onClick={onAction("backCatalog","")}){Text(label("Retour au catalogue","Back to catalog"))}}
                 item{Button(onClick={onAction("web","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Vue complète","Full view"))}}
             }
         }
