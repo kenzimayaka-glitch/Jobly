@@ -1,5 +1,6 @@
 "use client";
 import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import {resolveMobilityRequestId,clearMobilitySession} from "@/lib/mobility-client-session";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,24 +17,21 @@ export default function StatusPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const raw = localStorage.getItem("jobly-mobility-request");
-      if (!raw) return;
-      const local = JSON.parse(raw);
-      const session = await getSupabaseClient().auth.getSession();
-      const token = session.data.session?.access_token;
-      if (!token || !local?.id) { if (active) setRequest(null); return; }
-      const response = await fetch("/api/mobility/request?requestId=" + encodeURIComponent(local.id), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const session=(await getSupabaseClient().auth.getSession()).data.session;
+      if(!session)return;
+      const opts={headers:{Authorization:"Bearer "+session.access_token},cache:"no-store" as const,redirect:"error" as const};
+      const id=await resolveMobilityRequestId(session.user.id,opts);
+      if(!id)return;
+      const response=await fetch("/api/mobility/request?requestId="+encodeURIComponent(id),opts);
       const payload = await response.json().catch(() => ({}));
-      if (!active) return;
-      if (response.ok && payload.request) {
+      if(!active||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==session.user.id)return;
+      if (response.ok && payload.request?.id===id) {
         setRequest(payload.request);
         setPlans(payload.repaymentPlans||[]);
-        localStorage.setItem("jobly-mobility-request", JSON.stringify({id:payload.request.id}));
       } else if (!response.ok) { setRequest(null); setMessage(payload.message || "Actualisation du dossier impossible."); }
     })().catch(() => { if (active) setMessage("Actualisation du dossier impossible."); });
-    return () => { active = false; };
+    const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){clearMobilitySession();setRequest(null);setPlans([]);}});
+    return () => { active = false;subscription.unsubscribe(); };
   }, []);
 
   return (

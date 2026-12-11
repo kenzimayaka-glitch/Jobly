@@ -12,15 +12,16 @@ export async function GET(req: NextRequest) {
     if (!auth) return NextResponse.json({ message: "Session requise." }, { status: 401 });
     const db = adminClient();
     const user = await ensureUser(db, auth);
-    const requestId = req.nextUrl.searchParams.get("requestId");
-    if (!requestId) return NextResponse.json({ message: "requestId requis." }, { status: 400 });
-    const { data: request, error: requestError } = await db.from("MobilityRequest")
-      .select("*")
-      .eq("id", requestId)
-      .eq("userId", user.id)
-      .maybeSingle();
+    let requestId=req.nextUrl.searchParams.get("requestId");
+    const current=req.nextUrl.searchParams.get("current");
+    if((current!==null&&current!=="1")||(!requestId&&current!=="1")||(requestId&&current!==null))return NextResponse.json({message:"Sélection du dossier invalide."},{status:400,headers:{"Cache-Control":"private, no-store"}});
+    let query=db.from("MobilityRequest").select("*").eq("userId",user.id);
+    if(requestId)query=query.eq("id",requestId);else query=query.order("createdAt",{ascending:false}).order("id",{ascending:false}).limit(1);
+    const {data:request,error:requestError}=await query.maybeSingle();
     if (requestError) throw new Error(requestError.message);
-    if (!request) return NextResponse.json({ message: "Dossier Mobility introuvable." }, { status: 404 });
+    if (!request) return NextResponse.json({ message: "Dossier Mobility introuvable." }, { status: 404,headers:{"Cache-Control":"private, no-store"} });
+    requestId=request.id;
+    if(!requestId)throw Error("Identifiant du dossier absent.");
     const [{ data: costs, error: costsError }, { data: decisions, error: decisionError }, { data: applications, error: applicationError }] = await Promise.all([
       db.from("MobilityCostItem").select("id,category,amount,currency,source,confidence,eligibilityStatus").eq("mobilityRequestId", requestId),
       db.from("MobilityEligibilityDecision").select("id,version,status,approvedSalary,salaryCurrency,totalMobilityCost,thresholdPercent,maximumEligibleCost,burdenPercent,reason,missingInformation,calculatedAt").eq("mobilityRequestId", requestId).order("calculatedAt", { ascending: false }).limit(1),

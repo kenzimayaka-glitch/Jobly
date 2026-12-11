@@ -8,7 +8,10 @@ import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation"
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,providerRoles,providerServiceRoles,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService,verifyProviderNavigation} from "./native-b6-provider";
-import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft,nativeMobilityAttemptKey,submitNativeMobilityRequest,verifyNativeMobilityRequest} from "./native-b6-actions";
+import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
+import {mobilitySubmissionId,submitNativeMobilityRequest,verifyNativeMobilityRequest} from "./native-mobility-submission";
+import {beginMobilityAttempt,pendingMobilityAttempt,finishMobilityAttempt,clearMobilitySession} from "@/lib/mobility-client-session";
+import {signOutJoblyAccount} from "@/lib/account-session-client";
 import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
@@ -109,10 +112,11 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,baRoute(route)?"partner":"talent",route,lang);
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
-  const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
+  const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clearMobilitySession();clear();}});
   const offline=()=>{if(inFlight.current&&completeB6Route(route))uncertain.current=true;clear();if(completeB6Route(route)&&!uncertain.current){autoOpened.current=null;setRetrySerial(v=>v+1);}};
-  window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",offline);
-  return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",offline);};
+  const revoke=()=>{clearMobilitySession();clear();};
+  window.addEventListener("jobly:device-session-revoked",revoke);window.addEventListener("pagehide",clear);window.addEventListener("offline",offline);
+  return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",offline);};
  },[route,institutionId]);
  async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string,paymentPage=1,payoutNotice?:string,refresh=false,expectedOwner?:string,providerPage=1,providerWriteLocked=false){
   if((busy&&!refresh)||inFlight.current||(uncertain.current&&!providerWriteLocked)||closeRef.current||(!navigator.onLine&&!completeB6Route(route))||(needsShell&&!standaloneReady))return;
@@ -142,7 +146,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId,paymentPage,payoutNotice),route};}
    else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage),route};}
    // Lock survives authoritative refresh after an uncertain write, including profile and programs.
-   else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts,route===mobilityPrefix+"programs"?providerPage:undefined);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
+   else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts,route===mobilityPrefix+"programs"?providerPage:undefined,owner);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
    else{
     const url=endpoint[route];if(!url)throw Error("route");
@@ -155,10 +159,13 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    }
    }catch(error){if(!completeB6Route(route)||!active())throw error;snapshot={route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Unable to load":"Chargement indisponible",summary:en?"Refresh to verify your information.":"Actualisez pour vérifier vos informations.",loadFailure:true,...(providerWriteLocked?{providerWriteLocked:true}:{})};}
    if(route===mobilityPrefix+"request"&&!snapshot.loadFailure){
-    const key=nativeMobilityAttemptKey(owner);const raw=localStorage.getItem(key);
-    if(raw){let verified=false;let pending:Record<string,unknown>={};try{pending=asRecord(JSON.parse(raw));verified=typeof pending.id==="string"&&typeof pending.applicationId==="string"&&await verifyNativeMobilityRequest(pending.id,pending.applicationId,session.access_token);}catch{}if(verified&&active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner){localStorage.setItem("jobly-mobility-request",JSON.stringify({id:pending.id}));localStorage.removeItem(key);snapshot.allowed=false;snapshot.rows=snapshot.rows.filter(r=>r.category!=="OFFER");snapshot.summary=en?"Request confirmed. Open Mobility status.":"Dossier confirmé. Ouvrez le suivi Mobility.";}else{snapshot.providerWriteLocked=true;snapshot.actionNotice=en?"A previous request is unconfirmed. Refresh or contact support.":"Une demande précédente reste à vérifier. Actualisez ou contactez l’assistance.";}}
-   }
-   if(route==="/partner/settings"&&snapshot.allowed&&!snapshot.loadFailure){
+     const pending=pendingMobilityAttempt(owner);
+     if(pending){let verified=false;try{verified=await verifyNativeMobilityRequest(pending.id,pending.applicationId,session.access_token);}catch{}
+      if(verified&&active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner){finishMobilityAttempt(owner,pending.id,true);snapshot.allowed=false;snapshot.rows=snapshot.rows.filter(r=>r.category!=="OFFER");snapshot.summary=en?"Request confirmed. Open Mobility status.":"Dossier confirmé. Ouvrez le suivi Mobility.";}
+      else{snapshot.providerWriteLocked=true;snapshot.actionNotice=en?"A previous request is unconfirmed. Refresh or contact support.":"Une demande précédente reste à vérifier. Actualisez ou contactez l’assistance.";}
+     }
+    }
+    if(route==="/partner/settings"&&snapshot.allowed&&!snapshot.loadFailure){
     const settingsRow=(id:string,category:string,title:string,detail=""):Row=>({id,category,title,detail,href:null,memberCount:null,postCount:null});
     snapshot.rows.push(settingsRow("native-theme","THEME",en?"Appearance":"Apparence",themeMode),settingsRow("native-language","LANGUAGE",en?"Language":"Langue",lang),settingsRow("native-password","SECURITY",en?"Change password":"Changer mon mot de passe"),settingsRow("native-signout","SIGNOUT",en?"Sign out":"Se déconnecter"));
    }
@@ -195,8 +202,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
       close();
       if(msg.action==="partnerLanguage"){setLang(msg.value as "fr"|"en");window.location.reload();return;}
       if(msg.action==="partnerPassword"){router.push("/auth/reset-password");return;}
-      const {error}=await getSupabaseClient().auth.signOut();if(error){setError(en?"Sign out failed. Try again.":"Déconnexion impossible. Réessayez.");return;}
-      localStorage.removeItem("jobly:gmail-connection");router.replace("/");
+      const {error}=await signOutJoblyAccount();if(error){setError(en?"Sign out failed. Try again.":"Déconnexion impossible. Réessayez.");return;}
+      router.replace("/");
      }catch{if(active()){close();setError(en?"Action unavailable.":"Action indisponible.");}}finally{inFlight.current=false;}
      return;
     }
@@ -311,17 +318,16 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      try{
       const fresh=(await getSupabaseClient().auth.getSession()).data.session;
       if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
-      const key=nativeMobilityAttemptKey(owner);
-      if(localStorage.getItem(key)){close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);return;}
-      const requestId=crypto.randomUUID(),applicationId=offer[0].id;
-      localStorage.setItem(key,JSON.stringify({id:requestId,applicationId}));
+      const applicationId=offer[0].id,requestId=await mobilitySubmissionId(owner,applicationId,draft);
+       if(closeRef.current!==close||!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner)return;
+       if(!beginMobilityAttempt(owner,{id:requestId,applicationId})){close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);return;}
       close();setBusy(true);
       const result=await submitNativeMobilityRequest(draft,applicationId,requestId,fresh.access_token,async()=>active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner);
       if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner)return;
       if(result.state==="confirmed"){
-       localStorage.setItem("jobly-mobility-request",JSON.stringify({id:requestId}));localStorage.removeItem(key);router.push(mobilityPrefix+"status");return;
+       finishMobilityAttempt(owner,requestId,true);router.push(mobilityPrefix+"status");return;
       }
-      if(result.state==="refused"){localStorage.removeItem(key);setError(en?"Request refused. Check the accepted offer and employer agreement.":"Demande refusée. Vérifiez l’offre acceptée et la convention employeur.");}
+      if(result.state==="refused"){finishMobilityAttempt(owner,requestId,false);setError(en?"Request refused. Check the accepted offer and employer agreement.":"Demande refusée. Vérifiez l’offre acceptée et la convention employeur.");}
       else setError(en?"Request not confirmed. Refresh to reconcile; do not submit again.":"Demande non confirmée. Actualisez pour vérifier, sans nouvelle soumission.");
       inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);
      }catch{if(active()){setError(en?"Request not confirmed. Refresh to reconcile.":"Demande non confirmée. Actualisez pour vérifier.");inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);}}

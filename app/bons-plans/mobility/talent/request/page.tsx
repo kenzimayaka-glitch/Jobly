@@ -1,6 +1,8 @@
 "use client";
 import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
-import {nativeMobilityAttemptKey} from "@/components/native-b6-actions";
+import {validateMobilityDraft} from "@/components/native-b6-actions";
+import {mobilitySubmissionId,submitNativeMobilityRequest,verifyNativeMobilityRequest} from "@/components/native-mobility-submission";
+import {pendingMobilityAttempt,beginMobilityAttempt,finishMobilityAttempt,clearMobilitySession} from "@/lib/mobility-client-session";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -49,7 +51,8 @@ export default function RequestPage() {
         if (active) setLoadingApplication(false);
       }
     })();
-    return () => { active = false; };
+    const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){clearMobilitySession();setApplication(null);}});
+    return () => { active = false;subscription.unsubscribe(); };
   }, []);
 
   async function save() {
@@ -63,16 +66,18 @@ export default function RequestPage() {
       const session = await getSupabaseClient().auth.getSession();
       const token = session.data.session?.access_token;
       const owner=session.data.session?.user.id;
-      if(!owner||localStorage.getItem(nativeMobilityAttemptKey(owner))){setMessage("Une demande Mobility native reste à vérifier. Actualisez le suivi avant une nouvelle soumission.");return;}
-      if (!token) throw new Error("Session requise.");
-      const response = await fetch("/api/mobility/request", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ applicationId: application.id, departKey: depart, arriveeKey: arrivee, typeLocal: type }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Création impossible.");
-      localStorage.setItem("jobly-mobility-request", JSON.stringify({id:payload.request.id}));
+      if(!owner||!token)throw Error("Session requise.");
+      const current=async()=>(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner;
+      const pending=pendingMobilityAttempt(owner);
+      if(pending){if(await verifyNativeMobilityRequest(pending.id,pending.applicationId,token)&&await current()){finishMobilityAttempt(owner,pending.id,true);router.push("/bons-plans/mobility/talent/status");return;}setMessage("Une demande Mobility reste à vérifier. Actualisez le suivi avant une nouvelle soumission.");return;}
+      const draft=validateMobilityDraft(JSON.stringify({depart,arrivee,housing:type}));if(!draft)throw Error("Demande invalide.");
+      const requestId=await mobilitySubmissionId(owner,application.id,draft);
+      if(!await current()||!beginMobilityAttempt(owner,{id:requestId,applicationId:application.id}))return;
+      const result=await submitNativeMobilityRequest(draft,application.id,requestId,token,current);
+      if(!await current())return;
+      if(result.state==="refused"){finishMobilityAttempt(owner,requestId,false);throw Error("Demande refusée. Vérifiez l’offre acceptée et la convention employeur.");}
+      if(result.state!=="confirmed")throw Error("Demande non confirmée. Actualisez le suivi avant une nouvelle soumission.");
+      finishMobilityAttempt(owner,requestId,true);
       router.push("/bons-plans/mobility/talent/status");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible de créer la demande.");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {signOutJoblyAccount} from "@/lib/account-session-client";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "../lib/supabase";
 import SubscriptionCard from "./SubscriptionCard";
@@ -61,9 +62,8 @@ export default function AccountSettings({ ecosystem, backHref, accent = "blue" }
 
   async function logout() {
     setMessage("Déconnexion…");
-    const { error } = await getSupabaseClient().auth.signOut();
+    const { error } = await signOutJoblyAccount();
     if (error) { setMessage(error.message || "Déconnexion impossible."); return; }
-    localStorage.removeItem("jobly:gmail-connection");
     router.replace("/");
   }
 

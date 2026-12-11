@@ -1,5 +1,6 @@
 "use client";
 import QRCode from "qrcode";
+import {resolveMobilityRequestId} from "@/lib/mobility-client-session";
 import {passUrl} from "@/lib/site";
 import {EVENT_DOMAINS} from "@/lib/events";
 import {MOBILITY_STEPS} from "@/lib/mobility";
@@ -13,7 +14,7 @@ const finite=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Numbe
 const money=(v:unknown,c:unknown)=>{const n=finite(v);return n===null?"—":n.toLocaleString("fr-FR")+" "+clean(c,10);};
 export const mobilityPrefix="/bons-plans/mobility/talent/";
 export const nativeExtraRoute=(route:string)=>route==="/events/create"||route==="/bons-plans/mobility"||["status","programs","pass","request"].some(x=>route===mobilityPrefix+x);
-export async function fetchNativeExtra(route:string,opts:RequestInit,page?:number){
+export async function fetchNativeExtra(route:string,opts:RequestInit,page?:number,owner?:string){
  const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[];passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean}}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
  const add=(id:string,category:string,title:string,detail:string)=>{if(!idPattern.test(id)||!title||result.rows.some(x=>x.id===id)||result.rows.length>=100){result.truncated=true;return;}result.rows.push({id,category,title:clean(title,300),detail:clean(detail),href:null,memberCount:null,postCount:null});};
  if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparation du brouillon. La publication exige une validation explicite dans le formulaire complet.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,"");return {snapshot:result,requestId:null};}
@@ -48,8 +49,7 @@ export async function fetchNativeExtra(route:string,opts:RequestInit,page?:numbe
   return {snapshot:result,requestId:null};
  }
  result.heading=route.endsWith("/programs")?"Programmes Mobility":"Suivi Mobility";
- // The legacy device value is only an untrusted lookup hint; all displayed data comes from owner-scoped GET.
- let requestId:unknown;try{requestId=JSON.parse(localStorage.getItem("jobly-mobility-request")||"null")?.id;}catch{}
+ const requestId=owner?await resolveMobilityRequestId(owner,opts):null;
  if(typeof requestId!=="string"||!idPattern.test(requestId)){result.allowed=false;result.summary="Aucun dossier sélectionné. Ouvrez une demande pour continuer.";return {snapshot:result,requestId:null};}
  const r=await fetch("/api/mobility/request?requestId="+encodeURIComponent(requestId),opts);if(!r.ok)throw Error("request unavailable");
  const body=obj(await r.json()),request=obj(body.request);if(request.id!==requestId)throw Error("identity");
@@ -118,29 +118,4 @@ export function validateMobilityDraft(value:string){
   if(typeof d.depart!=="string"||!Object.prototype.hasOwnProperty.call(CAMEROON_CITIES,d.depart)||typeof d.arrivee!=="string"||!Object.prototype.hasOwnProperty.call(CAMEROON_CITIES,d.arrivee)||typeof d.housing!=="string"||!["CHAMBRE","STUDIO","APPART"].includes(d.housing))return null;
   return {depart:d.depart as CameroonCityKey,arrivee:d.arrivee as CameroonCityKey,housing:d.housing};
  }catch{return null;}
-}
-
-// A native submission uses the existing canonical server contract. Read-after-write is
-// mandatory; a missing response is uncertain, not permission to repeat a POST.
-export const nativeMobilityAttemptKey=(owner:string)=>"jobly-native-mobility-pending:"+owner;
-export async function verifyNativeMobilityRequest(id:string,applicationId:string,token:string){
- if(!idPattern.test(id)||!idPattern.test(applicationId))return false;
- const r=await fetch("/api/mobility/request?requestId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error"});
- if(!r.ok)return false;
- const d=obj(await r.json()),request=obj(d.request),decision=obj(d.decision);
- const categories=new Set(rows(d.costs).map(x=>x.category));
- return request.id===id&&request.applicationId===applicationId&&request.salarySource==="RECRUITER_OFFER"&&categories.has("TRANSPORT")&&categories.has("HOUSING")&&categories.has("INSTALLATION")&&typeof decision.id==="string"&&!!decision.id;
-}
-export async function submitNativeMobilityRequest(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string,requestId:string,token:string,isCurrent:()=>Promise<boolean>){
- const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
- const offer=await fetch("/api/matches/last-accepted",{headers,cache:"no-store",redirect:"error"});
- if(!offer.ok)return {state:"refused" as const};
- const selected=obj(obj(await offer.json()).application);
- if(selected.id!==applicationId||!selected.recruiterJobId||!(await isCurrent()))return {state:"refused" as const};
- const r=await fetch("/api/mobility/request",{method:"POST",headers,cache:"no-store",redirect:"error",body:JSON.stringify({requestId,applicationId,departKey:draft.depart,arriveeKey:draft.arrivee,typeLocal:draft.housing})});
- if([400,401,403,404,422].includes(r.status))return {state:"refused" as const};
- if(r.status!==201)return {state:"uncertain" as const};
- const data=obj(await r.json());
- if(obj(data.request).id!==requestId||!(await verifyNativeMobilityRequest(requestId,applicationId,token)))return {state:"uncertain" as const};
- return {state:"confirmed" as const};
 }

@@ -1,5 +1,6 @@
 "use client";
 import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import {resolveMobilityRequestId,clearMobilitySession} from "@/lib/mobility-client-session";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,26 +26,21 @@ export default function MobilityProgramsPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load() {
-    const raw = localStorage.getItem("jobly-mobility-request");
-    if (!raw) {
-      setMessage("Aucun dossier Mobility n'est enregistré sur cet appareil.");
-      return;
-    }
-    const localRequest = JSON.parse(raw);
-    const session = await getSupabaseClient().auth.getSession();
-    const token = session.data.session?.access_token;
-    if (!token) { setMessage("Session requise."); return; }
-
-    const [requestResponse, programResponse] = await Promise.all([
-      fetch("/api/mobility/request?requestId=" + encodeURIComponent(localRequest.id), { headers: { Authorization: `Bearer ${token}` } }),
-      fetch("/api/mobility/programs", { headers: { Authorization: `Bearer ${token}` } }),
+    const session=(await getSupabaseClient().auth.getSession()).data.session;
+    if(!session){setMessage("Session requise.");return;}
+    const opts={headers:{Authorization:"Bearer "+session.access_token},cache:"no-store" as const,redirect:"error" as const};
+    const id=await resolveMobilityRequestId(session.user.id,opts);
+    if(!id){setRequest(null);setMessage("Aucun dossier Mobility enregistré.");return;}
+    const [requestResponse,programResponse]=await Promise.all([
+      fetch("/api/mobility/request?requestId="+encodeURIComponent(id),opts),
+      fetch("/api/mobility/programs",opts),
     ]);
     const requestPayload = await requestResponse.json().catch(() => ({}));
     const programPayload = await programResponse.json().catch(() => ({}));
     if (!requestResponse.ok) throw new Error(requestPayload.message || "Dossier Mobility indisponible.");
     if (!programResponse.ok) throw new Error(programPayload.message || "Programmes indisponibles.");
+    if((await getSupabaseClient().auth.getSession()).data.session?.user.id!==session.user.id||requestPayload.request?.id!==id)return;
     setRequest(requestPayload.request);
-    localStorage.setItem("jobly-mobility-request", JSON.stringify({id:requestPayload.request.id}));
     setPrograms(programPayload.programs || []);
     setApplications(requestPayload.programApplications || []);
     setMessage("");
@@ -52,6 +48,8 @@ export default function MobilityProgramsPage() {
 
   useEffect(() => {
     load().catch((error) => setMessage(error instanceof Error ? error.message : "Chargement impossible."));
+    const {data:{subscription}}=getSupabaseClient().auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){clearMobilitySession();setRequest(null);setPrograms([]);setApplications([]);}});
+    return()=>subscription.unsubscribe();
   }, []);
 
   async function apply(programId: string) {
