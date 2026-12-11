@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,7 +97,10 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     }
 }
 
-@Composable internal fun NativeRecoveryScreen(gateway: NativeRecoveryGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit) {
+@Composable internal fun NativeRecoveryScreen(gateway: NativeRecoveryGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit, presentation:NativeIdentityPresentation=NativeIdentityPresentation(), onLanguage:(String)->Unit={}, onLegacyRecovery:()->Unit=onClose) {
+    var language by remember(gateway){mutableStateOf(presentation.language)}
+    fun t(fr:String,en:String)=if(language=="en")en else fr
+    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en")){language=next;onLanguage(next)}}
     var stage by remember { mutableStateOf("request") }
     var mode by remember { mutableStateOf("password") }
     var email by remember { mutableStateOf("") }
@@ -104,6 +108,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     var code by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
     var recovered by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -111,22 +116,22 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
     BackHandler { if (!busy) onClose() }
     fun submit(action: String) {
-        if (busy) return
+        if (busy || !presentation.enabled) return
         val payload = JSONObject().put("action", action)
         when (action) {
             "request" -> {
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() || email.length > 254) {
-                    message = "Renseignez une adresse e-mail valide."; return
+                    message = t("Renseignez une adresse e-mail valide.","Enter a valid email address."); return
                 }
                 payload.put("email", email.trim()).put("identifier", if (mode == "password") identifier.trim() else "").put("mode", mode)
             }
             "verify" -> {
-                if (!NativeRecoveryContract.code(code)) { message = "Saisissez les 6 à 10 chiffres du code."; return }
+                if (!NativeRecoveryContract.code(code)) { message = t("Saisissez les 6 à 10 chiffres du code.","Enter the 6–10 digit code."); return }
                 payload.put("code", code)
             }
             "reset" -> {
                 if (!NativeRecoveryContract.password(password) || password != confirmation) {
-                    message = "Vérifiez le mot de passe (8 caractères minimum) et sa confirmation."; return
+                    message = t("Vérifiez le mot de passe (8 caractères minimum) et sa confirmation.","Check the password (at least 8 characters) and confirmation."); return
                 }
                 payload.put("password", password).put("confirmation", confirmation)
             }
@@ -138,26 +143,26 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 val result = gateway.request(payload)
                 val body = result.body
                 if (result.status !in 200..299) {
-                    message = body.optString("message").take(300).ifBlank { "Service indisponible. Réessayez." }
+                    message = if(language=="en") "Recovery failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Service indisponible. Réessayez." }
                     if (action == "reset" && result.status in listOf(401, 409)) { stage = "request"; password = ""; confirmation = "" }
                 } else when (action) {
                     "request" -> if (body.optString("message").isNotBlank()) {
-                        code = ""; stage = "verify"; message = "Si les informations correspondent à un compte, vous recevrez un e-mail de récupération."
-                    } else message = "Demande non confirmée."
+                        code = ""; stage = "verify"; message = t("Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.","If the details match an account, a recovery email will be sent.")
+                    } else message = t("Demande non confirmée.","Request not confirmed.")
                     "verify" -> {
                         if (mode == "identifier" && body.optString("identifier").isNotBlank()) {
                             recovered = body.optString("identifier").take(40); code = ""; stage = "done"; gateway.clear()
                         } else if (mode == "password" && body.optBoolean("verified")) { code = ""; stage = "reset" }
-                        else message = "Vérification non confirmée."
+                        else message = t("Vérification non confirmée.","Verification not confirmed.")
                     }
                     "reset" -> if (body.optBoolean("changed")) {
-                        password = ""; confirmation = ""; stage = "done"; gateway.clear()
-                        message = if (body.optBoolean("revocationConfirmed")) "Mot de passe réinitialisé. Reconnectez-vous."
-                            else "Mot de passe modifié. La révocation complète des anciennes sessions n’a pas été confirmée ; contactez l’assistance."
-                    } else message = "Modification non confirmée."
+                        password = ""; confirmation = ""; visible=false; stage = "done"; gateway.clear()
+                        message = if (body.optBoolean("revocationConfirmed")) t("Mot de passe réinitialisé. Reconnectez-vous.","Password reset. Sign in again.")
+                            else t("Mot de passe modifié. La révocation complète des anciennes sessions n’a pas été confirmée ; contactez l’assistance.","Password changed. Full session revocation was not confirmed; contact support.")
+                    } else message = t("Modification non confirmée.","Change not confirmed.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = "Connexion indisponible. Réessayez." }
+            catch (_: Exception) { message = t("Connexion indisponible. Réessayez.","Connection unavailable. Try again.") }
             finally { busy = false }
         }
     }
@@ -169,36 +174,40 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             NativeAuthHero(motion, compact = compact)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(when(stage) { "verify" -> "Vérifiez votre identité"; "reset" -> "Nouveau mot de passe"; "done" -> "Récupération terminée"; else -> "Retrouvez votre accès" }, style = MaterialTheme.typography.headlineSmall)
-                when(stage) {
+                NativeIdentityLanguageControl(language,changeLanguage,!busy)
+                Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, style = MaterialTheme.typography.headlineSmall)
+                if(!presentation.enabled){Text(t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet."));TextButton(onClick=onLegacyRecovery){Text(t("Récupérer par lien e-mail","Recover using an email link"))}}
+                else when(stage) {
                     "request" -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(mode == "password", { mode = "password" }, enabled = !busy)
-                            Text("Mot de passe oublié")
+                            Text(t("Mot de passe oublié","Forgot password"))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(mode == "identifier", { mode = "identifier"; identifier = "" }, enabled = !busy)
-                            Text("Identifiant oublié")
+                            Text(t("Identifiant oublié","Forgot identifier"))
                         }
-                        if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text("Identifiant (facultatif)") }, singleLine = true)
-                        OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text("Adresse e-mail") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true)
+                        OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                     }
                     "verify" -> {
-                        OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text("Code reçu par e-mail (6 à 10 chiffres)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                        TextButton(onClick = { submit("request") }, enabled = !busy) { Text("Renvoyer le code") }
+                        OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
                     "reset" -> {
-                        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text("Nouveau mot de passe") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                        OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text("Confirmer le mot de passe") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Nouveau mot de passe","New password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                        OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Confirmer le mot de passe","Confirm password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                        TextButton(onClick={visible=!visible},enabled=!busy){Text(if(visible) t("Masquer les mots de passe","Hide passwords") else t("Afficher les mots de passe","Show passwords"))}
+                        Text(t("8 caractères minimum.","At least 8 characters."),style=MaterialTheme.typography.bodySmall)
                     }
-                    "done" -> if (recovered.isNotBlank()) Text("Votre identifiant : " + recovered)
+                    "done" -> if (recovered.isNotBlank()) Text(t("Votre identifiant : ","Your identifier: ") + recovered)
                 }
                 if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                if (stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(if (busy) "Veuillez patienter…" else when (stage) { "verify" -> "Vérifier"; "reset" -> "Enregistrer"; else -> "Recevoir le code" })
+                if (presentation.enabled && stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(if (busy) t("Veuillez patienter…","Please wait…") else when (stage) { "verify" -> t("Vérifier","Verify"); "reset" -> t("Enregistrer","Save"); else -> t("Recevoir le code","Receive code") })
                 }
-                TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Retour à la connexion") }
-                if (stage != "done") TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Autres options de récupération") }
+                TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t("Retour à la connexion","Back to sign in")) }
+                if (presentation.enabled && stage != "done") TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t("Autres options de récupération","Other recovery options")) }
             }
             }
             }

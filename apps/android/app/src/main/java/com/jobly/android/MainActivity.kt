@@ -59,6 +59,9 @@ class MainActivity : ComponentActivity() {
     private var nativeLoginState by mutableStateOf<NativeLoginState?>(null)
     private var nativeRecovery by mutableStateOf<NativeRecoveryGateway?>(null)
     private var nativeActivation by mutableStateOf<NativeActivationGateway?>(null)
+    private var nativeIdentityPresentation by mutableStateOf(NativeIdentityPresentation())
+    private var nativeIdentityReply:JavaScriptReplyProxy?=null
+    private var nativeIdentityUrl:String?=null
     private var nativeSignupOtp by mutableStateOf<NativeSignupOtpState?>(null)
     private var nativeSignupOtpChannel: NativeLoginChannel? = null
     private var nativeSignupDetails by mutableStateOf<NativeSignupDetailsState?>(null)
@@ -136,7 +139,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)}) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)},nativeIdentityPresentation,{lang->sendNativeIdentityLanguage(lang)},{closeNativeRecovery();webView.loadUrl(baseUrl+"/?screen=forgot")}) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1011,15 +1014,22 @@ class MainActivity : ComponentActivity() {
         }.onFailure { nativeLoginState = state.copy(error = "Connexion impossible. Réessayez.") }
     }
 
+    private fun sendNativeIdentityLanguage(lang:String){
+        if(lang !in setOf("fr","en")||nativeIdentityUrl!=webView.url||(nativeRecovery==null&&nativeActivation==null))return
+        runCatching{nativeIdentityReply?.postMessage("lang:"+lang)}
+    }
+
     private fun installNativeRecoveryBridge(view: WebView) {
         WebViewCompat.addWebMessageListener(view, "joblyNativeRecovery", allowedJoblyOrigins,
             object : WebViewCompat.WebMessageListener {
                 override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
                     isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
                     val origin = baseUri.scheme + "://" + baseUri.authority
-                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
+                    val presentation=NativeIdentityPresentation.parse(message.data)?:return
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) ||
                         applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null || nativeJiaWelcome != null || nativeLoginState != null ||
                         !NativeRecoveryContract.accepts(view.url.orEmpty(), origin)) return
+                    nativeIdentityPresentation=presentation;nativeIdentityReply=replyProxy;nativeIdentityUrl=view.url
                     nativeRecovery = NativeRecoveryApi(origin)
                     root.visibility = View.INVISIBLE
                     alphaOpening = false
@@ -1032,9 +1042,11 @@ class MainActivity : ComponentActivity() {
                 override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: Uri,
                     isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
                     val origin = baseUri.scheme + "://" + baseUri.authority
-                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) || message.data != "open" ||
+                    val presentation=NativeIdentityPresentation.parse(message.data)?:return
+                    if (!isMainFrame || !isTrustedJoblyOrigin(sourceOrigin) ||
                         applicationMode || assistantMode || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null || nativeJiaWelcome != null ||
                         nativeLoginState != null || !NativeActivationContract.accepts(view.url.orEmpty(), origin)) return
+                    nativeIdentityPresentation=presentation;nativeIdentityReply=replyProxy;nativeIdentityUrl=view.url
                     nativeActivation = NativeActivationApi(origin)
                     root.visibility = View.INVISIBLE
                     alphaOpening = false
@@ -1519,12 +1531,14 @@ class MainActivity : ComponentActivity() {
         val activation = nativeActivation ?: return
         activation.clear()
         nativeActivation = null
+        nativeIdentityReply=null;nativeIdentityUrl=null
         if (::root.isInitialized) root.visibility = View.VISIBLE
     }
     private fun closeNativeRecovery() {
         val recovery = nativeRecovery ?: return
         recovery.clear()
         nativeRecovery = null
+        nativeIdentityReply=null;nativeIdentityUrl=null
         if (::root.isInitialized) root.visibility = View.VISIBLE
     }
 

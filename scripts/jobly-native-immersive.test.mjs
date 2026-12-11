@@ -452,3 +452,6 @@ test("Scoped login native-by-default preserves both conditional links and canoni
  assert.ok(a.includes("NativeLoginContract.scopedDestination(state,action)"));assert.ok(a.includes("channel.url!=webView.url"));
  assert.ok(n.includes('state.busy || state.route !in setOf("/partner/login","/institution/login")'));
 });
+
+
+test("Native identity routes open by default with bilingual UI and feature gate",()=>{const a=read("app/auth/activation/page.tsx"),r=read("app/auth/recovery/page.tsx"),n=read(k+"NativeActivationScreen.kt"),s=read(k+"NativeRecoveryScreen.kt"),m=read(k+"MainActivity.kt");for(const f of [a,r]){assert.ok(f.includes("nativeOpened.current"));assert.ok(f.includes('localStorage.getItem("jobly-lang")'));}for(const f of [n,s]){assert.ok(f.includes("NativeIdentityLanguageControl(language,changeLanguage,!busy)"));assert.ok(f.includes("if (busy || !presentation.enabled) return"));}assert.ok(s.includes("onLegacyRecovery"));assert.ok(s.includes("VisualTransformation.None"));assert.ok(m.includes("NativeIdentityPresentation.parse(message.data)"));});

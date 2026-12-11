@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {useIdentityLanguage,IdentityLanguageToggle} from "@/components/IdentityLanguage";
 import AuthExperienceShell from "@/components/AuthExperienceShell";
 import { validateRecoveryPassword, isRecoveryCode, EMAIL_OTP_MAX_LENGTH } from "@/lib/recovery-policy";
@@ -20,8 +20,19 @@ export default function RecoveryPage() {
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [nativeAvailable, setNativeAvailable] = useState(false);
-  useEffect(() => { const bridge = (window as unknown as {joblyNativeRecovery?: {postMessage: (value: string) => void}}).joblyNativeRecovery; setNativeAvailable(window.top === window && typeof bridge?.postMessage === "function"); }, []);
-  function openNativeRecovery() { const bridge = (window as unknown as {joblyNativeRecovery?: {postMessage: (value: string) => void}}).joblyNativeRecovery; if (!busy && stage === "request") bridge?.postMessage("open"); }
+  const nativeOpened=useRef(false);
+  useEffect(()=>{
+    const bridge=(window as unknown as {joblyNativeRecovery?:{postMessage:(value:string)=>void;onmessage?:((event:MessageEvent)=>void)|null}}).joblyNativeRecovery;
+    const exact=()=>window.top===window&&location.pathname==="/auth/recovery"&&!location.search&&!location.hash;
+    const available=exact()&&typeof bridge?.postMessage==="function";
+    setNativeAvailable(available);if(!available||!bridge)return;
+    const send=()=>{if(!exact())return;let lang="fr";try{if(localStorage.getItem("jobly-lang")==="en")lang="en";}catch{}bridge.postMessage("open:"+lang+":"+(process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED==="true"?"enabled":"disabled"));};
+    const receive=(event:MessageEvent)=>{if(!exact())return;const value=String(event.data);if(value==="lang:fr"||value==="lang:en"){try{localStorage.setItem("jobly-lang",value.slice(5));}catch{}}};
+    bridge.onmessage=receive;
+    const timer=window.setTimeout(()=>{if(!nativeOpened.current){nativeOpened.current=true;try{send();}catch{}}},0);
+    return()=>{window.clearTimeout(timer);if(bridge.onmessage===receive)bridge.onmessage=null;};
+  },[]);
+  function openNativeRecovery() { const bridge = (window as unknown as {joblyNativeRecovery?: {postMessage: (value: string) => void}}).joblyNativeRecovery; if (!busy && stage === "request" && process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED==="true") bridge?.postMessage("open:"+language+":enabled"); }
   async function submit(action: string) {
     if (busy) return;
     setBusy(true); setMessage("");
@@ -54,7 +65,7 @@ export default function RecoveryPage() {
     {process.env.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED !== "true" ? <><p>{t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet.")}</p><a className="text-blue-700 underline" href="/?screen=forgot">{t("Récupérer par lien e-mail","Recover using an email link")}</a></> :
     <form className="flex flex-col gap-4" onSubmit={e=>{e.preventDefault(); if(stage!=="done") void submit(stage);}}>
       {stage==="request" && <>
-        {nativeAvailable && language === "fr" && <button type="button" onClick={openNativeRecovery} disabled={busy} className="min-h-12 text-blue-700 underline">Récupération sur Android</button>}
+        {nativeAvailable && <button type="button" onClick={openNativeRecovery} disabled={busy} className="min-h-12 text-blue-700 underline">Récupération sur Android</button>}
         <label className="block">{t("Votre besoin","What do you need?")}<select className={field} value={mode} onChange={e=>{setMode(e.target.value==="identifier"?"identifier":"password");setIdentifier("");}}><option value="password">{t("Mot de passe oublié","Forgot password")}</option><option value="identifier">{t("Identifiant oublié","Forgot identifier")}</option></select></label>
         {mode==="password" && <label>{t("Identifiant (facultatif)","Identifier (optional)")}<input className={field} value={identifier} onChange={e=>setIdentifier(e.target.value)} autoComplete="username" maxLength={40}/></label>}
         <label>{t("Adresse e-mail","Email address")}<input className={field} required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>

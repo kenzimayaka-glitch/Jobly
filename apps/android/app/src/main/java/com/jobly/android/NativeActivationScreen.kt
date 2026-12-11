@@ -28,6 +28,23 @@ import java.text.Normalizer
 import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 
+internal data class NativeIdentityPresentation(val language:String="fr",val enabled:Boolean=true) {
+    companion object {
+        fun parse(raw:String?):NativeIdentityPresentation? {
+            if(raw=="open")return NativeIdentityPresentation()
+            val parts=raw?.split(":")?:return null
+            if(parts.size!=3||parts[0]!="open"||parts[1] !in setOf("fr","en")||parts[2] !in setOf("enabled","disabled"))return null
+            return NativeIdentityPresentation(parts[1],parts[2]=="enabled")
+        }
+    }
+}
+
+@Composable internal fun NativeIdentityLanguageControl(language:String,onChange:(String)->Unit,enabled:Boolean){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){
+        for(lang in listOf("fr","en")) FilterChip(selected=language==lang,onClick={onChange(lang)},enabled=enabled,label={Text(lang.uppercase(java.util.Locale.ROOT))})
+    }
+}
+
 internal object NativeActivationContract {
     fun accepts(url: String, origin: String): Boolean {
         val u = Uri.parse(url)
@@ -114,7 +131,10 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     }
 }
 
-@Composable internal fun NativeActivationScreen(gateway: NativeActivationGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit) {
+@Composable internal fun NativeActivationScreen(gateway: NativeActivationGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit, presentation:NativeIdentityPresentation=NativeIdentityPresentation(), onLanguage:(String)->Unit={}) {
+    var language by remember(gateway){mutableStateOf(presentation.language)}
+    fun t(fr:String,en:String)=if(language=="en")en else fr
+    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en")){language=next;onLanguage(next)}}
     var stage by remember { mutableStateOf("code") }
     var identifier by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -131,24 +151,24 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
     BackHandler { if (!busy) onClose() }
     fun submit(action: ActivationAction) {
-        if (busy) return
+        if (busy || !presentation.enabled) return
         val id = NativeActivationContract.canonical(identifier)
-        if (id == null) { message = "Vérifiez votre identifiant JOBLY."; return }
+        if (id == null) { message = t("Vérifiez votre identifiant JOBLY.","Check your JOBLY identifier."); return }
         val payload = JSONObject().put("identifier", id)
         when(action) {
             ActivationAction.VERIFY_TEMP -> {
-                if (!NativeActivationContract.temporaryCode(code)) { message = "Saisissez les six chiffres du code."; return }
+                if (!NativeActivationContract.temporaryCode(code)) { message = t("Saisissez les six chiffres du code.","Enter the six-digit code."); return }
                 payload.put("code", code)
             }
             ActivationAction.SETUP -> {
                 if (!NativeActivationContract.password(password) || password != confirmation) {
-                    message = "Vérifiez le nouveau mot de passe et sa confirmation (8 caractères minimum)."; return
+                    message = t("Vérifiez le nouveau mot de passe et sa confirmation (8 caractères minimum).","Check the new password and confirmation (at least 8 characters)."); return
                 }
                 payload.put("password", password).put("confirmation", confirmation)
             }
             ActivationAction.REQUEST_EMAIL -> payload.put("action", "request")
             ActivationAction.VERIFY_EMAIL -> {
-                if (!NativeActivationContract.emailCode(code)) { message = "Saisissez les 6 à 10 chiffres reçus par e-mail."; return }
+                if (!NativeActivationContract.emailCode(code)) { message = t("Saisissez les 6 à 10 chiffres reçus par e-mail.","Enter the 6–10 digit email code."); return }
                 payload.put("action", "verify").put("code", code)
             }
         }
@@ -158,7 +178,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                 val response = gateway.request(action, payload)
                 val body = response.body
                 if (response.status !in 200..299) {
-                    message = body.optString("message").take(300).ifBlank { "Opération indisponible. Réessayez." }
+                    message = if(language=="en") "Activation failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Opération indisponible. Réessayez." }
                     if (action == ActivationAction.SETUP && response.status == 401) {
                         password = ""; confirmation = ""; code = ""; stage = "code"
                     }
@@ -166,24 +186,24 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     ActivationAction.VERIFY_TEMP -> {
                         val returned = NativeActivationContract.canonical(body.optString("identifier"))
                         if (body.optBoolean("verified") && returned != null) { identifier = returned; code = ""; stage = "setup" }
-                        else message = "Vérification non confirmée."
+                        else message = t("Vérification non confirmée.","Verification not confirmed.")
                     }
                     ActivationAction.SETUP -> {
                         val returned = NativeActivationContract.canonical(body.optString("identifier"))
                         if (body.optBoolean("configured") && body.optBoolean("emailVerificationRequired") && returned != null) {
                             identifier = returned; password = ""; confirmation = ""; code = ""; visible = false; requested = false; stage = "contact"
-                            message = "Confirmez votre adresse e-mail pour ouvrir votre accès."
-                        } else message = "Activation non confirmée."
+                            message = t("Confirmez votre adresse e-mail pour ouvrir votre accès.","Confirm your email to open your account.")
+                        } else message = t("Activation non confirmée.","Activation not confirmed.")
                     }
                     ActivationAction.REQUEST_EMAIL -> if (body.optString("message").isNotBlank()) {
-                        requested = true; code = ""; message = "Si votre accès est configuré, un code sera envoyé à l’adresse associée."
-                    } else message = "Demande non confirmée."
+                        requested = true; code = ""; message = t("Si votre accès est configuré, un code sera envoyé à l’adresse associée.","If your access is configured, a code will be sent to the associated email.")
+                    } else message = t("Demande non confirmée.","Request not confirmed.")
                     ActivationAction.VERIFY_EMAIL -> if (body.optBoolean("activated")) {
-                        code = ""; stage = "done"; gateway.clear(); message = "Compte activé. Reconnectez-vous."
-                    } else message = "Activation non confirmée."
+                        code = ""; stage = "done"; gateway.clear(); message = t("Compte activé. Reconnectez-vous.","Account activated. Sign in again.")
+                    } else message = t("Activation non confirmée.","Activation not confirmed.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = "Service indisponible. Réessayez ou contactez l’assistance." }
+            catch (_: Exception) { message = t("Service indisponible. Réessayez ou contactez l’assistance.","Service unavailable. Try again or contact support.") }
             finally { busy = false }
         }
     }
@@ -195,37 +215,39 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     NativeAuthHero(motion, compact = compact)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(when(stage) { "setup" -> "Activez votre accès"; "contact" -> "Confirmez votre e-mail"; "done" -> "Compte activé"; else -> "Première connexion" }, style = MaterialTheme.typography.headlineSmall)
-                        if (stage != "done") {
+                        NativeIdentityLanguageControl(language,changeLanguage,!busy)
+                        Text(when(stage) { "setup" -> t("Activez votre accès","Set up your access"); "contact" -> t("Confirmez votre e-mail","Confirm your email"); "done" -> t("Compte activé","Account activated"); else -> t("Première connexion","First sign-in") }, style = MaterialTheme.typography.headlineSmall)
+                        if(!presentation.enabled) Text(t("Ce parcours n’est pas encore disponible.","This flow is not available yet."))
+                        else if (stage != "done") {
                             if (stage == "setup") {
                                 OutlinedTextField(identifier.removePrefix("JB-"), { identifier = "JB-" + it.take(37) }, Modifier.fillMaxWidth(),
-                                    enabled = !busy, label = { Text("Nouvel identifiant") }, prefix = { Text("JB-") }, singleLine = true)
+                                    enabled = !busy, label = { Text(t("Nouvel identifiant","New identifier")) }, prefix = { Text("JB-") }, singleLine = true)
                                 val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
                                 OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("activation-new-password"), enabled = !busy,
-                                    label = { Text("Nouveau mot de passe") }, visualTransformation = transformation, singleLine = true,
+                                    label = { Text(t("Nouveau mot de passe","New password")) }, visualTransformation = transformation, singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                                 OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("activation-confirm-password"), enabled = !busy,
-                                    label = { Text("Confirmer le mot de passe") }, visualTransformation = transformation, singleLine = true,
+                                    label = { Text(t("Confirmer le mot de passe","Confirm password")) }, visualTransformation = transformation, singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                                TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) "Masquer les mots de passe" else "Afficher les mots de passe") }
-                                Text("8 caractères minimum. Le préfixe JB- est conservé.", style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) t("Masquer les mots de passe","Hide passwords") else t("Afficher les mots de passe","Show passwords")) }
+                                Text(t("8 caractères minimum. Le préfixe JB- est conservé.","At least 8 characters. The JB- prefix stays fixed."), style = MaterialTheme.typography.bodySmall)
                             } else {
                                 OutlinedTextField(identifier, { identifier = it.take(40); if (stage == "contact") { requested = false; code = "" } }, Modifier.fillMaxWidth(),
-                                    enabled = !busy, label = { Text("Identifiant") }, singleLine = true)
+                                    enabled = !busy, label = { Text(t("Identifiant","Identifier")) }, singleLine = true)
                                 if (stage == "code" || requested) OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(if (stage == "code") 6 else 10) }, Modifier.fillMaxWidth(),
-                                    enabled = !busy, label = { Text(if (stage == "code") "Code temporaire (6 chiffres)" else "Code reçu par e-mail (6 à 10 chiffres)") },
+                                    enabled = !busy, label = { Text(if (stage == "code") t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                             }
                             if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             Button(onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy) {
-                                Text(if (busy) "Veuillez patienter…" else when(stage) { "setup" -> "Configurer mon compte"; "contact" -> if (requested) "Confirmer" else "Recevoir le code"; else -> "Continuer" })
+                                Text(if (busy) t("Veuillez patienter…","Please wait…") else when(stage) { "setup" -> t("Configurer mon compte","Set up my account"); "contact" -> if (requested) t("Confirmer","Confirm") else t("Recevoir le code","Receive code"); else -> t("Continuer","Continue") })
                             }
-                            if (stage == "code") TextButton(onClick = { stage = "contact"; code = ""; requested = false; message = "" }, enabled = !busy) { Text("J’ai déjà configuré mon compte : confirmer mon e-mail") }
-                            if (stage == "contact" && requested) TextButton(onClick = { submit(ActivationAction.REQUEST_EMAIL) }, enabled = !busy) { Text("Renvoyer le code") }
-                            TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options d’activation") }
+                            if (stage == "code") TextButton(onClick = { stage = "contact"; code = ""; requested = false; message = "" }, enabled = !busy) { Text(t("J’ai déjà configuré mon compte : confirmer mon e-mail","I already set up my account: confirm email")) }
+                            if (stage == "contact" && requested) TextButton(onClick = { submit(ActivationAction.REQUEST_EMAIL) }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
+                            TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Autres options d’activation","Other activation options")) }
                         } else Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Retour à la connexion") }
+                        TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("Retour à la connexion","Back to sign in")) }
                     }
                 }
             }
