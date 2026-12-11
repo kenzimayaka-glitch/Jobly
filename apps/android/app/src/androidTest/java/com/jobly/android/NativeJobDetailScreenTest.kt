@@ -222,4 +222,23 @@ class NativeJobDetailScreenTest {
         assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("metric","").toString()))
         assertTrue(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("metric","").put("unit","").put("value",JSONObject.NULL).toString()))
     }
+
+    @Test fun periodicReviewRequiresActualEntitlementConsentAndFrequency(){
+        val recommendation=JSONObject().put("id","r-1").put("title","Fixture learning").put("alternatives",JSONArray().put("Fixture alternative"))
+        val review=JSONObject().put("id","review-1").put("summary","Fixture review").put("frequency","WEEKLY").put("periodStart","2026-12-01").put("periodEnd","2026-12-08").put("completed",2).put("pending",1)
+        val row=JSONObject().put("followUp",true).put("reviewFrequency","WEEKLY").put("canPeriodicReview",true).put("recommendationRows",JSONArray().put(recommendation)).put("reviewRows",JSONArray().put(review))
+        val data=requireNotNull(NativeCareerJourneyContract.parse(row))
+        assertEquals("Fixture learning",data.recommendationRows.single().title)
+        assertEquals(2,data.reviewRows.single().completed)
+        val create=JSONObject().put("action","CREATE_REVIEW").toString()
+        val change=JSONObject().put("action","REVIEW_FREQUENCY").put("reviewFrequency","MONTHLY").toString()
+        assertTrue(NativeCareerJourneyContract.permits(data,create))
+        assertTrue(NativeCareerJourneyContract.permits(data,change))
+        assertFalse(NativeCareerJourneyContract.permits(data.copy(followUp=false),create))
+        assertFalse(NativeCareerJourneyContract.permits(data.copy(canPeriodicReview=false),change))
+        assertFalse(NativeCareerJourneyContract.permits(data.copy(reviewFrequency="OFF"),create))
+        assertFalse(NativeCareerJourneyContract.permits(data.copy(reviewFrequency=null),create))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("reviewRows",JSONArray().put(JSONObject(review.toString()).put("periodEnd","2026-02-30")))))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("recommendationRows",JSONArray().put(JSONObject(recommendation.toString()).put("storageUrl","https://example.invalid/private")))))
+    }
 }
