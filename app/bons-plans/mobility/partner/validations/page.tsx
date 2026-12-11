@@ -1,5 +1,5 @@
-import PartnerUnavailable from "../../../../../components/mobility/PartnerUnavailable";
+import PartnerAssignments from "../../../../../components/mobility/PartnerAssignments";
 
-export default function MobilityPartnerPage() {
-  return <PartnerUnavailable section="Validations" />;
+export default function MobilityPartnerValidations() {
+  return <PartnerAssignments title="Validations de trajet" validationOnly />;
 }
