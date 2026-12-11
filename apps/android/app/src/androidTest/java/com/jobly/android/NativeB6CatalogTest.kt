@@ -142,4 +142,22 @@ class NativeB6CatalogTest {
         assertFalse(NativeB6CatalogContract.permits(data.copy(allowed=false),"providerAction",consume.toString()))
         assertFalse(NativeB6CatalogContract.permits(data,"providerAction",consume.put("id","foreign").toString()))
     }
+    @Test fun providerSnapshotParsesRealAssignmentAndRejectsForeignRoleNavigation(){
+        val prefix="/bons-plans/mobility/partner/"
+        val id="00000000-0000-0000-0000-000000000001"
+        val row=JSONObject().put("id",id).put("category","TRANSPORT:IN_PROGRESS").put("title","Trip").put("detail","Route").put("href",JSONObject.NULL).put("memberCount",JSONObject.NULL).put("postCount",JSONObject.NULL)
+        val body=JSONObject().put("route",prefix+"trajets").put("rows",JSONArray().put(row)).put("truncated",false).put("allowed",true).put("institutionsUnavailable",false).put("heading","Trips").put("summary","Provider")
+        assertNotNull(NativeB6CatalogContract.parse(body,prefix+"trajets"))
+        body.put("route",prefix+"dashboard").put("providerRole","TRANSPORT")
+        row.put("id","trajets").put("category","NAV").put("href",prefix+"trajets")
+        assertNotNull(NativeB6CatalogContract.parse(body,prefix+"dashboard"))
+        row.put("id","financements").put("href",prefix+"financements")
+        assertNull(NativeB6CatalogContract.parse(body,prefix+"dashboard"))
+        assertFalse(NativeB6ProviderContract.navigationRole(prefix+"logements","FINANCE"))
+        val data=NativeB6Catalog(prefix+"logements",emptyList(),false,true,false,providerRole="HOUSING")
+        val draft=JSONObject().put("title","Room").put("city","Douala").put("description","").put("priceAmount",JSONObject.NULL)
+        assertTrue(NativeB6CatalogContract.permits(data,"providerPublish",draft.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(providerRole="FINANCE"),"providerPublish",draft.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data,"providerPublish",draft.put("priceAmount",-1).toString()))
+    }
 }
