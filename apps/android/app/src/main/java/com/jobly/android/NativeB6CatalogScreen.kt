@@ -40,7 +40,8 @@ internal object NativeB6CatalogContract {
     fun acceptsRoute(route:String)=paymentRoute(route)||route in workspaceRoutes||route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
     // State-machine coverage only; the route register separately tracks full Compose construction.
     private val b6ResidualStateRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility")
-    fun completeB6Route(route:String)=route in b6ResidualStateRoutes||route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
+    private val b6NextReadRoutes=setOf("/campus","/communities","/events","/institution")
+    fun completeB6Route(route:String)=route in b6NextReadRoutes||route in b6ResidualStateRoutes||route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
@@ -116,7 +117,7 @@ internal object NativeB6CatalogContract {
             require(allowed&&route=="/partner/payment")
             val p=o.getJSONObject("commissionPage");require(p.keys().asSequence().toSet()==setOf("page","hasPrevious","hasNext"))
             val n=p.get("page");val prev=p.get("hasPrevious");val next=p.get("hasNext")
-            require(n is Number&&n.toDouble()==n.toInt().toDouble()&&n.toInt() in 1..20&&prev is Boolean&&next is Boolean&&prev==(n.toInt()>1)&&(!next||n.toInt()<20))
+            require(n is Number&&n.toDouble()==n.toInt().toDouble()&&n.toInt() in 1..400&&prev is Boolean&&next is Boolean&&prev==(n.toInt()>1)&&(!next||n.toInt()<400))
             require(rows.count{it.category=="COMMISSION"}<=50&&rows.filter{it.category=="COMMISSION"}.all{it.id.startsWith("commission-")})
             NativeCommissionPage(n.toInt(),prev,next)
         }else null
