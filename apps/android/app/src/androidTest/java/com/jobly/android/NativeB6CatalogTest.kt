@@ -116,4 +116,17 @@ class NativeB6CatalogTest {
         assertTrue(NativeB6CatalogContract.permits(mobility,"social",apply))
         assertFalse(NativeB6CatalogContract.permits(mobility.copy(rows=listOf(program.copy(category="LOCKED"))),"social",apply))
     }
+    @Test fun mobilityDraftRequiresVerifiedOfferAndKnownCities(){
+        val city=NativeB6Row("DOUALA","CITY","Douala","",null,null,null)
+        val offer=NativeB6Row("offer","OFFER","Employer","Douala",null,null,null)
+        val data=NativeB6Catalog("/bons-plans/mobility/talent/request",listOf(city,offer),false,true,false)
+        val v=JSONObject().put("depart","DOUALA").put("arrivee","DOUALA").put("housing","STUDIO")
+        assertTrue(NativeB6CatalogContract.permits(data,"mobilityDraft",v.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(rows=listOf(city),allowed=false),"mobilityDraft",v.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data,"mobilityDraft",v.put("salary",500000).toString()))
+        assertFalse(NativeB6CatalogContract.permits(data,"mobilityDraft",v.remove("salary").let{v.put("depart","UNKNOWN").toString()}))
+        val metrics=JSONObject();NativeB6MobilityFormContract.metricKeys.forEach{metrics.put(it,1)}
+        assertEquals(7,NativeB6MobilityFormContract.parseEstimate(metrics.toString())?.size)
+        assertNull(NativeB6MobilityFormContract.parseEstimate(metrics.put("total",-1).toString()))
+    }
 }
