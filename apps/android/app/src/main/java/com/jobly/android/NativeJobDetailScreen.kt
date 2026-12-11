@@ -110,7 +110,7 @@ internal object NativeApplicationReviewContract {
 internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?)
 internal object NativeApplicationTimelineContract {
     fun parseDate(value:String):java.util.Date {
-        require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z").matches(value))
+        require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\[.][0-9]{3}Z").matches(value))
         val parser=java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",java.util.Locale.ROOT).apply{isLenient=false;timeZone=java.util.TimeZone.getTimeZone("UTC")}
         return requireNotNull(parser.parse(value))
     }
@@ -133,7 +133,7 @@ internal object NativeApplicationTimelineContract {
         item{Text(label("Suivi de candidature","Application tracking"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
         item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Statut actuel enregistré","Current recorded status"),style=MaterialTheme.typography.titleMedium)
-            Text(when(data.status){"DISCOVERED"->label("Brouillon","Draft");"PREPARED"->label("Préparée","Prepared");"USER_REVIEW"->label("À relire","To review");"SUBMITTING"->label("En cours d’envoi","Sending");"SUBMITTED"->label("Envoyée","Submitted");"ACKNOWLEDGED"->label("Consultée","Viewed");"INTERVIEW"->label("Entretien","Interview");"OFFER"->label("Offre reçue","Offer");"REJECTED"->label("Refusée","Rejected");else->label("Statut à consulter","Check status")})
+            Text(when(data.status){"DISCOVERED"->label("Brouillon","Draft");"PREPARED"->label("Préparée","Prepared");"USER_REVIEW"->label("À relire","To review");"SUBMITTING"->label("En cours d’envoi","Sending");"SUBMITTED"->label("Envoyée","Submitted");"ACKNOWLEDGED"->label("Consultée","Viewed");"INTERVIEW"->label("Entretien","Interview");"OFFER"->label("Acceptée","Accepted");"REJECTED"->label("Refusée","Rejected");else->label("Statut à consulter","Check status")})
         }}}
         item{Text(label("Jalons enregistrés","Recorded milestones"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
         if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
