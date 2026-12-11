@@ -127,3 +127,15 @@ test("Application timeline records actual dates and excludes preparation from se
  assert.match(p,/Missing dates are not inferred/);
  assert.match(p,/sessionEpoch.current!==epoch/);
 });
+
+test("Native tracking is owner bound, date based and read only",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/candidatures/page.tsx");
+ assert.match(a,/alphaNavigation.matchesTimelineOwner\(owner\)/);
+ assert.match(a,/NativeApplicationTimelineContract.parse\(rawSnapshot\)/);
+ assert.match(n,/it in setOf\("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt"\)/);
+ assert.match(n,/isLenient=false/);
+ assert.match(p,/previewEpoch.current!==attempt/);
+ assert.match(p,/data.session\?\.user.id!==owner/);
+ assert.match(p,/submittedAt:date\(app.submittedAt\)/);
+ assert.match(p,/apps.some\(a=>a.id===app.id\)/);
+});
