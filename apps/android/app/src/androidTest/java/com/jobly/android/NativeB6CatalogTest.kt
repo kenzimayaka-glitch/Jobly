@@ -98,8 +98,22 @@ class NativeB6CatalogTest {
         val event=requireNotNull(NativeB6CatalogContract.parse(body,route))
         assertTrue(NativeB6CatalogContract.permits(event,"backCatalog",""))
         assertFalse(NativeB6CatalogContract.permits(event,"publish","message"))
-        assertFalse(NativeB6CatalogContract.acceptsRoute("/events/create"))
+        assertFalse(NativeB6CatalogContract.eventDetail("/events/create"))
+        assertTrue(NativeB6CatalogContract.acceptsRoute("/events/create"))
         assertFalse(NativeB6CatalogContract.acceptsRoute("/events/one?foreign=1"))
         assertNull(NativeB6CatalogContract.parse(body,"/events/other"))
+    }
+    @Test fun socialActionsAreBoundToKnownRowsAndMembership(){
+        val row=NativeB6Row("post-one","POST","Author","Text",null,0,0,true,null)
+        val data=NativeB6Catalog("/communities/one",listOf(row),false,true,false,"Community","Description","MEMBER")
+        val action=JSONObject().put("id","post-one").put("kind","react")
+        assertTrue(NativeB6CatalogContract.permits(data,"social",action.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(membership="BANNED"),"social",action.toString()))
+        action.put("id","other");assertFalse(NativeB6CatalogContract.permits(data,"social",action.toString()))
+        val program=NativeB6Row("program","AVAILABLE","Program","Description",null,null,null)
+        val mobility=NativeB6Catalog("/bons-plans/mobility/talent/programs",listOf(program),false,true,false)
+        val apply=JSONObject().put("id","program").put("kind","apply").toString()
+        assertTrue(NativeB6CatalogContract.permits(mobility,"social",apply))
+        assertFalse(NativeB6CatalogContract.permits(mobility.copy(rows=listOf(program.copy(category="LOCKED"))),"social",apply))
     }
 }
