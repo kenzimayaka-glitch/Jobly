@@ -2,9 +2,13 @@ package com.jobly.android
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performTextReplacement
+import kotlinx.coroutines.delay
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +21,22 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NativeRecoveryFlowTest {
     @get:Rule val compose = createComposeRule()
+    private fun awaitTag(tag:String) {
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag(tag).assertExists()
+    }
+    private fun awaitText(text:String, substring:Boolean=false) {
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithText(text,substring=substring).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(text,substring=substring).assertExists()
+    }
+    private fun submit(stage:String) {
+        awaitTag("recovery-submit-"+stage)
+        compose.onNodeWithTag("recovery-submit-"+stage).performScrollTo().assertIsEnabled().performClick()
+    }
+    private fun enter(tag:String,value:String) {
+        awaitTag(tag)
+        compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
+    }
     @Test fun passwordRecoveryRequiresVerifiedAndChangedResponses() {
         val actions = mutableListOf<String>()
         var verificationAttempts = 0
@@ -27,6 +47,7 @@ class NativeRecoveryFlowTest {
             override suspend fun request(payload: JSONObject): NativeRecoveryReply {
                 val action = payload.getString("action")
                 actions.add(action)
+                delay(150) // Exercise the real asynchronous stage transition, not an immediate fake response.
                 return when(action) {
                     "request" -> NativeRecoveryReply(200, JSONObject().put("message", "accepted"))
                     "verify" -> { verificationAttempts++
@@ -42,21 +63,48 @@ class NativeRecoveryFlowTest {
             }
         }
         compose.setContent { AlphaDesignTheme("light") { NativeRecoveryScreen(fake, false, {}, {}) } }
-        compose.onNodeWithText("Adresse e-mail").performScrollTo().performTextInput("test@example.org")
-        compose.onNodeWithText("Recevoir le code").performScrollTo().performClick()
-        compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").performScrollTo().performTextInput("123456")
-        compose.onNodeWithText("Vérifier", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Code invalide").assertExists()
-        compose.onNodeWithText("Nouveau mot de passe").assertDoesNotExist()
-        compose.onNodeWithText("Vérifier", substring = false).performScrollTo().performClick()
-        compose.onNode(hasText("Nouveau mot de passe") and hasSetTextAction()).performScrollTo().performTextInput("testpass123")
-        compose.onNodeWithText("Confirmer le mot de passe").performScrollTo().performTextInput("testpass123")
-        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
-        compose.onNodeWithText("Modification non confirmée.").assertExists()
-        compose.onNodeWithText("Récupération terminée").assertDoesNotExist()
-        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
-        compose.onNodeWithText("Récupération terminée").assertExists()
-        compose.onNodeWithText("La révocation complète", substring = true).assertExists()
+        enter("recovery-email","test@example.org")
+        compose.onNodeWithTag("recovery-email").assertTextContains("test@example.org")
+        submit("request")
+        awaitTag("recovery-stage-verify")
+        awaitText("Code reçu par e-mail (6 à 10 chiffres)")
+        enter("recovery-code","123456")
+        submit("verify")
+        awaitText("Code invalide")
+        compose.onNodeWithTag("recovery-password").assertDoesNotExist()
+        submit("verify")
+        awaitTag("recovery-stage-reset")
+        enter("recovery-password","testpass123")
+        enter("recovery-confirmation","testpass123")
+        submit("reset")
+        awaitText("Modification non confirmée.")
+        compose.onNodeWithTag("recovery-stage-done").assertDoesNotExist()
+        submit("reset")
+        awaitTag("recovery-stage-done")
+        awaitText("Récupération terminée")
+        awaitText("La révocation complète",substring=true)
         compose.runOnIdle { assertEquals(listOf("request","verify","verify","reset","reset"), actions); assertTrue(cleared) }
+    }
+    @Test fun unconfirmedRequestCannotOpenVerification() {
+        var attempts=0
+        val gateway=object:NativeRecoveryGateway{
+            override fun clear(){}
+            override suspend fun request(payload:JSONObject):NativeRecoveryReply{
+                assertEquals("request",payload.getString("action"))
+                attempts++
+                delay(150)
+                return if(attempts==1)NativeRecoveryReply(200,JSONObject())
+                else NativeRecoveryReply(200,JSONObject().put("message","accepted"))
+            }
+        }
+        compose.setContent{AlphaDesignTheme("light"){NativeRecoveryScreen(gateway,false,{},{})}}
+        enter("recovery-email","test@example.org")
+        submit("request")
+        awaitText("Demande non confirmée.")
+        compose.onNodeWithTag("recovery-code").assertDoesNotExist()
+        submit("request")
+        awaitTag("recovery-stage-verify")
+        awaitTag("recovery-code")
+        compose.runOnIdle{assertEquals(2,attempts)}
     }
 }
