@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ export default function StatusPage() {
     <section className="min-h-[100dvh] bg-transparent px-5 py-8">
       <div className="mx-auto max-w-2xl">
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">SUIVI MOBILITY</span>
-        <h1 className="mt-4 text-3xl font-black">Suivi de ma mobilité</h1>
+        <h1 className="mt-4 text-3xl font-black">Suivi de ma mobilité</h1><NativeB6CatalogPreview route="/bons-plans/mobility/talent/status"/>
         {message && <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">{message}</p>}
         {!request ? (
           <div className="mt-7 rounded-[24px] border border-dashed p-8 text-center">
