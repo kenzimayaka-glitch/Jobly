@@ -476,9 +476,9 @@
       "source": "app/communities/[id]/page.tsx",
       "blob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 B6 second pass: Native Community discussion, real subscription and membership, exact community-bound published posts, explicit join/publish via original API, no optimistic success or auto retry, full Web for comments/reactions/report/share. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified."
     },
     {
       "route": "/communities",
@@ -548,9 +548,9 @@
       "source": "app/events/[id]/page.tsx",
       "blob": "ba7e45daab77415561133b93af914791065ff551",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/events/[id] and /ecosystem; published campaign window, route-bound abort and explicit error.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 B6 second pass: Native authenticated Event detail, exact published identity, existing ecosystem, dates/location/organizer/audience, full Web for media/registration. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified."
     },
     {
       "route": "/events/create",
