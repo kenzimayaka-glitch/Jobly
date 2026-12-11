@@ -128,11 +128,11 @@ test("Application timeline records actual dates and excludes preparation from se
  assert.match(p,/sessionEpoch.current!==epoch/);
 });
 
-test("Native tracking is owner bound, date based and read only",()=>{
+test("Native tracking is owner bound, date based and uses a bounded action contract",()=>{
  const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/candidatures/page.tsx");
  assert.match(a,/alphaNavigation.matchesTimelineOwner\(owner\)/);
  assert.match(a,/NativeApplicationTimelineContract.parse\(rawSnapshot\)/);
- assert.match(n,/it in setOf\("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt"\)/);
+ assert.match(n,/it in setOf\("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt","statusSource"\)/);
  assert.match(n,/isLenient=false/);
  assert.match(p,/previewEpoch.current!==attempt/);
  assert.match(p,/data.session\?\.user.id!==owner/);
@@ -156,8 +156,26 @@ test("Private native editor is opt-in and secure, and uses existing explicit Web
 });
 test("Timeline review shortcut is limited to the exact selected prepared application",()=>{
  const a=read(k+"MainActivity.kt"),p=read("app/candidatures/page.tsx");
- assert.match(a,/action=="timelineReview"&&row.status in setOf\("PREPARED","USER_REVIEW"\)/);
- assert.match(p,/msg.value!==app.id/);
+ assert.match(a,/"timelineReview"->value.isEmpty\(\)&&row.status in setOf\("PREPARED","USER_REVIEW"\)/);
+ assert.match(p,/msg.id!==app.id/);assert.match(p,/msg.value===app.id/);
  assert.match(p,/fresh.data.session\?\.user.id!==owner/);
  assert.match(p,/router.push\("\/applications\/review\/"\+encodeURIComponent\(app.id\)\)/);
+});
+
+test("Native tracking mutations require explicit confirmation, owner and recruiter conflict protection",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/candidatures/page.tsx"),api=read("app/api/applications/[id]/route.ts");
+ assert.match(n,/data.statusSource!="CANDIDATE"/);
+ assert.match(n,/confirmed&&NativeApplicationTimelineContract.permits/);
+ assert.match(n,/securePolicy=SecureFlagPolicy.SecureOn/);
+ assert.match(a,/NativeApplicationTimelineContract.permits\(row,action,value\)/);
+ assert.match(a,/put\("id",row.id\)/);
+ assert.match(p,/if\(payload\)await patch\(app.id,payload\)/);
+ assert.match(p,/fresh.data.session\?\.user.id!==owner/);
+ assert.match(p,/patchBusy.current/);
+ assert.match(api,/actions.length!==1/);
+ assert.match(api,/existing.statusSource==="RECRUITER"/);
+ assert.match(api,/eq\("status",existing.status\)/);
+ assert.match(api,/eq\("statusSource",existing.statusSource\)/);
+ assert.match(api,/eq\("updatedAt",existing.updatedAt\)/);
+ assert.match(api,/if\(!data\)return conflict\(\)/);
 });
