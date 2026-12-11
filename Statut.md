@@ -5,6 +5,8 @@
 - Le nouveau composant n'est pas encore branché au pont owner/nonce/route/session : raccorder le flux existant, expiration/purge, clipboard explicite et vérification des habilitations Partner historiques (un profil préalablement auto-créé ne suffit pas à prouver une habilitation administrative). Le GET historique et ses risques restent à auditer ; aucun rôle client n'accorde de droit. Aucun appel réel à l'API ni mutation métier effectué.
 - Registre conservé à 21/33 B6 et 40/117 global (route parrainage toujours fallback jusqu'au raccordement). Les tests et workflows sont demandés par le push des chemins Android/API/test sur la branche active ; confirmer leur création et résultat au SHA exact. Prochaine reprise : pont parrainage, Partner dashboard/commissions/profil/paramètres/KYC, puis Institution, dans le périmètre déjà inventorié. B6 JAUNE ; aucune qualification hébergée ni indépendance du contre-audit revendiquée. Aucun changement PROD, SQL, IAM, dépendance ou prompt maître.
 
+- Qualification déclenchée et confirmée sur 8916638d540565dc01c381843737ee5038e51131 : [Android 48724037871](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48724037871) IN_PROGRESS ; [Web 48724038022](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48724038022) IN_PROGRESS ; [B6 48724038105](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48724038105) IN_PROGRESS ; [B8 48724037859](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48724037859) QUEUED. Compilation Web précédente [48722977170](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48722977170) SUCCESS sur 6d578483. Aucun résultat anticipé ; le SHA documentaire suivant ne modifie pas le code.
+
 ---
 
 # 11/12/2026 — B6 passe 6 : espace prestataire Mobility, verrou v1.6
