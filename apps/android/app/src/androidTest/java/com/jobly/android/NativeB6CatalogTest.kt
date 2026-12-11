@@ -129,4 +129,17 @@ class NativeB6CatalogTest {
         assertEquals(7,NativeB6MobilityFormContract.parseEstimate(metrics.toString())?.size)
         assertNull(NativeB6MobilityFormContract.parseEstimate(metrics.put("total",-1).toString()))
     }
+    @Test fun providerActionsAreBoundToRoleRouteAndAssignment(){
+        val id="00000000-0000-0000-0000-000000000001"
+        val row=NativeB6Row(id,"TRANSPORT:IN_PROGRESS","Trip","Route",null,null,null)
+        val data=NativeB6Catalog("/bons-plans/mobility/partner/validations",listOf(row),false,true,false)
+        val consume=JSONObject().put("id",id).put("kind","consume").put("passCode","JOBLY-MOB-"+"a".repeat(32))
+        val transition=JSONObject().put("id",id).put("kind","transition").put("status","COMPLETED")
+        assertTrue(NativeB6CatalogContract.permits(data,"providerAction",consume.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data,"providerAction",transition.toString()))
+        assertTrue(NativeB6CatalogContract.permits(data.copy(route="/bons-plans/mobility/partner/trajets"),"providerAction",transition.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(route="/bons-plans/mobility/partner/dossiers"),"providerAction",consume.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(allowed=false),"providerAction",consume.toString()))
+        assertFalse(NativeB6CatalogContract.permits(data,"providerAction",consume.put("id","foreign").toString()))
+    }
 }
