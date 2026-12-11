@@ -9,7 +9,7 @@ type Row={id:string;category:string;title:string;detail:string;href:string|null;
 export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestInit,lang:string,institutionId?:string,paymentPage=1,payoutNotice?:string){
  const en=lang==="en",label=(fr:string,eng:string)=>en?eng:fr;
  const rows:Row[]=[];
- let payoutDetails:{provider:string|null;phone:string|null}|undefined,commissionPage:{page:number;hasPrevious:boolean;hasNext:boolean}|undefined;
+ let payoutDetails:{provider:string|null;phone:string|null}|undefined,commissionPage:{page:number;hasPrevious:boolean;hasNext:boolean}|undefined,referralKyc:string|undefined;
  const add=(id:string,title:string,detail:string,href:string|null=null,category="INFO")=>rows.push({id,title,detail,href,category,memberCount:null,postCount:null});
  const read=async(url:string)=>{const r=await fetch(url,{...opts,redirect:"error"});if(!r.ok)throw Error("workspace");return obj(await r.json());};
  const nav=(id:string,fr:string,eng:string,href:string)=>add(id,label(fr,eng),"",href,"NAV");
@@ -22,7 +22,8 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    const code=payload.code,link=payload.link;
    if(typeof code!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(code)||typeof link!=="string"||link.length>512)throw Error("referral");
    const u=new URL(link);if(u.protocol!=="https:"||u.username||u.password||u.hash||u.pathname!=="/join"||u.search!=="?ref="+code)throw Error("referral");
-   heading=label("Parrainage","Referrals");add("referral",code,link,null,"REFERRAL");
+   if(typeof payload.referralKyc!=="string"||!["PENDING","SUBMITTED","VERIFIED","REJECTED","UNAVAILABLE"].includes(payload.referralKyc)||payload.scanAvailable!==false)throw Error("referral");
+   referralKyc=payload.referralKyc;heading=label("Parrainage","Referrals");add("referral",code,link,null,"REFERRAL");
   }else{
    heading=route==="/partner/payment"?label("Paiements et commissions","Payments and commissions"):route==="/partner/profile"?label("Profil partenaire","Partner profile"):route==="/partner/settings"?label("Paramètres partenaire","Partner settings"):label("Espace partenaire","Partner workspace");
    const states:Record<string,string>={SUBMITTED:label("Dossier transmis, vérification humaine en attente","Submitted, human review pending"),PENDING:label("En attente","Pending"),REJECTED:label("Refusé","Rejected"),VERIFIED:label("Statut enregistré : vérifié","Recorded status: verified")};
@@ -72,7 +73,7 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    summary+=label(" · Instruction et financement dans le parcours complet."," · Case review and funding in the full workspace.");
   }
  }
- return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary,...(payoutDetails?{payoutDetails}:{}),...(commissionPage?{commissionPage}:{})};
+ return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary,...(payoutDetails?{payoutDetails}:{}),...(commissionPage?{commissionPage}:{}),...(referralKyc?{referralKyc}:{})};
 }
 
 export function parsePayoutDraft(raw:string){

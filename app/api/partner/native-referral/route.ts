@@ -15,7 +15,7 @@ export async function GET(request:NextRequest){
   const actor=await db.from("User").select("id").eq("authUserId",auth.id).maybeSingle();
   if(actor.error)throw Error("IDENTITY_LOOKUP");
   if(!actor.data?.id)return reply({message:"Profil partenaire requis."},403);
-  const partner=await db.from("Partner").select("referralCode").eq("userId",actor.data.id).maybeSingle();
+  const partner=await db.from("Partner").select("id,referralCode,kycStatus").eq("userId",actor.data.id).maybeSingle();
   if(partner.error)throw Error("PARTNER_LOOKUP");
   if(!partner.data)return reply({message:"Profil partenaire requis."},403);
   const code=partner.data.referralCode;
@@ -71,6 +71,10 @@ export async function GET(request:NextRequest){
   const link=referralUrl(code);
   const url=new URL(link);
   if(url.protocol!=="https:"||url.username||url.password||url.hash||url.pathname!=="/join"||url.search!=="?ref="+encodeURIComponent(code)||link.length>512)throw Error("REFERRAL_URL");
-  return reply({route:"/partner/referral",code,link});
+  const review=await db.from("PartnerKyc").select("status").eq("partnerId",partner.data.id).maybeSingle();
+  if(review.error)throw Error("KYC_LOOKUP");
+  const rawKyc=review.data?.status==="SUBMITTED"?"SUBMITTED":partner.data.kycStatus;
+  const referralKyc=typeof rawKyc==="string"&&["PENDING","SUBMITTED","VERIFIED","REJECTED"].includes(rawKyc)?rawKyc:"UNAVAILABLE";
+  return reply({route:"/partner/referral",code,link,referralKyc,scanAvailable:false});
  }catch{return reply({message:"Parrainage momentanément indisponible."},503);}
 }

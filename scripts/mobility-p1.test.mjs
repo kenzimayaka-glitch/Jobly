@@ -384,10 +384,11 @@ test("B6 Partner and Institution native projection journeys execute with control
  const {fetchWorkspaceCatalog}=module.exports;
  const opts={cache:"no-store",headers:{Authorization:"Bearer fixture-only"}};
  const reply=data=>{response={ok:true,json:async()=>data};calls=[];};
- reply({route:"/partner/referral",code:"JBLY-ABC234",link:"https://jobly.cm/join?ref=JBLY-ABC234"});
+ reply({route:"/partner/referral",code:"JBLY-ABC234",link:"https://jobly.cm/join?ref=JBLY-ABC234",referralKyc:"SUBMITTED",scanAvailable:false});
  const referral=await fetchWorkspaceCatalog("/partner/referral",opts,"en");
- assert.equal(referral.rows[0].detail,"https://jobly.cm/join?ref=JBLY-ABC234");
+ assert.equal(referral.rows[0].detail,"https://jobly.cm/join?ref=JBLY-ABC234");assert.equal(referral.referralKyc,"SUBMITTED");
  assert.equal(calls[0].url,"/api/partner/native-referral");assert.equal(calls[0].options.cache,"no-store");assert.equal(calls[0].options.redirect,"error");
+ reply({route:"/partner/referral",code:"JBLY-ABC234",link:"https://jobly.cm/join?ref=JBLY-ABC234",referralKyc:"VERIFIED",scanAvailable:true});await assert.rejects(fetchWorkspaceCatalog("/partner/referral",opts,"en"),/referral/);
  reply({route:"/partner/referral",code:"JBLY-ABC234",link:"https://jobly.cm/join?ref=wrong"});
  await assert.rejects(fetchWorkspaceCatalog("/partner/referral",opts,"fr"),/referral/);
  reply({route:"/partner/payment",kyc:"SUBMITTED",payout:"MTN_MOMO",totals:{payable:12500,paid:0,pending:500},payoutPhone:"PRIVATE_FIXTURE",payoutDetails:{provider:"MTN_MOMO",phone:"+237600000000"},page:1,hasPrevious:false,hasNext:true,history:[{id:"fixture-commission",event:"Fixture commission",createdAt:"2026-12-01T10:00:00Z",status:"PAYABLE",amount:12500,currency:"XAF"}]});

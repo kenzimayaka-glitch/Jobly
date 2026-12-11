@@ -8,7 +8,6 @@ import { referralUrl } from "@/lib/site";
 import PageHeader from "@/components/PageHeader";
 import BottomNav, { PARTNER_NAV } from "@/components/BottomNav";
 import DecorativeBackground from "@/components/DecorativeBackground";
-import { detectReferralByEmail } from "@/lib/gmailService";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import {AlphaWorkspaceOverview} from "@/components/AlphaWorkspaceOverview";
 
@@ -85,7 +84,6 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
   const [selectedMethod, setSelectedMethod] = useState<"" | "orange" | "momo">("");
   const [payoutPhone, setPayoutPhone] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
-  const [toastMessage, setToastMessage] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -203,7 +201,6 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
           {alpha&&partner&&<NativeB6CatalogPreview route={paymentOnly?"/partner/payment":referralOnly?"/partner/referral":"/partner"} onPayoutSaved={d=>{setSelectedMethod(d.provider==="ORANGE_MONEY"?"orange":"momo");setPayoutPhone(d.phone);setSaved(true);}}/>}
-          {toastMessage && <button onClick={()=>setToastMessage("")} className="mb-4 w-full rounded-2xl bg-emerald-50 p-3 text-left text-xs font-extrabold text-emerald-700">{toastMessage}</button>}
           {alpha&&!focused&&<AlphaWorkspaceOverview eyebrow="Partenaire" title={institution?.organizationName||"Mes commissions"} description="Suivez vos gains et accédez aux outils de parrainage et de paiement." metrics={[{label:"À payer",value:!commissionsAvailable?null:formatXAF(totals.payable,"F"),href:"/partner/payment"},{label:"Déjà payé",value:!commissionsAvailable?null:formatXAF(totals.paid,"F"),href:"/partner/payment"},{label:"En attente",value:!commissionsAvailable?null:formatXAF(totals.pending,"F"),href:"/partner/payment"}]} actions={[{label:"Parrainage",href:"/partner/referral"},{label:"Paiements et coordonnées",href:"/partner/payment"},{label:kyc.label,href:"/partner/kyc"}]}/>}
           {!alpha&&<><h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">
             {institution ? "Espace partenaire institutionnel" : "Gagnez des commissions"}
@@ -283,12 +280,12 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-heading text-base font-extrabold">Gains Passifs Détectés</h2>
-                <p className="mt-1 text-xs text-jobly-gray">Jobly peut détecter les recommandations reçues par email.</p>
+                <p className="mt-1 text-xs text-jobly-gray">La détection des recommandations par e-mail n’est pas disponible actuellement.</p>
               </div>
-              <button type="button" onClick={async()=>{const detected=await detectReferralByEmail(); setToastMessage(`${detected.length} recommandation(s) détectée(s).`);}} className="rounded-full bg-[#FFE135] px-4 py-2 text-[10px] font-black text-navy">Scanner</button>
+              <button type="button" disabled className="rounded-full bg-slate-100 px-4 py-2 text-[10px] font-black text-slate-500">Scanner indisponible</button>
             </div>
             <div className="mt-3 rounded-2xl bg-blue-50 p-3 text-xs font-bold text-[#0057B8]">
-              Les détections MVP sont simulées. Une commission n'est créditée que lorsqu'une inscription correspondante est confirmée.
+              Une commission n’est créditée qu’après confirmation d’une inscription éligible.
             </div>
           </section>}
 

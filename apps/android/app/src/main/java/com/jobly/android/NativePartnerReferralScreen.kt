@@ -2,6 +2,8 @@ package com.jobly.android
 
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,20 +31,29 @@ internal object NativePartnerReferralContract {
 // A render-only component; the session-bound bridge must supply a fresh projection.
 // No clipboard access, navigation, or mutation occurs automatically.
 @Composable
-internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit,onShare:((String)->Unit)?=null){
+internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit,onShare:((String)->Unit)?=null,kyc:String?=null){
     val en=lang=="en"
-    Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Text(if(en)"My referral link" else "Mon lien de parrainage",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
         if(data==null){
             Text(if(en)"Referral link unavailable." else "Lien de parrainage indisponible.")
         }else{
+            Text(if(en)"Referral code" else "Code de parrainage",style=MaterialTheme.typography.labelLarge)
+            Text(data.code,style=MaterialTheme.typography.titleLarge)
             Text(data.link,style=MaterialTheme.typography.bodyMedium)
+            Text(if(en)"KYC status" else "Statut KYC",style=MaterialTheme.typography.labelLarge)
+            Text(when(kyc){"VERIFIED"->if(en)"Verified" else "Vérifié";"SUBMITTED"->if(en)"Submitted, human review pending" else "Dossier transmis, vérification humaine en attente";"PENDING"->if(en)"Pending" else "En attente";"REJECTED"->if(en)"Rejected" else "Refusé";else->if(en)"Unavailable" else "Indisponible"})
             Button(onClick={onCopy(data.link)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                 Text(if(en)"Copy my link" else "Copier mon lien")
             }
             if(onShare!=null)OutlinedButton(onClick={onShare(data.link)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(en)"Share my link" else "Partager mon lien")}
             Text(if(en)"Commissions depend on eligible paid subscriptions." else "Les commissions dépendent des abonnements payants éligibles.")
         }
+        Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(if(en)"Email referrals" else "Recommandations par e-mail",style=MaterialTheme.typography.titleMedium)
+            Text(if(en)"Detection is not currently available. No commission is credited without a confirmed eligible subscription." else "La détection est actuellement indisponible. Aucune commission n’est créditée sans inscription éligible confirmée.")
+            OutlinedButton(onClick={},enabled=false,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(en)"Scanner unavailable" else "Scanner indisponible")}
+        }}
         OutlinedButton(onClick=onWeb,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
             Text(if(en)"Full workspace" else "Espace complet")
         }
