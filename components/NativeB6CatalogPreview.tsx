@@ -6,7 +6,7 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
-import {providerRoute,providerRoles,providerServiceRoles,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
+import {providerRoute,providerRoles,providerServiceRoles,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService,verifyProviderNavigation} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
 import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
@@ -196,7 +196,14 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const prefix="/bons-plans/mobility/partner/";const key=route.slice(prefix.length);const role=snapshot.providerRole||providerRoles[key]||providerServiceRoles[key];
      const targets=role==="FINANCE"?["dashboard","dossiers","financements","rapports"]:role==="HOUSING"?["dashboard","demandes","logements","rapports"]:role==="TRANSPORT"?["dashboard","trajets","validations","rapports"]:[];
      if(msg.value===route||!targets.some(x=>prefix+x===msg.value))return;
-     const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push(msg.value);return;
+     if(inFlight.current)return;
+     inFlight.current=true;try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      if(!await verifyProviderNavigation(route,msg.value,role,{headers:{Authorization:"Bearer "+fresh.access_token},signal:ctrl.signal})){close();setError(en?"Provider access unavailable. Refresh to verify your access.":"Accès prestataire indisponible. Actualisez pour vérifier vos droits.");return;}
+      if(closeRef.current!==close||!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active()||expiresAt<=Date.now()){close();return;}
+      close();router.push(msg.value);
+     }catch{if(active()){close();setError(en?"Unable to verify provider access.":"Vérification des droits prestataire indisponible.");}}finally{inFlight.current=false;}return;
     }
     if(msg.action==="referralNavigate"&&route==="/partner/referral"&&snapshot.allowed&&["/partner/profile","/partner/payment","/partner/settings"].includes(msg.value)){
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push(msg.value);return;
@@ -328,6 +335,15 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(!target)return;
     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+    if(providerRoute(route)){
+     const key=route.slice("/bons-plans/mobility/partner/".length),role=snapshot.providerRole||providerRoles[key]||providerServiceRoles[key];
+     if(inFlight.current)return;
+     inFlight.current=true;try{
+      if(!await verifyProviderNavigation(route,target,role,{headers:{Authorization:"Bearer "+fresh.access_token},signal:ctrl.signal})){close();setError(en?"Provider access unavailable. Refresh to verify your access.":"Accès prestataire indisponible. Actualisez pour vérifier vos droits.");return;}
+      if(closeRef.current!==close||!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active()||expiresAt<=Date.now()){close();return;}
+      close();router.push(target);
+     }catch{if(active()){close();setError(en?"Unable to verify provider access.":"Vérification des droits prestataire indisponible.");}}finally{inFlight.current=false;}return;
+    }
     close();router.push(target);
    }catch{close();}};
    closeRef.current=close;bridge.onmessage=receive;timer=window.setTimeout(()=>{close();if(loadingSent&&handshakeRetries.current<2&&!uncertain.current){handshakeRetries.current++;autoOpened.current=null;setRetrySerial(v=>v+1);}else setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");},3000);
