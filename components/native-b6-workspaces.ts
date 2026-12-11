@@ -30,7 +30,7 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    if(route==="/partner"||route==="/partner/payment"){
     const totals=obj(payload.totals);number("payable","À payer","Payable",totals.payable," XAF");number("paid","Déjà payé","Paid",totals.paid," XAF");number("pending","En attente","Pending",totals.pending," XAF");
    }
-   if(route==="/partner/profile"||route==="/partner/payment")add("payout-edit",label("Modifier mes coordonnées de paiement","Edit payout details"),"","PAYOUT_EDIT");
+   if(route==="/partner/profile"||route==="/partner/payment")add("payout-edit",label("Modifier mes coordonnées de paiement","Edit payout details"),"",null,"PAYOUT_EDIT");
    summary=label("Les autres opérations restent dans le parcours complet.","Other operations remain in the full workspace.");
    for(const [id,fr,eng,href] of [["home","Accueil","Home","/partner"],["ref","Parrainage","Referrals","/partner/referral"],["pay","Paiements","Payments","/partner/payment"],["profile","Profil","Profile","/partner/profile"],["settings","Paramètres","Settings","/partner/settings"],["kyc-link","Vérification KYC","KYC verification","/partner/kyc"]])if(href!==route)nav(id,fr,eng,href);
   }

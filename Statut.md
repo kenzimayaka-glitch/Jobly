@@ -1,3 +1,9 @@
+# 11/12/2026 — B6 contre-épreuve : correction marqueur PAYOUT_EDIT
+- 41b48a23 : B7 48729776394 SUCCESS, B8 48729776448 SUCCESS, Web 48729776445 SUCCESS, B6 48729776430 FAILURE (2/3 jobs). mobility-p1 149795993470 32/33, test de projection Partner : argument category placé dans href, marker non navigable attendu. Correction explicite href=null, category=PAYOUT_EDIT ; test de projection renforcé et parseur/action Android vérifiés par nouvelle recette. Aucune assertion supprimée. Android 48729776438 en cours au relevé. Nouvelle qualification demandée.
+- Recette HTTP isolée 48730018101 en cours sur 0bc597cc ; le nouveau code modifie aussi la projection donc nouvelle campagne Web attendue. Vercel exact SHA toujours non attesté, aucune recette hébergée authentifiée déclarée.
+
+---
+
 # 11/12/2026 — B6 matrice contradictoire et recette HTTP isolée
 - Matrice détaillée des 33 routes : [B6-QUALIFICATION-CONTRADICTOIRE-20261211.md](docs/design/B6-QUALIFICATION-CONTRADICTOIRE-20261211.md), construction, écart de parité, scénario négatif, preuve requise. 33/33 construction ; 0/33 parité intégrale attestée ; Vercel exact SHA bloqué. Aucun ancien résultat transféré.
 - Nouvelle recette e2e/b6-isolated-http.mjs : démarrage de l'application réellement compilée sur runner, 33 routes, 11 contrôles API anonymes, aucun backend externe ni secret, artefact JSON. Ajout au workflow Web isolé existant pour éviter un build supplémentaire. Ce n'est PAS une recette Vercel ni une preuve de parité native.
