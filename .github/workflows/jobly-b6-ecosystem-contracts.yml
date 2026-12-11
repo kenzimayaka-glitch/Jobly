@@ -1,0 +1,60 @@
+name: JOBLY B6 — ecosystem contracts
+on:
+  push:
+    branches: ["work/jobly-native-immersive-360-20261210"]
+    paths:
+      - "app/api/events/**"
+      - "app/events/**"
+      - "app/api/mobility/**"
+      - "app/api/pass/**"
+      - "app/pass/**"
+      - "app/bons-plans/**"
+      - "app/campus/**"
+      - "app/communities/**"
+      - "app/api/campus/**"
+      - "app/api/community/**"
+      - "app/api/bon-plans/**"
+      - "app/partner/**"
+      - "app/institution/**"
+      - "app/api/partner/**"
+      - "app/api/institution/**"
+      - "components/mobility/**"
+      - "lib/**"
+      - "scripts/event-core-p1.test.mjs"
+      - "scripts/mobility-p1.test.mjs"
+      - "scripts/p2-community-bons-plans-campus.test.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/jobly-b6-ecosystem-contracts.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobly-b6-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    if: github.ref == 'refs/heads/work/jobly-native-immersive-360-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [test:event-core, test:mobility-p1, test:p2-ecosystem]
+    name: B6 — ${{ matrix.suite }}
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run ${{ matrix.suite }}
