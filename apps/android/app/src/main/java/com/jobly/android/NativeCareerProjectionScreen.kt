@@ -16,12 +16,13 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeCareerRow(val title:String,val detail:String?,val score:Double?,val done:Boolean?)
-internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean)
+internal data class NativeRadarOffer(val id:String,val source:String,val title:String,val company:String?,val location:String?,val contract:String?,val remote:String?,val score:Double?,val expiresAt:Long?){val route:String get()="/jobs/"+id+"?source="+source}
+internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean,val radarOffers:List<NativeRadarOffer> = emptyList(),val goals:List<String> = emptyList(),val city:String?=null,val sampleSize:Int?=null)
 internal object NativeCareerProjectionContract {
-    val routes=mapOf("/career-gps" to "gps","/career-gap" to "gap","/readiness" to "readiness")
+    val routes=mapOf("/career-gps" to "gps","/career-gap" to "gap","/readiness" to "readiness","/opportunity-radar" to "radar")
     val destinations=mapOf("careerOs" to "/career-os","careerJourney" to "/career-journey","careerGps" to "/career-gps","careerGap" to "/career-gap","careerReadiness" to "/readiness","careerRadar" to "/opportunity-radar")
     fun parse(o:JSONObject,route:String):NativeCareerProjection?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("kind","readiness","currentLevel","targetLevel","gapCount","nextAction","rows","truncated")})
+        require(o.keys().asSequence().all{it in setOf("kind","readiness","currentLevel","targetLevel","gapCount","nextAction","rows","truncated","offers","goals","city","sampleSize")})
         val kind=routes[route]?:error("route");require(o.getString("kind")==kind)
         fun text(obj:JSONObject,k:String,max:Int):String?{val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun number(obj:JSONObject,k:String,max:Int):Double?{val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble().isFinite()&&v.toDouble() in 0.0..max.toDouble());return v.toDouble()}
@@ -36,18 +37,49 @@ internal object NativeCareerProjectionContract {
             NativeCareerRow(title,detail,score,done as? Boolean)
         }
         val truncated=o.get("truncated");require(truncated is Boolean)
-        NativeCareerProjection(kind,number(o,"readiness",100),int("currentLevel",100),int("targetLevel",100),int("gapCount",10000),text(o,"nextAction",1000),rows,truncated)
+        if(kind!="radar"){require(listOf("offers","goals","city","sampleSize").none{o.has(it)});return@runCatching NativeCareerProjection(kind,number(o,"readiness",100),int("currentLevel",100),int("targetLevel",100),int("gapCount",10000),text(o,"nextAction",1000),rows,truncated)}
+        require(rows.isEmpty())
+        val offers=o.getJSONArray("offers");require(offers.length()<=4)
+        val seen=mutableSetOf<String>()
+        val radar=(0 until offers.length()).map{i->
+            val row=offers.getJSONObject(i);require(row.keys().asSequence().all{it in setOf("id","source","title","company","location","contract","remote","score","expiresAt")})
+            val id=requireNotNull(text(row,"id",160));require(id.matches(Regex("[A-Za-z0-9_-]{1,160}")))
+            val source=requireNotNull(text(row,"source",20));require(source in setOf("discovery","recruiter")&&seen.add(source+":"+id))
+            val title=requireNotNull(text(row,"title",240));require(title.isNotBlank())
+            val rawExpiry=row.opt("expiresAt");val expiry=if(rawExpiry==null||rawExpiry==JSONObject.NULL)null else {require(rawExpiry is Number&&rawExpiry.toDouble()==rawExpiry.toLong().toDouble()&&rawExpiry.toLong()>0);rawExpiry.toLong()}
+            NativeRadarOffer(id,source,title,text(row,"company",180),text(row,"location",180),text(row,"contract",80),text(row,"remote",80),number(row,"score",100),expiry)
+        }
+        val ga=o.getJSONArray("goals");require(ga.length()<=20)
+        val goals=(0 until ga.length()).map{i->ga.get(i).let{require(it is String&&it.isNotBlank()&&it.length<=240&&it.none{ch->ch.isISOControl()});it}}
+        val size=int("sampleSize",40);require(size!=null&&size>=radar.size)
+        NativeCareerProjection(kind,null,null,null,null,null,emptyList(),truncated,radar,goals,text(o,"city",180),size)
     }.getOrNull()
 }
-@Composable internal fun NativeCareerProjectionScreen(data:NativeCareerProjection,lang:String,onAction:(String)->Unit){
+@Composable internal fun NativeCareerProjectionScreen(data:NativeCareerProjection,lang:String,onAction:(String)->Unit,onOffer:(String)->Unit={}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun score(value:Double?)=value?.let{java.text.NumberFormat.getNumberInstance(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(it)+" %"}?:"—"
-    val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";else->"Career Readiness"}
+    val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";"radar"->"Opportunity Radar";else->"Career Readiness"}
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text(title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"))}
+                if(data.kind=="radar"){
+                    item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        Text(label("Objectifs professionnels","Career goals"),style=MaterialTheme.typography.titleMedium)
+                        if(data.goals.isEmpty())Text(label("Aucun objectif affiché","No goal displayed")) else data.goals.forEach{Text(it)}
+                        data.city?.let{Text(label("Ville cible","Target city")+" : "+it)}
+                        Text(label("Échantillon consulté","Sample reviewed")+" : "+data.sampleSize)
+                    }}}
+                    if(data.radarOffers.isEmpty())item{Text(label("Aucune offre dans cet aperçu","No offers in this preview"))}
+                    items(data.radarOffers,key={it.source+":"+it.id}){offer->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        Text(offer.title,style=MaterialTheme.typography.titleMedium);offer.company?.let{Text(it)}
+                        Text(listOfNotNull(offer.location,offer.contract,offer.remote).joinToString(" · "))
+                        Text(label("Source","Source")+" : "+if(offer.source=="recruiter")label("Recruteur","Recruiter")else label("Découverte","Discovery"))
+                        Text(label("Compatibilité","Match")+" : "+score(offer.score))
+                        Button(onClick={onOffer(offer.route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-radar-offer-"+offer.source+"-"+offer.id)){Text(label("Consulter l’offre","View offer"))}
+                    }}}
+                }else{
                 item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
                     Text(score(data.readiness),style=MaterialTheme.typography.headlineLarge)
@@ -63,6 +95,7 @@ internal object NativeCareerProjectionContract {
                     if(data.kind=="gps")Text(when(row.done){true->label("Terminée","Completed");false->label("À réaliser","Pending");null->label("État inconnu","Unknown status")})
                     if(data.kind=="readiness"){Text(score(row.score));row.score?.let{LinearProgressIndicator(progress={it.toFloat()/100f},modifier=Modifier.fillMaxWidth())}}
                 }}}
+                }
                 if(data.truncated)item{Text(label("Liste partielle. Consultez la vue complète.","Partial list. See full view."))}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-projection-full")){Text(label("Vue complète","Full view"))}}
                 items(NativeCareerProjectionContract.destinations.entries.filter{NativeCareerProjectionContract.routes[it.value]!=data.kind}.toList(),key={it.key}){entry->
