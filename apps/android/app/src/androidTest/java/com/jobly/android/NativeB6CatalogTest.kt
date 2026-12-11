@@ -73,4 +73,33 @@ class NativeB6CatalogTest {
         response.getJSONObject("pass").put("passUsages",1.5)
         assertEquals(PublicPassResult.Invalid,NativePublicPassContract.parse(response.toString(),code))
     }
+    @Test fun nativeCommunityDetailRequiresMembershipAndExactRoute(){
+        val route="/communities/one"
+        val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false)
+            .put("allowed",true).put("institutionsUnavailable",false).put("heading","Community").put("summary","Description").put("membership","NONE")
+        val nonMember=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertTrue(NativeB6CatalogContract.permits(nonMember,"join",""))
+        assertFalse(NativeB6CatalogContract.permits(nonMember,"publish","message"))
+        assertNull(NativeB6CatalogContract.parse(body,"/communities/other"))
+        body.put("membership","MEMBER")
+        val member=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertTrue(NativeB6CatalogContract.permits(member,"publish","message"))
+        assertFalse(NativeB6CatalogContract.permits(member,"publish","x".repeat(4001)))
+        assertFalse(NativeB6CatalogContract.permits(member,"join",""))
+        body.put("membership","BANNED")
+        val banned=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertFalse(NativeB6CatalogContract.permits(banned,"publish","message"))
+        assertFalse(NativeB6CatalogContract.permits(banned,"join",""))
+    }
+    @Test fun eventDetailRejectsCreationAndForeignRoutes(){
+        val route="/events/one"
+        val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false)
+            .put("allowed",true).put("institutionsUnavailable",false).put("heading","Event").put("summary","Description").put("hasMedia",true).put("hasRegistration",true)
+        val event=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertTrue(NativeB6CatalogContract.permits(event,"backCatalog",""))
+        assertFalse(NativeB6CatalogContract.permits(event,"publish","message"))
+        assertFalse(NativeB6CatalogContract.acceptsRoute("/events/create"))
+        assertFalse(NativeB6CatalogContract.acceptsRoute("/events/one?foreign=1"))
+        assertNull(NativeB6CatalogContract.parse(body,"/events/other"))
+    }
 }
