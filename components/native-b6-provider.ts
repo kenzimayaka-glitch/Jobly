@@ -31,10 +31,10 @@ export async function fetchProviderCatalog(route:string,opts:RequestInit,page?:n
  if(!providerRoute(route))throw Error("route");
  const expectedRole=roleFor(route);
  const profile=await fetch("/api/mobility/partner/me",opts);if(!profile.ok)throw Error("provider");
- const payload=obj(await profile.json()),provider=obj(payload.provider);
+ const profilePayload=obj(await profile.json()),provider=obj(profilePayload.provider);
  if(onboarding&&route===prefix+"dashboard"){
   const rows:ProviderRow[]=[];const add=(id:string,category:string,title:string,detail:string)=>rows.push({id,category,title,detail,href:null,memberCount:null,postCount:null});
-  if(payload.provider===null){if(payload.termsVersion!=="JOBLY-MOBILITY-PROVIDER-2026-11-05-v1")throw Error("terms");add("provider-register","PROVIDER_REGISTER","Inscription prestataire",String(payload.termsVersion));}
+  if(profilePayload.provider===null){if(profilePayload.termsVersion!=="JOBLY-MOBILITY-PROVIDER-2026-11-05-v1")throw Error("terms");add("provider-register","PROVIDER_REGISTER","Inscription prestataire",String(profilePayload.termsVersion));}
   else{add("provider-status","INFO","Statut du dossier",clean(provider.status,100));add("provider-kyc","INFO","Vérification KYC",clean(provider.kycStatus,100));}
   return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading:"Espace prestataire Mobility",summary:"Inscription et suivi. Aucun accès aux opérations avant vérification et activation."};
  }

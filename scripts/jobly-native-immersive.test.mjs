@@ -481,7 +481,7 @@ test("Native job detail offers only explicit canonical owner-revalidated actions
 
  test("Native recovery clears focus and resets scrolling across confirmed stages; instrumentation waits for real transitions",()=>{const s=read(k+"NativeRecoveryScreen.kt"),i=read("apps/android/app/src/androidTest/java/com/jobly/android/NativeRecoveryFlowTest.kt");assert.ok(s.includes("focusManager.clearFocus(force = true)"));assert.ok(s.includes("keyboard?.hide()"));assert.ok(s.includes("key(stage) { rememberScrollState() }"));assert.ok(s.includes('.testTag("recovery-code")'));assert.ok(i.includes('awaitTag("recovery-stage-verify")'));assert.ok(i.includes("unconfirmedRequestCannotOpenVerification"));assert.ok(i.includes("delay(150)"));assert.ok(i.includes('assertEquals(listOf("request","verify","verify","reset","reset"), actions)'));});
 
- test("Native provider lists paginate and prevent uncertain mutation replay",()=>{const p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),w=read("components/native-b6-provider.ts");assert.ok(p.includes("fetchProviderCatalog(route,opts,providerPage)"));assert.ok(p.includes("owner,next,providerWriteLocked"));assert.ok(n.includes("NativeProviderPage(page.toInt(),prev,next)"));assert.ok(n.includes('!data.providerWriteLocked&&NativeB6ProviderContract.permits'));assert.ok(w.includes("?nativePage="));assert.ok(w.includes("parsePage(payload,page"));});
+ test("Native provider lists paginate and prevent uncertain mutation replay",()=>{const p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),w=read("components/native-b6-provider.ts");assert.ok(p.includes("fetchProviderCatalog(route,opts,providerPage,providerOnboarding)"));assert.ok(p.includes("owner,next,providerWriteLocked"));assert.ok(n.includes("NativeProviderPage(page.toInt(),prev,next)"));assert.ok(n.includes('!data.providerWriteLocked&&NativeB6ProviderContract.permits'));assert.ok(w.includes("?nativePage="));assert.ok(w.includes("parsePage(payload,page"));});
 
  test("Ten target B6 routes have a native safe read error state and verified pagination",()=>{const p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),a=read("app/api/mobility/programs/route.ts");assert.ok(p.includes("loadFailure:true"));assert.ok(n.includes('if(data.loadFailure)value.isEmpty()&&action in setOf("catalogRefresh","web")'));assert.ok(a.includes('.not("code","ilike","%DEMO%")'));assert.ok(n.includes('"providerBack"->completeB6Route'));});
 
@@ -619,4 +619,26 @@ test("Native CV import transfer rejects incomplete and non-PDF payloads",async()
  send("cvImportBegin",begin);assert.throws(()=>send("cvImportChunk",{...chunk,index:1}));
  send("cvImportBegin",begin);send("cvImportChunk",{...chunk,data:Buffer.from("abcde").toString("base64")});assert.throws(()=>send("cvImportSubmit",{id}));
  send("cvImportBegin",begin);send("cvImportChunk",chunk);assert.equal(await send("cvImportSubmit",{id}).text(),"%PDF-");
+});
+
+
+test("Mobility registration role is restricted to a single dashboard, and operational role remains server-gated",async()=>{
+ const {alphaNativeActive}=await import("../lib/alpha-navigation.ts");
+ const {fetchProviderCatalog}=await import("../components/native-b6-provider.ts");
+ const route="/bons-plans/mobility/partner/dashboard";
+ assert.equal(alphaNativeActive("mobility-onboarding",route),route);
+ assert.equal(alphaNativeActive("mobility-onboarding","/bons-plans/mobility/partner/dossiers"),null);
+ assert.equal(alphaNativeActive("mobility-onboarding","/admin"),null);
+ const old=globalThis.fetch;
+ try{
+  globalThis.fetch=async()=>({ok:true,json:async()=>({provider:null,termsVersion:"JOBLY-MOBILITY-PROVIDER-2026-11-05-v1"})});
+  const data=await fetchProviderCatalog(route,{},undefined,true);
+  assert.equal(data.rows[0].category,"PROVIDER_REGISTER");
+  assert.ok(data.rows.every(row=>row.href===null));
+  await assert.rejects(()=>fetchProviderCatalog(route,{}));
+  await assert.rejects(()=>fetchProviderCatalog("/bons-plans/mobility/partner/dossiers",{},undefined,true));
+  globalThis.fetch=async()=>({ok:true,json:async()=>({provider:{status:"PENDING_REVIEW",kycStatus:"PENDING",providerType:"FINANCE"}})});
+  const pending=await fetchProviderCatalog(route,{},undefined,true);
+  assert.ok(pending.rows.every(row=>row.category==="INFO"&&row.href===null));
+ }finally{globalThis.fetch=old;}
 });

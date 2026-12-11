@@ -271,7 +271,7 @@
     {
       "route": "/bons-plans/mobility/partner/dashboard",
       "source": "app/bons-plans/mobility/partner/dashboard/page.tsx",
-      "blob": "c971de642a9709b0c9890e76583f760b19144004",
+      "blob": "86d34c4785b15128a443de69cb7b89e59f3718c8",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_PROVIDER_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Provider onboarding/KYC GET/POST /api/mobility/partner/me and /kyc-document; separate from affiliate Partner.",
@@ -1070,7 +1070,7 @@
     {
       "route": "/talent/cvs",
       "source": "app/talent/cvs/page.tsx",
-      "blob": "e3541a5b3d2b13febd684ded84f3a991f0f978e4",
+      "blob": "4679f3c89928e794472a2c25e2f9a8fd511500d9",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
@@ -2261,6 +2261,6 @@
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié."
+    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié. PASS 01 : deux empreintes page réconciliées sur cc5e0d33 (adaptations d'entrée Android Mobility et CV uniquement) ; aucune promotion de statut."
   }
 }

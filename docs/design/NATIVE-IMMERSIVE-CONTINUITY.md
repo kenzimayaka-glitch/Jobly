@@ -24,6 +24,13 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : contre-audit des recettes et correction de régression
+
+- Base cc5e0d33a4a887c25e21ab377da9dae849d7c29f. Sur 44d7914c, B6 2/3, B8 4/8, compilation isolée automatique en échec : redéclaration de payload dans l'adaptateur prestataire (TS2451), assertion de pagination sur l'ancienne signature, empreinte page Mobility non réconciliée. Correction causale : nom profilePayload distinct, assertion vérifiant la signature réellement utilisée, deux empreintes de sources page Mobility/CV réconciliées avec les blobs Git de cc5e0d33. Le verrou B9 n'est ni neutralisé ni promu.
+- Test de projection onboarding sans accès aux dossiers, avec refus des profils non vérifiés en mode opérationnel et navigation locale à destination unique. CI relancée par le commit correctif ; aucun résultat vert anticipé. Reste à qualifier les parcours Mobility et CV sur appareil et serveur, ainsi que les autres pages partielles. Android exclusivement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : import PDF du CV et retour à l'éditeur Compose
 
 - Base 44d7914cec839dbc404ba92e602e87b74f22e645. /talent/cvs : sélection Android OpenDocument PDF, limite 3 Mio (serveur conserve Free 1 Mio/autres 3 Mio), confirmation explicite de l'extraction et de l'usage éventuel de crédits J'IA, transfert borné 24 Kio en mémoire et contrôle signature PDF, ordre, ID, taille, nonce et propriétaire.
