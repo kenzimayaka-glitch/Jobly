@@ -1076,7 +1076,7 @@ class MainActivity : ComponentActivity() {
             object:WebViewCompat.WebMessageListener{
                 override fun onPostMessage(view:WebView,message:WebMessageCompat,sourceOrigin:Uri,isMainFrame:Boolean,replyProxy:JavaScriptReplyProxy){
                     val url=view.url.orEmpty()
-                    if(!isMainFrame||!isTrustedJoblyOrigin(sourceOrigin)||applicationMode||assistantMode||!(url.startsWith(baseUrl+"/jobs")||url.startsWith(baseUrl+"/applications/review/")||url==baseUrl+"/candidatures"||url==baseUrl+"/talent/cvs"||url==baseUrl+"/career-journey"||NativeCareerProjectionContract.routes.keys.any{url==baseUrl+it}||NativeB6CatalogContract.routes.any{url==baseUrl+it}))return
+                    if(!isMainFrame||!isTrustedJoblyOrigin(sourceOrigin)||applicationMode||assistantMode||!(url.startsWith(baseUrl+"/jobs")||url.startsWith(baseUrl+"/applications/review/")||url==baseUrl+"/candidatures"||url==baseUrl+"/talent/cvs"||url==baseUrl+"/career-journey"||NativeCareerProjectionContract.routes.keys.any{url==baseUrl+it}||(url.startsWith(baseUrl+"/")&&NativeB6CatalogContract.acceptsRoute(url.removePrefix(baseUrl)))))return
                     val route=url.removePrefix(baseUrl)
                     val detail=route!="/jobs"
                     val review=route.startsWith("/applications/review/")
@@ -1084,7 +1084,7 @@ class MainActivity : ComponentActivity() {
                     val cvHub=route=="/talent/cvs"
                     val journey=route=="/career-journey"
                     val projection=route in NativeCareerProjectionContract.routes
-                    val b6=route in NativeB6CatalogContract.routes
+                    val b6=NativeB6CatalogContract.acceptsRoute(route)
                     val raw=message.data ?: return
                     if(raw.length>600_000)return
                     val body=runCatching{JSONObject(raw)}.getOrNull()?:return
