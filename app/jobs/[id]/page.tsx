@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useRef, type ReactNode } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -172,18 +172,20 @@ function JobDetailInner() {
   const key=source+":"+params.id;const saved=alpha?favorites.saved.has(key):legacySaved;
   const toggleFavorite=()=>{if(alpha){if(!favorites.toggle(key))return;}else setSaved(v=>!v);};
   const [shared, setShared] = useState(false);
-  const [detailMatch,setDetailMatch]=useState<{route:string;value:DetailMatch}|null>(null);
+  const [detailMatch,setDetailMatch]=useState<{route:string;owner:string;value:DetailMatch}|null>(null);
   const detailRoute=source+":"+params.id;
   useEffect(()=>{
     let live=true,observed=false,timer:number|undefined;setDetailMatch(null);setMatchOpen(false);
     const client=getSupabaseClient();
-    const sync=(owner:string|null)=>{if(!live)return;window.clearTimeout(timer);const value=owner&&source?readDetailMatch(owner,params.id,source):null;setDetailMatch(value?{route:detailRoute,value}:null);if(!owner)clearDetailMatches();if(value)timer=window.setTimeout(()=>{setDetailMatch(null);setMatchOpen(false);},Math.max(0,value.expiresAt-Date.now()));};
+    const sync=(owner:string|null)=>{if(!live)return;window.clearTimeout(timer);const value=owner&&source?readDetailMatch(owner,params.id,source):null;setDetailMatch(value&&owner?{route:detailRoute,owner,value}:null);if(!owner)clearDetailMatches();if(value)timer=window.setTimeout(()=>{setDetailMatch(null);setMatchOpen(false);},Math.max(0,value.expiresAt-Date.now()));};
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{observed=true;sync(session?.user.id??null);});
     void client.auth.getSession().then(({data})=>{if(!observed)sync(data.session?.user.id??null);}).catch(()=>{if(!observed)sync(null);});
     const revoke=()=>{clearDetailMatches();setDetailMatch(null);setMatchOpen(false);};window.addEventListener("jobly:device-session-revoked",revoke);
     return()=>{live=false;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.clearTimeout(timer);};
   },[params.id,source,detailRoute]);
-  const activeMatch=detailMatch?.route===detailRoute?detailMatch.value:null;
+  const activeMatch=detailMatch?.route===detailRoute&&(!alpha||detailMatch.owner===favorites.owner)?detailMatch.value:null;
+  const detailBridge=useRef<{close:()=>void}|null>(null);
+  useEffect(()=>{const close=()=>detailBridge.current?.close();window.addEventListener("jobly:device-session-revoked",close);return()=>{close();window.removeEventListener("jobly:device-session-revoked",close);};},[detailRoute,favorites.owner,activeMatch?.expiresAt]);
 
   useEffect(() => {
     setLoading(true);setJob(null);setError("");
@@ -359,6 +361,23 @@ function JobDetailInner() {
     salaryMin != null || salaryMax != null ? { icon: null, value: `${formatSalary(salaryMin)}${salaryMax != null ? " – " + formatSalary(salaryMax) : ""} ${salaryCurrency}` } : null,
   ].filter(Boolean) as Array<{ icon: any; value: string }>;
 
+  async function openNativeDetail(){
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    const owner=favorites.owner;const route="/jobs/"+params.id+"?source="+source;
+    if(!bridge||!owner||!alpha||!["discovery","recruiter"].includes(source??"")||!/^[A-Za-z0-9_-]{1,160}$/.test(params.id)||window.location.pathname+window.location.search!==route||String(job?.id)!==params.id)return;
+    const session=await getSupabaseClient().auth.getSession().catch(()=>null);
+    if(session?.data.session?.user.id!==owner||window.location.pathname+window.location.search!==route)return;
+    detailBridge.current?.close();
+    const nonce=crypto.randomUUID();const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\\x00-\\x1f\\x7f-\\x9f]/g," ").trim().slice(0,max):null;
+    const pct=(v:unknown)=>{const n=detailPercent(v);return n===null?null:Math.round(n);};
+    const match=activeMatch&&activeMatch.expiresAt>Date.now()?activeMatch:null;
+    const snapshot={offer:{id:params.id,source,title:clean(displayTitle,240),company:clean(company,180),location:clean(normalizedLocationLabel,180),contract:clean(contract,80),remote:clean(remote,80),match:pct(match?.score),expired:deadlineExpired},companyDescription:clean(job?.company?.description,1600),facts:headerFacts.map(x=>clean(x.value,240)??"").filter(Boolean),sections:displaySections.slice(0,18).map(s=>({key:s.key,title:clean(s.title,180),kind:s.kind,items:s.items.slice(0,12).map(x=>clean(x,1600)??"").filter(Boolean)})),criteria:(match?.criteria??[]).map(x=>({id:clean(x.id,100),title:clean(x.label,180),status:x.status,score:pct(x.score),required:x.required})),confidence:pct(match?.confidence),deadline:clean(deadline,120),truncated:displaySections.some(s=>s.items.length>12||s.items.some(x=>x.length>1600))||String(job?.company?.description??"").length>1600};
+    const send=(type:string)=>bridge.postMessage(JSON.stringify({type,nonce,owner,lang:document.documentElement.lang.split("-")[0]||"fr",...(type==="open"?{snapshot,expiresAt:match?.expiresAt??0}:{})}));
+    const close=()=>{try{send("close");}catch{} if(bridge.onmessage===receive)bridge.onmessage=null;detailBridge.current=null;};
+    const receive=(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce)return;if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");}}catch{close();}};
+    detailBridge.current={close};bridge.onmessage=receive;try{send("open");}catch{close();}
+  }
+
   const applicationMode = emailChannel ? "Candidature par e-mail" : phoneChannel ? "Candidature par téléphone / WhatsApp" : applicationLink ? "Candidature sur la plateforme externe du recruteur" : sourceLink ? "Candidature à poursuivre sur le site du promoteur" : null;
 
   function openExternalApplication(url: string) {
@@ -395,6 +414,7 @@ function JobDetailInner() {
       <div className="relative z-10">
         <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent" contextActions={[{id:"save",label:saved?"Retirer des favoris":"Ajouter aux favoris",disabled:alpha&&!favorites.ready,onSelect:toggleFavorite},{id:"share",label:"Partager",onSelect:()=>void shareOffer()}]}/>
         <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
+          {alpha&&favorites.owner&&<button type="button" onClick={()=>void openNativeDetail()} className="mb-4 min-h-12 w-full rounded-2xl border border-[#DDE6F5] bg-white px-4 py-3 text-sm font-bold">Aperçu natif de l’offre</button>}
           <section className="relative isolate overflow-hidden rounded-[30px] border border-slate-100 bg-white shadow-[0_18px_55px_rgba(23,33,43,0.07)]">
             <JoblyOfferWatermark/>
             <div className="relative z-10 h-1.5 bg-[#FFD60A]"/>
