@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {getSupabaseClient} from "@/lib/supabase";
 import {useI18n} from "@/lib/i18n";
+import {useTheme} from "./ThemeProvider";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
@@ -96,7 +97,8 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
 export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout,onPayoutSaved}:{route:Route;onPayoutSaved?:(draft:{provider:string;phone:string})=>void;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
- const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
+ const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang,setLang}=useI18n();
+ const {mode:themeMode,setThemeMode}=useTheme();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[retrySerial,setRetrySerial]=useState(0);
  const handshakeRetries=useRef(0);
@@ -156,6 +158,10 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     const key=nativeMobilityAttemptKey(owner);const raw=localStorage.getItem(key);
     if(raw){let verified=false;let pending:Record<string,unknown>={};try{pending=asRecord(JSON.parse(raw));verified=typeof pending.id==="string"&&typeof pending.applicationId==="string"&&await verifyNativeMobilityRequest(pending.id,pending.applicationId,session.access_token);}catch{}if(verified&&active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner){localStorage.setItem("jobly-mobility-request",JSON.stringify({id:pending.id}));localStorage.removeItem(key);snapshot.allowed=false;snapshot.rows=snapshot.rows.filter(r=>r.category!=="OFFER");snapshot.summary=en?"Request confirmed. Open Mobility status.":"Dossier confirmé. Ouvrez le suivi Mobility.";}else{snapshot.providerWriteLocked=true;snapshot.actionNotice=en?"A previous request is unconfirmed. Refresh or contact support.":"Une demande précédente reste à vérifier. Actualisez ou contactez l’assistance.";}}
    }
+   if(route==="/partner/settings"&&snapshot.allowed&&!snapshot.loadFailure){
+    const settingsRow=(id:string,category:string,title:string,detail=""):Row=>({id,category,title,detail,href:null,memberCount:null,postCount:null});
+    snapshot.rows.push(settingsRow("native-theme","THEME",en?"Appearance":"Apparence",themeMode),settingsRow("native-language","LANGUAGE",en?"Language":"Langue",lang),settingsRow("native-password","SECURITY",en?"Change password":"Changer mon mot de passe"),settingsRow("native-signout","SIGNOUT",en?"Sign out":"Se déconnecter"));
+   }
    if(providerWriteLocked&&completeB6Route(route))snapshot.providerWriteLocked=true;
    if(payoutNotice&&!snapshot.loadFailure&&!["/partner/profile","/partner/payment"].includes(route))snapshot.actionNotice=payoutNotice;
    if(thread)snapshot.commentThread=await fetchCommentThread(route,thread,snapshot,opts);
@@ -177,6 +183,22 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      if(inFlight.current||typeof msg.value!=="string"||msg.value.length>60)return;const [page,category,extra]=msg.value.split(":");const next=parseCampusPage(page,category);const current=snapshot.campusPage;
      if(extra!==undefined||!next||!(next.category!==current.category?next.page===1:(next.page===current.page+1&&current.hasNext)||(next.page===current.page-1&&current.hasPrevious)))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(next);}finally{inFlight.current=false;}return;
+    }
+    if(route==="/partner/settings"&&["partnerTheme","partnerLanguage","partnerPassword","partnerLogout"].includes(msg.action)){
+     if(inFlight.current||uncertain.current||!snapshot.allowed||snapshot.providerWriteLocked||typeof msg.value!=="string")return;
+     const category=msg.action==="partnerTheme"?"THEME":msg.action==="partnerLanguage"?"LANGUAGE":msg.action==="partnerPassword"?"SECURITY":"SIGNOUT";
+     if(!snapshot.rows.some(r=>r.category===category)||(category==="THEME"?!["light","dark","system"].includes(msg.value):category==="LANGUAGE"?!["fr","en"].includes(msg.value):msg.value!==""))return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      if(msg.action==="partnerTheme"){setThemeMode(msg.value as "light"|"dark"|"system");return;}
+      close();
+      if(msg.action==="partnerLanguage"){setLang(msg.value as "fr"|"en");window.location.reload();return;}
+      if(msg.action==="partnerPassword"){router.push("/auth/reset-password");return;}
+      const {error}=await getSupabaseClient().auth.signOut();if(error){setError(en?"Sign out failed. Try again.":"Déconnexion impossible. Réessayez.");return;}
+      localStorage.removeItem("jobly:gmail-connection");router.replace("/");
+     }catch{if(active()){close();setError(en?"Action unavailable.":"Action indisponible.");}}finally{inFlight.current=false;}
+     return;
     }
     if(route==="/institution"&&(msg.action==="institutionSelect"||msg.action==="institutionLogout")){
      if(inFlight.current||!snapshot.allowed)return;
