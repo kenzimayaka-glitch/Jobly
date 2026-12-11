@@ -209,4 +209,17 @@ class NativeJobDetailScreenTest {
         assertFalse(NativeCareerJourneyContract.permits(data,JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",false).toString()))
         assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("missionRows",JSONArray().put(mission).put(mission))))
     }
+
+    @Test fun nativeFieldDeclarationRejectsForeignMissionAndUnverifiedClaims(){
+        val mission=NativeJourneyMission("m-1","Fixture",null,"ACCEPTED",0)
+        val data=NativeCareerJourneyData(null,null,1,0,false,null,listOf(mission))
+        val row=JSONObject().put("action","ADD_EVIDENCE").put("missionId","m-1").put("title","Fixture result").put("description","Recorded observation").put("metric","Volume").put("value",12.5).put("unit","units")
+        assertTrue(NativeCareerJourneyContract.permits(data,row.toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("missionId","m-2").toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("verified",true).toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("storageUrl","https://example.invalid/file").toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("value",1e13).toString()))
+        assertFalse(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("metric","").toString()))
+        assertTrue(NativeCareerJourneyContract.permits(data,JSONObject(row.toString()).put("metric","").put("unit","").put("value",JSONObject.NULL).toString()))
+    }
 }
