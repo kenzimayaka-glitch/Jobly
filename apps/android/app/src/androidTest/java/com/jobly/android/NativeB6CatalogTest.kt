@@ -68,8 +68,8 @@ class NativeB6CatalogTest {
         assertFalse(NativeB6CatalogContract.permits(data.copy(route="/admin"),"catalogRefresh",""))
         assertTrue(NativeB6CatalogContract.permits(data.copy(route="/partner/referral"),"catalogRefresh",""))
     }
-    @Test fun twentyB6TargetRoutesRejectActionsInUnavailableState(){
-        val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}+listOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility")
+    @Test fun twentyFourB6TargetRoutesRejectActionsInUnavailableState(){
+        val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}+listOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility","/campus","/communities","/events","/institution")
         for(route in routes){
             val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Unavailable").put("summary","Refresh").put("loadFailure",true)
             val loading=JSONObject(body.toString()).apply{remove("loadFailure");put("loading",true)}
@@ -94,6 +94,17 @@ class NativeB6CatalogTest {
         val action=JSONObject().put("kind","consume").put("id",row.id).put("passCode","JOBLY-MOB-"+"a".repeat(32)).toString()
         assertTrue(NativeB6CatalogContract.permits(state,"providerAction",action))
         assertFalse(NativeB6CatalogContract.permits(state.copy(providerWriteLocked=true),"providerAction",action))
+    }
+    @Test fun commissionPagesBeyondLegacyLimitRemainAdjacentAndOwnerScoped(){
+        val route="/partner/payment"
+        val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",true).put("institutionsUnavailable",false).put("heading","Payments").put("summary","").put("commissionPage",JSONObject().put("page",25).put("hasPrevious",true).put("hasNext",true))
+        val page=requireNotNull(NativeB6CatalogContract.parse(body,route))
+        assertTrue(NativeB6CatalogContract.permits(page,"commissionPage","24"))
+        assertTrue(NativeB6CatalogContract.permits(page,"commissionPage","26"))
+        assertFalse(NativeB6CatalogContract.permits(page,"commissionPage","27"))
+        assertFalse(NativeB6CatalogContract.permits(page.copy(route="/partner/profile"),"commissionPage","26"))
+        body.getJSONObject("commissionPage").put("page",401)
+        assertNull(NativeB6CatalogContract.parse(body,route))
     }
     @Test fun nativeMobilityPassStatesNeverExposeAnUnverifiedCode(){
         val route="/bons-plans/mobility/talent/pass"
