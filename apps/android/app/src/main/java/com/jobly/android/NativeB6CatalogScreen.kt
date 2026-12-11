@@ -168,6 +168,7 @@ internal object NativeB6CatalogContract {
         "providerPublish"->!data.providerWriteLocked&&NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->!data.providerWriteLocked&&NativeB6ProviderContract.permits(data,value)
         "mobilityDraft"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
+        "mobilitySubmit"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
         "social"->!data.providerWriteLocked&&NativeB6SocialContract.permits(data,value)
         "eventDraft"->data.route=="/events/create"&&data.allowed&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
