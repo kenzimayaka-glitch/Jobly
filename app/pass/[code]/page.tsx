@@ -7,19 +7,25 @@ type PassData = { passCode: string; status: string; passUsages: number; departCi
 export default function PublicPass() {
   const params = useParams<{ code: string }>();
   const code = String(params?.code || "");
+  return <PassContent key={code} code={code} />;
+}
+
+function PassContent({code}:{code:string}) {
   const [pass, setPass] = useState<PassData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!code) return;
+    if (!/^JOBLY-MOB-[0-9a-f]{32}$/.test(code)) { setError("Code Pass invalide."); setLoading(false); return; }
+    const controller = new AbortController();
     let cancelled = false;
     (async () => {
       try {
-        const r = await fetch(`/api/pass/${encodeURIComponent(code)}`,{cache:"no-store",referrerPolicy:"no-referrer"});
+        const r = await fetch(`/api/pass/${encodeURIComponent(code)}`,{cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal});
         const body = await r.json().catch(() => ({}));
         if (cancelled) return;
         if (!r.ok) { setError(body.message || "Pass introuvable."); return; }
+        if (body.pass?.passCode !== code || body.pass?.status !== "VALID" || !Number.isInteger(body.pass?.passUsages) || body.pass.passUsages <= 0) { setError("Pass introuvable ou invalide."); return; }
         setPass(body.pass);
       } catch {
         if (!cancelled) setError("Impossible de vérifier ce pass. Vérifie ta connexion.");
@@ -27,7 +33,7 @@ export default function PublicPass() {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [code]);
 
   const valid = pass && pass.status === "VALID" && (pass.passUsages ?? 0) > 0;
