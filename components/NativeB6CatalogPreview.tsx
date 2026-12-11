@@ -91,11 +91,11 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout}:{route:Route;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout,onPayoutSaved}:{route:Route;onPayoutSaved?:(draft:{provider:string;phone:string})=>void;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const inFlight=useRef(false),uncertain=useRef(false);
+ const inFlight=useRef(false),uncertain=useRef(false),autoOpened=useRef(false);
  const detail=detailRoute(route);
  const en=lang==="en";
  const needsShell=baRoute(route)||paymentRoute(route)||route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
@@ -173,7 +173,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      inFlight.current=true;
      try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
       close();setBusy(true);setError("");setNotice("");const result=await saveNativePayout(d,fresh.access_token);if(!active())return;
-      if(result.ok){const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true);}else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else setError(en?"Update refused.":"Modification refusée.");
+      if(result.ok){const confirmed=(await getSupabaseClient().auth.getSession()).data.session;if(!active()||confirmed?.user.id!==owner)return;onPayoutSaved?.(d);const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true);}else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else setError(en?"Update refused.":"Modification refusée.");
       onCommunityChanged?.();
      }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}}
      finally{inFlight.current=false;if(active())setBusy(false);}
@@ -288,6 +288,15 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   }catch{if(active())setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");}
   finally{if(epoch.current===ticket)setBusy(false);}
  }
+ useEffect(()=>{
+  if(!alpha||!["/partner/profile","/partner/payment"].includes(route)||autoOpened.current)return;
+  const attempt=()=>{if(autoOpened.current||location.pathname!==route||location.search||location.hash)return;autoOpened.current=true;void open();};
+  const timer=window.setTimeout(attempt,800);
+  window.addEventListener("jobly:alpha-native-ready",attempt);
+  return()=>{window.clearTimeout(timer);window.removeEventListener("jobly:alpha-native-ready",attempt);};
+  // Automatic presentation only; exact owner/route/nonce still checked by both bridges.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[alpha,route]);
  if(!alpha)return null;
  return <div className="mb-4"><button type="button" disabled={busy||uncertain.current||(needsShell&&!standaloneReady)} onClick={()=>void open()} className="min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{busy?(en?"Loading…":"Chargement…"):(en?"Open native Android view":"Ouvrir la vue Android native")}</button>{notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}{error&&<p role="alert" className="mt-2 text-sm">{error}</p>}{uncertain.current&&<button type="button" onClick={()=>window.location.reload()} className="min-h-12 underline">{en?"Reload and verify":"Recharger et vérifier"}</button>}</div>;
 }

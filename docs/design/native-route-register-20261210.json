@@ -833,16 +833,16 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged."
     },
     {
       "route": "/partner/profile",
       "source": "app/partner/profile/page.tsx",
-      "blob": "68d541089f98c0cf8d5473b37d0756d394e809d7",
+      "blob": "bfd238daf2b49087d5cfcf882063c00cc17fdc34",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.",
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.",
       "baselineBlob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb"
     },
     {
@@ -1933,7 +1933,7 @@
     {
       "route": "/api/partner/native-referral",
       "source": "app/api/partner/native-referral/route.ts",
-      "blob": "e22e79389e9165a1a705b09eada38982ec7acba0"
+      "blob": "f86c48b3bf2ce41586f30777bb924e0e7c827f79"
     },
     {
       "route": "/api/partner/profile",
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "c00a7ac0b6d587ad8e6a022731532d2ce3c4cd89",
-    "tree": "f627d9078ece9c1027ba2ba9ec33fb0a0fd5d6d2",
+    "commit": "eb10339c9196196337cc5992a83d8f1dbd925f11",
+    "tree": "a9225d3face8f513c810b7391e23d56fa630af4f",
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 2,
-    "qualification": "Two changed page blobs verified directly at c00a7ac0; no qualification implied."
+    "qualification": "Source API and profile page blobs reconciled; no qualification implied."
   }
 }

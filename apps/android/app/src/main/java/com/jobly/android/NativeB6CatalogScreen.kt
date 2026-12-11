@@ -169,7 +169,7 @@ internal object NativeB6CatalogContract {
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
     val mobilityForm=data.route=="/bons-plans/mobility"||data.route.endsWith("/talent/request")
-    val visible=if(data.route=="/events/create"||mobilityForm)emptyList() else data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
+    val visible=if(data.route=="/events/create"||mobilityForm)emptyList() else data.rows.filter{it.category!="PAYOUT_EDIT"&&(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
     Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp).testTag("native-b6-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -197,7 +197,7 @@ internal object NativeB6CatalogContract {
                 if(data.institutionsUnavailable)item{Text(label("Annuaire institutionnel indisponible.","Institution directory unavailable."))}
                 if(visible.isEmpty()&&(!communityDetail||data.membership=="MEMBER")&&!eventDetail&&data.route!="/events/create"&&data.qr==null&&!mobilityForm)item{Text(label("Aucun résultat","No results"))}
                 items(visible,key={it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(categoryLabel(row.category),style=MaterialTheme.typography.labelMedium);Text(row.title,style=MaterialTheme.typography.titleMedium);Text(row.detail)
+                    if(data.route !in setOf("/partner/profile","/partner/payment"))Text(categoryLabel(row.category),style=MaterialTheme.typography.labelMedium);Text(row.title,style=MaterialTheme.typography.titleMedium);Text(row.detail)
                     row.memberCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
                     row.postCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
                     if(data.route in NativeB6ProviderContract.routes)NativeB6ProviderActions(data,row,lang,onAction)
