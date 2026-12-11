@@ -93,7 +93,7 @@ internal object NativeB6CatalogContract {
     val detail=communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route=="/events/create"
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
-    val visible=data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
+    val visible=if(data.route=="/events/create")emptyList() else data.rows.filter{(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
     Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp).testTag("native-b6-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -117,12 +117,13 @@ internal object NativeB6CatalogContract {
                 if(eventDetail&&data.hasMedia)item{Text(label("Média disponible dans la vue complète.","Media available in full view."))}
                 if(eventDetail&&data.hasRegistration)item{Button(onClick={onAction("web","")}){Text(label("Inscription — vue complète","Registration — full view"))}}
                 if(data.institutionsUnavailable)item{Text(label("Annuaire institutionnel indisponible.","Institution directory unavailable."))}
-                if(visible.isEmpty()&&(!communityDetail||data.membership=="MEMBER")&&!eventDetail)item{Text(label("Aucun résultat","No results"))}
+                if(visible.isEmpty()&&(!communityDetail||data.membership=="MEMBER")&&!eventDetail&&data.route!="/events/create"&&data.qr==null)item{Text(label("Aucun résultat","No results"))}
                 items(visible,key={it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(categoryLabel(row.category),style=MaterialTheme.typography.labelMedium);Text(row.title,style=MaterialTheme.typography.titleMedium);Text(row.detail)
-                    row.memberCount?.let{Text((if(communityDetail)label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
-                    row.postCount?.let{Text((if(communityDetail)label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
+                    row.memberCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
+                    row.postCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
                     if((communityDetail&&data.membership=="MEMBER")||data.route=="/bons-plans")NativeB6SocialActions(data,row,lang,onAction)
+                    if(data.route.endsWith("/talent/programs")&&row.category=="AVAILABLE"){var confirmApply by remember(row.id){mutableStateOf(false)};if(confirmApply){Text(label("La candidature ne vaut pas accord de financement.","Applying does not approve funding."));Button(onClick={onAction("social",JSONObject().put("id",row.id).put("kind","apply").toString())}){Text(label("Confirmer la candidature","Confirm application"))};TextButton(onClick={confirmApply=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmApply=true}){Text(label("Candidater","Apply"))}}
                     if(row.href!=null&&data.allowed)Button(onClick={onAction("navigate",row.href)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Consulter","View"))}
                 }}}
                 if(data.truncated)item{Text(label("Résultats partiels. Consultez la vue complète.","Partial results. See full view."))}
