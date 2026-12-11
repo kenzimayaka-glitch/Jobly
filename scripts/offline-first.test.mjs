@@ -170,3 +170,37 @@ test("B8 offline CV guard checks owner, expiry and session after asynchronous re
   const guard=page.slice(start,end);
   for(const invariant of ["getSession()","g !== generation.current","owner.current !== authUserId","session?.user.id !== authUserId","Date.parse(snapshot.expiresAt) <= Date.now()"]) assert.ok(guard.includes(invariant),invariant);
 });
+
+
+test("B8 service worker bypasses private requests and never returns cached private navigation",async()=>{
+  const {runInNewContext}=await import("node:vm");
+  const origin="https://jobly.test",handlers={},writes=[],network=[];
+  const cache={match:async()=>undefined,put:async(key)=>{writes.push(key);}};
+  const ctx={self:{location:{origin},addEventListener:(n,f)=>{handlers[n]=f;}},URL,Response,Headers,caches:{open:async()=>cache},fetch:async(request)=>{network.push(request);throw Error("synthetic offline");}};
+  runInNewContext(await read("public/sw.js"),ctx);
+  const dispatch=(path,{method="GET",mode="navigate",headers={}}={})=>{
+    let response;
+    handlers.fetch({request:{url:new URL(path,origin).href,method,mode,headers:new Headers(headers)},respondWith:p=>{response=p;}});
+    return response;
+  };
+  for(const path of ["/api/profile","/auth/callback","/jobs?code=synthetic","/dashboard?_rsc=synthetic"]) assert.equal(dispatch(path),undefined,path);
+  assert.equal(dispatch("/dashboard",{headers:{Authorization:"Bearer synthetic"}}),undefined);
+  assert.equal(dispatch("/dashboard",{method:"POST"}),undefined);
+  assert.equal(dispatch("https://other.invalid/"),undefined);
+  assert.equal(network.length,0);
+  const redirect=await dispatch("/dashboard");
+  assert.equal(redirect.status,302);assert.equal(redirect.headers.get("location"),origin+"/offline");
+  const fallback=await dispatch("/offline");
+  assert.equal(fallback.status,503);assert.equal(fallback.headers.get("cache-control"),"no-store");
+  assert.equal(writes.length,0);
+});
+
+test("B8 offline record validates owner before expiry-based deletion",async()=>{
+  const store=await read("lib/offline-store.ts");
+  const start=store.indexOf("export async function getOfflineSnapshot("),end=store.indexOf("export async function updateOfflineSnapshot(",start);
+  const body=store.slice(start,end);
+  assert.match(body,/record\.userId !== resolvedUserId/);
+  assert.match(body,/snapshot\.userId !== resolvedUserId/);
+  assert.ok(body.indexOf("expectedAuthUserId && snapshot.authUserId !== expectedAuthUserId") < body.indexOf("await clearOfflineData"));
+  assert.match(body,/!Number\.isFinite\(expiry\)/);
+});
