@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const ctx = await getOrCreateJourney(request);
+    if(body.action==="ADD_EVIDENCE"&&body.requestId!==undefined&&["targetRole","targetDescription","targetHorizonMonths","consentFollowUp","reviewFrequency","status"].some(k=>body[k]!==undefined))return NextResponse.json({message:"Action de preuve isolée requise."},{status:400});
     const journeyPatch: Record<string, unknown> = {};
     for (const key of ["targetRole","targetDescription","targetHorizonMonths","consentFollowUp","reviewFrequency","status"]) {
       if (body[key] !== undefined) journeyPatch[key] = body[key];
@@ -131,6 +132,26 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.action === "ADD_EVIDENCE") {
+      // A native textual declaration has a stable request ID. Never mark it verified or attach arbitrary storage URLs.
+      if (body.requestId !== undefined) {
+        const reject = (message:string,status=400)=>NextResponse.json({message},{status});
+        const keys = ["action","requestId","missionId","title","description","metric","value","unit","acceptedByUser"];
+        const validText=(v:unknown,max:number,required=false)=>typeof v==="string"&&v.length<=max&&(!required||v.trim().length>0)&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(v);
+        if(Object.keys(body).some(k=>!keys.includes(k))||typeof body.requestId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId)||typeof body.missionId!=="string"||!ctx.missions.some((m:any)=>m.id===body.missionId)||body.acceptedByUser!==true||!validText(body.title,240,true)||!validText(body.description,2000)||!validText(body.metric,200)||!validText(body.unit,30)||!(body.value===null||typeof body.value==="number"&&Number.isFinite(body.value)&&Math.abs(body.value)<=1e12)||((body.value!==null||body.unit.trim())&&!body.metric.trim()))return reject("Déclaration de terrain invalide.");
+        const metadata={terrainKind:"NOTE",metric:body.metric.trim()||null,value:body.value,unit:body.unit.trim()||null};
+        const row={id:body.requestId,userId:ctx.user.id,missionId:body.missionId,type:"DECLARATION",provenance:"DECLARED",title:body.title.trim(),description:body.description.trim()||null,verified:false,acceptedByUser:true,metadata};
+        const lookup=()=>ctx.supabase.from("CareerEvidence").select("*").eq("id",row.id).eq("userId",ctx.user.id).maybeSingle();
+        const same=(existing:any)=>existing&&existing.missionId===row.missionId&&existing.title===row.title&&(existing.description??null)===row.description&&existing.type===row.type&&existing.acceptedByUser===true&&existing.metadata?.terrainKind==="NOTE"&&(existing.metadata?.metric??null)===metadata.metric&&(existing.metadata?.value??null)===metadata.value&&(existing.metadata?.unit??null)===metadata.unit;
+        const prior=await lookup();if(prior.error)throw Error(prior.error.message);
+        if(prior.data)return same(prior.data)?NextResponse.json({ok:true,evidence:prior.data,replayed:true}):reject("Identifiant de demande déjà utilisé.",409);
+        const saved=await ctx.supabase.from("CareerEvidence").insert(row).select("*").single();
+        if(saved.error?.code==="23505"){
+          const replay=await lookup();if(replay.error)throw Error(replay.error.message);
+          return same(replay.data)?NextResponse.json({ok:true,evidence:replay.data,replayed:true}):reject("Identifiant de demande déjà utilisé.",409);
+        }
+        if(saved.error||!saved.data)throw Error(saved.error?.message??"Déclaration non confirmée.");
+        return NextResponse.json({ok:true,evidence:saved.data},{status:201});
+      }
       const missionId = typeof body.missionId === "string" ? body.missionId : null;
       const title = typeof body.title === "string" ? body.title.trim() : "";
       if (!title) return NextResponse.json({ message: "Le titre de la preuve est requis." }, { status: 400 });
