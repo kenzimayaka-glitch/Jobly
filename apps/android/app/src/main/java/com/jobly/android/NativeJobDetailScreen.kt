@@ -109,20 +109,25 @@ internal object NativeApplicationReviewContract {
 /** Recorded milestones only; no invented historical stages or mutation actions. */
 internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?)
 internal object NativeApplicationTimelineContract {
+    fun parseDate(value:String):java.util.Date {
+        require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z").matches(value))
+        val parser=java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",java.util.Locale.ROOT).apply{isLenient=false;timeZone=java.util.TimeZone.getTimeZone("UTC")}
+        return requireNotNull(parser.parse(value))
+    }
     fun parse(o:org.json.JSONObject):NativeApplicationTimelineData?=runCatching{
         require(o.keys().asSequence().all{it in setOf("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt")})
         fun text(k:String,max:Int):String?{val v=o.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
-        fun date(k:String):String?=text(k,40)?.also{java.time.Instant.parse(it)}
+        fun date(k:String):String?=text(k,40)?.also{parseDate(it)}
         val id=requireNotNull(text("id",160));require(NativeApplicationReviewContract.route(id)!=null)
         val status=requireNotNull(text("status",32));require(status.matches(Regex("[A-Z_]{1,32}")))
         NativeApplicationTimelineData(id,requireNotNull(text("title",240)).also{require(it.isNotBlank())},text("company",180),status,date("createdAt"),date("submittedAt"),date("viewedAt"),date("interviewAt"))
     }.getOrNull()
-    fun milestones(data:NativeApplicationTimelineData)=listOf("created" to data.createdAt,"submitted" to data.submittedAt,"viewed" to data.viewedAt).mapNotNull{(key,value)->value?.let{key to java.time.Instant.parse(it)}}.sortedBy{it.second}
+    fun milestones(data:NativeApplicationTimelineData)=listOf("created" to data.createdAt,"submitted" to data.submittedAt,"viewed" to data.viewedAt).mapNotNull{(key,value)->value?.let{key to parseDate(it)}}.sortedBy{it.second}
 }
 @Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
-    fun format(value:java.time.Instant)=java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM).withLocale(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).withZone(java.time.ZoneId.systemDefault()).format(value)
+    fun format(value:java.util.Date)=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT,if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(value)
     val events=NativeApplicationTimelineContract.milestones(data)
     LazyColumn(modifier.fillMaxSize().testTag("native-application-timeline").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("Suivi de candidature","Application tracking"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
@@ -133,7 +138,7 @@ internal object NativeApplicationTimelineContract {
         item{Text(label("Jalons enregistrés","Recorded milestones"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
         if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
         items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
-        data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(java.time.Instant.parse(value)))}}}}
+        data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
         item{Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
     }
 }
