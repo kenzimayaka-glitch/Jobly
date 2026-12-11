@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : KYC Brand Ambassador natif et transfert recto-verso
+
+- Base 2c4cdcdd72f760a1299e8f4170c955cd039fc8b1. Routes /partner/kyc et /partner/onboarding : formulaire Compose avec consentements, sélection distincte du recto et du verso, limite 10 Mio par fichier et JPEG/PNG/PDF, permission de localisation à la demande, lecture ponctuelle bornée, confirmation explicite. Pas de suivi permanent, pas de cache fichier ni stockage de jeton Android.
+- Transfert natif fragmenté 24 Kio, identité de transfert et ordre de chaque face, validation des coordonnées et consentements, contrôle du propriétaire/nonce/route/session, réutilisation du POST /api/partner/ba-onboarding et relecture du dossier/accord par GET. Aucune approbation automatique ni action KYC réelle durant le développement. Verrou sur résultat incertain. Adaptateurs TypeScript du pont Android seulement ; aucune page Web/PWA ou API modifiée.
+- Réserves : durée de session existante 120 s à qualifier pour une saisie lente, limites de taille réseau/hébergeur à tester, affichage complet de l'accord et accès Partner après soumission à compléter, lecture physique GPS et reprise après coupure à qualifier. Tests instrumentés des gardes ajoutés ; CI et recette réelle non attestées au commit. Aucune promotion du registre (20 intégrales à qualifier, 32 partielles, 65 fallback). B8 du candidat précédent 48853867558 réussi ; Android 48853867598 en cours au relevé.
+
+---
+
 # 11/12/2026 — PASS 01 Android : commentaire natif depuis le fil et état autoritatif des paramètres
 
 - Base 17690c7ae578bde19431b833d1ed3b9be89f1951. Construction Kotlin sur /communities/[id] et /bons-plans : rédaction depuis le fil natif existant, limite 1000 caractères, revue puis confirmation explicite, verrou local de double clic, aucun succès affiché avant confirmation serveur. Réutilisation du contrat social et du transport existants ; la réponse confirmée revient au catalogue selon le comportement existant du pont.

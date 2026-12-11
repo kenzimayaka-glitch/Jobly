@@ -14,6 +14,20 @@ class NativeB6ResidualTest{
   assertFalse(NativeB6ResidualContract.payment("""{"method":"MTN_MOMO","reference":"TEST123","notes":"","approved":true}"""))
   assertFalse(NativeB6ResidualContract.payment("""{"method":"OTHER","reference":"x","notes":""}"""))
  }
+ @Test fun baTransferIsBoundToBothIdentityRoutesAndRequiresConsent(){
+  val row=NativeB6Row("ba-draft","BA_DRAFT","QA","",null,null,null)
+  val data=NativeB6Catalog("/partner/kyc",listOf(row),false,true,false)
+  val id="00000000-0000-4000-8000-000000000001"
+  val raw=JSONObject().put("id",id).put("frontMime","image/jpeg").put("frontSize",100).put("backMime","application/pdf").put("backSize",100).put("lat",4.0).put("lng",9.0).put("consents","""{"programme":true,"privacy":true,"security":true,"antiFraud":true}""")
+  assertTrue(NativeB6CatalogContract.permits(data,"baProofBegin",raw.toString()))
+  assertTrue(NativeB6CatalogContract.permits(data.copy(route="/partner/onboarding"),"baProofBegin",raw.toString()))
+  assertFalse(NativeB6CatalogContract.permits(data.copy(route="/partner/payment"),"baProofBegin",raw.toString()))
+  assertFalse(NativeB6CatalogContract.permits(data.copy(providerWriteLocked=true),"baProofBegin",raw.toString()))
+  raw.put("frontSize",10485761)
+  assertFalse(NativeBaProofContract.valid("baProofBegin",raw.toString()))
+  raw.put("frontSize",100).put("lat",91)
+  assertFalse(NativeBaProofContract.valid("baProofBegin",raw.toString()))
+ }
  @Test fun paymentAndKycRoutesAreBound(){
   assertTrue(NativeB6CatalogContract.acceptsRoute("/events/payment/fixture"))
   assertFalse(NativeB6CatalogContract.acceptsRoute("/events/payment/fixture?x=1"))

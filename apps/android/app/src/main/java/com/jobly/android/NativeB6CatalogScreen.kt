@@ -170,6 +170,7 @@ internal object NativeB6CatalogContract {
         "shareReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "commissionPage"->data.route=="/partner/payment"&&data.allowed&&data.commissionPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
         "payoutSave"->!data.providerWriteLocked&&data.route in setOf("/partner/profile","/partner/payment")&&data.allowed&&data.rows.any{it.category=="PAYOUT_EDIT"}&&NativeB6ResidualContract.payout(value)
+        "baProofBegin","baProofChunk","baProofSubmit"->baRoute(data.route)&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="BA_DRAFT"}&&NativeBaProofContract.valid(action,value)
         "baDraft"->!data.providerWriteLocked&&baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
         "paymentOpenEvent"->paymentRoute(data.route)&&data.allowed&&idPattern.matches(value)&&data.rows.any{it.category=="PAYMENT_EVENT"&&it.detail==value}
         "paymentProofBegin","paymentProofChunk","paymentProofSubmit"->paymentRoute(data.route)&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativePaymentProofContract.valid(action,value)
@@ -314,7 +315,7 @@ internal object NativeB6CatalogContract {
                     if(row.href!=null&&data.allowed)AlphaImmersiveButton(onClick={onAction("navigate",row.href)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Consulter","View"))}
                 }}}
                 if(data.rows.any{it.category=="PAYOUT_EDIT"}&&!data.providerWriteLocked)item{NativeB6PayoutForm(lang,onAction,data.payoutDetails)}
-                if(data.rows.any{it.category=="BA_DRAFT"}&&!data.providerWriteLocked)item{NativeB6BaDraft(lang,onAction)}
+                if(data.rows.any{it.category=="BA_DRAFT"}&&!data.providerWriteLocked)item{NativeBaProofForm(data,lang,onAction)}
                 data.providerPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("providerPage",(p.page-1).toString())}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<99999,onClick={onAction("providerPage",(p.page+1).toString())}){Text(label("Suivant","Next"))}}}}
                 data.commissionPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("commissionPage",(p.page-1).toString())}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext,onClick={onAction("commissionPage",(p.page+1).toString())}){Text(label("Suivant","Next"))}}}}
                 data.campusPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("campusPage","${p.page-1}:${p.category}")}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<9999,onClick={onAction("campusPage","${p.page+1}:${p.category}")}){Text(label("Suivant","Next"))}}}}

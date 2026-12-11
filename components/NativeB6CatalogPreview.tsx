@@ -17,6 +17,7 @@ import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
 import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
 import {createPaymentProofTransfer,submitAndroidPaymentProof} from "./native-android-payment-proof";
+import {createBaProofTransfer,submitAndroidBaProof} from "./native-android-ba-proof";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
@@ -176,8 +177,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    window.clearTimeout(timer);
-   const receiptTransfer=createPaymentProofTransfer();
-   const close=()=>{receiptTransfer.clear();window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
+   const receiptTransfer=createPaymentProofTransfer(),baTransfer=createBaProofTransfer();
+   const close=()=>{receiptTransfer.clear();baTransfer.clear();window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
@@ -280,6 +281,24 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      close();router.push("/events/"+msg.value);return;
+    }
+    if(baRoute(route)&&["baProofBegin","baProofChunk","baProofSubmit"].includes(msg.action)){
+     if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="BA_DRAFT"))return;
+     let proof:ReturnType<typeof baTransfer.receive>=null;
+     try{proof=baTransfer.receive(msg.action,msg.value);}catch{close();void open(campusRequest,undefined,1,en?"Identity transfer incomplete. Refresh before retrying.":"Transfert incomplet. Actualisez avant toute nouvelle tentative.",true,owner);return;}
+     if(!proof)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      const current=async()=>closeRef.current===close&&active()&&expiresAt>Date.now()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner;
+      if(!fresh||fresh.user.id!==owner||!await current()){close();return;}
+      const result=await submitAndroidBaProof(route,fresh.access_token,proof,current,ctrl.signal);
+      if(!active()||closeRef.current!==close)return;
+      const notice=result==="confirmed"?(en?"Application recorded. Human review pending.":"Dossier enregistré. Vérification humaine en attente."):result==="refused"?(en?"Application refused. Check your current status.":"Dossier refusé. Vérifiez votre statut."):(en?"Result uncertain. Verify before retrying.":"Résultat incertain. Vérifiez avant de réessayer.");
+      if(result==="uncertain")uncertain.current=true;
+      close();inFlight.current=false;void open(campusRequest,undefined,1,notice,true,owner,1,result==="uncertain");
+     }catch{if(active()&&closeRef.current===close){uncertain.current=true;close();inFlight.current=false;void open(campusRequest,undefined,1,en?"Result uncertain. Verify before retrying.":"Résultat incertain. Vérifiez avant de réessayer.",true,owner,1,true);}}finally{inFlight.current=false;}
+     return;
     }
     if(paymentRoute(route)&&["paymentProofBegin","paymentProofChunk","paymentProofSubmit"].includes(msg.action)){
      if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="PAYMENT_DRAFT"))return;

@@ -28,7 +28,7 @@ export async function fetchResidualCatalog(route:string,opts:RequestInit,lang:st
   add("status",l("État du dossier","Application status"),labels[String(d.kyc)]||l("Indisponible","Unavailable"));
   add("terms",l("Conditions du programme","Program terms"),clean(d.termsVersion,100));
   if(d.canSubmit)add("ba-draft",l("Préparer les consentements","Prepare consents"),"","BA_DRAFT");
-  summary=l("La localisation, les deux pièces et la transmission restent dans le formulaire sécurisé. Aucun accord automatique.","Location, both documents and submission remain in the secure form. No automatic approval.");
+  summary=l("Relevez votre position et transmettez les deux faces depuis le formulaire Android. La validation reste humaine.","Obtain your location and submit both sides in the Android form. Human review remains required.");
  }else if(paymentRoute(route)){
   const id=route.split("/").pop()!,d=await read("/api/events/payments/"+id+"/manual"),p=obj(d.payment),event=obj(d.event);
   if(p.id!==id||typeof p.amount!=="number"||!Number.isFinite(p.amount)||p.amount<0||typeof p.currency!=="string"||!/^[A-Z]{3}$/.test(p.currency)||!clean(event.title,300)||!["PUBLICATION","FEATURED"].includes(String(d.purpose))||typeof d.canSubmit!=="boolean")throw Error("payment");
