@@ -92,7 +92,7 @@ internal object NativeB6CatalogContract {
         if(!detail)require(listOf("heading","summary","membership","hasMedia","hasRegistration","qr").none{o.has(it)})
         if(route=="/events/create")require(allowed&&rows.all{it.category=="DOMAIN"})
         if(route.endsWith("/talent/programs"))require(rows.all{it.category in setOf("AVAILABLE","APPLIED","LOCKED")})
-        if(route.endsWith("/talent/status"))require(rows.all{it.category in setOf("DONE","STEP","REPAYMENT")})
+        if(route.endsWith("/talent/status"))require(rows.all{it.category in setOf("DONE","STEP","REPAYMENT","ROUTE_POINT")}&&rows.filter{it.category=="ROUTE_POINT"}.all{it.id in setOf("route-depart","route-arrivee")&&NativeB6MobilityFormContract.point(it)!=null})
         if(route.endsWith("/talent/pass"))require(rows.isEmpty())
         if(route in NativeB6ProviderContract.routes)require(allowed&&rows.all{NativeB6ProviderContract.validRow(route,it)})
         if(route=="/bons-plans/mobility")require(allowed&&rows.all{it.category=="CITY"})
@@ -256,7 +256,7 @@ internal object NativeB6CatalogContract {
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
     val mobilityForm=data.route=="/bons-plans/mobility"||data.route.endsWith("/talent/request")
-    val visible=if(data.route=="/events/create"||mobilityForm)emptyList() else data.rows.filter{it.category!="PAYOUT_EDIT"&&(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
+    val visible=if(data.route=="/events/create"||mobilityForm)emptyList() else data.rows.filter{it.category!="PAYOUT_EDIT"&&it.category!="ROUTE_POINT"&&(category=="ALL"||it.category==category)&&(it.title+" "+it.detail).contains(query.trim(),ignoreCase=true)}
     Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp).testTag("native-b6-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -268,6 +268,7 @@ internal object NativeB6CatalogContract {
                 if(data.providerWriteLocked)item{Text(label("Vérification requise avant toute nouvelle opération. Les actions sont verrouillées.","Verification required before another operation. Actions are locked."))}
                 if(data.route in NativeB6ProviderContract.serviceRoles&&!data.providerWriteLocked)item{NativeB6ProviderServiceForm(data,lang,onAction)}
                 if(mobilityForm&&!data.providerWriteLocked)item{NativeB6MobilityForm(data,lang,onAction)}
+                if(data.route.endsWith("/talent/status")){val from=data.rows.firstOrNull{it.id=="route-depart"};val to=data.rows.firstOrNull{it.id=="route-arrivee"};if(from!=null&&to!=null)item{NativeMobilityRouteDiagram(from,to,lang)}}
                 if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
                 if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={val page=data.campusPage;if(page!=null&&c!="INSTITUTION"&&c!=page.category)onAction("campusPage","1:"+c)else category=c},label={Text(categoryLabel(c))})}
                 if((data.route=="/communities"||communityDetail)&&!data.allowed)item{Text(label("Abonnement actif requis pour accéder aux communautés.","An active subscription is required to access communities."));Button(onClick={onAction("subscribe","")}){Text(label("Abonnement","Subscription"))}}
