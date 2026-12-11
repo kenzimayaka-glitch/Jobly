@@ -7,7 +7,7 @@ import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation"
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,providerRoles,providerServiceRoles,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService,verifyProviderNavigation} from "./native-b6-provider";
-import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
+import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft,nativeMobilityAttemptKey,submitNativeMobilityRequest,verifyNativeMobilityRequest} from "./native-b6-actions";
 import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
@@ -152,6 +152,10 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(route==="/campus"){const pagination=asRecord(data.pagination);if(pagination.page!==campusRequest.page||pagination.category!==campusRequest.category||typeof pagination.hasPrevious!=="boolean"||typeof pagination.hasNext!=="boolean"||pagination.hasPrevious!==(campusRequest.page>1))throw Error("campus-page");snapshot.campusPage={page:campusRequest.page,category:campusRequest.category,hasPrevious:pagination.hasPrevious,hasNext:pagination.hasNext};}
    }
    }catch(error){if(!completeB6Route(route)||!active())throw error;snapshot={route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Unable to load":"Chargement indisponible",summary:en?"Refresh to verify your information.":"Actualisez pour vérifier vos informations.",loadFailure:true,...(providerWriteLocked?{providerWriteLocked:true}:{})};}
+   if(route===mobilityPrefix+"request"&&!snapshot.loadFailure){
+    const key=nativeMobilityAttemptKey(owner);const raw=localStorage.getItem(key);
+    if(raw){let verified=false;let pending:Record<string,unknown>={};try{pending=asRecord(JSON.parse(raw));verified=typeof pending.id==="string"&&typeof pending.applicationId==="string"&&await verifyNativeMobilityRequest(pending.id,pending.applicationId,session.access_token);}catch{}if(verified&&active()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner){localStorage.setItem("jobly-mobility-request",JSON.stringify({id:pending.id}));localStorage.removeItem(key);snapshot.allowed=false;snapshot.rows=snapshot.rows.filter(r=>r.category!=="OFFER");snapshot.summary=en?"Request confirmed. Open Mobility status.":"Dossier confirmé. Ouvrez le suivi Mobility.";}else{snapshot.providerWriteLocked=true;snapshot.actionNotice=en?"A previous request is unconfirmed. Refresh or contact support.":"Une demande précédente reste à vérifier. Actualisez ou contactez l’assistance.";}}
+   }
    if(providerWriteLocked&&completeB6Route(route))snapshot.providerWriteLocked=true;
    if(payoutNotice&&!snapshot.loadFailure&&!["/partner/profile","/partner/payment"].includes(route))snapshot.actionNotice=payoutNotice;
    if(thread)snapshot.commentThread=await fetchCommentThread(route,thread,snapshot,opts);
@@ -275,6 +279,30 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
       else {const message=en?"Action rejected by Jobly.":"Action refusée par JOBLY.";setError(message);inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner);return;}
       onCommunityChanged?.();
      }catch{if(active()){const message=en?"Result uncertain. Verify before retrying.":"Résultat incertain. Vérifiez avant de réessayer.";uncertain.current=true;setError(message);onCommunityChanged?.();inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);}}
+     finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
+    if(msg.action==="mobilitySubmit"&&route===mobilityPrefix+"request"&&typeof msg.value==="string"){
+     const draft=validateMobilityDraft(msg.value),offer=snapshot.rows.filter(r=>r.category==="OFFER");
+     if(!draft||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||offer.length!==1)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      const key=nativeMobilityAttemptKey(owner);
+      if(localStorage.getItem(key)){close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);return;}
+      const requestId=crypto.randomUUID(),applicationId=offer[0].id;
+      localStorage.setItem(key,JSON.stringify({id:requestId,applicationId}));
+      close();setBusy(true);
+      const result=await submitNativeMobilityRequest(draft,applicationId,requestId,fresh.access_token);
+      if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner)return;
+      if(result.state==="confirmed"){
+       localStorage.setItem("jobly-mobility-request",JSON.stringify({id:requestId}));localStorage.removeItem(key);router.push(mobilityPrefix+"status");return;
+      }
+      if(result.state==="refused"){localStorage.removeItem(key);setError(en?"Request refused. Check the accepted offer and employer agreement.":"Demande refusée. Vérifiez l’offre acceptée et la convention employeur.");}
+      else setError(en?"Request not confirmed. Refresh to reconcile; do not submit again.":"Demande non confirmée. Actualisez pour vérifier, sans nouvelle soumission.");
+      inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);
+     }catch{if(active()){setError(en?"Request not confirmed. Refresh to reconcile.":"Demande non confirmée. Actualisez pour vérifier.");inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);}}
      finally{inFlight.current=false;if(active())setBusy(false);}
      return;
     }
