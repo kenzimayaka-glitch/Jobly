@@ -15,6 +15,7 @@ class NativeRouteAdmissionTest(private val declared:String,private val route:Str
    "activation"->{assertTrue(declared,NativeActivationContract.accepts(origin+route,origin));assertFalse(NativeActivationContract.accepts(origin+route+"?code=123456",origin))}
    "recovery"->{assertTrue(declared,NativeRecoveryContract.accepts(origin+route,origin));assertFalse(NativeRecoveryContract.accepts(origin+route+"?code=123456",origin))}
    "public"->{assertEquals(declared,route,NativePublicRoutes.resolve(origin+route,origin));assertNull(NativePublicRoutes.resolve("https://other.test"+route,origin))}
+   "ecosystem"->{assertTrue(declared,NativeEcosystemContract.accepts(origin+route,origin));assertFalse(NativeEcosystemContract.accepts("https://other.test"+route,origin));assertFalse(NativeEcosystemContract.validAction("admin"))}
    "pass"->{assertNotNull(declared,NativePublicPassContract.code(route));assertNull(NativePublicPassContract.code(route+"x"))}
    else->{
     val nav=AlphaNativeNavigation()
@@ -70,7 +71,7 @@ class NativeRouteAdmissionTest(private val declared:String,private val route:Str
    arrayOf("/dashboard","/dashboard","talent","navigation"),
    arrayOf("/decouvrir-jobly","/decouvrir-jobly","talent","public"),
    arrayOf("/download","/download","talent","public"),
-   arrayOf("/ecosystem","/ecosystem","talent","navigation"),
+   arrayOf("/ecosystem","/ecosystem","talent","ecosystem"),
    arrayOf("/events/[id]","/events/fixture-1","talent","b6"),
    arrayOf("/events/create","/events/create","talent","b6"),
    arrayOf("/events","/events","talent","b6"),

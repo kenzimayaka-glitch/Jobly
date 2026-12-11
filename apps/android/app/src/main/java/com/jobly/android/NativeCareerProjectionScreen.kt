@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -20,6 +21,7 @@ internal data class NativeRadarOffer(val id:String,val source:String,val title:S
 internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean,val radarOffers:List<NativeRadarOffer> = emptyList(),val goals:List<String> = emptyList(),val city:String?=null,val sampleSize:Int?=null)
 internal object NativeCareerProjectionContract {
     val routes=mapOf("/career-gps" to "gps","/career-gap" to "gap","/readiness" to "readiness","/opportunity-radar" to "radar")
+    fun isAvailable(offer:NativeRadarOffer,now:Long)=offer.expiresAt==null||offer.expiresAt>now
     val ctaActions=setOf("primaryCta","secondaryCta")
     val destinations=mapOf("careerOs" to "/career-os","careerJourney" to "/career-journey","careerGps" to "/career-gps","careerGap" to "/career-gap","careerReadiness" to "/readiness","careerRadar" to "/opportunity-radar")
     fun parse(o:JSONObject,route:String):NativeCareerProjection?=runCatching{
@@ -60,6 +62,8 @@ internal object NativeCareerProjectionContract {
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun score(value:Double?)=value?.let{java.text.NumberFormat.getNumberInstance(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(it)+" %"}?:"—"
+    var now by remember(data){mutableLongStateOf(System.currentTimeMillis())}
+    LaunchedEffect(data){if(data.kind=="radar"){while(data.radarOffers.any{it.expiresAt!=null&&it.expiresAt>now}){delay(1000);now=System.currentTimeMillis()}}}
     val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";"radar"->"Opportunity Radar";else->"Career Readiness"}
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
@@ -78,7 +82,9 @@ internal object NativeCareerProjectionContract {
                         Text(listOfNotNull(offer.location,offer.contract,offer.remote).joinToString(" · "))
                         Text(label("Source","Source")+" : "+if(offer.source=="recruiter")label("Recruteur","Recruiter")else label("Découverte","Discovery"))
                         Text(label("Compatibilité","Match")+" : "+score(offer.score))
-                        AlphaImmersiveButton(onClick={onOffer(offer.route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-radar-offer-"+offer.source+"-"+offer.id)){Text(label("Consulter l’offre","View offer"))}
+                        val available=NativeCareerProjectionContract.isAvailable(offer,now)
+                        if(!available)Text(label("Offre expirée","Offer expired"),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.labelLarge)
+                        AlphaImmersiveButton(onClick={if(NativeCareerProjectionContract.isAvailable(offer,System.currentTimeMillis()))onOffer(offer.route)},enabled=available,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-radar-offer-"+offer.source+"-"+offer.id)){Text(if(available)label("Consulter l’offre","View offer")else label("Offre indisponible","Offer unavailable"))}
                     }}}
                 }else{
                 item{AlphaImmersiveCard(Modifier.fillMaxWidth(),featured=true){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){

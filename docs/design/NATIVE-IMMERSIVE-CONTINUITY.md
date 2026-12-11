@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : contrôle contradictoire matrice et disponibilité Radar
+
+- Base 33c82d24dbebf746b256ed2a65007e3483322ccf. Correction du cas /ecosystem dans les 52 admissions : contrat NativeEcosystemContract dédié (pas un onglet Talent), origine et action admin refusée. Opportunity Radar : état Compose d'expiration recalculé pendant la consultation, bouton désactivé à échéance, seconde vérification à l'action ; aucune offre supprimée ni score inventé. Test instrumenté limite temporelle et rendu indisponible ajouté.
+- B6 déclenché sur changements des adaptateurs natifs et matrice de routes, sans modifier la logique des recettes. Les tests B7/B8/Android restent automatiques. Sur 06a09fe1, compilation APK et confidentialité SUCCESS, émulateur encore en cours au relevé. Sur 33c82d24, campagnes Android/B7/B8 lancées ; le nouveau SHA remplace ce candidat pour les admissions.
+- Réserves maintenues : admission des routes n'est pas validation des fonctions, accessibilité, E2E hébergés ni appareil physique ; liste exhaustive des candidatures, export CV officiel/ATS, Career mutations et autres complétudes à poursuivre. Aucune promotion. Android exclusivement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : qualification des 52 routes et sécurisation candidatures
 
 - Base 06a09fe1296b0833c6e05c9912998845d5a2178a. B6 48858769212 SUCCESS, B7 48858769433 SUCCESS, B8 48858769214 SUCCESS ; Android 48858769197 en cours au relevé.

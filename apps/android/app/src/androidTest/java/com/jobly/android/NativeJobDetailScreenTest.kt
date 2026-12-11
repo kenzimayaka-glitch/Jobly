@@ -214,6 +214,20 @@ class NativeJobDetailScreenTest {
         compose.runOnIdle{assertEquals("/jobs/offer-1?source=discovery",selected)}
     }
 
+    @Test fun expiredRadarOfferCannotBeOpened(){
+        val offer=NativeRadarOffer("expired-1","discovery","Fixture expired offer",null,null,null,null,null,1L)
+        assertFalse(NativeCareerProjectionContract.isAvailable(offer,1L))
+        assertTrue(NativeCareerProjectionContract.isAvailable(offer,0L))
+        assertTrue(NativeCareerProjectionContract.isAvailable(offer.copy(expiresAt=null),Long.MAX_VALUE))
+        val data=NativeCareerProjection("radar",null,null,null,null,null,emptyList(),false,listOf(offer),emptyList(),null,1)
+        var selected:String?=null
+        compose.setContent{AlphaDesignTheme("light"){NativeCareerProjectionScreen(data,"fr",{}, {selected=it})}}
+        compose.onNodeWithTag("native-career-projection").performScrollToIndex(2)
+        compose.onNodeWithText("Offre expirée").assertIsDisplayed()
+        compose.onNodeWithTag("native-radar-offer-discovery-expired-1").assertIsNotEnabled()
+        compose.runOnIdle{assertNull(selected)}
+    }
+
     @Test fun journeyManagementRejectsForeignMissionAndInvalidTransition(){
         val mission=JSONObject().put("id","m-1").put("title","Fixture mission").put("status","PROPOSED").put("progress",0)
         val row=JSONObject().put("missionRows",JSONArray().put(mission)).put("goalRows",JSONArray()).put("followUp",false)
