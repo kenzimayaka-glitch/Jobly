@@ -52,6 +52,14 @@
 
 ---
 
+# Vague 1 — contre-audit de provenance métier hébergée
+
+- Candidat de qualification e8ef51eccb72cc7e324ea4e942ea29e1f10a4414 : B8 48891890894 SUCCESS 8/8, confidentialité Android SUCCESS, compilation et instrumentation 48891891013 en cours au relevé. Campagne visuelle avec fixtures : 12 captures attendues, non encore examinées.
+- Vérification Vercel en lecture seule de l'hôte configuré dans le build Android : jobly-c0651-b653hvn5s-portfolio-5555.vercel.app, déploiement dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR READY, branche e2e/recette, SHA da669d217976212008d7de7aaa6b9f449b2cd0f2. Ce SHA n'est pas le candidat de la vague 1 et ne démontre pas la présence des adaptateurs Career récents. Recette métier hébergée exacte NON ATTESTÉE. Aucun déploiement Web/PWA déclenché, aucune donnée réelle modifiée.
+- La revue physique, la parité exhaustive, les éventuelles limites des projections et l'élimination des secours internes restent des réserves. Vague 1 OUVERTE ; ne pas promouvoir les cinq routes ni démarrer vague 2.
+
+---
+
 # 11/12/2026 — Vague 1 : qualification métier et visuelle par écran
 
 - Candidat applicatif c826e2e73e765e2141d92a68782a4bad4be8559e : Android 48890167568 SUCCESS 3/3, 161/161 tests instrumentés (aucun ignoré/échec), B7 48890167615 SUCCESS, B8 48890167733 SUCCESS 8/8, compilation du pont 48890167626 SUCCESS. APK 16576955720 ; rapports 16577840560.
