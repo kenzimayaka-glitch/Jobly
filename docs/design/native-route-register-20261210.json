@@ -341,18 +341,18 @@
       "source": "app/bons-plans/mobility/talent/pass/page.tsx",
       "blob": "25c131d84e87ef65e410eae58c6a782064cfb3e3",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "Owner-authenticated /api/mobility/pass, QR; no client grant.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/bons-plans/mobility/talent/programs",
       "source": "app/bons-plans/mobility/talent/programs/page.tsx",
       "blob": "2d719762045927aa63dee031cff274f221f972cc",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "GET request/programs, program-applications; preserve eligibility.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native verified program list and existing applications, gated explicit application to canonical POST; no funding approval, confirmation identity verified. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/bons-plans/mobility/talent/request",
@@ -368,9 +368,9 @@
       "source": "app/bons-plans/mobility/talent/status/page.tsx",
       "blob": "a15a0e797f81213da5b95fac10fd9df1516d24b8",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/mobility/request; existing status and map.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner-scoped request lookup using legacy ID only as untrusted hint; eligibility, recruiter guarantee, steps and repayment summary; map and full schedule remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/bons-plans",
@@ -379,7 +379,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST /api/bon-plans; moderation, interactions and comments; role and ownership test pending.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native published feed/search/category and ecosystem links; proposal, moderation, reactions, comments and sharing remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native published feed/search/category and ecosystem links; proposal, moderation, reactions, comments and sharing remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity. 11/12/2026 third wave: Native explicit like/save/comment submission, existing feed refreshed after server confirmation. Comments reading, proposals, moderation and share remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/campus",
@@ -478,7 +478,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 B6 second pass: Native Community discussion, real subscription and membership, exact community-bound published posts, explicit join/publish via original API, no optimistic success or auto retry, full Web for comments/reactions/report/share. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 B6 second pass: Native Community discussion, real subscription and membership, exact community-bound published posts, explicit join/publish via original API, no optimistic success or auto retry, full Web for comments/reactions/report/share. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified. 11/12/2026 third wave: Native explicit react, comment submission and report reason; existing canonical APIs, confirmation and no automatic retry. Comments reading and invite/share remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/communities",
@@ -557,9 +557,9 @@
       "source": "app/events/create/page.tsx",
       "blob": "8079df9e5ee21871c7554e5652c887af9e336a28",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "POST /api/events/media and /api/events; explicit rights/safety consent; publication/payment handoff.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 third wave: Native draft with domain, title, description, mode, city, organizer and registration URL; handed off in memory to existing Web form, consent reset; no automatic creation, payment or media upload. Dates and remaining form still Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
     },
     {
       "route": "/events",
