@@ -73,6 +73,7 @@ export default function CandidaturesPage() {
   const ownerRef=useRef<string|null>(null);
   const timelinePreview=useRef<(()=>void)|null>(null);
   const previewEpoch=useRef(0);
+  const patchBusy=useRef(false);
 
   const load = useCallback(async (t: string) => {
     const epoch=sessionEpoch.current;
@@ -102,27 +103,32 @@ export default function CandidaturesPage() {
   }, [router, load]);
 
   async function patch(id: string, payload: Record<string, unknown>) {
-    if (!token||!ownerRef.current) return;
-    const epoch=sessionEpoch.current;
-    setSavingId(id);
+    if (!token||!ownerRef.current||patchBusy.current) return;
+    const owner=ownerRef.current;const epoch=sessionEpoch.current;
+    patchBusy.current=true;setSavingId(id);
     setNotice(null);
     try {
-      const res = await fetch(`/api/applications/${id}`, {
+      const fresh=await getSupabaseClient().auth.getSession();
+      if(sessionEpoch.current!==epoch||fresh.data.session?.user.id!==owner||ownerRef.current!==owner)return;
+      const accessToken=fresh.data.session.access_token;
+      const res = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify(payload),
       });
       const body = await res.json();
       if(sessionEpoch.current!==epoch)return;
       if (!res.ok) {
-        setNotice(body.message || "Mise à jour impossible.");
+        if(res.status===409)await load(accessToken);
+        if(sessionEpoch.current===epoch)setNotice(body.message || "Mise à jour impossible.");
         return;
       }
-      setApps((prev) => prev.map((a) => (a.id === id ? { ...a, ...body.application, statusLabel: a.statusLabel } : a)));
-      await load(token);
+      await load(accessToken);
+      if(sessionEpoch.current===epoch)setNotice("Mise à jour confirmée par le serveur.");
     } catch {
       if(sessionEpoch.current===epoch)setNotice("Erreur réseau, réessaie.");
     } finally {
+      patchBusy.current=false;
       if(sessionEpoch.current===epoch)setSavingId(null);
     }
   }
@@ -138,7 +144,7 @@ export default function CandidaturesPage() {
     const nonce=crypto.randomUUID();
     const clean=(v:string,max:number)=>v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max);
     const date=(v:string|null|undefined)=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
-    const snapshot={id:app.id,title:clean(app.job?.title||"Offre",240),company:app.job?.companyName?clean(app.job.companyName,180):null,status:app.status,createdAt:date(app.createdAt),submittedAt:date(app.submittedAt),viewedAt:date(app.viewedAt),interviewAt:date(app.interviewAt)};
+    const snapshot={id:app.id,title:clean(app.job?.title||"Offre",240),company:app.job?.companyName?clean(app.job.companyName,180):null,status:app.status,statusSource:app.statusSource==="CANDIDATE"||app.statusSource==="RECRUITER"?app.statusSource:null,createdAt:date(app.createdAt),submittedAt:date(app.submittedAt),viewedAt:date(app.viewedAt),interviewAt:date(app.interviewAt)};
     let timer:number|undefined;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;timelinePreview.current=null;};
     let connected=false;
@@ -146,14 +152,24 @@ export default function CandidaturesPage() {
       const msg=JSON.parse(String(event.data));if(timelinePreview.current!==close||msg.nonce!==nonce||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||location.pathname+location.search!==route)return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(msg.action==="web"||msg.action==="closed"){close();return;}
-      if(!connected||msg.action!=="timelineReview"||msg.value!==app.id||!["PREPARED","USER_REVIEW"].includes(app.status))return;
+      if(!connected||msg.id!==app.id||typeof msg.value!=="string")return;
+      const review=msg.action==="timelineReview"&&msg.value===app.id&&["PREPARED","USER_REVIEW"].includes(app.status);
+      let payload:Record<string,unknown>|null=null;
+      if(app.statusSource==="CANDIDATE"){
+        if(msg.action==="timelineProof"&&app.status==="DISCOVERED"&&msg.value.length<=2048){try{const u=new URL(msg.value);if(["https:","http:"].includes(u.protocol)&&!u.username&&!u.password)payload={proofUrl:u.toString()};}catch{}}
+        if(msg.action==="timelineInterview"&&["SUBMITTED","ACKNOWLEDGED"].includes(app.status)&&Number.isFinite(Date.parse(msg.value))&&new Date(msg.value).toISOString()===msg.value)payload={interviewAt:msg.value};
+        if(msg.action==="timelineDecision"&&["SUBMITTED","ACKNOWLEDGED","INTERVIEW"].includes(app.status)&&["OFFER","REJECTED"].includes(msg.value))payload={status:msg.value};
+      }
+      if(!review&&!payload)return;
       const fresh=await getSupabaseClient().auth.getSession();
       if(timelinePreview.current!==close||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||fresh.data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
-      close();router.push("/applications/review/"+encodeURIComponent(app.id));
+      close();if(review){router.push("/applications/review/"+encodeURIComponent(app.id));return;}
+      if(payload)await patch(app.id,payload);
     }catch{if(timelinePreview.current===close)close();}};
     timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}
   }
+  function safeProof(value:string|null){try{const u=new URL(value||"");return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.toString():null;}catch{return null;}}
   const visibleApps=alpha?apps.filter(a=>stage==="all"||(stage==="progress"&&["DISCOVERED","PREPARED","USER_REVIEW","SUBMITTING","SUBMITTED","ACKNOWLEDGED"].includes(a.status))||(stage==="interview"&&a.status==="INTERVIEW")||(stage==="result"&&["OFFER","REJECTED"].includes(a.status))):apps;
   if (loading) {
     return <main className="talent-shell grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
@@ -216,7 +232,7 @@ export default function CandidaturesPage() {
             {visibleApps.map((app) => {
               const isOpen = openId === app.id;
               const isSaving = savingId === app.id;
-              const canDeclareFinal = ["SUBMITTED", "ACKNOWLEDGED", "INTERVIEW"].includes(app.status) && app.statusSource !== "RECRUITER";
+              const canDeclareFinal = ["SUBMITTED", "ACKNOWLEDGED", "INTERVIEW"].includes(app.status) && app.statusSource === "CANDIDATE";
               return (
                 <div key={app.id} className="talent-card rounded-[20px] border border-slate-100 bg-white p-4 shadow-[0_8px_20px_rgba(22,37,74,0.06)]">
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : app.id)} className="flex w-full items-start gap-3.5 text-left">
@@ -245,7 +261,7 @@ export default function CandidaturesPage() {
                         </p>
                       )}
 
-                      {app.status === "DISCOVERED" && (
+                      {app.status === "DISCOVERED" && app.statusSource==="CANDIDATE" && (
                         <div>
                           <label className="mb-1 block text-xs font-bold text-navy">Lien vers ta preuve de candidature</label>
                           <div className="flex gap-2">
@@ -268,7 +284,7 @@ export default function CandidaturesPage() {
                         </div>
                       )}
 
-                      {["SUBMITTED", "ACKNOWLEDGED"].includes(app.status) && (
+                      {["SUBMITTED", "ACKNOWLEDGED"].includes(app.status) && app.statusSource==="CANDIDATE" && (
                         <div>
                           <label className="mb-1 block text-xs font-bold text-navy">Date d'entretien</label>
                           <div className="flex gap-2">
@@ -320,8 +336,8 @@ export default function CandidaturesPage() {
                         </div>
                       )}
 
-                      {app.proofUrl && (
-                        <a href={app.proofUrl} target="_blank" rel="noreferrer" className="block text-xs font-bold text-jobly-blue">
+                      {safeProof(app.proofUrl) && (
+                        <a href={safeProof(app.proofUrl)!} target="_blank" rel="noopener noreferrer" className="block text-xs font-bold text-jobly-blue">
                           Voir la preuve jointe →
                         </a>
                       )}
