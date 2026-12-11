@@ -16,6 +16,8 @@ export default function CareerJourneyPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [recovery,setRecovery]=useState<{owner:string;payload:Record<string,unknown>;state:"pending"|"rejected"|"uncertain"}|null>(null);
+  const recoveryRef=useRef<Record<string,unknown>|null>(null);
   const [evidenceFor, setEvidenceFor] = useState<string | null>(null);
   const [evidenceTitle, setEvidenceTitle] = useState("");
   const [evidenceDescription, setEvidenceDescription] = useState("");
@@ -45,36 +47,43 @@ export default function CareerJourneyPage() {
 
   useEffect(()=>{
     let live=true;const client=getSupabaseClient();
-    const clear=()=>{epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;setOwner(null);setData(null);setLoading(false);setBusy(false);setMessage("");setEvidenceFor(null);setEvidenceTitle("");setEvidenceDescription("");setEvidenceMetric("");setEvidenceValue("");};
+    const clear=()=>{recoveryRef.current=null;setRecovery(null);epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;setOwner(null);setData(null);setLoading(false);setBusy(false);setMessage("");setEvidenceFor(null);setEvidenceTitle("");setEvidenceDescription("");setEvidenceMetric("");setEvidenceValue("");};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
     const revoke=()=>{clear();router.replace("/");};
     window.addEventListener("jobly:device-session-revoked",revoke);
     const hide=()=>{previewSeq.current++;preview.current?.();};window.addEventListener("pagehide",hide);
     const epoch=epochRef.current;
     void client.auth.getSession().then(({data})=>{if(!live||epochRef.current!==epoch)return;if(!data.session){clear();router.replace("/");return;}ownerRef.current=data.session.user.id;setOwner(data.session.user.id);void load();}).catch(()=>{if(live&&epochRef.current===epoch){clear();setMessage("Session indisponible.");}});
-    return()=>{live=false;epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",hide);};
+    return()=>{live=false;recoveryRef.current=null;epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",hide);};
   },[router,load]);
 
-  async function post(body:Record<string,unknown>){
-    const expected=ownerRef.current;if(!expected||busyRef.current||!data)return false;
+  async function post(body:Record<string,unknown>,recover=false){
+    const expected=ownerRef.current;if(!expected||busyRef.current||!data||(recoveryRef.current&&recoveryRef.current!==body))return false;
     const epoch=epochRef.current;const active=()=>epochRef.current===epoch&&ownerRef.current===expected;
     busyRef.current=true;setBusy(true);setMessage("");
+    let dispatched=false;let rejected=false;
+    if(recover){recoveryRef.current=body;setRecovery({owner:expected,payload:body,state:"pending"});}
     try{
       const headers=await authHeaders(expected);if(!active())return false;
+      dispatched=true;
       const res=await fetch("/api/career-journey",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body)});
       const json=await res.json();
-      if(!res.ok||json.ok!==true)throw Error(json.message||"Action impossible.");
+      if(!res.ok||json.ok!==true){rejected=[400,401,403,404,409,422,429].includes(res.status);throw Error(json.message||"Action impossible.");}
       await authHeaders(expected);if(!active())return false;
+      if(recover){recoveryRef.current=null;setRecovery(null);}
       await load();if(!active())return false;
       setMessage("Action confirmée par le serveur.");return true;
-    }catch(e){if(active())setMessage(e instanceof Error?e.message:"Action impossible.");return false;}
+    }catch(e){if(active()){
+      if(recover){const uncertain=dispatched&&!rejected;setRecovery({owner:expected,payload:body,state:uncertain?"uncertain":"rejected"});}
+      setMessage(dispatched&&!rejected?"Résultat non confirmé. Vérifiez le parcours avant toute nouvelle action.":e instanceof Error?e.message:"Action impossible.");
+    }return false;}
     finally{busyRef.current=false;if(active())setBusy(false);}
   }
 
   async function openNativeJourney(){
     const expected=ownerRef.current;const route="/career-journey";
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
-    if(!alpha||!bridge||!data?.journey||!expected||busyRef.current||location.pathname+location.search!==route)return;
+    if(!alpha||!bridge||!data?.journey||!expected||busyRef.current||recoveryRef.current||location.pathname+location.search!==route)return;
     const epoch=epochRef.current;const attempt=++previewSeq.current;
     const active=()=>epochRef.current===epoch&&previewSeq.current===attempt&&ownerRef.current===expected&&location.pathname+location.search===route;
     try{await authHeaders(expected);}catch{return;}if(!active())return;
@@ -107,11 +116,12 @@ export default function CareerJourneyPage() {
         if(raw.action==="CREATE_GOAL"&&exact(["action","title","description"])&&text(raw.title,240)&&typeof raw.description==="string"&&raw.description.length<=2000&&(raw.description===""||text(raw.description,2000)))payload={action:raw.action,title:raw.title.trim(),description:raw.description.trim()};
         if(raw.action==="CREATE_MISSION"&&exact(["action","title","objective"])&&text(raw.title,240)&&text(raw.objective,2000))payload={action:raw.action,title:raw.title.trim(),objective:raw.objective.trim()};
         if(raw.action==="UPDATE_MISSION"&&exact(["action","missionId","missionAction","expectedStatus"])&&typeof raw.missionAction==="string"&&Object.prototype.hasOwnProperty.call(transitions,raw.missionAction)&&missionRows.some((m:any)=>m.id===raw.missionId&&m.status===raw.expectedStatus&&transitions[raw.missionAction].includes(m.status)))payload={action:raw.action,missionId:raw.missionId,missionAction:raw.missionAction,expectedStatus:raw.expectedStatus};
+        if(raw.action==="ADD_EVIDENCE"&&exact(["action","missionId","title","description","metric","value","unit"])&&missionRows.some((m:any)=>m.id===raw.missionId)&&text(raw.title,240)&&[["description",2000],["metric",200],["unit",30]].every(([key,max])=>typeof raw[key as string]==="string"&&(raw[key as string]===""||text(raw[key as string],max as number)))&&(raw.value===null||typeof raw.value==="number"&&Number.isFinite(raw.value)&&Math.abs(raw.value)<=1e12)&&((raw.value===null&&!raw.unit.trim())||raw.metric.trim()))payload={action:"ADD_EVIDENCE",requestId:crypto.randomUUID(),missionId:raw.missionId,title:raw.title.trim(),description:raw.description.trim(),metric:raw.metric.trim(),value:raw.value,unit:raw.unit.trim(),acceptedByUser:true};
         if(raw.action==="REASSESS"&&exact(["action"]))payload={action:raw.action};
         if(raw.action==="FOLLOW_UP"&&exact(["action","consentFollowUp"])&&typeof raw.consentFollowUp==="boolean"&&typeof snapshot.followUp==="boolean"&&raw.consentFollowUp!==snapshot.followUp)payload={consentFollowUp:raw.consentFollowUp};
         if(!payload)return;
         await authHeaders(expected);if(preview.current!==close||!active()||busyRef.current)return;
-        close();await post(payload);return;
+        close();await post(payload,true);return;
       }
       if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action))return;
       await authHeaders(expected);if(preview.current!==close||!active())return;
@@ -121,9 +131,15 @@ export default function CareerJourneyPage() {
     try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:management}));}catch{close();}
   }
 
+  function recoveryPanel(){
+    if(!recovery||recovery.owner!==owner||!owner)return null;
+    const p=recovery.payload;const evidence=p.action==="ADD_EVIDENCE"&&typeof p.requestId==="string";
+    return <section role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-slate-900"><h2 className="font-semibold">Action native à rapprocher</h2><p className="mt-2 text-sm">{recovery.state==="pending"?"Enregistrement en cours.":recovery.state==="uncertain"?"Résultat incertain : vérifiez les données serveur. Aucun renvoi automatique.":"Action refusée ou non transmise. La saisie reste disponible dans cette session."}</p>{typeof p.title==="string"&&<p className="mt-2 font-medium break-words">{p.title}</p>}{typeof (p.description??p.objective)==="string"&&<p className="whitespace-pre-wrap break-words text-sm">{String(p.description??p.objective)}</p>}{typeof p.metric==="string"&&p.metric&&<p className="text-sm">{p.metric} : {String(p.value??"—")} {String(p.unit??"")}</p>}<div className="mt-3 flex flex-wrap gap-2">{evidence&&recovery.state!=="pending"&&data&&<button disabled={busy} onClick={()=>void post(p,true)} className="min-h-12 rounded-xl border px-3 font-semibold">Renvoyer la même déclaration</button>}<button disabled={busy} onClick={()=>void load()} className="min-h-12 rounded-xl border px-3">Actualiser le parcours</button><button disabled={busy} onClick={()=>{recoveryRef.current=null;setRecovery(null);}} className="min-h-12 rounded-xl border px-3">Fermer après vérification</button></div></section>;
+  }
+
   if (loading) return <main className="min-h-screen p-8"><p>J’IA prépare ton Career Journey…</p></main>;
 
-  if(!owner||!data)return <main className="min-h-screen p-8"><p role="alert">{message||"Career Journey indisponible."}</p>{owner&&<button onClick={()=>void load()} className="mt-4 rounded-xl border p-3">Réessayer</button>}</main>;
+  if(!owner||!data)return <main className="min-h-screen p-8"><p role="alert">{message||"Career Journey indisponible."}</p>{recoveryPanel()}{owner&&<button onClick={()=>void load()} className="mt-4 rounded-xl border p-3">Réessayer</button>}</main>;
   const journey = data?.journey;
   const snapshot = journey?.latestSnapshot || {};
   return (
@@ -134,11 +150,12 @@ export default function CareerJourneyPage() {
           <h1 className="mt-1 text-3xl font-semibold">Votre carrière, suivie dans le temps.</h1>
           <p className="mt-2 max-w-3xl text-slate-600">J’IA relie objectif, écarts, actions, preuves facultatives et réévaluation. Vous acceptez, refusez ou modifiez chaque proposition.</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            {alpha&&<button disabled={busy} onClick={()=>void openNativeJourney()} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold">Aperçu Android natif</button>}
+            {alpha&&<button disabled={busy||!!recovery} onClick={()=>void openNativeJourney()} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold">Aperçu Android natif</button>}
             <button disabled={busy} onClick={() => post({ action: "REASSESS" })} className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Réévaluer avec J’IA</button>
             <button disabled={busy} onClick={() => post({ consentFollowUp: !journey?.consentFollowUp })} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold">{journey?.consentFollowUp ? "Suivi activé" : "Activer le suivi"}</button>
           </div>
           {message && <p className="mt-3 text-sm text-slate-600">{message}</p>}
+          {recoveryPanel()}
         </header>
 
         <section className="grid gap-4 md:grid-cols-4">
