@@ -46,7 +46,8 @@ class NativePublicPagesTest {
         }
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Politique de confidentialité")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Politique de confidentialité").assertIsDisplayed()
-        compose.onNodeWithText("← Retour à JOBLY").performClick()
+        compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("← Retour à JOBLY")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("← Retour à JOBLY").assertIsDisplayed().performClick()
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Politique de confidentialité")).fetchSemanticsNodes().isEmpty() }
     }
 }

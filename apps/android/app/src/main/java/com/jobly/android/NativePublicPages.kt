@@ -58,17 +58,15 @@ internal object NativePublicRoutes {
 @Composable internal fun NativePublicPage(route: String, onHome: () -> Unit, modifier: Modifier = Modifier) {
     val document = NativePublicRoutes.documents.getValue(route)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = 780.dp).fillMaxWidth(),
+        Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) { Text("← Retour à JOBLY") }
+            LazyColumn(Modifier.widthIn(max = 780.dp).fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
                     Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY",
                         Modifier.width(128.dp).height(44.dp))
                     Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("← Retour à JOBLY")
-                    }
                     Text(document.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                     document.date?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
