@@ -2,6 +2,8 @@
 - B8 48725348203 4/5, job 149781394844 : test provider workspace exige préfixe exact val detail=communityDetail(route), alors que la condition workspaceRoutes a été ajoutée en tête. Remplacement par contrôle de présence dans la même expression des clauses Community, Event, prestataires et nouveaux workspaces ; exigences conservées et renforcées, aucune modification fonctionnelle du parseur.
 - B6 48725348083 SUCCESS et B7 48725348268 SUCCESS sur 0b0500c1 ; Web 48725348282 CANCELLED, Android encore en cours au dernier relevé. Relancer les contrats B8 et Android via push du test ; ne pas déclarer vert sans nouvelle preuve. Pas de changement PROD.
 
+- Dernier relevé : sur 770b5b20, B6 [48725544567](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544567) SUCCESS (suite synthétique incluse), B7 [48725544625](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544625) SUCCESS, B8 48725544590 FAILURE, Web [48725544685](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544685) IN_PROGRESS, Android 48725545284 IN_PROGRESS. Après correction du test d70c64ff, B8 [48725705481](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725705481) et Android [48725705461](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725705461) IN_PROGRESS. Aucun vert anticipé. Pas de recette hébergée réelle.
+
 ---
 
 # 11/12/2026 — B6 passe 8 complément : recettes applicatives synthétiques
