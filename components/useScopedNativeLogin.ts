@@ -1,9 +1,11 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {useAndroidAlphaNavigation} from "./useAndroidAlphaNavigation";
+import {JOBLY_IDENTITY_V2} from "@/lib/identity-v2";
+import {MANAGED_ACTIVATION_ENABLED} from "@/lib/managed-activation-policy";
 type Bridge={postMessage:(value:string)=>void;onmessage:((e:MessageEvent)=>void)|null};
 export function useScopedNativeLogin(route:"/partner/login"|"/institution/login",authenticate:(id:string,password:string)=>Promise<void>){
- const android=useAndroidAlphaNavigation(),[available,setAvailable]=useState(false),nonce=useRef(""),flight=useRef(false),latest=useRef(authenticate);
+ const android=useAndroidAlphaNavigation(),[available,setAvailable]=useState(false),nonce=useRef(""),flight=useRef(false),latest=useRef(authenticate),openRef=useRef<(()=>void)|null>(null),autoOpened=useRef(false);
  latest.current=authenticate;
  const bridge=()=> (window as unknown as {joblyNativeLogin?:Bridge}).joblyNativeLogin;
  useEffect(()=>{
@@ -22,9 +24,13 @@ export function useScopedNativeLogin(route:"/partner/login"|"/institution/login"
    finally{flight.current=false;}
   };
   b.onmessage=receive;
+  const open=()=>{if(!exact()||flight.current)return;const n=crypto.randomUUID();nonce.current=n;try{b.postMessage(JSON.stringify({type:"open",nonce:n,activation:MANAGED_ACTIVATION_ENABLED,recovery:route==="/partner/login"||JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED}));}catch{nonce.current="";}};
+  openRef.current=open;
+  // Native presentation by default on these two exact Android routes; no automatic authentication.
+  if(!autoOpened.current){autoOpened.current=true;open();}
   const close=()=>{if(nonce.current)send("close",nonce.current);nonce.current="";};
   window.addEventListener("pagehide",close);
-  return()=>{close();window.removeEventListener("pagehide",close);if(b.onmessage===receive)b.onmessage=null;};
+  return()=>{openRef.current=null;close();window.removeEventListener("pagehide",close);if(b.onmessage===receive)b.onmessage=null;};
  },[android,route]);
- return {available,open:()=>{if(!available||flight.current)return;const b=bridge();if(!b)return;nonce.current=crypto.randomUUID();try{b.postMessage(JSON.stringify({type:"open",nonce:nonce.current}));}catch{nonce.current="";}}};
+ return {available,open:()=>{if(available&&!flight.current)openRef.current?.();}};
 }

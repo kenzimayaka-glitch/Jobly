@@ -24,6 +24,14 @@ internal object NativeLoginContract {
              uri.encodedPath in setOf("/partner/login","/institution/login") && uri.encodedQuery == null) &&
             uri.encodedFragment == null
     }
+    fun scopedDestination(state: NativeLoginState, action: String): String? {
+        if (state.busy || state.route !in setOf("/partner/login","/institution/login")) return null
+        return when (action) {
+            "activation" -> if(state.activation) "/auth/activation" else null
+            "recovery" -> if(state.recovery) "/?screen=forgot" else null
+            else -> null
+        }
+    }
     fun validIdentifier(value: String) = value.trim().length in 1..40
     fun validNonce(value: String) = value.matches(Regex("[A-Za-z0-9-]{20,80}"))
     fun error(value: String) = when (value) {
@@ -34,16 +42,17 @@ internal object NativeLoginContract {
     }
 }
 
-internal data class NativeLoginState(val nonce: String, val busy: Boolean = false, val error: String? = null, val route:String = "/")
+internal data class NativeLoginState(val nonce: String, val busy: Boolean = false, val error: String? = null, val route:String = "/", val activation:Boolean = false, val recovery:Boolean = false)
 
 @Composable
 internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
-    onSubmit: (String, String, Boolean) -> Unit, onClose: () -> Unit) {
+    onSubmit: (String, String, Boolean) -> Unit, onClose: () -> Unit, onScopedAction: (String) -> Unit = {}) {
     // Deliberately not rememberSaveable: no credentials in Bundle or durable storage.
     var identifier by remember(state.nonce) { mutableStateOf("") }
     var password by remember(state.nonce) { mutableStateOf("") }
     var reveal by remember(state.nonce) { mutableStateOf(false) }
     var keepSession by remember(state.nonce) { mutableStateOf(false) }
+    val scoped=state.route in setOf("/partner/login","/institution/login")
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -53,9 +62,10 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
             Column(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(when(state.route){"/partner/login"->"Connexion partenaire Mobility";"/institution/login"->"Connexion institutionnelle";else->"Connexion"}, style = MaterialTheme.typography.headlineSmall)
-                OutlinedTextField(identifier, { identifier = it.take(80) }, Modifier.fillMaxWidth(),
+                if(scoped) Text(if(state.route=="/institution/login") "Utilisez les identifiants remis par votre référent Jobly." else "Utilisez votre compte JOBLY (identifiant et mot de passe).", style=MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(identifier, { identifier = it.take(if(scoped)40 else 80) }, Modifier.fillMaxWidth(),
                     enabled = !state.busy, label = { Text("Identifiant") }, singleLine = true)
-                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(),
+                OutlinedTextField(password, { password = if(scoped)it.take(512) else it }, Modifier.fillMaxWidth(),
                     enabled = !state.busy, label = { Text("Mot de passe") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
@@ -78,9 +88,12 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     }
                     Text(if (state.busy) "Connexion en cours…" else "Se connecter")
                 }
+                if(scoped && state.activation) TextButton(onClick={password="";reveal=false;onScopedAction("activation")}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!state.busy){Text("Première connexion")}
+                if(scoped && state.recovery) TextButton(onClick={password="";reveal=false;onScopedAction("recovery")}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!state.busy){Text("Mot de passe oublié")}
+                if(state.route=="/institution/login") Text("Pour un nouvel accès, contactez votre référent Jobly.",style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { password = ""; reveal = false; onClose() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.busy) {
-                    Text("Autres options de connexion")
+                    Text(if(scoped) "Retour" else "Autres options de connexion")
                 }
             }
             }

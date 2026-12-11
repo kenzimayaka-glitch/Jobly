@@ -49,6 +49,17 @@ class NativeImmersiveContractsTest {
         assertEquals("Mot de passe incorrect.", NativeLoginContract.error("Mot de passe incorrect."))
         assertEquals("Connexion impossible. Réessayez.", NativeLoginContract.error("unexpected private detail"))
     }
+    @Test fun scopedNativeLoginNavigationRespectsRouteBusyAndFlags() {
+        val partner=NativeLoginState("fixture",route="/partner/login",activation=true,recovery=true)
+        val institution=NativeLoginState("fixture",route="/institution/login")
+        assertEquals("/auth/activation",NativeLoginContract.scopedDestination(partner,"activation"))
+        assertEquals("/?screen=forgot",NativeLoginContract.scopedDestination(partner,"recovery"))
+        assertEquals(null,NativeLoginContract.scopedDestination(institution,"activation"))
+        assertEquals(null,NativeLoginContract.scopedDestination(institution,"recovery"))
+        assertEquals(null,NativeLoginContract.scopedDestination(partner.copy(busy=true),"recovery"))
+        assertEquals(null,NativeLoginContract.scopedDestination(partner.copy(route="/"),"recovery"))
+        assertEquals(null,NativeLoginContract.scopedDestination(partner,"https://example.org"))
+    }
     @Test fun recoveryContractKeepsServerProofScopeAndCodePolicy() {
         val origin = "https://jobly.example"
         assertTrue(NativeRecoveryContract.accepts("$origin/auth/recovery", origin))

@@ -441,3 +441,14 @@ test("B6 device inputs are restricted to exact trusted BA and payment routes",()
  const a=read(k+"MainActivity.kt"),h=read(k+"NativeB6DeviceInputs.kt"),manifest=read("apps/android/app/src/main/AndroidManifest.xml");
  assert.ok(a.includes("onGeolocationPermissionsShowPrompt"));assert.ok(a.includes("p.callback.invoke(p.origin,allowed,false)"));assert.ok(a.includes("Intent.EXTRA_MIME_TYPES"));assert.ok(a.includes("expectedUrl!=webView.url"));assert.ok(h.includes('"/partner/onboarding","/partner/kyc"'));assert.ok(manifest.includes("ACCESS_FINE_LOCATION"));assert.ok(!manifest.includes("ACCESS_BACKGROUND_LOCATION"));
 });
+
+
+test("Scoped login native-by-default preserves both conditional links and canonical auth",()=>{
+ const h=read("components/useScopedNativeLogin.ts"),n=read(k+"NativeLoginScreen.kt"),a=read(k+"MainActivity.kt");
+ assert.ok(h.includes("if(!autoOpened.current){autoOpened.current=true;open();}"));
+ assert.ok(h.includes('recovery:route==="/partner/login"||JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED'));
+ assert.ok(h.includes("activation:MANAGED_ACTIVATION_ENABLED"));
+ assert.ok(n.includes('onScopedAction("activation")'));assert.ok(n.includes('onScopedAction("recovery")'));
+ assert.ok(a.includes("NativeLoginContract.scopedDestination(state,action)"));assert.ok(a.includes("channel.url!=webView.url"));
+ assert.ok(n.includes('state.busy || state.route !in setOf("/partner/login","/institution/login")'));
+});
