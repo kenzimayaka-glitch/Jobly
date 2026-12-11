@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {getSupabaseClient} from "@/lib/supabase";
 import {useI18n} from "@/lib/i18n";
 import {cleanCompanyName} from "@/lib/jobContent";
+import {requestNativeDetail} from "@/lib/job-detail-match-handoff";
 type Job={id:string;source:string;title:string;company:{name:string}|null;location:string|null;contractType:string|null;remoteMode:string|null;matchPercent:number;deadlineExpired?:boolean;applicationReady:boolean};
 type Bridge={postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null};
 const MAX=400;
@@ -69,7 +70,7 @@ export default function NativeJobsPreview({owner,jobs,total,loading,error,hasMor
            const ok=allowed&&(isFavorite?current.onFavorite(job,body.action==="save"):current.onBasket(job,body.action==="basketAdd"));
            if(!ok){close();}return;
          }
-         if(body.action==="navigate"&&ch.allowed.has(body.value)){close(false);router.push(body.value);return;}
+         if(body.action==="navigate"&&ch.allowed.has(body.value)){requestNativeDetail(ch.owner,body.value);close(false);router.push(body.value);return;}
          if(body.action==="web"&&body.value==="")close(false);
       };
       await send(ch,"open");
