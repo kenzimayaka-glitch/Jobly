@@ -377,8 +377,23 @@ test("B6 provider native flow uses verified provider roles and existing assignme
  const n=read(k+"NativeB6ProviderActions.kt"),a=read(k+"AlphaNativeNavigation.kt"),w=read("components/native-b6-provider.ts"),p=read("components/NativeB6CatalogPreview.tsx");
  for(const term of ['provider.kycStatus!=="VERIFIED"','provider.status!=="ACTIVE"','role==="FINANCE"?"FINANCING":role','/api/mobility/partner/assignments','status==="IN_PROGRESS"','data.assignments.some'])assert.ok(w.includes(term),term);
  assert.match(n,/!data.route.endsWith\("\/validations"\)/);
- assert.match(a,/NativeB6ProviderContract.routes\[route\]/);
+ assert.match(a,/NativeB6ProviderContract.navigationRole\(route,state\?\.role\?\.removePrefix\("mobility-"\)\)/);
+ assert.match(a,/state\?\.role=="mobility-"\+data.providerRole/);
  assert.match(p,/sendProviderAction\(req,fresh.access_token\)/);
  assert.doesNotMatch(w,/\/api\/mobility\/partner\/validate|localStorage|sessionStorage/);
  assert.match(read("components/mobility/PartnerAssignments.tsx"),/providerRoute\(pathname\)&&<NativeB6CatalogPreview/);
+});
+
+test("B6 provider workspace has exact role navigation, scoped reports and explicit existing service publication",()=>{
+ const n=read(k+"NativeB6ProviderActions.kt"),s=read(k+"NativeB6CatalogScreen.kt"),p=read("components/NativeB6CatalogPreview.tsx"),w=read("components/native-b6-provider.ts");
+ assert.match(s,/val detail=communityDetail\(route\).*route in NativeB6ProviderContract.routes.*route in NativeB6ProviderContract.workspaceRoutes/);
+ assert.match(s,/NativeB6ProviderContract.validWorkspace\(route,it,rows\)/);
+ assert.match(n,/it.href in workspaceLinks\(role\)/);
+ assert.match(w,/!ids.has\(x.id\)/);
+ assert.match(w,/providerServiceDraft/);
+ assert.match(w,/fetch\("\/api\/mobility\/partner\/services",\{method:"POST"/);
+ assert.match(p,/publishProviderService\(route,draft,fresh.access_token\)/);
+ assert.match(read(k+"MainActivity.kt"),/matchesB6ProviderSnapshot\(b6Snapshot\)/);
+ assert.match(n,/Confirmer la publication de ce service/);
+ assert.match(read("app/bons-plans/mobility/partner/layout.tsx"),/kycStatus === "VERIFIED"/);
 });
