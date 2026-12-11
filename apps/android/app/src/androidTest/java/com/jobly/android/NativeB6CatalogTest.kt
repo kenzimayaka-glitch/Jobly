@@ -66,7 +66,28 @@ class NativeB6CatalogTest {
         assertTrue(NativeB6CatalogContract.permits(data,"catalogRefresh",""))
         assertFalse(NativeB6CatalogContract.permits(data,"catalogRefresh","mutation"))
         assertFalse(NativeB6CatalogContract.permits(data.copy(route="/admin"),"catalogRefresh",""))
-        assertFalse(NativeB6CatalogContract.permits(data.copy(route="/partner/referral"),"catalogRefresh",""))
+        assertTrue(NativeB6CatalogContract.permits(data.copy(route="/partner/referral"),"catalogRefresh",""))
+    }
+    @Test fun tenB6TargetRoutesRejectActionsInUnavailableState(){
+        val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}
+        for(route in routes){
+            val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Unavailable").put("summary","Refresh").put("loadFailure",true)
+            val state=requireNotNull(NativeB6CatalogContract.parse(body,route))
+            assertTrue(NativeB6CatalogContract.permits(state,"catalogRefresh",""))
+            for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
+            assertNull(NativeB6CatalogContract.parse(JSONObject(body.toString()).put("allowed",true),route))
+        }
+    }
+    @Test fun nativeProviderPaginationAndUncertaintyCannotAuthorizeWrites(){
+        val route="/bons-plans/mobility/partner/validations"
+        val row=NativeB6Row("00000000-0000-0000-0000-000000000001","TRANSPORT:IN_PROGRESS","Fixture","",null,null,null)
+        val state=NativeB6Catalog(route,listOf(row),false,true,false,providerPage=NativeProviderPage(2,true,true))
+        assertTrue(NativeB6CatalogContract.permits(state,"providerPage","1"))
+        assertTrue(NativeB6CatalogContract.permits(state,"providerPage","3"))
+        assertFalse(NativeB6CatalogContract.permits(state,"providerPage","4"))
+        val action=JSONObject().put("kind","consume").put("id",row.id).put("passCode","JOBLY-MOB-"+"a".repeat(32)).toString()
+        assertTrue(NativeB6CatalogContract.permits(state,"providerAction",action))
+        assertFalse(NativeB6CatalogContract.permits(state.copy(providerWriteLocked=true),"providerAction",action))
     }
     @Test fun nativeMobilityPassStatesNeverExposeAnUnverifiedCode(){
         val route="/bons-plans/mobility/talent/pass"

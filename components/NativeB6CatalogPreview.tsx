@@ -123,7 +123,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    try{
    if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
    else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId,paymentPage,payoutNotice),route};}
-   else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage),route};if(providerWriteLocked)snapshot.providerWriteLocked=true;}
+   else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage),route};}
+   // Lock survives authoritative refresh after an uncertain write, including profile and programs.
    else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts,route===mobilityPrefix+"programs"?providerPage:undefined);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
    else{
@@ -136,6 +137,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(route==="/campus"){const pagination=asRecord(data.pagination);if(pagination.page!==campusRequest.page||pagination.category!==campusRequest.category||typeof pagination.hasPrevious!=="boolean"||typeof pagination.hasNext!=="boolean"||pagination.hasPrevious!==(campusRequest.page>1))throw Error("campus-page");snapshot.campusPage={page:campusRequest.page,category:campusRequest.category,hasPrevious:pagination.hasPrevious,hasNext:pagination.hasNext};}
    }
    }catch(error){if(!completeB6Route(route)||!active())throw error;snapshot={route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Unable to load":"Chargement indisponible",summary:en?"Refresh to verify your information.":"Actualisez pour vérifier vos informations.",loadFailure:true,...(providerWriteLocked?{providerWriteLocked:true}:{})};}
+   if(providerWriteLocked&&completeB6Route(route))snapshot.providerWriteLocked=true;
    if(payoutNotice&&!snapshot.loadFailure&&!["/partner/profile","/partner/payment"].includes(route))snapshot.actionNotice=payoutNotice;
    if(thread)snapshot.commentThread=await fetchCommentThread(route,thread,snapshot,opts);
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
@@ -147,7 +149,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();if(msg.action==="closed"&&completeB6Route(route)&&!uncertain.current)autoOpened.current=null;return;}
     if(!connected)return;
-    if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value===""))return;
+    if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value==="")&&!(completeB6Route(route)&&msg.action==="catalogRefresh"&&msg.value===""))return;
     if(msg.action==="commentsOpen"||msg.action==="commentsBack"){
      if(inFlight.current||typeof msg.value!=="string"||!(msg.action==="commentsOpen"?commentThreadEndpoint(route,msg.value,snapshot):msg.value===""&&snapshot.commentThread))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,msg.action==="commentsOpen"?msg.value:undefined);}finally{inFlight.current=false;}return;
@@ -181,9 +183,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="providerBack"&&providerRoute(route)&&!route.endsWith("/dashboard")&&msg.value===""){
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push("/bons-plans/mobility/partner/dashboard");return;
     }
-    if(msg.action==="catalogRefresh"&&msg.value===""&&route!==mobilityPrefix+"pass"&&(route!=="/partner/referral"||snapshot.loadFailure)){
+    if(msg.action==="catalogRefresh"&&msg.value===""&&route!==mobilityPrefix+"pass"){
      if(inFlight.current||(uncertain.current&&!providerWriteLocked))return;
-     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,thread,paymentPage,undefined,true,owner,providerPage,providerWriteLocked);}finally{inFlight.current=false;}return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||(expiresAt<=Date.now()&&!completeB6Route(route))){close();return;}close();inFlight.current=false;void open(campusRequest,thread,paymentPage,undefined,true,owner,providerPage,providerWriteLocked);}finally{inFlight.current=false;}return;
     }
     if(msg.action==="passRefresh"&&route===mobilityPrefix+"pass"&&msg.value===""){
      if(inFlight.current)return;
@@ -193,13 +195,13 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push("/partner");return;
     }
     if(msg.action==="payoutSave"&&(route==="/partner/profile"||route==="/partner/payment")){
-     const d=typeof msg.value==="string"?parsePayoutDraft(msg.value):null;if(!d||!snapshot.allowed||!snapshot.rows.some(r=>r.category==="PAYOUT_EDIT")||inFlight.current||uncertain.current)return;
+     const d=typeof msg.value==="string"?parsePayoutDraft(msg.value):null;if(!d||!snapshot.allowed||snapshot.providerWriteLocked||!snapshot.rows.some(r=>r.category==="PAYOUT_EDIT")||inFlight.current||uncertain.current)return;
      inFlight.current=true;
      try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
       close();setBusy(true);setError("");setNotice("");const result=await saveNativePayout(d,fresh.access_token);if(!active())return;
-      if(result.ok){const confirmed=(await getSupabaseClient().auth.getSession()).data.session;if(!active()||confirmed?.user.id!==owner)return;onPayoutSaved?.(d);const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true,owner);}else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else {const refused=en?"Update refused. No transfer performed.":"Modification refusée. Aucun transfert effectué.";setError(refused);inFlight.current=false;void open(campusRequest,undefined,paymentPage,refused,true,owner);}
+      if(result.ok){const confirmed=(await getSupabaseClient().auth.getSession()).data.session;if(!active()||confirmed?.user.id!==owner)return;onPayoutSaved?.(d);const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true,owner);}else if(result.uncertain){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);}}else {const refused=en?"Update refused. No transfer performed.":"Modification refusée. Aucun transfert effectué.";setError(refused);inFlight.current=false;void open(campusRequest,undefined,paymentPage,refused,true,owner);}
       onCommunityChanged?.();
-     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}}
+     }catch{if(active()){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);}}}
      finally{inFlight.current=false;if(active())setBusy(false);}
      return;
     }
@@ -259,7 +261,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      close();onEventDraft(draft);return;
     }
     if(msg.action==="social"&&typeof msg.value==="string"){
-     const req=socialRequest(route,msg.value,snapshot,mobilityRequestId);if(!req||inFlight.current||uncertain.current)return;
+     const req=socialRequest(route,msg.value,snapshot,mobilityRequestId);if(!req||snapshot.providerWriteLocked||inFlight.current||uncertain.current)return;
      inFlight.current=true;
      try{
       const fresh=(await getSupabaseClient().auth.getSession()).data.session;
@@ -268,10 +270,10 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
       const result=await sendSocial(req,fresh.access_token);
       if(!active())return;
       if(result.ok){const message=req.kind==="apply"?(en?"Application submitted, not funding approval.":"Candidature transmise, sans accord de financement."):(en?"Action confirmed by Jobly.":"Action confirmée par JOBLY.");setNotice(message);onCommunityChanged?.();inFlight.current=false;void open(campusRequest,undefined,paymentPage,message,true,owner);return;}
-      else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");}
-      else setError(en?"Action rejected by Jobly.":"Action refusée par JOBLY.");
+      else if(result.uncertain){const message=en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.";uncertain.current=true;setError(message);if(route===mobilityPrefix+"programs"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);return;}}
+      else {const message=en?"Action rejected by Jobly.":"Action refusée par JOBLY.";setError(message);if(route===mobilityPrefix+"programs"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner);return;}}
       onCommunityChanged?.();
-     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");onCommunityChanged?.();}}
+     }catch{if(active()){const message=en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.";uncertain.current=true;setError(message);if(route===mobilityPrefix+"programs"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);return;}onCommunityChanged?.();}}
      finally{inFlight.current=false;if(active())setBusy(false);}
      return;
     }

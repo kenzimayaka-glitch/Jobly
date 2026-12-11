@@ -48,7 +48,7 @@ internal object NativeB6CatalogContract {
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
         val arr=o.getJSONArray("rows");require(arr.length()<=200)
-        if(o.has("loadFailure")){require(completeB6Route(route)&&o.get("loadFailure")==true&&arr.length()==0&&!bool("allowed")&&!bool("truncated")&&!bool("institutionsUnavailable"));require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","loadFailure","providerWriteLocked")});val locked=if(o.has("providerWriteLocked")){require(route.startsWith("/bons-plans/mobility/partner/")&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false;return NativeB6Catalog(route,emptyList(),false,false,false,txt(o,"heading",300),txt(o,"summary",4000),providerWriteLocked=locked,loadFailure=true)}
+        if(o.has("loadFailure")){require(completeB6Route(route)&&o.get("loadFailure")==true&&arr.length()==0&&!bool("allowed")&&!bool("truncated")&&!bool("institutionsUnavailable"));require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","loadFailure","providerWriteLocked")});val locked=if(o.has("providerWriteLocked")){require(completeB6Route(route)&&route!="/partner/referral"&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false;return@runCatching NativeB6Catalog(route,emptyList(),false,false,false,txt(o,"heading",300),txt(o,"summary",4000),providerWriteLocked=locked,loadFailure=true)}
         val seen=mutableSetOf<String>()
         val rows=(0 until arr.length()).map{i->
             val row=arr.getJSONObject(i)
@@ -139,7 +139,7 @@ internal object NativeB6CatalogContract {
             require(page is Number&&page.toDouble()==page.toInt().toDouble()&&page.toInt() in 1..99999&&prev is Boolean&&next is Boolean&&prev==(page.toInt()>1))
             NativeProviderPage(page.toInt(),prev,next)
         }else null
-        val providerWriteLocked=if(o.has("providerWriteLocked")){require(isProviderList&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false
+        val providerWriteLocked=if(o.has("providerWriteLocked")){require(completeB6Route(route)&&route!="/partner/referral"&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false
         NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage,commentThread,payoutDetails,commissionPage,referralKyc,passState,passCode,passUsages,actionNotice,providerPage,providerWriteLocked)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=if(data.loadFailure)value.isEmpty()&&action in setOf("catalogRefresh","web") else when(action){
@@ -150,19 +150,19 @@ internal object NativeB6CatalogContract {
         "institutionLogout"->data.route=="/institution"&&data.allowed&&value.isEmpty()&&data.rows.any{it.category=="SIGNOUT"}
         "providerBack"->completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&value.isEmpty()
         "providerPage"->data.allowed&&data.providerPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
-        "catalogRefresh"->acceptsRoute(data.route)&&!data.route.endsWith("/talent/pass")&&data.route!="/partner/referral"&&value.isEmpty()
+        "catalogRefresh"->acceptsRoute(data.route)&&!data.route.endsWith("/talent/pass")&&value.isEmpty()
         "passRefresh"->data.route=="/bons-plans/mobility/talent/pass"&&data.passState!=null&&value.isEmpty()
         "referralBack"->data.route=="/partner/referral"&&data.allowed&&value.isEmpty()
         "shareReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "commissionPage"->data.route=="/partner/payment"&&data.allowed&&data.commissionPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
-        "payoutSave"->data.route in setOf("/partner/profile","/partner/payment")&&data.allowed&&data.rows.any{it.category=="PAYOUT_EDIT"}&&NativeB6ResidualContract.payout(value)
+        "payoutSave"->!data.providerWriteLocked&&data.route in setOf("/partner/profile","/partner/payment")&&data.allowed&&data.rows.any{it.category=="PAYOUT_EDIT"}&&NativeB6ResidualContract.payout(value)
         "baDraft"->baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
         "paymentDraft"->paymentRoute(data.route)&&data.allowed&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativeB6ResidualContract.payment(value)
         "copyReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "providerPublish"->!data.providerWriteLocked&&NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->!data.providerWriteLocked&&NativeB6ProviderContract.permits(data,value)
         "mobilityDraft"->NativeB6MobilityFormContract.valid(data,value)
-        "social"->NativeB6SocialContract.permits(data,value)
+        "social"->!data.providerWriteLocked&&NativeB6SocialContract.permits(data,value)
         "eventDraft"->data.route=="/events/create"&&data.allowed&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
         "web"->value.isEmpty()
@@ -197,7 +197,7 @@ internal object NativeB6CatalogContract {
         val row=data.rows.singleOrNull()
         val referral=row?.let{NativePartnerReferralContract.parse(JSONObject().put("route",data.route).put("code",it.title).put("link",it.detail),data.route)}
         Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
-            Surface(Modifier.fillMaxSize().safeDrawingPadding()){NativePartnerReferralScreen(referral,lang,{onAction("copyReferral",it)},{onAction("web","")},{onAction("shareReferral",it)},data.referralKyc,{onAction("referralBack","")})}
+            Surface(Modifier.fillMaxSize().safeDrawingPadding()){NativePartnerReferralScreen(referral,lang,{onAction("copyReferral",it)},{onAction("web","")},{onAction("shareReferral",it)},data.referralKyc,{onAction("referralBack","")},{onAction("catalogRefresh","")})}
         }
         return
     }
@@ -271,12 +271,12 @@ internal object NativeB6CatalogContract {
                     row.postCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
                     if(data.route in NativeB6ProviderContract.routes&&!data.providerWriteLocked)NativeB6ProviderActions(data,row,lang,onAction)
                     if((communityDetail&&data.membership=="MEMBER")||data.route=="/bons-plans"){NativeB6SocialActions(data,row,lang,onAction);OutlinedButton(onClick={onAction("commentsOpen",row.id)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Lire les commentaires","Read comments"))}}
-                    if(data.route.endsWith("/talent/programs")&&row.category=="AVAILABLE"){var confirmApply by remember(row.id){mutableStateOf(false)};if(confirmApply){Text(label("La candidature ne vaut pas accord de financement.","Applying does not approve funding."));Button(onClick={onAction("social",JSONObject().put("id",row.id).put("kind","apply").toString())}){Text(label("Confirmer la candidature","Confirm application"))};TextButton(onClick={confirmApply=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmApply=true}){Text(label("Candidater","Apply"))}}
+                    if(data.route.endsWith("/talent/programs")&&row.category=="AVAILABLE"&&!data.providerWriteLocked){var confirmApply by remember(row.id){mutableStateOf(false)};if(confirmApply){Text(label("La candidature ne vaut pas accord de financement.","Applying does not approve funding."));Button(onClick={onAction("social",JSONObject().put("id",row.id).put("kind","apply").toString())}){Text(label("Confirmer la candidature","Confirm application"))};TextButton(onClick={confirmApply=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmApply=true}){Text(label("Candidater","Apply"))}}
                     if(row.category=="INSTITUTION_SELECT")OutlinedButton(onClick={onAction("institutionSelect",row.id.removePrefix("institution-"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Sélectionner","Select"))}
                     if(row.category=="SIGNOUT"){var confirmLogout by remember(row.id){mutableStateOf(false)};if(confirmLogout){Button(onClick={onAction("institutionLogout","")}){Text(label("Confirmer la déconnexion","Confirm sign out"))};TextButton(onClick={confirmLogout=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmLogout=true}){Text(label("Se déconnecter","Sign out"))}}
                     if(row.href!=null&&data.allowed)Button(onClick={onAction("navigate",row.href)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Consulter","View"))}
                 }}}
-                if(data.rows.any{it.category=="PAYOUT_EDIT"})item{NativeB6PayoutForm(lang,onAction,data.payoutDetails)}
+                if(data.rows.any{it.category=="PAYOUT_EDIT"}&&!data.providerWriteLocked)item{NativeB6PayoutForm(lang,onAction,data.payoutDetails)}
                 if(data.rows.any{it.category=="BA_DRAFT"})item{NativeB6BaDraft(lang,onAction)}
                 if(data.rows.any{it.category=="PAYMENT_DRAFT"})item{NativeB6PaymentDraft(lang,onAction)}
                 data.providerPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("providerPage",(p.page-1).toString())}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<99999,onClick={onAction("providerPage",(p.page+1).toString())}){Text(label("Suivant","Next"))}}}}
