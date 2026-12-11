@@ -13,12 +13,13 @@ type Assignment = {
   MobilityRequest?: { departCity?: string; arriveeCity?: string; distanceKm?: number; status?: string } | null;
 };
 
-export default function PartnerAssignments({ title = "Mes demandes" }: { title?: string }) {
+export default function PartnerAssignments({ title = "Mes demandes", validationOnly = false }: { title?: string; validationOnly?: boolean }) {
   const [rows, setRows] = useState<Assignment[]>([]);
   const [message, setMessage] = useState("Chargement des affectations…");
   const [busy, setBusy] = useState<string | null>(null);
   const [codes,setCodes]=useState<Record<string,string>>({});
   async function consume(assignmentId:string){
+    if (!/^JOBLY-MOB-[0-9a-f]{32}$/.test(codes[assignmentId]||"") || !window.confirm("Confirmer l’utilisation du Pass pour cette affectation ?")) return;
     setBusy(assignmentId);
     try{
       const token=(await getSupabaseClient().auth.getSession()).data.session?.access_token;
@@ -35,6 +36,7 @@ export default function PartnerAssignments({ title = "Mes demandes" }: { title?:
     const session = await getSupabaseClient().auth.getSession();
     const token = session.data.session?.access_token;
     if (!token) {
+      setRows([]); setCodes({});
       setMessage("Connecte-toi avec un compte prestataire Mobility vérifié.");
       return;
     }
@@ -43,11 +45,17 @@ export default function PartnerAssignments({ title = "Mes demandes" }: { title?:
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
+      setRows([]); setCodes({});
       setMessage(payload.message || "Affectations indisponibles.");
       return;
     }
-    setRows(payload.assignments || []);
-    setMessage(payload.assignments?.length ? "" : "Aucune affectation n'a encore été adressée à ce prestataire.");
+    const assignments: Assignment[] = Array.isArray(payload.assignments) ? payload.assignments : [];
+    const visible = validationOnly ? assignments.filter(row => {
+      const service = Array.isArray(row.MobilityProviderService) ? row.MobilityProviderService[0] : row.MobilityProviderService;
+      return row.status === "IN_PROGRESS" && service?.serviceType === "TRANSPORT";
+    }) : assignments;
+    setRows(visible);
+    setMessage(visible.length ? "" : validationOnly ? "Aucun trajet en cours à valider." : "Aucune affectation n’a encore été adressée à ce prestataire.");
   }
 
   useEffect(() => { load().catch(() => setMessage("Chargement impossible.")); }, []);
@@ -103,7 +111,7 @@ export default function PartnerAssignments({ title = "Mes demandes" }: { title?:
                 <p className="mt-1 text-xs text-slate-500">Identifiant dossier : {row.mobilityRequestId}</p>
                 {row.status==="IN_PROGRESS" && ["TRANSPORT","HOUSING"].includes(service?.serviceType||"") && <div className="mt-4 flex flex-wrap gap-2"><input aria-label="Code Pass présenté par le Talent" value={codes[row.id]||""} onChange={e=>setCodes(c=>({...c,[row.id]:e.target.value.trim()}))} placeholder="Code Pass Mobility" className="rounded-xl border p-2 text-sm"/><button disabled={busy===row.id||!/^JOBLY-MOB-[0-9a-f]{32}$/.test(codes[row.id]||"")} onClick={()=>consume(row.id)} className="rounded-full border px-4 py-2 text-xs font-bold">Confirmer un usage du Pass</button></div>}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {(actions[row.status] || []).map((action) => (
+                  {(validationOnly ? [] : (actions[row.status] || [])).map((action) => (
                     <button
                       key={action.status}
                       disabled={busy === row.id}
