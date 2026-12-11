@@ -250,14 +250,16 @@ internal object NativeCvHubContract {
 /** Owner-bound Career Journey summary: projection of the existing server response, no new scoring. */
 internal data class NativeJourneyMission(val id:String,val title:String,val objective:String?,val status:String,val progress:Int?)
 internal data class NativeJourneyGoal(val id:String,val title:String,val description:String?)
-internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?,val missionRows:List<NativeJourneyMission> = emptyList(),val goalRows:List<NativeJourneyGoal> = emptyList(),val partial:Boolean=false)
+internal data class NativeJourneyRecommendation(val id:String,val title:String,val rationale:String?,val type:String?,val alternatives:List<String>)
+internal data class NativeJourneyReview(val id:String,val summary:String,val frequency:String?,val periodStart:String?,val periodEnd:String?,val completed:Int?,val pending:Int?)
+internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?,val missionRows:List<NativeJourneyMission> = emptyList(),val goalRows:List<NativeJourneyGoal> = emptyList(),val partial:Boolean=false,val recommendationRows:List<NativeJourneyRecommendation> = emptyList(),val reviewRows:List<NativeJourneyReview> = emptyList(),val reviewFrequency:String?=null,val canPeriodicReview:Boolean?=null)
 internal object NativeCareerJourneyContract {
     val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar")
     val transitions=mapOf("ACCEPT" to setOf("PROPOSED","DEFERRED"),"REFUSE" to setOf("PROPOSED","DEFERRED"),"DEFER" to setOf("PROPOSED","ACCEPTED","IN_PROGRESS"),"COMPLETE" to setOf("IN_PROGRESS","ACCEPTED"),"ABANDON" to setOf("ACCEPTED","IN_PROGRESS","DEFERRED"))
     fun allowed(status:String)=transitions.filterValues{status in it}.keys
     fun validText(v:String,max:Int)=v.isNotBlank()&&v.length<=max&&v.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'}
     fun parse(o:org.json.JSONObject):NativeCareerJourneyData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial")})
+        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview")})
         fun count(key:String,max:Int):Int?{val v=o.opt(key);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..max);return v.toInt()}
         val follow=o.opt("followUp");require(follow==null||follow==org.json.JSONObject.NULL||follow is Boolean)
         val next=o.opt("nextAction");require(next==null||next==org.json.JSONObject.NULL||next is String&&next.length<=1000&&next.none{it.isISOControl()})
@@ -276,7 +278,25 @@ internal object NativeCareerJourneyContract {
             val title=requireNotNull(txt(row,"title",240));require(title.isNotBlank());NativeJourneyGoal(id(row),title,txt(row,"description",600))
         }
         require(missions.map{it.id}.distinct().size==missions.size&&goals.map{it.id}.distinct().size==goals.size)
-        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String,missions,goals,o.optBoolean("partial",false))
+        val recommendations=rows("recommendationRows").also{require(it.size<=10)}.map{row->
+            require(row.keys().asSequence().all{it in setOf("id","title","rationale","type","alternatives")})
+            val title=requireNotNull(txt(row,"title",240));require(title.isNotBlank())
+            val a=row.getJSONArray("alternatives");require(a.length()<=3)
+            val alternatives=(0 until a.length()).map{i->a.get(i).let{require(it is String&&it.isNotBlank()&&it.length<=240&&it.none{ch->ch.isISOControl()});it}}
+            NativeJourneyRecommendation(id(row),title,txt(row,"rationale",1000),txt(row,"type",40),alternatives)
+        }
+        fun reviewCount(row:org.json.JSONObject,k:String):Int?{val v=row.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..10000);return v.toInt()}
+        val frequencies=setOf("OFF","WEEKLY","MONTHLY")
+        val reviews=rows("reviewRows").also{require(it.size<=5)}.map{row->
+            require(row.keys().asSequence().all{it in setOf("id","summary","frequency","periodStart","periodEnd","completed","pending")})
+            val summary=requireNotNull(txt(row,"summary",1000));require(summary.isNotBlank())
+            fun day(k:String)=txt(row,k,10)?.also{require(it.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")));NativeApplicationTimelineContract.parseDate(it+"T00:00:00.000Z")}
+            NativeJourneyReview(id(row),summary,txt(row,"frequency",16)?.also{require(it in frequencies)},day("periodStart"),day("periodEnd"),reviewCount(row,"completed"),reviewCount(row,"pending"))
+        }
+        require(recommendations.map{it.id}.distinct().size==recommendations.size&&reviews.map{it.id}.distinct().size==reviews.size)
+        val canReview=o.opt("canPeriodicReview");require(canReview==null||canReview==org.json.JSONObject.NULL||canReview is Boolean)
+        val frequency=txt(o,"reviewFrequency",16)?.also{require(it in frequencies)}
+        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String,missions,goals,o.optBoolean("partial",false),recommendations,reviews,frequency,canReview as? Boolean)
     }.getOrNull()
     fun permits(data:NativeCareerJourneyData,raw:String):Boolean=runCatching{
         require(raw.length<=6000);val o=org.json.JSONObject(raw);val action=o.getString("action")
@@ -285,7 +305,9 @@ internal object NativeCareerJourneyContract {
             "CREATE_MISSION"->o.keys().asSequence().all{it in setOf("action","title","objective")}&&validText(o.getString("title"),240)&&validText(o.getString("objective"),2000)
             "UPDATE_MISSION"->o.keys().asSequence().all{it in setOf("action","missionId","missionAction","expectedStatus")}&&data.missionRows.any{it.id==o.getString("missionId")&&it.status==o.getString("expectedStatus")&&o.getString("missionAction") in allowed(it.status)}
             "ADD_EVIDENCE"->o.keys().asSequence().all{it in setOf("action","missionId","title","description","metric","value","unit")}&&data.missionRows.any{it.id==o.getString("missionId")}&&validText(o.getString("title"),240)&&listOf("description" to 2000,"metric" to 200,"unit" to 30).all{(key,max)->val v=o.getString(key);v.isEmpty()||validText(v,max)}&&run{val v=o.opt("value");(v==org.json.JSONObject.NULL||v is Number&&v.toDouble().isFinite()&&kotlin.math.abs(v.toDouble())<=1e12)&&((v==org.json.JSONObject.NULL&&o.getString("unit").isBlank())||o.getString("metric").isNotBlank())}
-            "REASSESS"->o.length()==1
+            "REASSESS","RECOMMEND"->o.length()==1
+            "CREATE_REVIEW"->o.length()==1&&data.canPeriodicReview==true&&data.followUp==true&&data.reviewFrequency in setOf("WEEKLY","MONTHLY")
+            "REVIEW_FREQUENCY"->o.length()==2&&data.canPeriodicReview==true&&data.followUp==true&&data.reviewFrequency!=null&&o.getString("reviewFrequency") in setOf("OFF","WEEKLY","MONTHLY")&&o.getString("reviewFrequency")!=data.reviewFrequency
             "FOLLOW_UP"->o.length()==2&&data.followUp!=null&&o.get("consentFollowUp") is Boolean&&o.getBoolean("consentFollowUp")!=data.followUp
             else->false
         }
@@ -331,6 +353,31 @@ internal object NativeCareerJourneyContract {
                     NativeCareerJourneyContract.allowed(mission.status).forEach{action->OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","UPDATE_MISSION").put("missionId",mission.id).put("missionAction",action).put("expectedStatus",mission.status))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-"+action+"-"+mission.id)){Text(actionLabel(action))}}
                 }}}
                 item{OutlinedButton(onClick={form="CREATE_MISSION";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-mission")){Text(label("Créer une mission","Create mission"))}}
+                item{Text(label("Recommandations professionnelles","Career recommendations"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                if(data.recommendationRows.isEmpty())item{Text(label("Aucune recommandation affichée","No recommendations displayed"))}
+                items(data.recommendationRows,key={"recommendation:"+it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(row.title,style=MaterialTheme.typography.titleMedium)
+                    row.rationale?.let{Text(it)}
+                    row.type?.let{Text(it,style=MaterialTheme.typography.labelMedium)}
+                    row.alternatives.forEach{Text("• "+it)}
+                }}}
+                item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","RECOMMEND"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-recommend")){Text(label("Actualiser les recommandations","Refresh recommendations"))}}
+                item{Text(label("Revues périodiques","Periodic reviews"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(label("Fréquence enregistrée","Recorded frequency")+" : "+when(data.reviewFrequency){"WEEKLY"->label("Hebdomadaire","Weekly");"MONTHLY"->label("Mensuelle","Monthly");"OFF"->label("Désactivée","Off");else->"—"})
+                    if(data.canPeriodicReview!=true)Text(label("Vérifiez les droits de votre formule dans le parcours complet.","Check your plan permissions in the full journey."))
+                    else if(data.followUp!=true)Text(label("Le consentement de suivi est nécessaire.","Follow-up consent is required."))
+                    else if(data.reviewFrequency!=null){
+                        listOf("OFF","WEEKLY","MONTHLY").filter{it!=data.reviewFrequency}.forEach{frequency->OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","REVIEW_FREQUENCY").put("reviewFrequency",frequency))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(when(frequency){"WEEKLY"->label("Chaque semaine","Weekly");"MONTHLY"->label("Chaque mois","Monthly");else->label("Désactiver les revues","Disable reviews")})}}
+                        if(data.reviewFrequency in setOf("WEEKLY","MONTHLY"))Button(onClick={prepare(org.json.JSONObject().put("action","CREATE_REVIEW"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-review")){Text(label("Créer une revue maintenant","Create review now"))}
+                    }
+                }}}
+                items(data.reviewRows,key={"review:"+it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    if(row.periodStart!=null&&row.periodEnd!=null)Text(row.periodStart+" — "+row.periodEnd,style=MaterialTheme.typography.labelMedium)
+                    Text(row.summary)
+                    Text(label("Terminées","Completed")+" : "+(row.completed?.toString()?:"—"))
+                    Text(label("En attente","Pending")+" : "+(row.pending?.toString()?:"—"))
+                }}}
                 if(data.partial)item{Text(label("Liste partielle : voir le parcours complet.","Partial list: see full journey."))}
                 item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","REASSESS"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Réévaluer avec J’IA","Reassess with J’IA"))}}
                 if(data.followUp!=null)item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",!data.followUp))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(data.followUp)label("Désactiver le suivi","Disable follow-up")else label("Activer le suivi","Enable follow-up"))}}
@@ -351,5 +398,5 @@ internal object NativeCareerJourneyContract {
             OutlinedTextField(unit,{unit=it.take(30)},label={Text(label("Unité facultative","Optional unit"))})
         }},confirmButton={TextButton(enabled=(metricValue.isBlank()||numeric!=null&&numeric.isFinite())&&NativeCareerJourneyContract.permits(data,payload.toString()),onClick={prepare(payload);form=null}){Text(label("Continuer","Continue"))}},dismissButton={TextButton(onClick={form=null;evidenceMission=null;title="";detail="";metric="";metricValue="";unit=""}){Text(label("Annuler","Cancel"))}})
     }
-    pending?.let{o->AlertDialog(onDismissRequest={pending=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Confirmer cette action","Confirm this action"))},text={Text(when(o.optString("action")){"UPDATE_MISSION"->actionLabel(o.optString("missionAction"))+" : "+(data.missionRows.find{it.id==o.optString("missionId")}?.title?:"");"CREATE_GOAL","CREATE_MISSION"->o.optString("title");"ADD_EVIDENCE"->label("Enregistrer cette déclaration non vérifiée : ","Record this unverified declaration: ")+o.optString("title");"FOLLOW_UP"->if(o.optBoolean("consentFollowUp"))label("Activer le suivi","Enable follow-up")else label("Désactiver le suivi","Disable follow-up");else->label("Réévaluer votre parcours","Reassess your journey")})},confirmButton={TextButton(enabled=NativeCareerJourneyContract.permits(data,o.toString()),onClick={val raw=o.toString();pending=null;title="";detail="";onMutation(raw)},modifier=Modifier.testTag("native-journey-confirm")){Text(label("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={pending=null}){Text(label("Annuler","Cancel"))}})}
+    pending?.let{o->AlertDialog(onDismissRequest={pending=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Confirmer cette action","Confirm this action"))},text={Text(when(o.optString("action")){"UPDATE_MISSION"->actionLabel(o.optString("missionAction"))+" : "+(data.missionRows.find{it.id==o.optString("missionId")}?.title?:"");"CREATE_GOAL","CREATE_MISSION"->o.optString("title");"ADD_EVIDENCE"->label("Enregistrer cette déclaration non vérifiée : ","Record this unverified declaration: ")+o.optString("title");"FOLLOW_UP"->if(o.optBoolean("consentFollowUp"))label("Activer le suivi","Enable follow-up")else label("Désactiver le suivi","Disable follow-up");"RECOMMEND"->label("Actualiser les recommandations selon votre parcours","Refresh recommendations based on your journey");"CREATE_REVIEW"->label("Créer une revue de la période actuelle","Create a review of the current period");"REVIEW_FREQUENCY"->when(o.optString("reviewFrequency")){"WEEKLY"->label("Choisir une fréquence hebdomadaire","Choose weekly frequency");"MONTHLY"->label("Choisir une fréquence mensuelle","Choose monthly frequency");else->label("Désactiver les revues","Disable reviews")};else->label("Réévaluer votre parcours","Reassess your journey")})},confirmButton={TextButton(enabled=NativeCareerJourneyContract.permits(data,o.toString()),onClick={val raw=o.toString();pending=null;title="";detail="";onMutation(raw)},modifier=Modifier.testTag("native-journey-confirm")){Text(label("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={pending=null}){Text(label("Annuler","Cancel"))}})}
 }
