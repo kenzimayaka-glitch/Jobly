@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -140,5 +143,43 @@ internal object NativeApplicationTimelineContract {
         items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
         data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
         item{Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
+    }
+}
+
+/** Explicit, separate private editor. Memory only; never persisted or sent by native code. */
+internal data class NativeApplicationEditorData(val review:NativeApplicationReviewData,val letter:String,val cv:String,val recipient:String,val subject:String,val eligible:Boolean)
+internal object NativeApplicationEditorContract {
+    fun validLetter(value:String)=value.length in 1..30000&&value.isNotBlank()&&value.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'}
+    fun parse(o:org.json.JSONObject):NativeApplicationEditorData?=runCatching{
+        require(o.keys().asSequence().all{it in setOf("review","letter","cv","recipient","subject","eligible")})
+        val review=requireNotNull(NativeApplicationReviewContract.parse(o.getJSONObject("review")))
+        fun privateText(k:String,max:Int):String{val v=o.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'});return v}
+        val eligible=o.get("eligible");require(eligible is Boolean)
+        NativeApplicationEditorData(review,privateText("letter",30000),privateText("cv",120000),privateText("recipient",254),privateText("subject",1000),eligible)
+    }.getOrNull()
+    fun canConfirm(data:NativeApplicationEditorData,letter:String)=data.eligible&&data.review.status in setOf("PREPARED","USER_REVIEW")&&data.review.channel=="EMAIL"&&data.review.hasCv&&data.review.hasRecipient&&data.cv.isNotBlank()&&data.cv.trim()!="CV non disponible."&&data.recipient.isNotBlank()&&validLetter(letter)
+}
+@Composable internal fun NativeApplicationEditorScreen(data:NativeApplicationEditorData,lang:String,onAction:(String,String)->Unit){
+    val en=lang=="en"
+    fun label(fr:String,english:String)=if(en)english else fr
+    var letter by remember(data.review.id){mutableStateOf(data.letter)}
+    var checked by remember(data.review.id){mutableStateOf(false)}
+    var showCv by remember(data.review.id){mutableStateOf(false)}
+    var busy by remember(data.review.id){mutableStateOf(false)}
+    val editable=data.review.status in setOf("PREPARED","USER_REVIEW")
+    Dialog(onDismissRequest={if(!busy)onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
+            LazyColumn(Modifier.fillMaxSize().testTag("native-review-editor").padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                item{Text(label("Relire ma candidature","Review my application"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.review.title);data.review.company?.let{Text(it)}}
+                item{Text(label("Destinataire","Recipient"),style=MaterialTheme.typography.titleSmall);Text(data.recipient.ifBlank{label("Non disponible","Unavailable")});Text(label("Objet","Subject"),style=MaterialTheme.typography.titleSmall);Text(data.subject)}
+                item{OutlinedTextField(value=letter,onValueChange={if(it.length<=30000){letter=it;checked=false}},modifier=Modifier.fillMaxWidth().testTag("native-review-letter"),label={Text(label("Lettre de candidature","Application letter"))},enabled=editable&&!busy,minLines=5)}
+                item{OutlinedButton(onClick={showCv=!showCv;checked=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(showCv)label("Masquer le CV","Hide CV")else label("Relire le CV","Read CV"))}}
+                if(showCv)item{Text(data.cv.ifBlank{label("CV non disponible","CV unavailable")})}
+                item{Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(checked=checked,onCheckedChange={checked=it},enabled=editable&&!busy);Text(label("J’ai relu la lettre, le CV et le destinataire.","I have reviewed the letter, CV and recipient."))}}
+                item{Button(onClick={if(checked&&NativeApplicationEditorContract.canConfirm(data,letter)&&!busy){busy=true;onAction("reviewConfirm",letter)}},enabled=checked&&NativeApplicationEditorContract.canConfirm(data,letter)&&!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-review-confirm")){Text(label("Confirmer et envoyer","Confirm and send"))}}
+                item{OutlinedButton(onClick={if(!busy){busy=true;onAction("reviewDraft",letter)}},enabled=editable&&!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Reprendre la lettre dans la revue complète","Continue editing in full review"))}}
+                item{TextButton(onClick={if(!busy)onAction("web","")},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Fermer sans conserver les modifications","Close without keeping edits"))}}
+            }
+        }
     }
 }
