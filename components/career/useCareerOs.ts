@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
@@ -32,22 +32,41 @@ export function useCareerOs() {
   const [data, setData] = useState<CareerOsData | null>(null);
   const [status, setStatus] = useState<LoadStatus>("loading");
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const { data: { session } } = await getSupabaseClient().auth.getSession();
-      if (!session) { router.replace("/"); return; }
-      const res = await fetch(`/api/career-os?lang=${lang}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) { setStatus("error"); return; }
-      setData(await res.json());
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, [router, lang]);
+  const [owner,setOwner]=useState<string|null>(null);
+  const ownerRef=useRef<string|null>(null);
+  const generation=useRef(0);
+  const sequence=useRef(0);
+  const load=useCallback(async()=>{
+    const epoch=generation.current;const seq=++sequence.current;
+    const active=()=>generation.current===epoch&&sequence.current===seq;
+    setStatus("loading");setData(null);
+    try{
+      const client=getSupabaseClient();
+      const {data:{session}}=await client.auth.getSession();
+      if(!active())return;
+      if(!session){ownerRef.current=null;setOwner(null);setStatus("error");router.replace("/");return;}
+      if(ownerRef.current&&ownerRef.current!==session.user.id){ownerRef.current=null;setOwner(null);setStatus("error");router.replace("/");return;}
+      const expected=session.user.id;ownerRef.current=expected;setOwner(expected);
+      const res=await fetch("/api/career-os?lang="+encodeURIComponent(lang),{cache:"no-store",headers:{Authorization:"Bearer "+session.access_token}});
+      if(!res.ok)throw Error("load");
+      const body=await res.json();
+      const fresh=await client.auth.getSession();
+      if(!active())return;
+      if(fresh.data.session?.user.id!==expected||ownerRef.current!==expected){ownerRef.current=null;setOwner(null);setData(null);setStatus("error");return;}
+      setData(body);setStatus("ready");
+    }catch{if(active()){setData(null);setStatus("error");}}
+  },[router,lang]);
 
-  useEffect(() => { void load(); }, [load]);
-  return { data, setData, status, reload: load };
+  useEffect(()=>{
+    const client=getSupabaseClient();let live=true;
+    const clear=()=>{if(!live)return;generation.current++;sequence.current++;ownerRef.current=null;setOwner(null);setData(null);setStatus("error");router.replace("/");};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
+    window.addEventListener("jobly:device-session-revoked",clear);
+    void load();
+    return()=>{live=false;generation.current++;sequence.current++;ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
+  },[load,router]);
+  return {data,setData,status,reload:load,owner};
+
 }
 
 export type FeedJob = {
