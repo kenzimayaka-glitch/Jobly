@@ -94,7 +94,8 @@ internal class AlphaNativeNavigation {
     fun matchesCvOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/talent/cvs"
     fun matchesCareerJourneyOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/career-journey"
     fun matchesCareerProjectionOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeCareerProjectionContract.routes
-    fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.route==route&&NativeB6CatalogContract.acceptsRoute(route)&&state?.role==(NativeB6ProviderContract.routes[route]?.let{"mobility-"+it}?:"talent")
+    fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.route==route&&NativeB6CatalogContract.acceptsRoute(route)&&(if(route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes)state?.role?.startsWith("mobility-")==true&&NativeB6ProviderContract.navigationRole(route,state?.role?.removePrefix("mobility-")) else state?.role=="talent")
+    fun matchesB6ProviderSnapshot(data:NativeB6Catalog):Boolean=data.providerRole==null||state?.role=="mobility-"+data.providerRole
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
