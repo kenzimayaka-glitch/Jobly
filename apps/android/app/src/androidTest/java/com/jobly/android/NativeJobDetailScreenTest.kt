@@ -106,4 +106,19 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-review-confirm").assertIsEnabled().performClick()
         compose.runOnIdle{assertEquals("reviewConfirm",action);assertEquals("Fixture letter",value)}
     }
+
+    @Test fun trackingActionsRespectCandidateStatusAndRejectInvalidPayloads(){
+        val draft=NativeApplicationTimelineData("app-1","Fixture",null,"DISCOVERED",null,null,null,null,"CANDIDATE")
+        val sent=draft.copy(status="SUBMITTED")
+        assertTrue(NativeApplicationTimelineContract.permits(draft,"timelineProof","https://example.invalid/proof"))
+        assertFalse(NativeApplicationTimelineContract.permits(draft,"timelineProof","javascript:alert(1)"))
+        assertFalse(NativeApplicationTimelineContract.permits(draft,"timelineProof","https://user:secret@example.invalid/proof"))
+        assertFalse(NativeApplicationTimelineContract.permits(draft,"timelineDecision","OFFER"))
+        assertTrue(NativeApplicationTimelineContract.permits(sent,"timelineInterview","2026-12-20T00:00:00.000Z"))
+        assertFalse(NativeApplicationTimelineContract.permits(sent,"timelineInterview","2026-02-30T00:00:00.000Z"))
+        assertTrue(NativeApplicationTimelineContract.permits(sent,"timelineDecision","REJECTED"))
+        assertFalse(NativeApplicationTimelineContract.permits(sent.copy(statusSource="RECRUITER"),"timelineDecision","OFFER"))
+        assertFalse(NativeApplicationTimelineContract.permits(sent.copy(statusSource=null),"timelineDecision","OFFER"))
+        assertFalse(NativeApplicationTimelineContract.permits(sent.copy(status="OFFER"),"timelineDecision","REJECTED"))
+    }
 }
