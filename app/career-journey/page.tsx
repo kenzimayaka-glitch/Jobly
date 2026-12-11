@@ -82,19 +82,43 @@ export default function CareerJourneyPage() {
     const count=(v:unknown)=>Array.isArray(v)&&v.length<=10000?v.length:null;
     const readiness=data.journey.latestReadiness;
     const snapshot={readiness:typeof readiness==="number"&&Number.isInteger(readiness)&&readiness>=0&&readiness<=100?readiness:null,gaps:count(data.journey.latestSnapshot?.gaps),missions:count(data.missions),goals:count(data.goals),followUp:typeof data.journey.consentFollowUp==="boolean"?data.journey.consentFollowUp:null,nextAction:typeof data.journey.latestSnapshot?.nextBestAction==="string"?data.journey.latestSnapshot.nextBestAction.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,1000):null};
+    const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max):null;
+    const validId=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
+    const sourceMissions=Array.isArray(data.missions)?data.missions:[];
+    const sourceGoals=Array.isArray(data.goals)?data.goals:[];
+    const missionRows=sourceMissions.filter((m:any)=>m&&validId(m.id)&&clean(m.title,240)&&typeof m.status==="string"&&/^[A-Z_]{1,32}$/.test(m.status)).slice(0,20).map((m:any)=>({id:m.id,title:clean(m.title,240),objective:clean(m.objective,600),status:m.status,progress:typeof m.progressPercent==="number"&&Number.isInteger(m.progressPercent)&&m.progressPercent>=0&&m.progressPercent<=100?m.progressPercent:null}));
+    const goalRows=sourceGoals.filter((g:any)=>g&&validId(g.id)&&clean(g.title,240)).slice(0,20).map((g:any)=>({id:g.id,title:clean(g.title,240),description:clean(g.description,600)}));
+    const management={...snapshot,missionRows,goalRows,partial:missionRows.length!==sourceMissions.length||goalRows.length!==sourceGoals.length||missionRows.some((m:any)=>m.title?.length===240||m.objective?.length===600)||goalRows.some((g:any)=>g.title?.length===240||g.description?.length===600)};
     const destinations:Record<string,string>={careerOs:"/career-os",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
     const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
     const receive=async(event:MessageEvent)=>{try{
-      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce||msg.value!=="")return;
+      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce)return;
+      if(msg.action!=="journeyMutation"&&msg.value!=="")return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(connected&&msg.action==="journeyMutation"){
+        if(typeof msg.value!=="string"||msg.value.length>6000||busyRef.current)return;
+        const raw=JSON.parse(msg.value);if(!raw||typeof raw!=="object"||Array.isArray(raw))return;
+        const exact=(keys:string[])=>Object.keys(raw).every(k=>keys.includes(k));
+        const text=(v:unknown,max:number)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(v);
+        const transitions:Record<string,string[]>={ACCEPT:["PROPOSED","DEFERRED"],REFUSE:["PROPOSED","DEFERRED"],DEFER:["PROPOSED","ACCEPTED","IN_PROGRESS"],COMPLETE:["IN_PROGRESS","ACCEPTED"],ABANDON:["ACCEPTED","IN_PROGRESS","DEFERRED"]};
+        let payload:Record<string,unknown>|null=null;
+        if(raw.action==="CREATE_GOAL"&&exact(["action","title","description"])&&text(raw.title,240)&&typeof raw.description==="string"&&raw.description.length<=2000&&(raw.description===""||text(raw.description,2000)))payload={action:raw.action,title:raw.title.trim(),description:raw.description.trim()};
+        if(raw.action==="CREATE_MISSION"&&exact(["action","title","objective"])&&text(raw.title,240)&&text(raw.objective,2000))payload={action:raw.action,title:raw.title.trim(),objective:raw.objective.trim()};
+        if(raw.action==="UPDATE_MISSION"&&exact(["action","missionId","missionAction","expectedStatus"])&&typeof raw.missionAction==="string"&&Object.prototype.hasOwnProperty.call(transitions,raw.missionAction)&&missionRows.some((m:any)=>m.id===raw.missionId&&m.status===raw.expectedStatus&&transitions[raw.missionAction].includes(m.status)))payload={action:raw.action,missionId:raw.missionId,missionAction:raw.missionAction,expectedStatus:raw.expectedStatus};
+        if(raw.action==="REASSESS"&&exact(["action"]))payload={action:raw.action};
+        if(raw.action==="FOLLOW_UP"&&exact(["action","consentFollowUp"])&&typeof raw.consentFollowUp==="boolean"&&typeof snapshot.followUp==="boolean"&&raw.consentFollowUp!==snapshot.followUp)payload={consentFollowUp:raw.consentFollowUp};
+        if(!payload)return;
+        await authHeaders(expected);if(preview.current!==close||!active()||busyRef.current)return;
+        close();await post(payload);return;
+      }
       if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action))return;
       await authHeaders(expected);if(preview.current!==close||!active())return;
       close();router.push(destinations[msg.action]);
     }catch{if(preview.current===close)close();}};
     preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot}));}catch{close();}
+    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:management}));}catch{close();}
   }
 
   if (loading) return <main className="min-h-screen p-8"><p>J’IA prépare ton Career Journey…</p></main>;
