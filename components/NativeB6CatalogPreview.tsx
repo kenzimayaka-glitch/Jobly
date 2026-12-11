@@ -6,10 +6,11 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
-type Route="/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`;
+import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix} from "./native-b6-actions";
+type Route="/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
-type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean};
+type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[]};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
@@ -45,7 +46,7 @@ function makeCatalog(route:Route,primary:Record<string,unknown>,institutions:Rec
  }else{
   for(const item of records(primary.items)){
    const id=typeof item.id==="string"?item.id:"";if(!idPattern.test(id)){dropped=true;continue;}
-   add({id,category:clean(item.category,100),title:clean(item.title,300),detail:[clean(item.description,800),clean(item.city,100),clean(item.country,80)].filter(Boolean).join(" · ").slice(0,1000),href:null,memberCount:null,postCount:null});
+   add({id,category:clean(item.category,100),title:clean(item.title,300),detail:[clean(item.description,800),clean(item.city,100),clean(item.country,80)].filter(Boolean).join(" · ").slice(0,1000),href:null,memberCount:count(item.likeCount),postCount:count(item.commentCount),reacted:typeof item.viewerLiked==="boolean"?item.viewerLiked:undefined,saved:typeof item.viewerSaved==="boolean"?item.viewerSaved:undefined});
   }
  }
  const access=primary.access as {allowed?:unknown}|undefined;
@@ -79,20 +80,20 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
    for(const p of records(asRecord(await posts.json()).posts)){
     const id=typeof p.id==="string"?p.id:"";if(!idPattern.test(id)||p.communityId!==detail.id||p.status!=="PUBLISHED"){truncated=true;continue;}
     const author=asRecord(p.author);
-    add({id,category:"POST",title:clean(author.displayName||author.username,180)||"Publication",detail:clean(p.content,4000),href:null,memberCount:count(p.reactionCount),postCount:count(p.commentCount)});
+    add({id,category:"POST",title:clean(author.displayName||author.username,180)||"Publication",detail:clean(p.content,4000),href:null,memberCount:count(p.reactionCount),postCount:count(p.commentCount),reacted:typeof p.viewerReacted==="boolean"?p.viewerReacted:undefined});
    }
   }
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route:Route;onCommunityChanged?:()=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const inFlight=useRef(false),uncertain=useRef(false);
  const detail=detailRoute(route);
  const en=lang==="en";
- const needsShell=route==="/events"||route==="/bons-plans"||!!detail;
+ const needsShell=route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
  const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,"talent",route,lang);
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
@@ -112,8 +113,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route
    const opts={headers:{Authorization:"Bearer "+session.access_token},signal:ctrl.signal,cache:"no-store" as const};
    const started=Date.now();
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
-   let snapshot:Catalog;
-   if(detail){snapshot=await fetchDetail(route,detail,opts);}
+   let snapshot:Catalog;let mobilityRequestId:string|null=null;
+   if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
+   else if(detail){snapshot=await fetchDetail(route,detail,opts);}
    else{
     const url=endpoint[route];if(!url)throw Error("route");
     const primary=await fetch(url,opts);if(!primary.ok)throw Error("unavailable");const data=await primary.json();
@@ -131,6 +133,29 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(msg.action==="eventDraft"&&route==="/events/create"&&typeof msg.value==="string"){
+     const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft)return;
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+     close();onEventDraft(draft);return;
+    }
+    if(msg.action==="social"&&typeof msg.value==="string"){
+     const req=socialRequest(route,msg.value,snapshot,mobilityRequestId);if(!req||inFlight.current||uncertain.current)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      close();setBusy(true);setNotice("");setError("");
+      const result=await sendSocial(req,fresh.access_token);
+      if(!active())return;
+      if(result.ok)setNotice(req.kind==="apply"?(en?"Application submitted, not funding approval.":"Candidature transmise, sans accord de financement."):(en?"Action confirmed by Jobly.":"Action confirmée par JOBLY."));
+      else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");}
+      else setError(en?"Action rejected by Jobly.":"Action refusée par JOBLY.");
+      onCommunityChanged?.();
+     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");onCommunityChanged?.();}}
+     finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
     if(detail?.kind==="communities"&&(msg.action==="join"||msg.action==="publish")){
      const join=msg.action==="join";
      const value=typeof msg.value==="string"?msg.value:"";
@@ -157,6 +182,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route
     if(msg.action==="navigate"&&typeof msg.value==="string"&&snapshot.allowed&&snapshot.rows.some(r=>r.href===msg.value))target=msg.value;
     if(msg.value===""){if(route==="/campus"){if(msg.action==="cv")target="/talent/cvs";if(msg.action==="community")target="/communities";if(msg.action==="jobs")target="/jobs";}else if(route==="/communities"&&msg.action==="subscribe"&&!snapshot.allowed)target="/abonnement";else if(route==="/events"&&msg.action==="createEvent")target="/events/create";else if(route==="/bons-plans"){if(msg.action==="campus")target="/campus";if(msg.action==="community")target="/communities";if(msg.action==="events")target="/events";if(msg.action==="mobility")target="/mobility";}}
     if(detail&&msg.value===""){if(msg.action==="backCatalog")target=detail.kind==="events"?"/events":"/communities";if(msg.action==="subscribe"&&detail.kind==="communities"&&!snapshot.allowed)target="/abonnement";}
+    if(route.startsWith(mobilityPrefix)&&nativeExtraRoute(route)&&msg.value===""){const destinations:Record<string,string>={mobilityStatus:mobilityPrefix+"status",mobilityPrograms:mobilityPrefix+"programs",mobilityPass:mobilityPrefix+"pass",mobilityRequest:mobilityPrefix+"request"};target=destinations[msg.action];}
     if(!target)return;
     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
