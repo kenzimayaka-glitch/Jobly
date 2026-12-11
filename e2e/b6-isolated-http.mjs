@@ -8,7 +8,7 @@ const registry=JSON.parse(await readFile("docs/design/native-route-register-2026
 const routes=registry.pages.filter(x=>x.bulk==="B6");
 assert.equal(routes.length,33);
 const report=[];
-async function check(id,run){try{const status=await run();report.push({id,status,result:"PASS"});}catch{report.push({id,result:"FAIL"});}console.log("B6_ISOLATED "+JSON.stringify(report.at(-1)));}
+async function check(id,run){try{const status=await run();report.push({id,status,result:"PASS"});}catch(error){report.push({id,result:"FAIL",reason:error instanceof Error?error.name:"UnknownError"});}console.log("B6_ISOLATED "+JSON.stringify(report.at(-1)));}
 const fixture="00000000-0000-4000-8000-000000000001";
 for(const row of routes){
  const route=row.route.replace(/\[[^\]]+\]/g,fixture);
@@ -29,6 +29,7 @@ for(let i=0;i<remaining.length;i+=4){
   assert.ok(route.startsWith("/")&&!route.startsWith("//"));
   const r=await fetch(base+route,{redirect:"manual",signal:AbortSignal.timeout(20000)});
   try {
+   if(row.route==="/public/recruitment-listing/[token]"){assert.equal(r.status,404,"Unknown public listing token must be refused");assert.match(r.headers.get("content-type")||"",/text\/html/);return r.status;}
    assert.ok([200,302,303,307,308].includes(r.status),row.route+" HTTP "+r.status);
    if(r.status!==200){const location=r.headers.get("location");assert.ok(location);assert.equal(new URL(location,base).origin,base);}
    else assert.match(r.headers.get("content-type")||"",/text\/html/);

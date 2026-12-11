@@ -606,9 +606,9 @@
       "source": "app/institution/login/page.tsx",
       "blob": "c3937b014f4048c41abdd55e8d698813493a9551",
       "bulk": "B6",
-      "android": "PARTIAL_NATIVE_B6_SCOPED_LOGIN_PENDING_QUALIFICATION",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Existing identity V2/legacy institution login; /api/institution/overview and /auth/login.",
-      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof.",
+      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof. Native default Institution login — 1af535a2: all historical page controls in Compose (credential fields, visible password toggle, error/loading, initial activation and recovery by existing feature flags, destination restricted to existing routes); canonical Web IAM bridge remains, no mandatory Web form; Android/hosted positive flow, localization and visual parity pending. Not QUALIFIED.",
       "baselineBlob": "e46c7e00493814dc75fd129f03d75f42ee92deab"
     },
     {
@@ -802,9 +802,9 @@
       "source": "app/partner/login/page.tsx",
       "blob": "c09aee94d733dddbe4e82017e29c1eb783f1c80b",
       "bulk": "B6",
-      "android": "PARTIAL_NATIVE_B6_SCOPED_LOGIN_PENDING_QUALIFICATION",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Existing loginWithUsernamePassword; /api/mobility/partner/me role check.",
-      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof.",
+      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof. Native default Mobility login — 1af535a2: all historical page controls in Compose (credential fields, visible password toggle, error/loading, initial activation and recovery by existing feature flags, destination restricted to existing routes); canonical Web IAM bridge remains, no mandatory Web form; Android/hosted positive flow, localization and visual parity pending. Not QUALIFIED.",
       "baselineBlob": "b23932b5c417fde09c835848caa66a9c1365e398"
     },
     {

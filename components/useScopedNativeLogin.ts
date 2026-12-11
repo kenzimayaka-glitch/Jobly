@@ -27,10 +27,10 @@ export function useScopedNativeLogin(route:"/partner/login"|"/institution/login"
   const open=()=>{if(!exact()||flight.current)return;const n=crypto.randomUUID();nonce.current=n;try{b.postMessage(JSON.stringify({type:"open",nonce:n,activation:MANAGED_ACTIVATION_ENABLED,recovery:route==="/partner/login"||JOBLY_IDENTITY_V2||MANAGED_ACTIVATION_ENABLED}));}catch{nonce.current="";}};
   openRef.current=open;
   // Native presentation by default on these two exact Android routes; no automatic authentication.
-  if(!autoOpened.current){autoOpened.current=true;open();}
+  const autoTimer=window.setTimeout(()=>{if(!autoOpened.current){autoOpened.current=true;open();}},0);
   const close=()=>{if(nonce.current)send("close",nonce.current);nonce.current="";};
   window.addEventListener("pagehide",close);
-  return()=>{openRef.current=null;close();window.removeEventListener("pagehide",close);if(b.onmessage===receive)b.onmessage=null;};
+  return()=>{window.clearTimeout(autoTimer);openRef.current=null;close();window.removeEventListener("pagehide",close);if(b.onmessage===receive)b.onmessage=null;};
  },[android,route]);
  return {available,open:()=>{if(available&&!flight.current)openRef.current?.();}};
 }
