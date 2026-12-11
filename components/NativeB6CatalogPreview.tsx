@@ -144,7 +144,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route
       if(!active())return;
       const body=asRecord(await response.json().catch(()=>null));
       if(!response.ok){if(response.status>=500){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");}else setError(en?"Action rejected by Jobly.":"Action refusée par JOBLY.");onCommunityChanged?.();return;}
-      if(!(join?body.membership:body.post)){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");onCommunityChanged?.();return;}
+      const confirmed=join?asRecord(body.membership):asRecord(body.post);
+      const confirmedIdentity=typeof confirmed.id==="string"&&idPattern.test(confirmed.id)&&(join?confirmed.role!=="BANNED"&&(confirmed.communityId===detail.id||body.alreadyMember===true):confirmed.communityId===detail.id&&confirmed.status==="PUBLISHED");
+      if(!confirmedIdentity){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");onCommunityChanged?.();return;}
       setNotice(join?(en?"Membership confirmed by Jobly.":"Adhésion confirmée par JOBLY."):(en?"Publication confirmed by Jobly.":"Publication confirmée par JOBLY."));
       onCommunityChanged?.();
      }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");onCommunityChanged?.();}}
