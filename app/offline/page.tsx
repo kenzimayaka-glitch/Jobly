@@ -62,8 +62,22 @@ export default function OfflineWorkspacePage() {
     };
   }, [loadLocal]);
 
+  useEffect(() => {
+    if (!snapshot) return;
+    const expire = () => {
+      if (!Number.isFinite(Date.parse(snapshot.expiresAt)) || Date.parse(snapshot.expiresAt) <= Date.now()) {
+        generation.current++; owner.current = null; setSnapshot(null); setCvAvailable(false);
+        setHeadline(""); setSummary(""); setDraftTitle(""); setDraftDescription(""); setDraftLocation(""); setNotice(null);
+      }
+    };
+    const timer = window.setInterval(expire, 1000);
+    window.addEventListener("focus", expire);
+    expire();
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", expire); };
+  }, [snapshot]);
+
   async function saveProfile() {
-    if (!snapshot || owner.current!==snapshot.authUserId) return;
+    if (!snapshot || owner.current!==snapshot.authUserId || !Number.isFinite(Date.parse(snapshot.expiresAt)) || Date.parse(snapshot.expiresAt) <= Date.now()) return;
     const g=generation.current;
     const operation = {
       id: crypto.randomUUID(),
@@ -77,6 +91,7 @@ export default function OfflineWorkspacePage() {
         profile: { ...snapshot.profile, headline: headline.trim(), summary: summary.trim() },
       };
       await enqueueOfflineOperation(snapshot.userId, operation);
+      if(g!==generation.current)return;
       await saveOfflineSnapshot(updated);
       if(g!==generation.current)return;
       setSnapshot(updated);
@@ -89,7 +104,7 @@ export default function OfflineWorkspacePage() {
   }
 
   async function saveRecruiterDraft() {
-    if (!snapshot || owner.current!==snapshot.authUserId) return;
+    if (!snapshot || owner.current!==snapshot.authUserId || !Number.isFinite(Date.parse(snapshot.expiresAt)) || Date.parse(snapshot.expiresAt) <= Date.now()) return;
     const g=generation.current;
     if (!draftTitle.trim() || !draftDescription.trim()) {
       setNotice({ tone: "error", message: "Le titre et la description de l'offre sont obligatoires." });
@@ -113,7 +128,7 @@ export default function OfflineWorkspacePage() {
   }
 
   async function prepareApplication(jobId: string) {
-    if (!snapshot || owner.current!==snapshot.authUserId) return;
+    if (!snapshot || owner.current!==snapshot.authUserId || !Number.isFinite(Date.parse(snapshot.expiresAt)) || Date.parse(snapshot.expiresAt) <= Date.now()) return;
     const g=generation.current;
     try {
       const operation = {
@@ -178,15 +193,19 @@ export default function OfflineWorkspacePage() {
                 <p className="mt-1 text-xs text-slate-500">Le PDF est chiffré dans le stockage privé de cet appareil.</p>
               </div>
               <button type="button" onClick={async () => {
+                const g = generation.current;
+                const authUserId = snapshot.authUserId;
+                if (owner.current !== authUserId || !Number.isFinite(Date.parse(snapshot.expiresAt)) || Date.parse(snapshot.expiresAt) <= Date.now()) return;
                 const pdf = await getOfflineDocument(snapshot.userId);
-                if (!pdf) return;
+                const session = (await getSupabaseClient().auth.getSession()).data.session;
+                if (!pdf || g !== generation.current || owner.current !== authUserId || session?.user.id !== authUserId || Date.parse(snapshot.expiresAt) <= Date.now()) return;
                 const url = URL.createObjectURL(pdf);
                 const anchor = document.createElement("a");
                 anchor.href = url;
                 anchor.download = String(snapshot.user.cvOriginalFileName || "mon-cv.pdf");
                 anchor.click();
                 URL.revokeObjectURL(url);
-              }} className="rounded-xl bg-[#0A1931] px-4 py-2.5 text-xs font-bold text-white">Ouvrir mon CV</button>
+              }} className="rounded-xl bg-[#0A1931] min-h-12 px-4 py-2.5 text-xs font-bold text-white">Ouvrir mon CV</button>
             </div>
           </section>
         ) : null}
@@ -196,7 +215,7 @@ export default function OfflineWorkspacePage() {
             <h2 className="text-lg font-black">Votre profil</h2>
             <p className="mt-1 text-xs text-slate-500">Les modifications sont gardées sur cet appareil avant synchronisation.</p>
             <label className="mt-4 block text-xs font-bold text-slate-600">Titre professionnel
-              <input value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={180} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-blue-500"/>
+              <input value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={180} className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-blue-500"/>
             </label>
             <label className="mt-3 block text-xs font-bold text-slate-600">Résumé
               <textarea value={summary} onChange={(event) => setSummary(event.target.value)} maxLength={6000} rows={5} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500"/>
