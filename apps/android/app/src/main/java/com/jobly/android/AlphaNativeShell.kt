@@ -19,6 +19,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import kotlinx.coroutines.launch
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
@@ -108,7 +111,7 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if(nativeReview!=null&&nativeEditor==null)Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeApplicationReviewScreen(nativeReview,nativeJobsLang,onReviewFull,Modifier.safeDrawingPadding())}
             if(nativeEditor!=null)NativeApplicationEditorScreen(nativeEditor,nativeJobsLang,onEditorAction)
             if(nativeTimeline!=null)Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeApplicationTimelineScreen(nativeTimeline,nativeJobsLang,onTimelineFull,Modifier.safeDrawingPadding(),onTimelineReview,onTimelineAction)}
-            if(nativeCvHub)Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeCvHubScreen(nativeJobsLang,onCvAction,Modifier.safeDrawingPadding(),nativeCvDraft,onCvEdit)}
+            if(nativeCvHub)Dialog(onDismissRequest={onCvAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){NativeCvHubScreen(nativeJobsLang,onCvAction,Modifier.safeDrawingPadding().imePadding(),nativeCvDraft,onCvEdit)}}
             if(nativeB6Catalog!=null)NativeB6CatalogScreen(nativeB6Catalog,nativeJobsLang,onB6Action)
             if(nativeCareerProjection!=null)NativeCareerProjectionScreen(nativeCareerProjection,nativeJobsLang,onCareerProjectionAction,onRadarOffer)
             if(nativeCareerJourney!=null)NativeCareerJourneyScreen(nativeCareerJourney,nativeJobsLang,onCareerJourneyAction,onJourneyMutation)

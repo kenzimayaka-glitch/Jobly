@@ -17,6 +17,17 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NativeJobDetailScreenTest {
+    @Test fun nativeCvDraftRejectsUnexpectedFieldsAndUnauthorizedEdits(){
+        val draft=JSONObject(NativeCvHubContract.limits.mapValues{""}).put("fullName","Fixture").put("summary","First line\nSecond line")
+        assertTrue(NativeCvHubContract.valid(JSONObject().put("draft",draft)))
+        val current=requireNotNull(NativeCvHubContract.draft(draft))
+        assertTrue(NativeCvHubContract.permits("cvEditSave",draft.toString(),current))
+        assertTrue(NativeCvHubContract.permits("cvEditPreview",draft.toString(),current))
+        assertFalse(NativeCvHubContract.permits("cvEditSave",draft.toString(),null))
+        assertFalse(NativeCvHubContract.permits("cvEditSave",JSONObject(draft.toString()).put("access_token","fixture").toString(),current))
+        assertFalse(NativeCvHubContract.permits("cvEditPreview",JSONObject(draft.toString()).put("phone","1".repeat(41)).toString(),current))
+        assertFalse(NativeCvHubContract.permits("cvStudio",draft.toString(),current))
+    }
     @Test fun detailActionsRejectExpiredOrUnavailableOffers(){
         val offer=NativeJobsOffer("fixture","discovery","Fixture",expired=false)
         val detail=NativeJobDetailData(offer,canApply=true,saved=false,canShare=true)

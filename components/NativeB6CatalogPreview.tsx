@@ -95,7 +95,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const inFlight=useRef(false),uncertain=useRef(false),autoOpened=useRef(false);
+ const inFlight=useRef(false),uncertain=useRef(false),autoOpened=useRef<string|null>(null);
  const detail=detailRoute(route);
  const en=lang==="en";
  const needsShell=baRoute(route)||paymentRoute(route)||route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
@@ -109,7 +109,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string,paymentPage=1,payoutNotice?:string,refresh=false){
   if((busy&&!refresh)||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
-  setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
+  autoOpened.current=route;setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
   const active=()=>epoch.current===ticket&&!ctrl.signal.aborted&&navigator.onLine&&location.pathname===route&&!location.search&&!location.hash;
   try{
    const session=(await getSupabaseClient().auth.getSession()).data.session;
@@ -289,14 +289,15 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   finally{if(epoch.current===ticket)setBusy(false);}
  }
  useEffect(()=>{
-  if(!alpha||!["/partner/profile","/partner/payment","/partner/referral"].includes(route)||autoOpened.current)return;
-  const attempt=()=>{if(autoOpened.current||location.pathname!==route||location.search||location.hash)return;autoOpened.current=true;void open();};
+  if(!alpha||autoOpened.current===route||(needsShell&&!standaloneReady))return;
+  const attempt=()=>{if(autoOpened.current===route||location.pathname!==route||location.search||location.hash||!navigator.onLine||busy||inFlight.current||uncertain.current||closeRef.current)return;void open();};
   const timer=window.setTimeout(attempt,800);
   window.addEventListener("jobly:alpha-native-ready",attempt);
-  return()=>{window.clearTimeout(timer);window.removeEventListener("jobly:alpha-native-ready",attempt);};
+  window.addEventListener("online",attempt);
+  return()=>{window.clearTimeout(timer);window.removeEventListener("jobly:alpha-native-ready",attempt);window.removeEventListener("online",attempt);};
   // Automatic presentation only; exact owner/route/nonce still checked by both bridges.
   // eslint-disable-next-line react-hooks/exhaustive-deps
- },[alpha,route]);
+ },[alpha,route,needsShell,standaloneReady,busy]);
  if(!alpha)return null;
  return <div className="mb-4"><button type="button" disabled={busy||uncertain.current||(needsShell&&!standaloneReady)} onClick={()=>void open()} className="min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{busy?(en?"Loading…":"Chargement…"):(en?"Open native Android view":"Ouvrir la vue Android native")}</button>{notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}{error&&<p role="alert" className="mt-2 text-sm">{error}</p>}{uncertain.current&&<button type="button" onClick={()=>window.location.reload()} className="min-h-12 underline">{en?"Reload and verify":"Recharger et vérifier"}</button>}</div>;
 }
