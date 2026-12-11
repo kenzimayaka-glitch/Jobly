@@ -84,6 +84,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pa
     const sb = adminClient();
     const user = await ensureUser(sb, auth);
     if (!proofPath.startsWith(user.id + "/")) return fail("Le justificatif ne vous appartient pas.", 403, "PAYMENT_PROOF_FORBIDDEN");
+    const target = await paymentContext(paymentId, user.id);
+    if ("error" in target) return fail("Paiement introuvable ou cible invalide.", 404, target.error);
+    if (target.payment.status !== "PENDING") return fail("Ce paiement n’est plus en attente.", 409, "PAYMENT_NOT_PENDING");
+    if (target.submission && target.submission.status !== "REJECTED") return fail("Un justificatif a déjà été transmis pour ce paiement.", 409, "PAYMENT_ALREADY_SUBMITTED");
     const bucket = "jobly-payment-proofs";
     const { data: proof, error: proofError } = await sb.storage.from(bucket).download(proofPath);
     if (proofError || !proof) return fail("Justificatif introuvable dans le stockage Jobly.", 422, "PAYMENT_PROOF_NOT_FOUND");
@@ -95,10 +99,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pa
       return fail("Le justificatif doit être une image ou un PDF.", 422, "PAYMENT_PROOF_TYPE_INVALID");
     }
 
-    const target = await paymentContext(paymentId, user.id);
-    if ("error" in target) return fail("Paiement introuvable ou cible invalide.", 404, target.error);
-    if (target.payment.status !== "PENDING") return fail("Ce paiement n'est plus en attente.", 409, "PAYMENT_NOT_PENDING");
-    if (target.submission && target.submission.status !== "REJECTED") return fail("Un justificatif a déjà été transmis pour ce paiement.", 409, "PAYMENT_ALREADY_SUBMITTED");
+    // Recheck after storage I/O. The existing partial unique index serializes SUBMITTED receipts.
+    const fresh=await paymentContext(paymentId,user.id);
+    if("error" in fresh||fresh.event.id!==target.event.id)return fail("Paiement introuvable ou cible invalide.",404,"PAYMENT_NOT_FOUND");
+    if(fresh.payment.status!=="PENDING"||fresh.submission&&fresh.submission.status!=="REJECTED")return fail("Ce paiement ne peut plus recevoir de justificatif.",409,"PAYMENT_ALREADY_SUBMITTED");
 
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
@@ -116,6 +120,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pa
       createdAt: now,
       updatedAt: now,
     }).select("id,status,submittedAt").single();
+    if(error?.code==="23505")return fail("Un justificatif a déjà été transmis pour ce paiement.",409,"PAYMENT_ALREADY_SUBMITTED");
     if (error) throw new Error(error.message);
     return NextResponse.json({
       submission,

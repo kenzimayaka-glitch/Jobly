@@ -16,7 +16,9 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null,val commentThread:NativeB6CommentThread?=null)
+internal data class NativeB6Comment(val id:String,val author:String,val content:String,val date:String)
+internal data class NativeB6CommentThread(val id:String,val comments:List<NativeB6Comment>,val truncated:Boolean)
 internal data class NativeCampusPage(val page:Int,val category:String,val hasPrevious:Boolean,val hasNext:Boolean)
 internal object NativeB6CatalogContract {
     val campusCategories=setOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB")
@@ -35,7 +37,7 @@ internal object NativeB6CatalogContract {
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage","commentThread")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
@@ -90,9 +92,12 @@ internal object NativeB6CatalogContract {
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
         val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
         val campusPage=if(o.has("campusPage")){require(route=="/campus"&&allowed);val p=o.getJSONObject("campusPage");require(p.keys().asSequence().toSet()==setOf("page","category","hasPrevious","hasNext"));val page=p.get("page");val category=p.getString("category");val prev=p.get("hasPrevious");val next=p.get("hasNext");require(page is Number&&page.toDouble()==page.toInt().toDouble()&&page.toInt() in 1..9999&&category in campusCategories&&prev is Boolean&&next is Boolean&&prev==(page.toInt()>1));require(rows.all{it.category=="INSTITUTION"||category=="ALL"||it.category==category});NativeCampusPage(page.toInt(),category,prev,next)}else null
-        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage)
+        val commentThread=if(o.has("commentThread")){require(allowed&&(route=="/bons-plans"||communityDetail(route)&&membership=="MEMBER"));val t=o.getJSONObject("commentThread");require(t.keys().asSequence().toSet()==setOf("id","comments","truncated"));val id=txt(t,"id",140);require(idPattern.matches(id)&&rows.any{it.id==id&&(route=="/bons-plans"||it.category=="POST")});val list=t.getJSONArray("comments");require(list.length()<=100);val ids=mutableSetOf<String>();val cs=(0 until list.length()).map{i->val c=list.getJSONObject(i);require(c.keys().asSequence().toSet()==setOf("id","author","content","date"));val cid=txt(c,"id",140);require(idPattern.matches(cid)&&ids.add(cid));NativeB6Comment(cid,txt(c,"author",180),txt(c,"content",1000),txt(c,"date",50))};val truncated=t.get("truncated");require(truncated is Boolean);NativeB6CommentThread(id,cs,truncated)}else null
+        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage,commentThread)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "commentsOpen"->data.allowed&&idPattern.matches(value)&&data.rows.any{it.id==value&&(data.route=="/bons-plans"||communityDetail(data.route)&&data.membership=="MEMBER"&&it.category=="POST")}
+        "commentsBack"->value.isEmpty()&&data.commentThread!=null
         "campusPage"->campusPageAction(data,value)
         "institutionSelect"->data.route=="/institution"&&data.allowed&&value.matches(Regex("[A-Za-z0-9_-]{1,140}"))&&data.rows.any{it.category=="INSTITUTION_SELECT"&&it.id=="institution-"+value}
         "institutionLogout"->data.route=="/institution"&&data.allowed&&value.isEmpty()&&data.rows.any{it.category=="SIGNOUT"}
@@ -134,6 +139,7 @@ internal object NativeB6CatalogContract {
     fun label(fr:String,english:String)=if(en)english else fr
     var query by remember(data){mutableStateOf("")}
     var category by remember(data){mutableStateOf(data.campusPage?.category?:"ALL")}
+    if(data.commentThread!=null){val thread=data.commentThread;Dialog(onDismissRequest={onAction("commentsBack","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){Surface(Modifier.fillMaxSize().safeDrawingPadding()){LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Text(label("Commentaires","Comments"),style=MaterialTheme.typography.headlineMedium);OutlinedButton(onClick={onAction("commentsBack","")}){Text(label("Retour","Back"))}};if(thread.comments.isEmpty())item{Text(label("Aucun commentaire","No comments"))};items(thread.comments,key={it.id}){c->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(c.author,style=MaterialTheme.typography.titleMedium);Text(c.content);Text(c.date,style=MaterialTheme.typography.bodySmall)}}};if(thread.truncated)item{Text(label("Historique partiel : utilisez la vue complète.","Partial history: use the full view."))};item{OutlinedButton(onClick={onAction("web","")}){Text(label("Vue complète","Full view"))}}}}};return}
     val categories=if(data.campusPage!=null)listOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB","INSTITUTION") else listOf("ALL")+data.rows.map{it.category}.distinct().sorted()
     fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
@@ -174,7 +180,7 @@ internal object NativeB6CatalogContract {
                     row.memberCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Réactions","Reactions")else label("Membres","Members"))+" : "+it)}
                     row.postCount?.let{Text((if(communityDetail||data.route=="/bons-plans")label("Commentaires","Comments")else label("Publications","Posts"))+" : "+it)}
                     if(data.route in NativeB6ProviderContract.routes)NativeB6ProviderActions(data,row,lang,onAction)
-                    if((communityDetail&&data.membership=="MEMBER")||data.route=="/bons-plans")NativeB6SocialActions(data,row,lang,onAction)
+                    if((communityDetail&&data.membership=="MEMBER")||data.route=="/bons-plans"){NativeB6SocialActions(data,row,lang,onAction);OutlinedButton(onClick={onAction("commentsOpen",row.id)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Lire les commentaires","Read comments"))}}
                     if(data.route.endsWith("/talent/programs")&&row.category=="AVAILABLE"){var confirmApply by remember(row.id){mutableStateOf(false)};if(confirmApply){Text(label("La candidature ne vaut pas accord de financement.","Applying does not approve funding."));Button(onClick={onAction("social",JSONObject().put("id",row.id).put("kind","apply").toString())}){Text(label("Confirmer la candidature","Confirm application"))};TextButton(onClick={confirmApply=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmApply=true}){Text(label("Candidater","Apply"))}}
                     if(row.category=="INSTITUTION_SELECT")OutlinedButton(onClick={onAction("institutionSelect",row.id.removePrefix("institution-"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Sélectionner","Select"))}
                     if(row.category=="SIGNOUT"){var confirmLogout by remember(row.id){mutableStateOf(false)};if(confirmLogout){Button(onClick={onAction("institutionLogout","")}){Text(label("Confirmer la déconnexion","Confirm sign out"))};TextButton(onClick={confirmLogout=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmLogout=true}){Text(label("Se déconnecter","Sign out"))}}

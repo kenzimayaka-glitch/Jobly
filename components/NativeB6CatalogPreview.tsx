@@ -8,13 +8,14 @@ import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation"
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
+import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
 import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean}};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
@@ -105,7 +106,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
   return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
  },[route,institutionId]);
- async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"}){
+ async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string){
   if(busy||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
   setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
@@ -132,6 +133,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     snapshot=makeCatalog(route,data,institutions);
     if(route==="/campus"){const pagination=asRecord(data.pagination);if(pagination.page!==campusRequest.page||pagination.category!==campusRequest.category||typeof pagination.hasPrevious!=="boolean"||typeof pagination.hasNext!=="boolean"||pagination.hasPrevious!==(campusRequest.page>1))throw Error("campus-page");snapshot.campusPage={page:campusRequest.page,category:campusRequest.category,hasPrevious:pagination.hasPrevious,hasNext:pagination.hasNext};}
    }
+   if(thread)snapshot.commentThread=await fetchCommentThread(route,thread,snapshot,opts);
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
@@ -141,6 +143,10 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(msg.action==="commentsOpen"||msg.action==="commentsBack"){
+     if(inFlight.current||typeof msg.value!=="string"||!(msg.action==="commentsOpen"?commentThreadEndpoint(route,msg.value,snapshot):msg.value===""&&snapshot.commentThread))return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,msg.action==="commentsOpen"?msg.value:undefined);}finally{inFlight.current=false;}return;
+    }
     if(route==="/campus"&&msg.action==="campusPage"&&snapshot.campusPage){
      if(inFlight.current||typeof msg.value!=="string"||msg.value.length>60)return;const [page,category,extra]=msg.value.split(":");const next=parseCampusPage(page,category);const current=snapshot.campusPage;
      if(extra!==undefined||!next||!(next.category!==current.category?next.page===1:(next.page===current.page+1&&current.hasNext)||(next.page===current.page-1&&current.hasPrevious)))return;

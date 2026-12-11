@@ -206,3 +206,17 @@ test("Campus pagination applies category before slicing, bounds pages and preser
  const first=sliceCampus(items,parseCampusPage("1","INTERNSHIP")),second=sliceCampus(items,parseCampusPage("2","INTERNSHIP"));
  assert.equal(first.total,63);assert.equal(first.items.length,50);assert.equal(first.hasNext,true);assert.equal(second.items.length,13);assert.equal(second.hasNext,false);assert.equal(second.hasPrevious,true);assert.ok(first.items.every(x=>!second.items.some(y=>y.id===x.id)));
 });
+
+test("native comment threads reuse canonical routes and enforce owner-visible parent",async()=>{
+ const {commentThreadEndpoint,fetchCommentThread}=await import("../components/native-b6-comments.ts");
+ const s={allowed:true,membership:"MEMBER",rows:[{id:"post1",category:"POST"}]};
+ assert.equal(commentThreadEndpoint("/communities/group1","post1",s).url,"/api/community/group1/posts/post1/comments");
+ assert.equal(commentThreadEndpoint("/communities/group1","post2",s),null);
+ assert.equal(commentThreadEndpoint("/communities/group1","post1",{...s,membership:"BANNED"}),null);
+ assert.equal(commentThreadEndpoint("/bons-plans","post1",{...s,allowed:false}),null);
+ const old=globalThis.fetch;
+ try{globalThis.fetch=async()=>({ok:true,json:async()=>({comments:[{id:"c1",postId:"post1",content:"Fixture",createdAt:"2026-01-01",userId:"private",author:{displayName:"QA",email:"secret",profilePhotoUrl:"private"}}]})});
+ const result=await fetchCommentThread("/communities/group1","post1",s,{});assert.equal(result.comments.length,1);assert.ok(!JSON.stringify(result).includes("secret"));assert.ok(!JSON.stringify(result).includes("private"));
+ globalThis.fetch=async()=>({ok:true,json:async()=>({comments:[{id:"c1",postId:"other",content:"Fixture"}]})});await assert.rejects(fetchCommentThread("/communities/group1","post1",s,{}),/comment/);
+ }finally{globalThis.fetch=old;}
+});

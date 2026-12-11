@@ -1,3 +1,11 @@
+# 11/12/2026 — B6 passe 11 complément : commentaires et pièces privées
+- Lecture native des commentaires Community/Bons Plans via GET canoniques, ouverture volontaire, parent de snapshot, adhésion serveur, contrôle ID de chaque commentaire, projection minimale sans photos/identité technique/email, retour natif. Limite 100 signalée, écritures existantes conservées. Tests synthétiques et Kotlin ajoutés.
+- BA : réutilisation inspectEventMedia pour vérifier signature et MIME JPEG/PNG/PDF, extension issue du contenu, noms UUID, nettoyage recto si échec verso confirmé. Les uploads et enregistrement BA complet ne sont pas encore une transaction atomique ; ne pas déclarer P0 clos.
+- Events : vérification propriétaire/état avant téléchargement du justificatif, nouvelle vérification avant insertion, conflit unique SQL existant 23505 -> 409. Index existant 20261105172126 bloque deux SUBMITTED concurrentes ; course revue/submit et transaction complète restent à traiter. Pas de migration ni changement de PROD.
+- 56e840e0 B6 48731549215, B7 48731549159, B8 48731549160 SUCCESS ; Android/Web en cours au relevé. 88cc5f26 Android 48730421015 SUCCESS. Requalifier nouveau SHA ; preview complète encore bloquée sur mapping secret et attestation.
+
+---
+
 # 11/12/2026 — B6 passe 11 : preview et pagination Campus
 - 88cc5f26 : B6 48730421054 SUCCESS, B8 48730421004 SUCCESS, Web 48730421006 SUCCESS (44 contrôles HTTP isolés, non Vercel), Android 48730421015 en cours au relevé initial.
 - Vercel jobly-c0.6.5.1 : URL publique branche immersive confirmée E2E ofqqrryamslxoqkklraw. Ajout vérifié des 3 variables publiques branch-scoped preview : NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED=true, NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED=true. Aucune valeur secrète extraite ni PROD modifiée. e2e/recette diverge (844 commits immersifs, 964 derrière) : pas de fusion ni déplacement. Les variables serveur E2E, DATABASE_URL, DIRECT_URL et attestation restent à configurer via canal autorisé ; garde durcie contre coexistence de clés serveur contradictoires. Ne pas lancer une preview connectée à des secrets génériques/PROD. Aucun nouveau déploiement déclaré.

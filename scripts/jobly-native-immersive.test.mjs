@@ -431,3 +431,8 @@ test("B6 campus native pagination rechecks owner and restricts adjacent navigati
  const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt");
  assert.ok(w.includes('msg.action==="campusPage"'));assert.ok(w.includes("void open(next)"));assert.ok(n.includes("campusPageAction"));assert.ok(n.includes("current.hasNext"));
 });
+
+test("B6 comment reader is route, snapshot and session bound",()=>{
+ const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),h=read("components/native-b6-comments.ts");
+ assert.ok(w.includes('snapshot.commentThread=await fetchCommentThread'));assert.ok(w.includes('msg.action==="commentsBack"'));assert.ok(n.includes('data.commentThread!=null'));assert.ok(h.includes('row[target.field]!==id'));
+});

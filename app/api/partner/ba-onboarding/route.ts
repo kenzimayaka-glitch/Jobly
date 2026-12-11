@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import {inspectEventMedia} from "@/lib/eventMedia";
+import {randomUUID} from "node:crypto";
 import { adminClient, ensureUser, getAuthUser } from "../../../../lib/server-auth";
 
 const TERMS_VERSION = "BA-2026.09";
@@ -72,13 +74,16 @@ export async function POST(request: NextRequest) {
     if(prior.error)throw Error("KYC_LOOKUP");
     if(["SUBMITTED","VERIFIED","APPROVED"].includes(String(prior.data?.status))||partner.kycStatus==="VERIFIED")return NextResponse.json({message:"Dossier déjà transmis ou vérifié. Contactez JOBLY avant toute nouvelle soumission."},{status:409});
     await ensurePrivateBucket(supabase);
-    const stamp = Date.now();
-    const frontPath = `${user.id}/identity-front-${stamp}.${extension(identityFront.name)}`;
-    const backPath = `${user.id}/identity-back-${stamp}.${extension(identityBack.name)}`;
-    const frontUpload = await supabase.storage.from(BUCKET).upload(frontPath, identityFront, { contentType: identityFront.type, upsert: false });
+    const frontBytes=new Uint8Array(await identityFront.arrayBuffer()),backBytes=new Uint8Array(await identityBack.arrayBuffer());
+    const frontMedia=inspectEventMedia(frontBytes,identityFront.type),backMedia=inspectEventMedia(backBytes,identityBack.type);
+    if(!frontMedia.ok||!backMedia.ok||!allowed.includes(frontMedia.mimeType)||!allowed.includes(backMedia.mimeType))return NextResponse.json({message:"Le contenu des documents ne correspond pas au format autorisé."},{status:400});
+    const stamp = randomUUID();
+    const frontPath = `${user.id}/identity-front-${stamp}.${frontMedia.extension}`;
+    const backPath = `${user.id}/identity-back-${stamp}.${backMedia.extension}`;
+    const frontUpload = await supabase.storage.from(BUCKET).upload(frontPath, frontBytes, { contentType: frontMedia.mimeType, upsert: false });
     if (frontUpload.error) throw new Error(frontUpload.error.message);
-    const backUpload = await supabase.storage.from(BUCKET).upload(backPath, identityBack, { contentType: identityBack.type, upsert: false });
-    if (backUpload.error) throw new Error(backUpload.error.message);
+    const backUpload = await supabase.storage.from(BUCKET).upload(backPath, backBytes, { contentType: backMedia.mimeType, upsert: false });
+    if (backUpload.error) {await supabase.storage.from(BUCKET).remove([frontPath]);throw new Error("Téléversement du verso impossible.");}
 
     const now = new Date().toISOString();
     const { error: kycError } = await supabase.from("PartnerKyc").upsert({ partnerId: partner.id, locationText, locationLat, locationLng, locationConsent, idFrontPath: frontPath, idBackPath: backPath, consentProgramme, consentPrivacy, consentSecurity, consentAntiFraud, termsVersion: TERMS_VERSION, acceptedAt: now, status: "SUBMITTED", updatedAt: now }, { onConflict: "partnerId" });

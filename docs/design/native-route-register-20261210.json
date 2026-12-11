@@ -379,7 +379,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST /api/bon-plans; moderation, interactions and comments; role and ownership test pending.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native published feed/search/category and ecosystem links; proposal, moderation, reactions, comments and sharing remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity. 11/12/2026 third wave: Native explicit like/save/comment submission, existing feed refreshed after server confirmation. Comments reading, proposals, moderation and share remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending."
     },
     {
       "route": "/campus",
@@ -478,7 +478,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 B6 second pass: Native Community discussion, real subscription and membership, exact community-bound published posts, explicit join/publish via original API, no optimistic success or auto retry, full Web for comments/reactions/report/share. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified. 11/12/2026 third wave: Native explicit react, comment submission and report reason; existing canonical APIs, confirmation and no automatic retry. Comments reading and invite/share remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending."
     },
     {
       "route": "/communities",
@@ -1501,7 +1501,7 @@
     {
       "route": "/api/events/payments/[paymentId]/manual",
       "source": "app/api/events/payments/[paymentId]/manual/route.ts",
-      "blob": "ae57d97a3c4e37c3f557a384959dff53d0a4fa86"
+      "blob": "28731ce9d3ae660a2b214825e096f98ab09afa64"
     },
     {
       "route": "/api/events/payments/proof",
@@ -1861,7 +1861,7 @@
     {
       "route": "/api/partner/ba-onboarding",
       "source": "app/api/partner/ba-onboarding/route.ts",
-      "blob": "d9dccb22c858d8da3ba6144631268f50c5c5e08d"
+      "blob": "a0d7e1d15f312b6384150cd2a3926b319769c492"
     },
     {
       "route": "/api/partner/commissions",
