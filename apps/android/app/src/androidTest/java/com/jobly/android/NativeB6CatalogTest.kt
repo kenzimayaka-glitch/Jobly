@@ -3,6 +3,9 @@ package com.jobly.android
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,9 +45,22 @@ class NativeB6CatalogTest {
         val data=requireNotNull(NativeB6CatalogContract.parse(payload(),"/campus"))
         var target=""
         compose.setContent{NativeB6CatalogScreen(data,"en"){action,value->if(action=="navigate")target=value}}
+        compose.onNodeWithTag("native-b6-catalog").performScrollToNode(hasText("View"))
         compose.onNodeWithText("Test entry").assertExists()
         compose.onNodeWithText("View").performClick()
         compose.runOnIdle{assertEquals("/jobs/one?source=recruiter",target)}
+    }
+    @Test fun quickAccessIsRoleAndRouteBound(){
+        val data=NativeB6Catalog("/bons-plans",emptyList(),false,true,false)
+        assertEquals(listOf("campus","community","mobility","events"),NativeB6ShortcutContract.actions(data).map{it.action})
+        assertTrue(NativeB6ShortcutContract.actions(data.copy(allowed=false)).isEmpty())
+        assertTrue(NativeB6ShortcutContract.actions(data.copy(route="/partner")).isEmpty())
+        val mobility=data.copy(route="/bons-plans/mobility/talent/request")
+        assertFalse(NativeB6ShortcutContract.actions(mobility).any{it.action=="mobilityRequest"})
+        var action=""
+        compose.setContent{AlphaDesignTheme("light"){NativeB6ShortcutGrid(data,"fr"){a,_->action=a}}}
+        compose.onNodeWithTag("native-shortcut-mobility").performClick()
+        compose.runOnIdle{assertEquals("mobility",action)}
     }
     @Test fun eventAndBonsPlansActionsRemainRouteBound(){
         val e=payload().put("route","/events")

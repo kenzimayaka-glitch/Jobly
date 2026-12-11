@@ -664,3 +664,12 @@ test("Native Career refresh revalidates owner and reloads authoritative assessme
  assert.match(n,/require\(kind=="readiness"\)/);assert.match(n,/steps.size==steps.distinct\(\).size/);assert.match(n,/onAction\("refresh"\)/);
  assert.match(p,/v.evidence.map\(x=>clean\(x,400\)\)/);
 });
+
+
+test("B6 mobile quick access is a responsive native grid with route-authorized callbacks",()=>{
+ const n=read(k+"NativeB6ShortcutGrid.kt"),c=read(k+"NativeB6CatalogScreen.kt");
+ assert.match(n,/config.fontScale>=1.5f/);assert.match(n,/actions.chunked\(columns\)/);
+ assert.match(n,/NativeB6CatalogContract.permits\(data,action.action,action.value\)/);
+ assert.match(c,/NativeB6ShortcutGrid\(data,lang,onAction\)/);
+ assert.ok(c.indexOf("NativeB6ShortcutGrid(data,lang,onAction)")<c.indexOf("items(visible,key="));
+});

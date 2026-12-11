@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : mandat de refonte UX native et accès rapides
+
+- Base 2e59e8c37258f8c42fdadf2b424aaaaef5b60be0. Mandat explicite : terminer les 32 pages partielles en reconstruisant l'expérience Android (pas une copie du Web). Organisation métier par cartes/sections, 4 onglets principaux par rôle, tiroir pour destinations secondaires, menu contextuel, actions prioritaires immédiatement accessibles, zones tactiles 48dp min, grands caractères/RTL/TalkBack/réduction mouvement, thème blanc/jaune canari/bleu, portrait Talent et J’IA selon prompt maître. La complétude requiert les actions métier, chargement/erreur/empty, parité, et preuves ; aucun statut promu par simple présence Compose.
+- /bons-plans, /campus, /events, /bons-plans/mobility, /bons-plans/mobility/talent/request, /bons-plans/mobility/talent/status : grille native de raccourcis au début des écrans au lieu des boutons empilés après les listes. Colonnes adaptatives (une colonne à police agrandie/écran étroit), cartes accessibles et priorité visuelle, contrôles existants de route/autorisation à la sélection et au clic. Les autres routes Mobility compatibles partagent le composant ; aucun nouveau droit ni action métier. Tests instrumentés et contrat ajoutés.
+- Résultats observés : B8 48860641873 SUCCESS ; Android 48859888820 compilation/confidentialité SUCCESS, instrumentation 154/155 (échec timeout 5s NativeActivationFlowTest). Marge d'attente du test portée à 15s sans suppression d'assertion ni rejeu, cause fonctionnelle non démontrée ; contre-recette nécessaire. Nouveau candidat à qualifier.
+- Registre : 20 intégrales à qualifier, 32 partielles, 65 fallback. La fermeture intégrale des 32 reste ouverte : finaliser les états Career, les listes et actions de candidature/CV, média Events, Mobility, Partner, institutions, identité, dashboard et offres. Aucun déploiement ni modification Web/PWA. Recettes unitaires, instrumentées et réelles distinctes.
+
+---
+
 # 11/12/2026 — PASS 01 Android : actualisation Career et détails autoritatifs
 
 - Base 0b4e7aa49603afb64ed4ce14adbb2741b52d8f77. B8 48859888706 SUCCESS 8/8, confidentialité Android 48859888820 SUCCESS ; compilation et émulateur encore en cours au relevé. B6 48859767049 SUCCESS. La matrice des 52 admissions demeure active.
