@@ -3,6 +3,7 @@
 import { useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { requestNativeDetail } from "@/lib/job-detail-match-handoff";
 import { useAndroidAlphaNavigation } from "../useAndroidAlphaNavigation";
 import AppShell from "../ui/AppShell";
 import { Badge, Card, CTASection, DashboardCard, EmptyState, ErrorState, JobCard, JourneyBar, LoadingState, PageIntro, Progress, Section, StatCard, type JourneyStage } from "../ui";
@@ -78,18 +79,22 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   const cta = CTA[kind];
   const preview=useRef<(()=>void)|null>(null);
   const attempt=useRef(0);
-  const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":null;
+  const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":kind==="radar"?"/opportunity-radar":null;
   useEffect(()=>{
     const clear=()=>{attempt.current++;preview.current?.();};
     const client=getSupabaseClient();
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||session?.user.id!==career.owner)clear();});
     window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);
     return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);};
-  },[career.owner,route,c,lang]);
+  },[career.owner,route,c,lang,feed.owner,feed.jobs,feed.receivedAt]);
   async function openNativeProjection(){
     const expected=career.owner;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
     if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||location.pathname+location.search!==route)return;
+    const radar=kind==="radar";
+    if(radar&&(feed.owner!==expected||feed.status!=="ready"||feed.receivedAt===null))return;
+    const expiresAt=radar?(feed.receivedAt??0)+120000:0;
+    if(radar&&expiresAt<=Date.now()){void feed.reload();return;}
     const seq=++attempt.current;
     const active=()=>attempt.current===seq&&location.pathname+location.search===route;
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
@@ -101,19 +106,35 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const rawRows=kind==="gps"&&Array.isArray(c.roadmap)?c.roadmap.map(row=>({title:clean(row.title,600),detail:clean(row.action,1000),score:null,done:typeof row.done==="boolean"?row.done:null})):kind==="gap"&&Array.isArray(c.gap)?c.gap.map(row=>({title:clean(row,600),detail:null,score:null,done:null})):kind==="readiness"&&c.dimensions&&typeof c.dimensions==="object"?Object.entries(c.dimensions).map(([k,v])=>({title:clean(t(("career.dim."+k) as DictKey),600),detail:null,score:score(v?.score),done:null})):[];
     const rows=rawRows.filter(row=>row.title).slice(0,60);
     const snapshot={kind,readiness:score(c.readiness),currentLevel:kind==="gps"?level(c.currentLevel):null,targetLevel:kind==="gps"?level(c.targetLevel):null,gapCount:Array.isArray(c.gap)&&c.gap.length<=10000?c.gap.length:null,nextAction:kind==="gps"?clean(c.nextBestAction,1000):null,rows,truncated:rows.length!==rawRows.length||rawRows.some(row=>row.title?.length===600||row.detail?.length===1000)};
+    const offerExpiry=(j:FeedJob)=>{const dates=[j.expirationAt,j.deadline].map(v=>typeof v==="string"?Date.parse(v):NaN).filter(Number.isFinite);return dates.length?Math.min(...dates):null;};
+    const validRadar=radar?feed.jobs.filter(j=>j&&typeof j.id==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(j.id)&&["discovery","recruiter"].includes(j.source)&&clean(j.title,240)&&j.deadlineExpired!==true&&j.platformExpired!==true&&(offerExpiry(j)??Infinity)>Date.now()):[];
+    const evaluated=(j:FeedJob)=>Array.isArray(j.matchBreakdown)&&j.matchBreakdown.some(x=>x&&typeof x==="object"&&["MATCH","PARTIAL","MISMATCH"].includes(x.status)&&score(x.score)!==null)?score(j.matchPercent):null;
+    const seen=new Set<string>();
+    const ranked=validRadar.filter(j=>{const key=j.source+":"+j.id;if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>(evaluated(b)??-1)-(evaluated(a)??-1));
+    const offers=ranked.slice(0,4).map(j=>({id:j.id,source:j.source,title:clean(j.title,240),company:clean(j.company?.name,180),location:clean(j.location,180),contract:clean(j.contractType,80),remote:clean(j.remoteMode,80),score:evaluated(j),expiresAt:offerExpiry(j)}));
+    const goals=Array.isArray(c.goals)?c.goals.map(g=>clean(g,240)).filter(Boolean).slice(0,20):[];
+    const payload=radar?{kind:"radar",rows:[],truncated:ranked.length>4||validRadar.length!==feed.jobs.length||(Array.isArray(c.goals)&&goals.length!==c.goals.length),offers,goals,city:clean(c.targetCity,180),sampleSize:feed.jobs.length}:snapshot;
+    if(radar&&(feed.jobs.length>40||expiresAt<=Date.now()))return;
     const destinations:Record<string,string>={careerOs:"/career-os",careerJourney:"/career-journey",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
     const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
     const receive=async(event:MessageEvent)=>{try{
-      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce||msg.value!=="")return;
+      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce)return;
+      if(msg.action!=="radarOffer"&&msg.value!=="")return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(connected&&radar&&msg.action==="radarOffer"){
+        const chosen=offers.find(o=>"/jobs/"+o.id+"?source="+o.source===msg.value);
+        if(!chosen||expiresAt<=Date.now()||(chosen.expiresAt??Infinity)<=Date.now()){close();return;}
+        const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected||expiresAt<=Date.now()||(chosen.expiresAt??Infinity)<=Date.now())return;
+        const target="/jobs/"+chosen.id+"?source="+chosen.source;requestNativeDetail(expected,target);close();router.push(target);return;
+      }
       if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action)||destinations[msg.action]===route)return;
       const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
       close();router.push(destinations[msg.action]);
     }catch{if(preview.current===close)close();}};
     preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot}));}catch{close();}
+    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot:payload,expiresAt}));}catch{close();}
   }
 
 
@@ -134,7 +155,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     <AppShell role="talent" active="/career-brain" title={title} eyebrow="JOBLY" backHref="/career-os" avatarUrl={undefined} initial="J">
       <JourneyBar current={STAGE[kind]} className="mb-5" />
       <PageIntro eyebrow={t("career.eyebrow")} title={title} subtitle={t(key("desc"))} />
-      {alpha&&route&&career.owner&&career.status==="ready"&&c&&<button type="button" onClick={()=>void openNativeProjection()} className="mt-4 min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{lang==="en"?"Open native assessment":"Ouvrir l’analyse Android native"}</button>}
+      {alpha&&route&&career.owner&&career.status==="ready"&&c&&(kind!=="radar"||(feed.status==="ready"&&feed.owner===career.owner))&&<button type="button" onClick={()=>void openNativeProjection()} className="mt-4 min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{lang==="en"?"Open native assessment":"Ouvrir l’analyse Android native"}</button>}
 
       {loading ? (
         <LoadingState />
