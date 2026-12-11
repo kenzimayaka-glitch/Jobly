@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -87,7 +88,7 @@ export default function MobilityProgramsPage() {
       <div className="mx-auto max-w-4xl">
         <button onClick={() => router.push("/bons-plans/mobility/talent/status")} className="text-sm font-bold text-[#0A3D9C]">← Retour au dossier</button>
         <span className="mt-5 inline-block rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">PROGRAMMES DE FINANCEMENT</span>
-        <h1 className="mt-4 text-3xl font-black">Trouver un programme Mobility</h1>
+        <h1 className="mt-4 text-3xl font-black">Trouver un programme Mobility</h1><NativeB6CatalogPreview route="/bons-plans/mobility/talent/programs" onCommunityChanged={()=>void load().catch(()=>setMessage("Actualisation du dossier impossible."))}/>
         <p className="mt-2 text-sm text-slate-500">Seuls les programmes dont l'engagement budgétaire a été vérifié par Jobly apparaissent ici. Le dépôt d'une candidature ne vaut pas accord de financement.</p>
 
         {request && (
