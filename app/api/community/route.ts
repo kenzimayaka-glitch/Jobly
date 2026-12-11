@@ -21,13 +21,18 @@ export async function GET(request: NextRequest) {
     const country = clean(p.get("country"));
     const city = clean(p.get("city"));
     const category = clean(p.get("category"));
+    const exactId=p.get("id");
+    if(exactId!==null&&(!/^[A-Za-z0-9_-]{1,140}$/.test(exactId)||country||city||category))return NextResponse.json({error:"Identifiant invalide."},{status:400,headers:{"Cache-Control":"private, no-store"}});
 
     let query = db
       .from("Community")
       .select("id,name,slug,description,category,country,city,createdAt")
       .eq("status", "ACTIVE")
       .order("name", { ascending: true })
-      .limit(50);
+      .order("id", { ascending: true })
+      .limit(exactId===null?50:1);
+
+    if(exactId!==null)query=query.eq("id",exactId);
 
     if (country) query = query.eq("country", country);
     if (city) query = query.eq("city", city);
@@ -59,7 +64,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       communities,
       access: { allowed: access.allowed, reason: access.reason, blueBadge: access.blueBadge },
-    });
+    },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Communautés indisponibles." },
