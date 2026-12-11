@@ -1,3 +1,29 @@
+# MANDAT PRIORITAIRE DU PROPRIÉTAIRE — JOBLY ANDROID NATIF EXCLUSIVEMENT (11 décembre 2026)
+
+**Décision impérative, applicable immédiatement à toutes les reprises, passes, BULKS, prompts, audits et livraisons de JOBLY : poursuivre uniquement la version Android native Kotlin / Jetpack Compose. Les versions Web et PWA sont désormais hors périmètre de travail.** Cette instruction récente prévaut sur toute disposition antérieure contradictoire du prompt maître, de ses addenda, des cahiers des charges, plans ou documents de continuité. Elle ne diminue aucune exigence esthétique, fonctionnelle ou de sécurité applicable à Android.
+
+## Périmètre autorisé
+- Construire et finaliser les écrans Android natifs, leurs composants, transitions, animations, navigation, accessibilité, identité visuelle, J’IA Ultra, portrait immersif, parité métier et parcours complets.
+- Réutiliser en lecture les fonctionnalités, règles, contrats API, modèles et inventaires Web existants comme référentiel métier ; ne pas recopier l'ancienne interface. Les services backend partagés restent utilisables pour Android. Intervenir sur un service partagé uniquement si indispensable au fonctionnement Android, en préservant les contrats et en documentant la nécessité ; aucune refonte Web/PWA autonome.
+- Privilégier la construction complète par familles, mutualiser le socle Compose, supprimer progressivement les WebView internes en tant que substituts d'écran natif. Maintenir les 117 routes de référence et leurs cas d'usage sans les assimiler à 117 écrans déjà livrés.
+- Concentrer les recettes sur Android : compilation, signature de test, APK installable, instrumentation, parcours métier natifs, permissions, sécurité, hors connexion, rendu réel, fluidité, accessibilité et tests sur appareils. Utiliser les contrôles backend/contrats strictement nécessaires à Android, sans affaiblir les tests existants.
+
+## Hors périmètre et interdictions
+- Aucune nouvelle construction de pages, refonte visuelle, correction autonome, optimisation, synchronisation graphique, campagne de qualification ou publication des versions Web/PWA. Aucune parité visuelle Web/PWA à poursuivre comme objectif.
+- Ne pas engager de déploiement Vercel/Cloudflare de ces clients ni de campagne CI Web/PWA volontaire au titre de ce mandat. Les pipelines automatiques existants peuvent encore se déclencher : ne pas assimiler leur exécution à une nouvelle mission Web/PWA. Toute adaptation future de CI doit conserver les garde-fous nécessaires aux contrats et à la sécurité Android.
+- Ne pas supprimer, désactiver ou dégrader les versions existantes ni leurs données, ne pas changer IAM, secrets, production ou paiements sans mandat distinct.
+
+## Point de reprise Android
+- Branche : `work/jobly-native-immersive-360-20261210` ; dernier candidat de code `997030f17b5711894843e556b439c6f633c91cc7`.
+- APK autonome JOBLY Design Démo : campagne 48805304953 réussie (compilation, vérification de signature, isolation et lancement hors connexion sur émulateur), artefact 16534012198. Galerie de 22 entrées de test du rendu réel, données fictives isolées ; ne constitue ni une recette métier intégrale, ni la validation physique, ni la clôture des 117 routes. L'illustration non détourée limite l'évaluation de la parallaxe du portrait. L'APK métier normal demeure distinct.
+- Dernier inventaire : 20 routes Compose intégralement codées à qualifier, 32 partielles, 65 fallback ; à réconcilier avec le registre et les preuves réelles lors de la prochaine construction. Aucun statut de route promu par la présente décision.
+- Ordre de reprise : poursuivre exclusivement l'industrialisation immersive et la construction Android intégrale, qualification Android en parallèle, corrections causales des blocages pertinents pour Android ; livrer des APK testables à chaque jalon utile. Maintenir la charte et les effets approuvés, sans faux vert.
+- Preuves de démo : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48805304953 ; https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48805304953/artifacts/16534012198.
+
+**Règle de reprise permanente : ANDROID UNIQUEMENT. Le Web et la PWA sont conservés en l'état, non concernés par les travaux futurs, sauf nouveau mandat explicite du propriétaire.**
+
+---
+
 # 11/12/2026 — APK autonome de test du design Compose (mandat explicite)
 
 Variante `designDemo` isolée, applicationId `com.jobly.android.designdemo` (installation à côté de JOBLY), signature debug, Android 24+. Galerie dédiée de 22 entrées réutilisant les vrais composants Compose Talent/Bento, connexion, accueil J’IA, choix d’espace, offres, détails, revue, timeline, CV, Career et catalogues B6, thèmes FR/EN, états chargement/erreur. Données fictives exclusivement dans src/designDemo, mutations simulées en mémoire ; pas de compte, de serveur, de WebView, de SMS, GPS ou paiement. Portrait d'illustration existant non détouré, donc parallaxe du portrait détouré non attestée dans cette démo. Retrait des permissions sensibles et du launcher/receiver métier par manifest overlay ; CI dédiée vérifie signature/identité/permissions et lance la galerie hors connexion sur émulateur. Ne pas confondre démo et recette métier ou promotion de route ; code normal et prompt maître inchangés. APK et installation à attester sur le SHA réel, aucun déploiement ou changement IAM.
