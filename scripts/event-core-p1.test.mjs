@@ -42,3 +42,28 @@ test("Event payment accepts only manual bank and mobile-money channels", () => {
   assert.equal(isEventManualPaymentMethod("MOCK"), false);
   assert.equal(isEventManualPaymentMethod(null), false);
 });
+
+
+test("B6: public Event list, detail and ecosystem require a current published campaign", async () => {
+  const {readFileSync}=await import("node:fs");
+  for(const path of ["../app/api/events/route.ts","../app/api/events/[id]/route.ts","../app/api/events/[id]/ecosystem/route.ts"]){
+    const source=readFileSync(new URL(path,import.meta.url),"utf8");
+    assert.match(source,/\.eq\("status",\s*"PUBLISHED"\)/);
+    assert.match(source,/\.lte\("campaignStartAt",/);
+    assert.match(source,/\.gt\("campaignEndAt",/);
+  }
+});
+test("B6: publication consent must be explicit before insert; missing estimate is not a failed publication", async()=>{
+  const {readFileSync}=await import("node:fs");
+  const api=readFileSync(new URL("../app/api/events/route.ts",import.meta.url),"utf8");
+  const guard=api.indexOf('body.rightsAccepted!==true||body.safetyAccepted!==true');
+  assert.ok(guard>=0 && guard<api.indexOf('sb.from("Event").insert'));
+  const ui=readFileSync(new URL("../app/events/create/page.tsx",import.meta.url),"utf8");
+  assert.ok(ui.includes('j.audienceEstimate&&typeof j.audienceEstimate.people==="number"'));
+  assert.ok(ui.includes("Événement publié. Estimation de portée indisponible."));
+});
+test("B6: Event detail isolates route changes and rejects mismatched response IDs", async()=>{
+  const {readFileSync}=await import("node:fs");
+  const ui=readFileSync(new URL("../app/events/[id]/page.tsx",import.meta.url),"utf8");
+  for(const term of ["key={p.id}","encodeURIComponent(id)","new AbortController()","body.event.id!==id","data.eventId===id","controller.abort()","if(!a.ok)"])assert.ok(ui.includes(term),term);
+});
