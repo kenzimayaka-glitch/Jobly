@@ -294,3 +294,17 @@ test("Native Journey recommendations and periodic reviews use recorded data and 
  assert.match(api,/ctx.journey.reviewFrequency!==body.expectedFrequency/);
  assert.match(api,/enforceCareerReviewLimit\(request, ctx.supabase, ctx.user.id\)/);
 });
+
+
+test("B6 catalogs use owner-bound route and nonce, fresh canonical GET and no token projection",()=>{
+ const n=read(k+"NativeB6CatalogScreen.kt"),a=read(k+"MainActivity.kt"),w=read("components/NativeB6CatalogPreview.tsx");
+ for(const term of ['"/campus"','"/communities"','SecureFlagPolicy.SecureOn','NativeB6CatalogContract','FilterChip'])assert.ok(n.includes(term),term);
+ assert.match(a,/alphaNavigation.matchesB6Owner\(owner,route\)/);
+ assert.match(a,/NativeB6CatalogContract.parse\(rawSnapshot,route\)/);
+ assert.match(a,/NativeB6CatalogContract.permits\(catalog,action,value\)/);
+ assert.match(a,/nativeB6Catalog=null;nativeJobsOwner=null/);
+ for(const term of ['"/api/campus/opportunities"','"/api/campus/institutions"','"/api/community"','cache:"no-store"','jobly:device-session-revoked','fresh?.user.id!==owner','expiresAt<=Date.now()','snapshot.rows.some'])assert.ok(w.includes(term),term);
+ assert.doesNotMatch(w,/localStorage|sessionStorage|method:\s*"POST"/);
+ assert.match(read("app/campus/page.tsx"),/NativeB6CatalogPreview route="\/campus"/);
+ assert.match(read("app/communities/page.tsx"),/NativeB6CatalogPreview route="\/communities"/);
+});
