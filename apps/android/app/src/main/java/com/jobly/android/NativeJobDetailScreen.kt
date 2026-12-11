@@ -105,3 +105,35 @@ internal object NativeApplicationReviewContract {
         item{Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-review-full")){Text(label("Ouvrir la revue complète","Open full review"))}}
     }
 }
+
+/** Recorded milestones only; no invented historical stages or mutation actions. */
+internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?)
+internal object NativeApplicationTimelineContract {
+    fun parse(o:org.json.JSONObject):NativeApplicationTimelineData?=runCatching{
+        require(o.keys().asSequence().all{it in setOf("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt")})
+        fun text(k:String,max:Int):String?{val v=o.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
+        fun date(k:String):String?=text(k,40)?.also{java.time.Instant.parse(it)}
+        val id=requireNotNull(text("id",160));require(NativeApplicationReviewContract.route(id)!=null)
+        val status=requireNotNull(text("status",32));require(status.matches(Regex("[A-Z_]{1,32}")))
+        NativeApplicationTimelineData(id,requireNotNull(text("title",240)).also{require(it.isNotBlank())},text("company",180),status,date("createdAt"),date("submittedAt"),date("viewedAt"),date("interviewAt"))
+    }.getOrNull()
+    fun milestones(data:NativeApplicationTimelineData)=listOf("created" to data.createdAt,"submitted" to data.submittedAt,"viewed" to data.viewedAt).mapNotNull{(key,value)->value?.let{key to java.time.Instant.parse(it)}}.sortedBy{it.second}
+}
+@Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier){
+    val en=lang=="en"
+    fun label(fr:String,english:String)=if(en)english else fr
+    fun format(value:java.time.Instant)=java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM).withLocale(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).withZone(java.time.ZoneId.systemDefault()).format(value)
+    val events=NativeApplicationTimelineContract.milestones(data)
+    LazyColumn(modifier.fillMaxSize().testTag("native-application-timeline").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+        item{Text(label("Suivi de candidature","Application tracking"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
+        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(label("Statut actuel enregistré","Current recorded status"),style=MaterialTheme.typography.titleMedium)
+            Text(when(data.status){"DISCOVERED"->label("Brouillon","Draft");"PREPARED"->label("Préparée","Prepared");"USER_REVIEW"->label("À relire","To review");"SUBMITTING"->label("En cours d’envoi","Sending");"SUBMITTED"->label("Envoyée","Submitted");"ACKNOWLEDGED"->label("Consultée","Viewed");"INTERVIEW"->label("Entretien","Interview");"OFFER"->label("Offre reçue","Offer");"REJECTED"->label("Refusée","Rejected");else->label("Statut à consulter","Check status")})
+        }}}
+        item{Text(label("Jalons enregistrés","Recorded milestones"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
+        if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
+        items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
+        data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(java.time.Instant.parse(value)))}}}}
+        item{Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
+    }
+}
