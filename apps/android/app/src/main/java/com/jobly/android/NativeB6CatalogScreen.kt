@@ -16,18 +16,18 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null)
 internal object NativeB6CatalogContract {
     val routes=setOf("/campus","/communities","/events","/bons-plans")
     fun communityDetail(route:String)=Regex("^/communities/[A-Za-z0-9_-]{1,140}$").matches(route)
     fun eventDetail(route:String)=route!="/events/create"&&Regex("^/events/[A-Za-z0-9_-]{1,140}$").matches(route)
     val mobilityRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/bons-plans/mobility/talent/programs","/bons-plans/mobility/talent/pass")
-    fun acceptsRoute(route:String)=route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route=="/events/create"
+    fun acceptsRoute(route:String)=route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
@@ -45,12 +45,13 @@ internal object NativeB6CatalogContract {
                 if(category=="INSTITUTION")require(href==null&&id.startsWith("institution-")) else {require(href!=null&&jobsPattern.matches(href));val job=href.substringAfter("/jobs/").substringBefore("?");val source=href.substringAfter("source=");require(id==source+"-"+job)}
             }else if(route=="/communities")require(href=="/communities/"+id)
             else if(route=="/events")require(href=="/events/"+id)
+            else if(route in NativeB6ProviderContract.workspaceRoutes&&category=="NAV")require(href!=null)
             else require(href==null)
             fun flag(k:String):Boolean? {val v=row.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Boolean);return v}
             val reacted=flag("reacted");val saved=flag("saved");require(reacted==null||communityDetail(route)||route=="/bons-plans");require(saved==null||route=="/bons-plans")
             NativeB6Row(id,category,title,detail,href,count(row,"memberCount"),count(row,"postCount"),reacted,saved)
         }
-        val detail=communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route=="/events/create"
+        val detail=communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
         val allowed=bool("allowed")
         val heading=if(detail)txt(o,"heading",300).also{require(it.isNotBlank())}else null
         val summary=if(detail)txt(o,"summary",4000)else null
@@ -65,12 +66,15 @@ internal object NativeB6CatalogContract {
         if(route in NativeB6ProviderContract.routes)require(allowed&&rows.all{NativeB6ProviderContract.validRow(route,it)})
         if(route=="/bons-plans/mobility")require(allowed&&rows.all{it.category=="CITY"})
         if(route.endsWith("/talent/request"))require(rows.all{it.category in setOf("CITY","OFFER")}&&rows.count{it.category=="OFFER"}==(if(allowed)1 else 0))
+        val providerRole=if(route in NativeB6ProviderContract.workspaceRoutes)txt(o,"providerRole",20).also{require(allowed&&NativeB6ProviderContract.validWorkspace(route,it,rows))}else null
+        if(providerRole==null)require(!o.has("providerRole"))
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
         val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
-        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr)
+        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "providerPublish"->NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->NativeB6ProviderContract.permits(data,value)
         "mobilityDraft"->NativeB6MobilityFormContract.valid(data,value)
         "social"->NativeB6SocialContract.permits(data,value)
@@ -99,7 +103,7 @@ internal object NativeB6CatalogContract {
     fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
     val eventDetail=NativeB6CatalogContract.eventDetail(data.route)
-    val detail=communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route in NativeB6ProviderContract.routes||data.route=="/events/create"
+    val detail=communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route in NativeB6ProviderContract.routes||data.route in NativeB6ProviderContract.workspaceRoutes||data.route=="/events/create"
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
     val mobilityForm=data.route=="/bons-plans/mobility"||data.route.endsWith("/talent/request")
@@ -111,6 +115,7 @@ internal object NativeB6CatalogContract {
                     data.summary?.let{Text(it)}
                     data.qr?.let{NativeB6Qr(it)}
                     if(!detail)OutlinedTextField(value=query,onValueChange={query=it.take(200)},label={Text(label("Rechercher","Search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)}
+                if(data.route in NativeB6ProviderContract.serviceRoles)item{NativeB6ProviderServiceForm(data,lang,onAction)}
                 if(mobilityForm)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
                 if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={category=c},label={Text(categoryLabel(c))})}
