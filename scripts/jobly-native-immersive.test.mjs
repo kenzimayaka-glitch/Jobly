@@ -416,3 +416,8 @@ test("B6 scoped native login keeps server authority and isolated routes",()=>{
  assert.ok(p.includes('provider?.status!=="ACTIVE"'));assert.ok(p.includes('provider?.kycStatus!=="VERIFIED"'));assert.ok(p.includes('useScopedNativeLogin("/partner/login",authenticate)'));
  assert.ok(i.includes('useScopedNativeLogin("/institution/login",authenticate)'));assert.ok(i.includes("/api/institution/overview"));assert.ok(i.includes("/api/institution/auth/login"));
 });
+
+test("B6 native payout edit uses owner-scoped canonical PUT with explicit confirmation",()=>{
+ const w=read("components/native-b6-workspaces.ts"),p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6ResidualForms.kt"),api=read("app/api/partner/profile/route.ts");
+ assert.ok(w.includes('fetch("/api/partner/profile",{method:"PUT"'));assert.ok(p.includes('saveNativePayout(d,fresh.access_token)'));assert.ok(n.includes('onAction("payoutSave",raw)'));assert.ok(api.includes('.eq("authUserId",authUser.id)'));assert.ok(api.includes('.eq("userId",actor.data.id)'));assert.ok(api.includes('return NextResponse.json({ok:true,payoutProvider:updated.data.payoutProvider}'));
+});

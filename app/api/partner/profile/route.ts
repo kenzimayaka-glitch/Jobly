@@ -59,6 +59,20 @@ export async function PUT(request: NextRequest) {
     if (!authUser) return NextResponse.json({ message: "Session requise." }, { status: 401 });
     const body = await request.json();
     const supabase = adminClient();
+    // Native and Web save the same owner-scoped fields. Native never provisions a profile.
+    const native=request.headers.get("x-jobly-native-payout")==="1";
+    if(native){
+      if(Object.keys(body).sort().join(",")!=="payoutPhone,payoutProvider"||!["MTN_MOMO","ORANGE_MONEY"].includes(body.payoutProvider)||typeof body.payoutPhone!=="string"||body.payoutPhone.length>30||!/^\+?[0-9][0-9 -]{5,28}[0-9]$/.test(body.payoutPhone)||body.payoutPhone.replace(/\D/g,"").length<7||body.payoutPhone.replace(/\D/g,"").length>15)return NextResponse.json({message:"Coordonnées de paiement invalides."},{status:422,headers:{"Cache-Control":"private, no-store"}});
+      const actor=await supabase.from("User").select("id").eq("authUserId",authUser.id).maybeSingle();
+      if(actor.error)throw Error("IDENTITY_LOOKUP");
+      if(!actor.data?.id)return NextResponse.json({message:"Profil partenaire requis."},{status:403,headers:{"Cache-Control":"private, no-store"}});
+      const payoutPhone=body.payoutPhone.replace(/[ -]/g,"");
+      const updated=await supabase.from("Partner").update({payoutProvider:body.payoutProvider,payoutPhone}).eq("userId",actor.data.id).select("payoutProvider,payoutPhone").maybeSingle();
+      if(updated.error)throw Error("PAYOUT_UPDATE");
+      if(!updated.data)return NextResponse.json({message:"Profil partenaire requis."},{status:403,headers:{"Cache-Control":"private, no-store"}});
+      if(updated.data.payoutProvider!==body.payoutProvider||updated.data.payoutPhone!==payoutPhone)throw Error("PAYOUT_CONFIRMATION");
+      return NextResponse.json({ok:true,payoutProvider:updated.data.payoutProvider},{headers:{"Cache-Control":"private, no-store"}});
+    }
     const user = await ensureUser(supabase, authUser);
     await ensurePartner(supabase, user.id);
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
 internal object NativeB6ResidualContract {
+ fun payout(raw:String)=runCatching{require(raw.length<=180);val o=JSONObject(raw);require(o.keys().asSequence().toSet()==setOf("phone","provider"));val phone=o.get("phone") as String;val provider=o.get("provider") as String;provider in setOf("MTN_MOMO","ORANGE_MONEY")&&phone.length<=30&&Regex("^\\+?[0-9][0-9 -]{5,28}[0-9]$").matches(phone)&&phone.count{it in '0'..'9'} in 7..15}.getOrDefault(false)
  val methods=listOf("MTN_MOMO","ORANGE_MONEY","BANK_TRANSFER","OTHER")
  fun ba(raw:String)=runCatching{require(raw.length<=200);val o=JSONObject(raw);require(o.keys().asSequence().toSet()==setOf("programme","privacy","security","antiFraud"));o.keys().asSequence().all{o.get(it)==true}}.getOrDefault(false)
  fun payment(raw:String)=runCatching{
@@ -38,5 +39,18 @@ internal object NativeB6ResidualContract {
   OutlinedTextField(notes,{notes=it.take(1000)},label={Text(l("Note facultative","Optional note"))},modifier=Modifier.fillMaxWidth())
   val raw=JSONObject().put("method",method).put("reference",reference.trim()).put("notes",notes).toString()
   Button(enabled=NativeB6ResidualContract.payment(raw),onClick={onAction("paymentDraft",raw)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Continuer vers le reçu et la confirmation","Continue to receipt and confirmation"))}
+ }
+}
+
+@Composable internal fun NativeB6PayoutForm(lang:String,onAction:(String,String)->Unit){
+ val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
+ var provider by remember{mutableStateOf("MTN_MOMO")};var phone by remember{mutableStateOf("")};var confirm by remember{mutableStateOf(false)}
+ val raw=JSONObject().put("phone",phone.trim()).put("provider",provider).toString()
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text(l("Coordonnées de paiement","Payout details"),style=MaterialTheme.typography.titleLarge)
+  listOf("MTN_MOMO","ORANGE_MONEY").forEach{p->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(provider==p,{provider=p;confirm=false});Text(if(p=="MTN_MOMO")"MTN MoMo" else "Orange Money")}}
+  OutlinedTextField(phone,{phone=it.take(30);confirm=false},label={Text(l("Numéro de paiement","Payout phone"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+  if(confirm){Text(l("Confirmez la modification des coordonnées. Aucun paiement ne sera exécuté.","Confirm the change of details. No payment will be executed."));Button(enabled=NativeB6ResidualContract.payout(raw),onClick={onAction("payoutSave",raw);phone="";confirm=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Confirmer","Confirm"))};TextButton(onClick={confirm=false}){Text(l("Annuler","Cancel"))}}
+  else OutlinedButton(enabled=NativeB6ResidualContract.payout(raw),onClick={confirm=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Enregistrer","Save"))}
  }
 }

@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     if (!locationConsent || !consentProgramme || !consentPrivacy || !consentSecurity || !consentAntiFraud) return NextResponse.json({ message: "Tous les consentements obligatoires doivent être acceptés." }, { status: 400 });
     if (!locationText || !form.has("locationLat") || !form.has("locationLng") || !Number.isFinite(locationLat) || !Number.isFinite(locationLng) || Math.abs(locationLat)>90 || Math.abs(locationLng)>180) return NextResponse.json({ message: "La localisation est requise pour le programme BA." }, { status: 400 });
     const allowed = ["image/jpeg", "image/png", "application/pdf"];
-    if (identityFront.size > 10 * 1024 * 1024 || identityBack.size > 10 * 1024 * 1024 || !allowed.includes(identityFront.type) || !allowed.includes(identityBack.type)) return NextResponse.json({ message: "Document d'identité non accepté : JPEG, PNG ou PDF, 10 Mo maximum par fichier." }, { status: 400 });
+    if (identityFront.size <= 0 || identityBack.size <= 0 || identityFront.size > 10 * 1024 * 1024 || identityBack.size > 10 * 1024 * 1024 || !allowed.includes(identityFront.type) || !allowed.includes(identityBack.type)) return NextResponse.json({ message: "Document d'identité non accepté : JPEG, PNG ou PDF, 10 Mo maximum par fichier." }, { status: 400 });
 
     const supabase = adminClient();
     const user = await ensureUser(supabase, authUser);
@@ -68,6 +68,9 @@ export async function POST(request: NextRequest) {
     if (!partner) return NextResponse.json({ message: "Profil Partner introuvable." }, { status: 404 });
     if (partner.partnerType && partner.partnerType !== "BRAND_AMBASSADOR") return NextResponse.json({ message: "Ce parcours est réservé aux Brand Ambassadors." }, { status: 400 });
 
+    const prior=await supabase.from("PartnerKyc").select("status").eq("partnerId",partner.id).maybeSingle();
+    if(prior.error)throw Error("KYC_LOOKUP");
+    if(["SUBMITTED","VERIFIED","APPROVED"].includes(String(prior.data?.status))||partner.kycStatus==="VERIFIED")return NextResponse.json({message:"Dossier déjà transmis ou vérifié. Contactez JOBLY avant toute nouvelle soumission."},{status:409});
     await ensurePrivateBucket(supabase);
     const stamp = Date.now();
     const frontPath = `${user.id}/identity-front-${stamp}.${extension(identityFront.name)}`;

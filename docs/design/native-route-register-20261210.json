@@ -802,7 +802,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending."
     },
     {
       "route": "/partner/profile",
@@ -811,7 +811,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending."
     },
     {
       "route": "/partner/referral",
@@ -1861,7 +1861,7 @@
     {
       "route": "/api/partner/ba-onboarding",
       "source": "app/api/partner/ba-onboarding/route.ts",
-      "blob": "ab94a27ff26bf0ddaa7a8fd8b30e3b1041134824"
+      "blob": "d9dccb22c858d8da3ba6144631268f50c5c5e08d"
     },
     {
       "route": "/api/partner/commissions",
@@ -1891,7 +1891,7 @@
     {
       "route": "/api/partner/profile",
       "source": "app/api/partner/profile/route.ts",
-      "blob": "3eb0c8c0c5bc3cbd20694d0a731b75bdc9d5b0e6"
+      "blob": "41f232440ae52377edbdafe046b3b39d4d001e19"
     },
     {
       "route": "/api/pass/[code]",

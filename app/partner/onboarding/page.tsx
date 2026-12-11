@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState,useRef } from "react";
 import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import { useRouter,usePathname } from "next/navigation";
 import { getSupabaseClient } from "../../../lib/supabase";
@@ -17,22 +17,27 @@ export default function BrandAmbassadorOnboardingPage() {
   const [consents, setConsents] = useState({ programme: false, privacy: false, security: false, antiFraud: false, location: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const submitting=useRef(false),uncertain=useRef(false),owner=useRef<string|null>(null),generation=useRef(0);
+  const [needsReview,setNeedsReview]=useState(false);
   const [error, setError] = useState("");
   const [agreement, setAgreement] = useState<string | null>(null);
 
   useEffect(() => {
-    getSupabaseClient().auth.getSession().then(({ data }) => {
-      if (!data.session) router.replace("/");
-      else setToken(data.session.access_token);
-      setLoading(false);
-    });
+    let live=true;const client=getSupabaseClient();
+    const clear=()=>{generation.current++;owner.current=null;setToken(null);setLocation(null);setLocationText("");setFront(null);setBack(null);setAgreement(null);setConsents({programme:false,privacy:false,security:false,antiFraud:false,location:false});setNeedsReview(true);};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT"||(owner.current&&s?.user.id!==owner.current)){clear();router.replace("/");}});
+    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
+    const ticket=generation.current;void client.auth.getSession().then(({data})=>{if(!live||ticket!==generation.current)return;if(!data.session)router.replace("/");else{owner.current=data.session.user.id;setToken(data.session.access_token);}setLoading(false);});
+    return()=>{live=false;generation.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
   }, [router]);
 
   function activateLocation() {
     setError("");
     if (!navigator.geolocation) { setError("La géolocalisation n'est pas disponible sur cet appareil."); return; }
+    const ticket=generation.current;
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if(ticket!==generation.current||!owner.current)return;
         setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         setConsents((v) => ({ ...v, location: true }));
         if (!locationText) setLocationText("Position GPS actuelle");
@@ -43,9 +48,11 @@ export default function BrandAmbassadorOnboardingPage() {
   }
 
   async function submit() {
-    if (!token || !location || !front || !back || !Object.values(consents).every(Boolean)) return;
-    setSaving(true); setError("");
+    if (submitting.current||uncertain.current||needsReview||!token || !location || !front || !back || !Object.values(consents).every(Boolean)) return;
+    submitting.current=true;const ticket=generation.current;setSaving(true); setError("");
     try {
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(ticket!==generation.current||!fresh||fresh.user.id!==owner.current||!navigator.onLine)throw Error("Session modifiée. Rechargez la page.");
       const form = new FormData();
       form.set("locationText", locationText);
       form.set("locationLat", String(location.lat));
@@ -57,13 +64,15 @@ export default function BrandAmbassadorOnboardingPage() {
       form.set("consentAntiFraud", String(consents.antiFraud));
       form.set("identityFront", front);
       form.set("identityBack", back);
-      const res = await fetch("/api/partner/ba-onboarding", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+      const res = await fetch("/api/partner/ba-onboarding", { method: "POST", headers: { Authorization: `Bearer ${fresh.access_token}` }, body: form });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.message || "Impossible de finaliser l'inscription.");
-      setAgreement(body.agreement?.documentContent || null);
+      if(ticket!==generation.current)return;
+      if (!res.ok){if(res.status>=500){uncertain.current=true;setNeedsReview(true);}throw new Error(body.message || "Impossible de finaliser l'inscription.");}
+      if(body.kyc?.status!=="SUBMITTED"||typeof body.agreement?.documentContent!=="string"){uncertain.current=true;setNeedsReview(true);throw Error("Résultat non confirmé. Rechargez et vérifiez.");}
+      setFront(null);setBack(null);setAgreement(body.agreement.documentContent);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur d'inscription.");
-    } finally { setSaving(false); }
+      if(ticket===generation.current){uncertain.current=true;setNeedsReview(true);setError(e instanceof Error ? e.message : "Erreur d'inscription.");}
+    } finally { submitting.current=false;setSaving(false); }
   }
 
   if (loading) return <main className="grid min-h-screen place-items-center">Chargement…</main>;
@@ -77,6 +86,7 @@ export default function BrandAmbassadorOnboardingPage() {
           <p className="mt-2 text-sm text-slate-500">Votre compte Jobly existe déjà. Nous ajoutons uniquement les informations nécessaires à votre statut de BA.</p>
 
           {!agreement&&token&&<NativeB6CatalogPreview route={nativeRoute} onBaDraft={d=>setConsents(v=>({...v,...d}))}/>}
+          {needsReview&&<p role="status">Vérifiez le dossier avant toute nouvelle soumission. <button type="button" onClick={()=>window.location.reload()} className="underline">Recharger</button></p>}
           {error && <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
 
           <section className="mt-6 rounded-2xl border p-4">
@@ -107,7 +117,7 @@ export default function BrandAmbassadorOnboardingPage() {
           </section>
 
           {!agreement ? (
-            <button type="button" disabled={saving || !token || !location || !front || !back || !Object.values(consents).every(Boolean)} onClick={submit} className="mt-6 w-full rounded-2xl bg-jobly-yellow py-4 text-sm font-black text-navy disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Génération de l'accord…" : "Suivant — Générer mon accord"}</button>
+            <button type="button" disabled={saving || needsReview || !token || !location || !front || !back || !Object.values(consents).every(Boolean)} onClick={submit} className="mt-6 w-full rounded-2xl bg-jobly-yellow py-4 text-sm font-black text-navy disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Génération de l'accord…" : "Suivant — Générer mon accord"}</button>
           ) : (
             <section className="mt-6">
               <div className="rounded-2xl border bg-slate-50 p-5 whitespace-pre-wrap text-xs leading-5">{agreement}</div>

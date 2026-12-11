@@ -8,7 +8,7 @@ import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation"
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
-import {workspaceRoute,fetchWorkspaceCatalog,type WorkspaceRoute} from "./native-b6-workspaces";
+import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
 import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
@@ -139,6 +139,17 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(msg.action==="payoutSave"&&(route==="/partner/profile"||route==="/partner/payment")){
+     const d=typeof msg.value==="string"?parsePayoutDraft(msg.value):null;if(!d||!snapshot.allowed||!snapshot.rows.some(r=>r.category==="PAYOUT_EDIT")||inFlight.current||uncertain.current)return;
+     inFlight.current=true;
+     try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      close();setBusy(true);setError("");setNotice("");const result=await saveNativePayout(d,fresh.access_token);if(!active())return;
+      if(result.ok)setNotice(en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.");else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else setError(en?"Update refused.":"Modification refusée.");
+      onCommunityChanged?.();
+     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}}
+     finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
     if((msg.action==="baDraft"&&baRoute(route))||(msg.action==="paymentDraft"&&paymentRoute(route))){
      if(typeof msg.value!=="string"||!snapshot.allowed||!snapshot.rows.some(r=>r.category===(msg.action==="baDraft"?"BA_DRAFT":"PAYMENT_DRAFT")))return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;

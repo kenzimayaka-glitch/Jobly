@@ -30,7 +30,8 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    if(route==="/partner"||route==="/partner/payment"){
     const totals=obj(payload.totals);number("payable","À payer","Payable",totals.payable," XAF");number("paid","Déjà payé","Paid",totals.paid," XAF");number("pending","En attente","Pending",totals.pending," XAF");
    }
-   summary=label("Consultation. Les modifications restent dans le parcours complet.","Read-only. Changes remain in the full workspace.");
+   if(route==="/partner/profile"||route==="/partner/payment")add("payout-edit",label("Modifier mes coordonnées de paiement","Edit payout details"),"","PAYOUT_EDIT");
+   summary=label("Les autres opérations restent dans le parcours complet.","Other operations remain in the full workspace.");
    for(const [id,fr,eng,href] of [["home","Accueil","Home","/partner"],["ref","Parrainage","Referrals","/partner/referral"],["pay","Paiements","Payments","/partner/payment"],["profile","Profil","Profile","/partner/profile"],["settings","Paramètres","Settings","/partner/settings"],["kyc-link","Vérification KYC","KYC verification","/partner/kyc"]])if(href!==route)nav(id,fr,eng,href);
   }
  }else{
@@ -52,4 +53,17 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
   }
  }
  return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary};
+}
+
+export function parsePayoutDraft(raw:string){
+ try{if(raw.length>180)return null;const d=obj(JSON.parse(raw));if(Object.keys(d).sort().join(",")!=="phone,provider"||typeof d.provider!=="string"||!["MTN_MOMO","ORANGE_MONEY"].includes(d.provider)||typeof d.phone!=="string"||d.phone.length>30||!/^\+?[0-9][0-9 -]{5,28}[0-9]$/.test(d.phone))return null;
+ const digits=d.phone.replace(/\D/g,"");if(digits.length<7||digits.length>15)return null;return {provider:d.provider,phone:d.phone.replace(/[ -]/g,"")};
+ }catch{return null;}
+}
+export async function saveNativePayout(d:NonNullable<ReturnType<typeof parsePayoutDraft>>,token:string){
+ const r=await fetch("/api/partner/profile",{method:"PUT",redirect:"error",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","x-jobly-native-payout":"1"},body:JSON.stringify({payoutProvider:d.provider,payoutPhone:d.phone})});
+ const result=obj(await r.json().catch(()=>null));
+ if(!r.ok)return {ok:false,uncertain:r.status>=500};
+ const ok=result.ok===true&&result.payoutProvider===d.provider;
+ return {ok,uncertain:!ok};
 }
