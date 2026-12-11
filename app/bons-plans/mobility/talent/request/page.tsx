@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,9 @@ export default function RequestPage() {
     let active = true;
     (async () => {
       try {
-        const response = await fetch("/api/matches/last-accepted");
+        const session=(await getSupabaseClient().auth.getSession()).data.session;
+        if(!session?.access_token)throw Error("Session requise");
+        const response = await fetch("/api/matches/last-accepted",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
         const payload = response.ok ? await response.json() : null;
         if (!active) return;
         const selected = payload?.application as ApplicationSummary | null;
@@ -66,7 +69,7 @@ export default function RequestPage() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Création impossible.");
-      localStorage.setItem("jobly-mobility-request", JSON.stringify(payload.request));
+      localStorage.setItem("jobly-mobility-request", JSON.stringify({id:payload.request.id}));
       router.push("/bons-plans/mobility/talent/status");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Impossible de créer la demande.");
@@ -84,6 +87,7 @@ export default function RequestPage() {
         <h1 className="mt-4 text-3xl font-black">Rejoindre l'emploi obtenu</h1>
         <p className="mt-2 text-sm text-slate-500">Le salaire de référence est lu depuis l'offre recruteur acceptée. Il ne peut pas être saisi ou modifié par le Talent.</p>
 
+        <NativeB6CatalogPreview route="/bons-plans/mobility/talent/request" onMobilityDraft={draft=>{setDepart(draft.depart);setArrivee(draft.arrivee);setType(draft.housing);setStep(3);}}/>
         <div className="mt-5 rounded-2xl border bg-white p-4">
           {loadingApplication ? (
             <p className="text-sm text-slate-500">Vérification de l'offre acceptée…</p>
