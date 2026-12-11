@@ -57,7 +57,11 @@ internal object NativeB6CatalogContract {
         val membership=if(communityDetail(route))txt(o,"membership",20).also{require(it in setOf("MEMBER","NONE","BANNED","LOCKED","UNAVAILABLE"));require((it=="LOCKED")==!allowed);require(it=="MEMBER"||rows.isEmpty())}else null
         if(eventDetail(route))require(allowed&&rows.all{it.category=="EVENT_INFO"||it.category=="ECOSYSTEM"})
         if(communityDetail(route))require(rows.all{it.category=="POST"})
-        if(!detail)require(listOf("heading","summary","membership","hasMedia","hasRegistration").none{o.has(it)})
+        if(!detail)require(listOf("heading","summary","membership","hasMedia","hasRegistration","qr").none{o.has(it)})
+        if(route=="/events/create")require(allowed&&rows.all{it.category=="DOMAIN"})
+        if(route.endsWith("/talent/programs"))require(rows.all{it.category in setOf("AVAILABLE","APPLIED","LOCKED")})
+        if(route.endsWith("/talent/status"))require(rows.all{it.category in setOf("DONE","STEP","REPAYMENT")})
+        if(route.endsWith("/talent/pass"))require(rows.isEmpty())
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
         val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
@@ -65,7 +69,7 @@ internal object NativeB6CatalogContract {
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
         "social"->NativeB6SocialContract.permits(data,value)
-        "eventDraft"->data.route=="/events/create"&&NativeB6EventDraft.valid(value)
+        "eventDraft"->data.route=="/events/create"&&data.allowed&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
         "web"->value.isEmpty()
         "navigate"->data.rows.any{it.href==value&&it.href!=null}&&(data.route!="/communities"||data.allowed)
