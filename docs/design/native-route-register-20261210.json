@@ -260,9 +260,9 @@
       "source": "app/bons-plans/mobility/page.tsx",
       "blob": "281ff1b61f0b21315066a16c86857780a4edf369",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "Estimate GET /api/mobility/estimate; map/cities; Talent journey and existing links.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native Compose estimator, canonical public HTTPS GET, validated scenario and real returned metrics; no eligibility claim; map remains Web. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity."
     },
     {
       "route": "/bons-plans/mobility/partner/dashboard",
@@ -359,9 +359,9 @@
       "source": "app/bons-plans/mobility/talent/request/page.tsx",
       "blob": "03f52669b8fe16b6a1382c0f964b926cafc8607a",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/matches/last-accepted, /api/mobility/request; existing request submission.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native request draft, verified accepted recruiter offer from shared server predicate, cities/housing, identity-bound handoff to existing map and final confirmation; no native POST or automatic request creation. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity."
     },
     {
       "route": "/bons-plans/mobility/talent/status",
