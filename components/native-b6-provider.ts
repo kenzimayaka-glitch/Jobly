@@ -19,12 +19,13 @@ export async function fetchProviderCatalog(route:string,opts:RequestInit){
  const rows:ProviderRow[]=[];let truncated=false;
  for(const value of payload.assignments){
   const a=obj(value),s=relation(a.MobilityProviderService),request=relation(a.MobilityRequest);
-  if(s.serviceType!==role)continue;
+  const serviceType=role==="FINANCE"?"FINANCING":role;
+  if(s.serviceType!==serviceType){truncated=true;continue;}
   if(route.endsWith("/validations")&&a.status!=="IN_PROGRESS")continue;
   if(typeof a.id!=="string"||!uuid.test(a.id)||typeof a.status!=="string"||!statuses.includes(a.status)||rows.some(x=>x.id===a.id)||rows.length>=100){truncated=true;continue;}
   const amount=a.agreedAmount==null?"à confirmer":Number.isFinite(Number(a.agreedAmount))?Number(a.agreedAmount).toLocaleString("fr-FR")+" "+clean(a.currency,10):"à confirmer";
   const distance=typeof request.distanceKm==="number"&&Number.isFinite(request.distanceKm)?request.distanceKm+" km":"";
-  rows.push({id:a.id,category:role+":"+a.status,title:clean(s.title,300)||"Service Mobility",detail:[clean(request.departCity,120)+" → "+clean(request.arriveeCity,120),distance,"Montant convenu : "+amount].filter(Boolean).join(" · ").slice(0,1000),href:null,memberCount:null,postCount:null});
+  rows.push({id:a.id,category:role+":"+a.status,title:clean(s.title,300)||"Service Mobility",detail:[clean(request.departCity,120)+" → "+clean(request.arriveeCity,120),distance,"Montant convenu : "+amount,"Dossier : "+clean(a.mobilityRequestId,140)].filter(Boolean).join(" · ").slice(0,1000),href:null,memberCount:null,postCount:null});
  }
  const headings:Record<string,string>={demandes:"Demandes de service",dossiers:"Dossiers affectés",trajets:"Trajets et prestations",validations:"Validations de trajet"};
  return {route,rows,truncated,allowed:true,institutionsUnavailable:false,heading:headings[route.slice(prefix.length)],summary:clean(provider.displayName,300)||"Mobility Partner"};
