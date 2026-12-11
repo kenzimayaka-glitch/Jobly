@@ -246,23 +246,60 @@ internal object NativeCvHubContract {
 }
 
 /** Owner-bound Career Journey summary: projection of the existing server response, no new scoring. */
-internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?)
+internal data class NativeJourneyMission(val id:String,val title:String,val objective:String?,val status:String,val progress:Int?)
+internal data class NativeJourneyGoal(val id:String,val title:String,val description:String?)
+internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?,val missionRows:List<NativeJourneyMission> = emptyList(),val goalRows:List<NativeJourneyGoal> = emptyList(),val partial:Boolean=false)
 internal object NativeCareerJourneyContract {
     val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar")
+    val transitions=mapOf("ACCEPT" to setOf("PROPOSED","DEFERRED"),"REFUSE" to setOf("PROPOSED","DEFERRED"),"DEFER" to setOf("PROPOSED","ACCEPTED","IN_PROGRESS"),"COMPLETE" to setOf("IN_PROGRESS","ACCEPTED"),"ABANDON" to setOf("ACCEPTED","IN_PROGRESS","DEFERRED"))
+    fun allowed(status:String)=transitions.filterValues{status in it}.keys
+    fun validText(v:String,max:Int)=v.isNotBlank()&&v.length<=max&&v.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'}
     fun parse(o:org.json.JSONObject):NativeCareerJourneyData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction")})
+        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial")})
         fun count(key:String,max:Int):Int?{val v=o.opt(key);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..max);return v.toInt()}
         val follow=o.opt("followUp");require(follow==null||follow==org.json.JSONObject.NULL||follow is Boolean)
         val next=o.opt("nextAction");require(next==null||next==org.json.JSONObject.NULL||next is String&&next.length<=1000&&next.none{it.isISOControl()})
-        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String)
+        fun rows(k:String):List<org.json.JSONObject>{val a=o.optJSONArray(k)?:return emptyList();require(a.length()<=20);return (0 until a.length()).map{a.getJSONObject(it)}}
+        fun txt(row:org.json.JSONObject,k:String,max:Int):String?{val v=row.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
+        fun id(row:org.json.JSONObject)=requireNotNull(txt(row,"id",160)).also{require(it.matches(Regex("[A-Za-z0-9_-]{1,160}")))}
+        val missions=rows("missionRows").map{row->
+            require(row.keys().asSequence().all{it in setOf("id","title","objective","status","progress")})
+            val title=requireNotNull(txt(row,"title",240));require(title.isNotBlank())
+            val status=requireNotNull(txt(row,"status",32));require(status.matches(Regex("[A-Z_]{1,32}")))
+            val p=row.opt("progress");val progress=if(p==null||p==org.json.JSONObject.NULL)null else {require(p is Number&&p.toDouble()==p.toInt().toDouble()&&p.toInt() in 0..100);p.toInt()}
+            NativeJourneyMission(id(row),title,txt(row,"objective",600),status,progress)
+        }
+        val goals=rows("goalRows").map{row->
+            require(row.keys().asSequence().all{it in setOf("id","title","description")})
+            val title=requireNotNull(txt(row,"title",240));require(title.isNotBlank());NativeJourneyGoal(id(row),title,txt(row,"description",600))
+        }
+        require(missions.map{it.id}.distinct().size==missions.size&&goals.map{it.id}.distinct().size==goals.size)
+        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String,missions,goals,o.optBoolean("partial",false))
     }.getOrNull()
+    fun permits(data:NativeCareerJourneyData,raw:String):Boolean=runCatching{
+        require(raw.length<=6000);val o=org.json.JSONObject(raw);val action=o.getString("action")
+        when(action){
+            "CREATE_GOAL"->o.keys().asSequence().all{it in setOf("action","title","description")}&&validText(o.getString("title"),240)&&o.optString("description").length<=2000
+            "CREATE_MISSION"->o.keys().asSequence().all{it in setOf("action","title","objective")}&&validText(o.getString("title"),240)&&validText(o.getString("objective"),2000)
+            "UPDATE_MISSION"->o.keys().asSequence().all{it in setOf("action","missionId","missionAction","expectedStatus")}&&data.missionRows.any{it.id==o.getString("missionId")&&it.status==o.getString("expectedStatus")&&o.getString("missionAction") in allowed(it.status)}
+            "REASSESS"->o.length()==1
+            "FOLLOW_UP"->o.length()==2&&data.followUp!=null&&o.get("consentFollowUp") is Boolean&&o.getBoolean("consentFollowUp")!=data.followUp
+            else->false
+        }
+    }.getOrDefault(false)
 }
-@Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit){
+@Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit={}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
-    Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+    var pending by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var form by remember { mutableStateOf<String?>(null) }
+    var title by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf("") }
+    fun prepare(o:org.json.JSONObject){pending=o}
+    fun actionLabel(action:String)=when(action){"ACCEPT"->label("Accepter","Accept");"REFUSE"->label("Refuser","Refuse");"DEFER"->label("Reporter","Defer");"COMPLETE"->label("Terminer","Complete");"ABANDON"->label("Abandonner","Abandon");else->action}
+    Dialog(onDismissRequest={if(pending!=null)pending=null else if(form!=null)form=null else onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
-            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-journey").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().testTag("native-career-journey").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text("Career Journey 360°",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Votre progression enregistrée","Your recorded progress"))}
                 item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
@@ -275,8 +312,24 @@ internal object NativeCareerJourneyContract {
                 }}}
                 item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"))}}}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-full")){Text(label("Ouvrir le parcours complet","Open full journey"))}}
+                item{Text(label("Mes objectifs","My goals"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                items(data.goalRows,key={"goal:"+it.id}){goal->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(goal.title,style=MaterialTheme.typography.titleMedium);goal.description?.let{Text(it)}}}}
+                item{OutlinedButton(onClick={form="CREATE_GOAL";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-goal")){Text(label("Créer un objectif","Create goal"))}}
+                item{Text(label("Mes missions","My missions"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
+                items(data.missionRows,key={"mission:"+it.id}){mission->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(mission.title,style=MaterialTheme.typography.titleMedium);mission.objective?.let{Text(it)}
+                    Text(when(mission.status){"PROPOSED"->label("Proposée","Proposed");"ACCEPTED"->label("Acceptée","Accepted");"IN_PROGRESS"->label("En cours","In progress");"DEFERRED"->label("Reportée","Deferred");"COMPLETED"->label("Terminée","Completed");"ABANDONED"->label("Abandonnée","Abandoned");else->label("Statut inconnu","Unknown status")})
+                    Text(mission.progress?.let{"$it %"}?:"—");mission.progress?.let{LinearProgressIndicator(progress={it/100f},modifier=Modifier.fillMaxWidth())}
+                    NativeCareerJourneyContract.allowed(mission.status).forEach{action->OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","UPDATE_MISSION").put("missionId",mission.id).put("missionAction",action).put("expectedStatus",mission.status))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-"+action+"-"+mission.id)){Text(actionLabel(action))}}
+                }}}
+                item{OutlinedButton(onClick={form="CREATE_MISSION";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-mission")){Text(label("Créer une mission","Create mission"))}}
+                if(data.partial)item{Text(label("Liste partielle : voir le parcours complet.","Partial list: see full journey."))}
+                item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","REASSESS"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Réévaluer avec J’IA","Reassess with J’IA"))}}
+                if(data.followUp!=null)item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","FOLLOW_UP").put("consentFollowUp",!data.followUp))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(data.followUp)label("Désactiver le suivi","Disable follow-up")else label("Activer le suivi","Enable follow-up"))}}
                 items(listOf("careerOs" to "Career OS","careerGps" to "Career GPS","careerGap" to "Career Gap","careerReadiness" to "Career Readiness","careerRadar" to "Opportunity Radar"),key={it.first}){(action,title)->OutlinedButton(onClick={onAction(action)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(title)}}
             }
         }
     }
+    if(form!=null)AlertDialog(onDismissRequest={form=null;title="";detail=""},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(if(form=="CREATE_GOAL")label("Nouvel objectif","New goal")else label("Nouvelle mission","New mission"))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(value=title,onValueChange={title=it.take(240)},label={Text(label("Titre","Title"))},modifier=Modifier.testTag("native-journey-title"));OutlinedTextField(value=detail,onValueChange={detail=it.take(2000)},label={Text(if(form=="CREATE_GOAL")label("Description facultative","Optional description")else label("Objectif","Objective"))},modifier=Modifier.testTag("native-journey-detail"))}},confirmButton={TextButton(enabled=NativeCareerJourneyContract.validText(title,240)&&(form=="CREATE_GOAL"||NativeCareerJourneyContract.validText(detail,2000)),onClick={val kind=form?:return@TextButton;prepare(org.json.JSONObject().put("action",kind).put("title",title.trim()).put(if(kind=="CREATE_GOAL")"description" else "objective",detail.trim()));form=null}){Text(label("Continuer","Continue"))}},dismissButton={TextButton(onClick={form=null;title="";detail=""}){Text(label("Annuler","Cancel"))}})
+    pending?.let{o->AlertDialog(onDismissRequest={pending=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Confirmer cette action","Confirm this action"))},text={Text(when(o.optString("action")){"UPDATE_MISSION"->actionLabel(o.optString("missionAction"))+" : "+(data.missionRows.find{it.id==o.optString("missionId")}?.title?:"");"CREATE_GOAL","CREATE_MISSION"->o.optString("title");"FOLLOW_UP"->if(o.optBoolean("consentFollowUp"))label("Activer le suivi","Enable follow-up")else label("Désactiver le suivi","Disable follow-up");else->label("Réévaluer votre parcours","Reassess your journey")})},confirmButton={TextButton(enabled=NativeCareerJourneyContract.permits(data,o.toString()),onClick={val raw=o.toString();pending=null;title="";detail="";onMutation(raw)},modifier=Modifier.testTag("native-journey-confirm")){Text(label("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={pending=null}){Text(label("Annuler","Cancel"))}})}
 }
