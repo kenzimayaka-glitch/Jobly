@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { getSupabaseClient } from "@/lib/supabase";
 import { useParams, useRouter } from "next/navigation";
 
 type Review = {
@@ -19,34 +20,54 @@ export default function ApplicationReviewPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [owner, setOwner] = useState<string|null>(null);
+  const [result, setResult] = useState<"submitted"|"pendingProof"|null>(null);
+  const generation=useRef(0);
+  const inFlight=useRef(false);
 
   useEffect(() => {
-    fetch("/api/applications/" + encodeURIComponent(params.id) + "/submit")
-      .then(async r => {
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.message || "Impossible de charger la préparation.");
-        return body as Review;
-      })
-      .then(body => { setData(body); setLetter(body.application.letterText || ""); })
-      .catch(e => setError(e instanceof Error ? e.message : "Impossible de charger la préparation."))
-      .finally(() => setLoading(false));
+    const epoch=++generation.current;
+    const controller=new AbortController();
+    const client=getSupabaseClient();
+    let expected:string|null=null;
+    const clear=()=>{generation.current++;controller.abort();setOwner(null);setData(null);setLetter("");setLoading(false);setSending(false);setResult(null);setError("Session modifiée. Revenez aux offres.");};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(expected&&session?.user.id!==expected))clear();});
+    window.addEventListener("jobly:device-session-revoked",clear);
+    setData(null);setLetter("");setOwner(null);setResult(null);setError("");setLoading(true);setSending(false);
+    void (async()=>{
+      try{
+        if(!/^[A-Za-z0-9_-]{1,160}$/.test(params.id))throw Error("Candidature invalide.");
+        const {data:{session}}=await client.auth.getSession();
+        if(generation.current!==epoch)return;
+        if(!session)throw Error("Session requise.");
+        expected=session.user.id;
+        const r=await fetch("/api/applications/"+encodeURIComponent(params.id)+"/submit",{signal:controller.signal,cache:"no-store",headers:{Authorization:"Bearer "+session.access_token}});
+        const body=await r.json().catch(()=>({}));
+        if(!r.ok)throw Error(body.message||"Impossible de charger la préparation.");
+        const latest=await client.auth.getSession();
+        if(generation.current!==epoch||latest.data.session?.user.id!==expected)return;
+        if(body.application?.id!==params.id)throw Error("Candidature incohérente.");
+        setOwner(expected);setData(body as Review);setLetter(body.application.letterText||"");
+      }catch(e){if(generation.current===epoch)setError(e instanceof Error?e.message:"Impossible de charger la préparation.");}
+      finally{if(generation.current===epoch)setLoading(false);}
+    })();
+    return()=>{generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
   }, [params.id]);
 
+  const ready=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible."&&letter.trim()&&letter.length<=30000);
   async function confirm() {
-    if (!data || sending) return;
-    setSending(true); setError("");
-    try {
-      const r = await fetch("/api/applications/" + encodeURIComponent(params.id) + "/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ letterText: letter }),
-      });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok && r.status !== 202) throw new Error(body.message || "Impossible d'envoyer la candidature.");
-      router.replace("/jobs?applicationSent=1");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Impossible d'envoyer la candidature.");
-    } finally { setSending(false); }
+    if (!ready||!data||!owner||inFlight.current||result) return;
+    inFlight.current=true;const epoch=generation.current;setSending(true);setError("");
+    try{
+      const {data:{session}}=await getSupabaseClient().auth.getSession();
+      if(generation.current!==epoch||session?.user.id!==owner)return;
+      const r=await fetch("/api/applications/"+encodeURIComponent(params.id)+"/submit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({letterText:letter})});
+      const body=await r.json().catch(()=>({}));
+      if(generation.current!==epoch)return;
+      if(!r.ok||body.submitted!==true)throw Error(body.message||"Envoi non confirmé. Vérifiez le suivi avant de réessayer.");
+      setResult(r.status===202||body.pendingProof===true?"pendingProof":"submitted");
+    }catch(e){if(generation.current===epoch)setError(e instanceof Error?e.message:"Envoi non confirmé. Vérifiez le suivi.");}
+    finally{inFlight.current=false;if(generation.current===epoch)setSending(false);}
   }
 
   if (loading) return <main className="min-h-[100dvh] grid place-items-center bg-[#F7FAFF] font-bold text-[#17212B]">Préparation de votre candidature…</main>;
@@ -57,22 +78,23 @@ export default function ApplicationReviewPage() {
       <button onClick={() => router.back()} className="mb-4 text-sm font-black text-[#22448B]">← Retour à l'offre</button>
       <section className="rounded-[28px] bg-white p-6 shadow-sm">
         <p className="text-[10px] font-black uppercase tracking-[1.8px] text-[#B59A00]">J’IA · traitement de candidature</p>
-        <h1 className="mt-2 text-2xl font-black">Votre candidature est prête</h1>
+        <h1 className="mt-2 text-2xl font-black">{result==="submitted"||data?.application.status==="SUBMITTED"?"Candidature envoyée":result==="pendingProof"?"Envoi effectué, preuve en attente":data?.application.status==="SUBMITTING"?"Envoi en cours de traitement":ready?"Relisez votre candidature":"Candidature à vérifier"}</h1>
         <p className="mt-1 text-sm text-slate-500">{data?.job.title} · {data?.job.company}</p>
         <div className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-4 text-xs">
           {data?.recipient && <p><span className="font-black text-slate-400">DESTINATAIRE</span><br/><span className="font-bold text-[#22448B]">{data.recipient}</span></p>}
           {data?.subject && <p><span className="font-black text-slate-400">OBJET</span><br/><span className="font-bold">{data.subject}</span></p>}
         </div>
         <label className="mt-5 block text-xs font-black uppercase tracking-[1.2px] text-slate-400">Lettre de candidature</label>
-        <textarea value={letter} onChange={e => setLetter(e.target.value)} className="mt-2 min-h-64 w-full rounded-2xl border border-slate-200 p-4 text-sm leading-6 outline-none focus:border-[#FFE135]" />
+        <textarea maxLength={30000} disabled={sending||!!result||!["PREPARED","USER_REVIEW"].includes(data?.application.status??"")} value={letter} onChange={e => setLetter(e.target.value)} className="mt-2 min-h-64 w-full rounded-2xl border border-slate-200 p-4 text-sm leading-6 outline-none focus:border-[#FFE135]" />
         <div className="mt-4 rounded-2xl border border-[#FFE135]/60 bg-[#FFFBE0] p-4 text-xs leading-5 text-slate-600"><b className="text-[#17212B]">Pièce jointe :</b> le CV préparé à partir de votre profil Jobly sera envoyé avec le message.</div>
         <details className="mt-4 rounded-2xl border border-slate-200 p-4">
           <summary className="cursor-pointer text-xs font-black">Voir le CV préparé</summary>
           <pre className="mt-3 whitespace-pre-wrap text-xs leading-5 text-slate-600">{data?.application.tailoredCvText || "CV non disponible."}</pre>
         </details>
-        {error && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
         <p className="mt-4 text-[11px] leading-5 text-slate-500">J’IA prépare. Vous relisez et décidez avant l’envoi. Pour une candidature email, Jobly enverra ensuite le message et le CV via votre connexion Gmail.</p>
-        <button disabled={sending} onClick={() => void confirm()} className="mt-5 w-full rounded-full bg-[#FFE135] px-5 py-3.5 text-sm font-black text-[#2E3F4F] disabled:opacity-50">{sending ? "Envoi en cours…" : "Confirmer et envoyer la candidature"}</button>
+        {result?<div role="status" className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm">{result==="pendingProof"?"Gmail a accepté l’envoi. La preuve reste à enregistrer ; ne renvoyez pas cette candidature.":"Envoi confirmé par le serveur."}<button onClick={()=>router.replace("/candidatures")} className="mt-3 block min-h-12 font-bold">Consulter mes candidatures</button></div>:<button disabled={!ready||sending} onClick={() => void confirm()} className="mt-5 w-full rounded-full bg-[#FFE135] px-5 py-3.5 text-sm font-black text-[#2E3F4F] disabled:opacity-50">{sending ? "Envoi en cours…" : "Confirmer et envoyer la candidature"}</button>}
+        {!ready&&!result&&<p className="mt-2 text-xs text-slate-600">Vérifiez le statut, le destinataire, la lettre et le CV avant tout envoi.</p>}
       </section>
     </div>
   </main>;
