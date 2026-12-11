@@ -21,7 +21,8 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null,val commentThread:NativeB6CommentThread?=null,val payoutDetails:NativePayoutDetails?=null,val commissionPage:NativeCommissionPage?=null,val referralKyc:String?=null,val passState:String?=null,val passCode:String?=null,val passUsages:Int?=null,val actionNotice:String?=null,val providerPage:NativeProviderPage?=null,val providerWriteLocked:Boolean=false,val loadFailure:Boolean=false,val loading:Boolean=false)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null,val commentThread:NativeB6CommentThread?=null,val payoutDetails:NativePayoutDetails?=null,val commissionPage:NativeCommissionPage?=null,val referralKyc:String?=null,val passState:String?=null,val passCode:String?=null,val passUsages:Int?=null,val actionNotice:String?=null,val providerPage:NativeProviderPage?=null,val providerWriteLocked:Boolean=false,val loadFailure:Boolean=false,val loading:Boolean=false,val baAgreement:NativeBaAgreement?=null)
+internal data class NativeBaAgreement(val id:String,val version:String,val document:String,val kycStatus:String)
 internal data class NativeProviderPage(val page:Int,val hasPrevious:Boolean,val hasNext:Boolean)
 internal data class NativePayoutDetails(val provider:String?,val phone:String?)
 internal data class NativeCommissionPage(val page:Int,val hasPrevious:Boolean,val hasNext:Boolean)
@@ -49,7 +50,7 @@ internal object NativeB6CatalogContract {
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage","commentThread","payoutDetails","commissionPage","referralKyc","passState","passCode","passUsages","actionNotice","providerPage","providerWriteLocked","loadFailure","loading")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage","commentThread","payoutDetails","commissionPage","referralKyc","passState","passCode","passUsages","actionNotice","providerPage","providerWriteLocked","loadFailure","loading","baAgreement")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
@@ -149,7 +150,18 @@ internal object NativeB6CatalogContract {
             NativeProviderPage(page.toInt(),prev,next)
         }else null
         val providerWriteLocked=if(o.has("providerWriteLocked")){require(completeB6Route(route)&&route!="/partner/referral"&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false
-        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage,commentThread,payoutDetails,commissionPage,referralKyc,passState,passCode,passUsages,actionNotice,providerPage,providerWriteLocked)
+        val baAgreement=if(o.has("baAgreement")){
+            require(baRoute(route)&&allowed&&rows.none{it.category=="BA_DRAFT"})
+            val a=o.getJSONObject("baAgreement")
+            require(a.keys().asSequence().toSet()==setOf("id","version","document","kycStatus"))
+            val id=txt(a,"id",140).also{require(idPattern.matches(it))}
+            val version=txt(a,"version",100).also{require(Regex("[A-Za-z0-9_.-]{1,100}").matches(it))}
+            val document=a.get("document") as String
+            require(document.isNotBlank()&&document.length<=16000&&document.none{it.isISOControl()&&it!='\n'&&it!='\t'})
+            val status=txt(a,"kycStatus",20).also{require(it in setOf("SUBMITTED","VERIFIED","APPROVED"))}
+            NativeBaAgreement(id,version,document,status)
+        }else null
+        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage,commentThread,payoutDetails,commissionPage,referralKyc,passState,passCode,passUsages,actionNotice,providerPage,providerWriteLocked,baAgreement=baAgreement)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=if(paymentRoute(data.route)&&action=="paymentBack")value.isEmpty() else if(data.loading)value.isEmpty()&&action=="web" else if(data.loadFailure)value.isEmpty()&&action in setOf("catalogRefresh","web") else when(action){
         "commentsOpen"->data.allowed&&idPattern.matches(value)&&data.rows.any{it.id==value&&(data.route=="/bons-plans"||communityDetail(data.route)&&data.membership=="MEMBER"&&it.category=="POST")}
@@ -170,6 +182,7 @@ internal object NativeB6CatalogContract {
         "shareReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "commissionPage"->data.route=="/partner/payment"&&data.allowed&&data.commissionPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
         "payoutSave"->!data.providerWriteLocked&&data.route in setOf("/partner/profile","/partner/payment")&&data.allowed&&data.rows.any{it.category=="PAYOUT_EDIT"}&&NativeB6ResidualContract.payout(value)
+        "baBack"->baRoute(data.route)&&data.allowed&&value.isEmpty()
         "baProofBegin","baProofChunk","baProofSubmit"->baRoute(data.route)&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="BA_DRAFT"}&&NativeBaProofContract.valid(action,value)
         "baDraft"->!data.providerWriteLocked&&baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
         "paymentOpenEvent"->paymentRoute(data.route)&&data.allowed&&idPattern.matches(value)&&data.rows.any{it.category=="PAYMENT_EVENT"&&it.detail==value}
@@ -316,6 +329,10 @@ internal object NativeB6CatalogContract {
                 }}}
                 if(data.rows.any{it.category=="PAYOUT_EDIT"}&&!data.providerWriteLocked)item{NativeB6PayoutForm(lang,onAction,data.payoutDetails)}
                 if(data.rows.any{it.category=="BA_DRAFT"}&&!data.providerWriteLocked)item{NativeBaProofForm(data,lang,onAction)}
+                if(NativeB6CatalogContract.baRoute(data.route)){
+                    data.baAgreement?.let{agreement->item{NativeBaAgreementCard(agreement,lang)}}
+                    item{OutlinedButton(onClick={onAction("baBack","")},enabled=data.allowed,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Retour à mon espace Partner","Back to my Partner workspace"))}}
+                }
                 data.providerPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("providerPage",(p.page-1).toString())}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<99999,onClick={onAction("providerPage",(p.page+1).toString())}){Text(label("Suivant","Next"))}}}}
                 data.commissionPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("commissionPage",(p.page-1).toString())}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext,onClick={onAction("commissionPage",(p.page+1).toString())}){Text(label("Suivant","Next"))}}}}
                 data.campusPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("campusPage","${p.page-1}:${p.category}")}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<9999,onClick={onAction("campusPage","${p.page+1}:${p.category}")}){Text(label("Suivant","Next"))}}}}

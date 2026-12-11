@@ -15,13 +15,13 @@ import {signOutJoblyAccount} from "@/lib/account-session-client";
 import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
-import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
+import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft,type NativeBaAgreement} from "./native-b6-residual";
 import {createPaymentProofTransfer,submitAndroidPaymentProof} from "./native-android-payment-proof";
 import {createBaProofTransfer,submitAndroidBaProof} from "./native-android-ba-proof";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean};referralKyc?:string;passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;actionNotice?:string;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean};providerWriteLocked?:boolean;loadFailure?:boolean;loading?:boolean};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean};referralKyc?:string;passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;actionNotice?:string;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean};providerWriteLocked?:boolean;loadFailure?:boolean;loading?:boolean;baAgreement?:NativeBaAgreement};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 // State-machine coverage only; does not certify complete Compose parity in the route registry.
 const b6ResidualStateRoutes=new Set(["/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility"]);
@@ -282,6 +282,11 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      close();router.push("/events/"+msg.value);return;
+    }
+    if(baRoute(route)&&msg.action==="baBack"&&msg.value===""&&snapshot.allowed&&!inFlight.current){
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+     close();router.push("/partner");return;
     }
     if(baRoute(route)&&["baProofBegin","baProofChunk","baProofSubmit"].includes(msg.action)){
      if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="BA_DRAFT"))return;

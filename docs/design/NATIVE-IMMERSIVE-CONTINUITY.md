@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : consultation de l'accord BA et sortie native du parcours
+
+- Base 42bbba810b717dcb8a10bd2791fa682a07c82fef. Ajout de la lecture authentifiée du document d'accord déjà enregistré par GET /api/partner/ba-onboarding, uniquement après statut KYC soumis/vérifié du parcours BA. Projection limitée aux ID/version/texte/statut ; concordance avec agreementId du Partner, accord ACCEPTED et type BRAND_AMBASSADOR_FREELANCE. Document intégral (limite 16 000 caractères, refus plutôt que troncature), sans cache ni export automatique. En cas d'indisponibilité, invitation à actualiser, aucune validation supposée.
+- Écran Compose : carte repliable avec texte réel dans le dialogue sécurisé existant, distinction entre dépôt et vérification humaine, retour fixe vers /partner autorisé seulement depuis les deux routes BA et après contrôle de session. Tests instrumentés et test exécutable de projection ajoutés.
+- Recettes observées sur 8ed96251 : B8 48855323663 SUCCESS, compilation et confidentialité SUCCESS (48855323576), émulateur encore en cours au relevé. Sur 42bbba81 : B8 48855494036 SUCCESS, confidentialité SUCCESS (48855494016), compilation/instrumentation en cours. Nouveau candidat à qualifier. Aucun document réel consulté ni aucune soumission effectuée pendant le développement.
+- Réserves : durée de session de 120 s, tests physiques GPS, capacité de transfert hébergée, coupure/révocation et réconciliation de toutes les exigences route/rôle. Aucun statut de route promu : 20 intégrales à qualifier, 32 partielles, 65 fallback. Prochaine construction : inscription prestataire Mobility, événements, import CV. Android exclusivement ; aucun écran Web/PWA ni API modifié.
+
+---
+
 # 11/12/2026 — PASS 01 Android : KYC Brand Ambassador natif et transfert recto-verso
 
 - Base 2c4cdcdd72f760a1299e8f4170c955cd039fc8b1. Routes /partner/kyc et /partner/onboarding : formulaire Compose avec consentements, sélection distincte du recto et du verso, limite 10 Mio par fichier et JPEG/PNG/PDF, permission de localisation à la demande, lecture ponctuelle bornée, confirmation explicite. Pas de suivi permanent, pas de cache fichier ni stockage de jeton Android.

@@ -28,6 +28,18 @@ class NativeB6ResidualTest{
   raw.put("frontSize",100).put("lat",91)
   assertFalse(NativeBaProofContract.valid("baProofBegin",raw.toString()))
  }
+ @Test fun baAgreementIsPrivateAndRouteBound(){
+  val agreement=JSONObject().put("id","agreement-1").put("version","BA-2026.09").put("document","Accord\nEngagements").put("kycStatus","SUBMITTED")
+  fun snapshot(route:String)=JSONObject().put("route",route).put("rows",JSONArray()).put("allowed",true).put("truncated",false).put("institutionsUnavailable",false).put("heading","KYC").put("summary","").put("baAgreement",agreement)
+  val data=NativeB6CatalogContract.parse(snapshot("/partner/kyc"),"/partner/kyc")
+  assertNotNull(data)
+  assertEquals("Accord\nEngagements",data?.baAgreement?.document)
+  assertTrue(NativeB6CatalogContract.permits(requireNotNull(data),"baBack",""))
+  assertFalse(NativeB6CatalogContract.permits(data,"baBack","/admin"))
+  assertNull(NativeB6CatalogContract.parse(snapshot("/partner/settings"),"/partner/settings"))
+  agreement.put("document","x".repeat(16001))
+  assertNull(NativeB6CatalogContract.parse(snapshot("/partner/kyc"),"/partner/kyc"))
+ }
  @Test fun paymentAndKycRoutesAreBound(){
   assertTrue(NativeB6CatalogContract.acceptsRoute("/events/payment/fixture"))
   assertFalse(NativeB6CatalogContract.acceptsRoute("/events/payment/fixture?x=1"))

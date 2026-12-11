@@ -580,3 +580,20 @@ test("Android BA transfer requires both ordered documents, valid consent and loc
  assert.throws(()=>send("baProofSubmit",{id}));
  send("baProofBegin",begin);transfer.clear();assert.throws(()=>send("baProofChunk",front));
 });
+
+
+test("Android BA agreement projection rejects wrong agreement, unsubmitted identity and unsafe document",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm");
+ const module={exports:{}},source=stripTypeScriptTypes(read("components/native-b6-residual.ts")).replace(/\bexport\s+(?=(?:async\s+)?function\s|const\s)/g,"");
+ runInNewContext(source+"\nmodule.exports={parseNativeBaAgreement};",{module});
+ const parse=module.exports.parseNativeBaAgreement;
+ const fixture={partner:{agreementId:"agreement-1"},kyc:{status:"SUBMITTED"},agreement:{id:"agreement-1",version:"BA-2026.09",documentContent:"Accord\nEngagements",status:"ACCEPTED",agreementType:"BRAND_AMBASSADOR_FREELANCE"}};
+ assert.equal(parse(fixture).document,fixture.agreement.documentContent);
+ assert.equal(parse({...fixture,partner:{agreementId:"other"}}),null);
+ assert.equal(parse({...fixture,kyc:{status:"PENDING"}}),null);
+ assert.equal(parse({...fixture,agreement:{...fixture.agreement,status:"DRAFT"}}),null);
+ assert.equal(parse({...fixture,agreement:{...fixture.agreement,documentContent:"x".repeat(16001)}}),null);
+ assert.equal(parse({...fixture,agreement:{...fixture.agreement,documentContent:"bad\u0000"}}),null);
+ const n=read(k+"NativeBaAgreementCard.kt"),b=read("components/NativeB6CatalogPreview.tsx");
+ assert.match(n,/Text\(agreement.document/);assert.match(b,/msg.action==="baBack"/);assert.doesNotMatch(n,/SharedPreferences|WebView|Clipboard/);
+});
