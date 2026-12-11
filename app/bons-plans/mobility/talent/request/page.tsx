@@ -1,5 +1,6 @@
 "use client";
 import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import {nativeMobilityAttemptKey} from "@/components/native-b6-actions";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,8 @@ export default function RequestPage() {
     try {
       const session = await getSupabaseClient().auth.getSession();
       const token = session.data.session?.access_token;
+      const owner=session.data.session?.user.id;
+      if(!owner||localStorage.getItem(nativeMobilityAttemptKey(owner))){setMessage("Une demande Mobility native reste à vérifier. Actualisez le suivi avant une nouvelle soumission.");return;}
       if (!token) throw new Error("Session requise.");
       const response = await fetch("/api/mobility/request", {
         method: "POST",
