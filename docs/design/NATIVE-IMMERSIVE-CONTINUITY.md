@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : commentaire natif depuis le fil et état autoritatif des paramètres
+
+- Base 17690c7ae578bde19431b833d1ed3b9be89f1951. Construction Kotlin sur /communities/[id] et /bons-plans : rédaction depuis le fil natif existant, limite 1000 caractères, revue puis confirmation explicite, verrou local de double clic, aucun succès affiché avant confirmation serveur. Réutilisation du contrat social et du transport existants ; la réponse confirmée revient au catalogue selon le comportement existant du pont.
+- Les actions sociales refusent les snapshots verrouillés, en chargement ou en erreur ; tests instrumentés de contrat (membre, refus, verrou, ID absent, texte vide). Le choix du thème Partner ne simule plus un état accepté avant la nouvelle lecture ; le brouillon Event refuse un snapshot verrouillé.
+- Aucun changement Web/PWA, API, IAM ni production. Pas de nouvelle route promue ; 20 intégrales à qualifier, 32 partielles, 65 fallback. Compilation et instrumentation de ce candidat à constater sur son SHA ; aucun test physique ni clôture métier revendiqué. KYC, GPS, CV officiel, transport authentifié et 32 clôtures restent à réaliser.
+
+---
+
 # 11/12/2026 — PASS 01, reprise ciblée : priorité stricte aux 32 routes partielles
 
 - Décision propriétaire : finir les 32 routes partielles avant toute migration des 65 autres. Android natif exclusivement ; ne pas créer une nouvelle démo comme substitut métier. Point de départ 2687105a : B7 SUCCESS, B8 8/8 SUCCESS, Android 3/3 SUCCESS (48818901112), démo précédente 48818090748 SUCCESS.

@@ -17,7 +17,7 @@ internal object NativeB6SocialContract {
         require(value.length<=5000)
         val o=JSONObject(value);require(o.keys().asSequence().all{it in setOf("id","kind","content","reason")})
         val id=o.getString("id");val kind=o.getString("kind");val row=data.rows.firstOrNull{it.id==id}?:return false
-        require(data.allowed)
+        require(data.allowed&&!data.providerWriteLocked&&!data.loading&&!data.loadFailure)
         val member=NativeB6CatalogContract.communityDetail(data.route)&&data.membership=="MEMBER"&&row.category=="POST"
         val deal=data.route=="/bons-plans"
         when(kind){
@@ -35,6 +35,7 @@ internal object NativeB6SocialContract {
     val en=lang=="en";fun l(fr:String,english:String)=if(en)english else fr
     var mode by remember(row.id){mutableStateOf("")};var draft by remember(row.id){mutableStateOf("")};var reason by remember(row.id){mutableStateOf("")}
     val community=NativeB6CatalogContract.communityDetail(data.route)
+    if(!data.allowed||data.providerWriteLocked||data.loading||data.loadFailure)return
     fun send(kind:String,content:String?=null,reason:String?=null){val o=JSONObject().put("id",row.id).put("kind",kind);content?.let{o.put("content",it)};reason?.let{o.put("reason",it)};onAction("social",o.toString())}
     if(row.reacted!=null)OutlinedButton(onClick={mode=if(community)"react" else "like"}){Text(if(row.reacted)l("Retirer la réaction","Remove like")else l("J’aime","Like"))}
     if(row.saved!=null)OutlinedButton(onClick={mode="save"}){Text(if(row.saved)l("Retirer des favoris","Remove saved")else l("Enregistrer","Save"))}
@@ -44,6 +45,30 @@ internal object NativeB6SocialContract {
     else if(mode=="report"){NativeB6SocialContract.reasons.sorted().forEach{r->FilterChip(selected=reason==r,onClick={reason=r},label={Text(r)})};Button(onClick={send("report",reason=reason)},enabled=reason.isNotEmpty()){Text(l("Confirmer le signalement","Confirm report"))}}
     else if(mode.isNotEmpty())Button(onClick={send(mode)}){Text(l("Confirmer","Confirm"))}
     if(mode.isNotEmpty())TextButton(onClick={mode="";draft="";reason=""}){Text(l("Annuler","Cancel"))}
+}
+@Composable internal fun NativeB6ThreadComposer(data:NativeB6Catalog,lang:String,onAction:(String,String)->Unit){
+    val thread=data.commentThread?:return
+    val row=data.rows.singleOrNull{it.id==thread.id}?:return
+    val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
+    var draft by remember(data.route,thread.id){mutableStateOf("")}
+    var confirm by remember(data.route,thread.id){mutableStateOf(false)}
+    var submitted by remember(data.route,thread.id){mutableStateOf(false)}
+    fun payload(content:String)=JSONObject().put("id",row.id).put("kind","comment").put("content",content.trim()).toString()
+    if(!NativeB6CatalogContract.permits(data,"social",payload("test")))return
+    val value=payload(draft)
+    val valid=NativeB6CatalogContract.permits(data,"social",value)
+    AlphaImmersiveCard(Modifier.fillMaxWidth()){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(l("Ajouter un commentaire","Add a comment"),style=MaterialTheme.typography.titleMedium)
+            OutlinedTextField(value=draft,onValueChange={draft=it.take(1000);confirm=false},enabled=!submitted,label={Text(l("Votre commentaire","Your comment"))},modifier=Modifier.fillMaxWidth(),supportingText={Text("${draft.length}/1000")})
+            if(submitted)Text(l("Envoi demandé. Attendez la confirmation de JOBLY.","Submission requested. Wait for JOBLY confirmation."))
+            else if(confirm){
+                Text(l("Publier ce commentaire dans cette discussion ?","Publish this comment in this discussion?"))
+                AlphaImmersiveButton(onClick={if(valid&&!submitted){submitted=true;onAction("social",value)}},enabled=valid,modifier=Modifier.fillMaxWidth()){Text(l("Confirmer","Confirm"))}
+                TextButton(onClick={confirm=false}){Text(l("Annuler","Cancel"))}
+            }else AlphaImmersiveButton(onClick={confirm=true},enabled=valid,modifier=Modifier.fillMaxWidth()){Text(l("Vérifier le commentaire","Review comment"))}
+        }
+    }
 }
 internal object NativeB6EventDraft {
     fun valid(value:String):Boolean=runCatching{
