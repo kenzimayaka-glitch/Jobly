@@ -20,6 +20,7 @@ internal data class NativeRadarOffer(val id:String,val source:String,val title:S
 internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean,val radarOffers:List<NativeRadarOffer> = emptyList(),val goals:List<String> = emptyList(),val city:String?=null,val sampleSize:Int?=null)
 internal object NativeCareerProjectionContract {
     val routes=mapOf("/career-gps" to "gps","/career-gap" to "gap","/readiness" to "readiness","/opportunity-radar" to "radar")
+    val ctaActions=setOf("primaryCta","secondaryCta")
     val destinations=mapOf("careerOs" to "/career-os","careerJourney" to "/career-journey","careerGps" to "/career-gps","careerGap" to "/career-gap","careerReadiness" to "/readiness","careerRadar" to "/opportunity-radar")
     fun parse(o:JSONObject,route:String):NativeCareerProjection?=runCatching{
         require(o.keys().asSequence().all{it in setOf("kind","readiness","currentLevel","targetLevel","gapCount","nextAction","rows","truncated","offers","goals","city","sampleSize")})
@@ -83,6 +84,7 @@ internal object NativeCareerProjectionContract {
                 item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
                     Text(score(data.readiness),style=MaterialTheme.typography.headlineLarge)
+                    if(data.kind=="readiness")data.readiness?.let{value->Text(when{value>=75->label("Niveau de préparation élevé","High readiness");value>=45->label("Niveau de préparation intermédiaire","Intermediate readiness");else->label("Préparation à renforcer","Readiness needs improvement")})}
                     data.readiness?.let{LinearProgressIndicator(progress={it.toFloat()/100f},modifier=Modifier.fillMaxWidth())}
                     if(data.kind!="readiness")Text(label("Écarts","Gaps")+" : "+(data.gapCount?.toString()?:"—"))
                     if(data.kind=="gps"){Text((data.currentLevel?.let{"L$it"}?:"—")+" → "+(data.targetLevel?.let{"L$it"}?:"—"));Text(data.nextAction?:label("Aucune priorité enregistrée","No recorded priority"))}
@@ -97,6 +99,8 @@ internal object NativeCareerProjectionContract {
                 }}}
                 }
                 if(data.truncated)item{Text(label("Liste partielle. Consultez la vue complète.","Partial list. See full view."))}
+                item{Button(onClick={onAction("primaryCta")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-primary")){Text(when(data.kind){"gps"->"Career OS";"gap","readiness"->"Career Brain";else->label("Opportunités","Opportunities")})}}
+                item{OutlinedButton(onClick={onAction("secondaryCta")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-secondary")){Text(when(data.kind){"gps"->label("Mes candidatures","My applications");"readiness"->label("Mes CV","My CVs");else->label("Offres d’emploi","Job offers")})}}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-projection-full")){Text(label("Vue complète","Full view"))}}
                 items(NativeCareerProjectionContract.destinations.entries.filter{NativeCareerProjectionContract.routes[it.value]!=data.kind}.toList(),key={it.key}){entry->
                     OutlinedButton(onClick={onAction(entry.key)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(when(entry.key){"careerOs"->"Career OS";"careerJourney"->"Career Journey 360°";"careerGps"->"Career GPS";"careerGap"->"Career Gap";"careerReadiness"->"Career Readiness";else->"Opportunity Radar"})}
