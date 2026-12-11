@@ -12,6 +12,32 @@ const STATUS_LABEL: Record<string, string> = { OPEN: "Ouvert", IN_PROGRESS: "En 
 
 export default function SupportPage() {
   const router = useRouter();
+  const [identity, setIdentity] = useState<{owner:string;generation:number}|null>(null);
+  useEffect(() => {
+    let live = true, generation = 0;
+    const auth = getSupabaseClient().auth;
+    const {data:{subscription}} = auth.onAuthStateChange((event, session) => {
+      if (!live) return;
+      if (event === "INITIAL_SESSION" || event === "SIGNED_OUT" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        const owner = session?.user.id;
+        setIdentity(previous => {
+          if (event === "SIGNED_IN" && owner && previous?.owner === owner) return previous;
+          return owner ? {owner,generation:++generation} : null;
+        });
+        if (!owner) {
+          try { window.sessionStorage.setItem("jobly:after-login", "/support"); } catch {}
+          router.replace("/?screen=login");
+        }
+      }
+    });
+    return () => { live = false; subscription.unsubscribe(); };
+  }, [router]);
+  if (!identity) return <main className="grid min-h-[70dvh] place-items-center text-sm font-bold">Vérification de votre session…</main>;
+  return <SupportWorkspace key={identity.owner+":"+identity.generation} owner={identity.owner}/>;
+}
+
+function SupportWorkspace({owner}:{owner:string}) {
+  const router = useRouter();
   const [token, setToken] = useState("");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [subject, setSubject] = useState("");
@@ -34,6 +60,7 @@ export default function SupportPage() {
     (async () => {
       const session = await getSupabaseClient().auth.getSession();
       const accessToken = session.data.session?.access_token;
+      if (session.data.session?.user.id !== owner) return;
       if (!accessToken) { try { window.sessionStorage.setItem("jobly:after-login", "/support"); } catch {} router.replace("/?screen=login"); return; }
       if (!alive) return;
       setToken(accessToken);
@@ -41,11 +68,15 @@ export default function SupportPage() {
       if (alive) setLoading(false);
     })().catch((error) => { if (alive) { setMessage(error instanceof Error ? error.message : "Chargement impossible."); setLoading(false); } });
     return () => { alive = false; };
-  }, [load, router]);
+  }, [load, router, owner]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy("new"); setMessage("");
+    event.preventDefault();
+    if (busy || !token) return;
+    setBusy("new"); setMessage("");
     try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (session.data.session?.user.id !== owner || session.data.session.access_token !== token) throw new Error("Session modifiée. Réessayez après vérification.");
       const response = await fetch("/api/support/tickets", {
         method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ subject, category, description }),
@@ -60,9 +91,11 @@ export default function SupportPage() {
 
   async function reply(ticket: Ticket) {
     const bodyText = (replies[ticket.id] || "").trim();
-    if (!bodyText) return;
+    if (!bodyText || busy || !token) return;
     setBusy(ticket.id); setMessage("");
     try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (session.data.session?.user.id !== owner || session.data.session.access_token !== token) throw new Error("Session modifiée. Réessayez après vérification.");
       const response = await fetch("/api/support/tickets/" + ticket.id + "/messages", {
         method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify({ body: bodyText }),
