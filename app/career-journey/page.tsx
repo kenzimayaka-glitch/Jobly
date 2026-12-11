@@ -1,11 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
+import { useAndroidAlphaNavigation } from "@/components/useAndroidAlphaNavigation";
+import { useI18n } from "@/lib/i18n";
 
 type Journey = any;
 
 export default function CareerJourneyPage() {
+  const router=useRouter();const alpha=useAndroidAlphaNavigation();const {lang}=useI18n();
+  const ownerRef=useRef<string|null>(null);const epochRef=useRef(0);const loadSeq=useRef(0);const busyRef=useRef(false);const preview=useRef<(()=>void)|null>(null);const previewSeq=useRef(0);
+  const [owner,setOwner]=useState<string|null>(null);
   const [data, setData] = useState<Journey | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -16,43 +22,84 @@ export default function CareerJourneyPage() {
   const [evidenceMetric, setEvidenceMetric] = useState("");
   const [evidenceValue, setEvidenceValue] = useState("");
 
-  const authHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const { data: session } = await getSupabaseClient().auth.getSession();
-    const headers: Record<string, string> = {};
-    if (session.session?.access_token) headers.Authorization = `Bearer ${session.session.access_token}`;
-    return headers;
-  }, []);
+  const authHeaders=useCallback(async(expected:string):Promise<Record<string,string>>=>{
+    const {data:{session}}=await getSupabaseClient().auth.getSession();
+    if(!session||session.user.id!==expected||ownerRef.current!==expected)throw Error("Session modifiée.");
+    return {Authorization:"Bearer "+session.access_token};
+  },[]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/career-journey", { headers: await authHeaders(), cache: "no-store" });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Erreur");
-      setData(json);
-    } catch (e: any) {
-      setMessage(e.message || "Impossible de charger Career Journey.");
-    } finally { setLoading(false); }
-  }, [authHeaders]);
+  const load=useCallback(async()=>{
+    const expected=ownerRef.current;if(!expected)return;
+    const epoch=epochRef.current;const sequence=++loadSeq.current;
+    const active=()=>epochRef.current===epoch&&loadSeq.current===sequence&&ownerRef.current===expected;
+    setLoading(true);setMessage("");
+    try{
+      const headers=await authHeaders(expected);if(!active())return;
+      const res=await fetch("/api/career-journey",{headers,cache:"no-store"});
+      const json=await res.json();
+      if(!res.ok||json.ok!==true)throw Error(json.message||"Impossible de charger Career Journey.");
+      await authHeaders(expected);if(active())setData(json);
+    }catch(e){if(active()){setData(null);setMessage(e instanceof Error?e.message:"Impossible de charger Career Journey.");}}
+    finally{if(active())setLoading(false);}
+  },[authHeaders]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(()=>{
+    let live=true;const client=getSupabaseClient();
+    const clear=()=>{epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;setOwner(null);setData(null);setLoading(false);setBusy(false);setMessage("");setEvidenceFor(null);setEvidenceTitle("");setEvidenceDescription("");setEvidenceMetric("");setEvidenceValue("");};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
+    const revoke=()=>{clear();router.replace("/");};
+    window.addEventListener("jobly:device-session-revoked",revoke);
+    const hide=()=>{previewSeq.current++;preview.current?.();};window.addEventListener("pagehide",hide);
+    const epoch=epochRef.current;
+    void client.auth.getSession().then(({data})=>{if(!live||epochRef.current!==epoch)return;if(!data.session){clear();router.replace("/");return;}ownerRef.current=data.session.user.id;setOwner(data.session.user.id);void load();}).catch(()=>{if(live&&epochRef.current===epoch){clear();setMessage("Session indisponible.");}});
+    return()=>{live=false;epochRef.current++;loadSeq.current++;previewSeq.current++;preview.current?.();ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);window.removeEventListener("pagehide",hide);};
+  },[router,load]);
 
-  async function post(body: any) {
-    setBusy(true); setMessage("");
-    try {
-      const res = await fetch("/api/career-journey", {
-        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify(body),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Erreur");
-      setMessage("Career Journey actualisé.");
-      await load();
-    } catch (e: any) { setMessage(e.message || "Action impossible."); }
-    finally { setBusy(false); }
+  async function post(body:Record<string,unknown>){
+    const expected=ownerRef.current;if(!expected||busyRef.current||!data)return false;
+    const epoch=epochRef.current;const active=()=>epochRef.current===epoch&&ownerRef.current===expected;
+    busyRef.current=true;setBusy(true);setMessage("");
+    try{
+      const headers=await authHeaders(expected);if(!active())return false;
+      const res=await fetch("/api/career-journey",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body)});
+      const json=await res.json();
+      if(!res.ok||json.ok!==true)throw Error(json.message||"Action impossible.");
+      await authHeaders(expected);if(!active())return false;
+      await load();if(!active())return false;
+      setMessage("Action confirmée par le serveur.");return true;
+    }catch(e){if(active())setMessage(e instanceof Error?e.message:"Action impossible.");return false;}
+    finally{busyRef.current=false;if(active())setBusy(false);}
+  }
+
+  async function openNativeJourney(){
+    const expected=ownerRef.current;const route="/career-journey";
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!alpha||!bridge||!data?.journey||!expected||busyRef.current||location.pathname+location.search!==route)return;
+    const epoch=epochRef.current;const attempt=++previewSeq.current;
+    const active=()=>epochRef.current===epoch&&previewSeq.current===attempt&&ownerRef.current===expected&&location.pathname+location.search===route;
+    try{await authHeaders(expected);}catch{return;}if(!active())return;
+    preview.current?.();
+    const count=(v:unknown)=>Array.isArray(v)&&v.length<=10000?v.length:null;
+    const readiness=data.journey.latestReadiness;
+    const snapshot={readiness:typeof readiness==="number"&&Number.isInteger(readiness)&&readiness>=0&&readiness<=100?readiness:null,gaps:count(data.journey.latestSnapshot?.gaps),missions:count(data.missions),goals:count(data.goals),followUp:typeof data.journey.consentFollowUp==="boolean"?data.journey.consentFollowUp:null,nextAction:typeof data.journey.latestSnapshot?.nextBestAction==="string"?data.journey.latestSnapshot.nextBestAction.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,1000):null};
+    const destinations:Record<string,string>={careerOs:"/career-os",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
+    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
+    const receive=async(event:MessageEvent)=>{try{
+      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce||msg.value!=="")return;
+      if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+      if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action))return;
+      await authHeaders(expected);if(preview.current!==close||!active())return;
+      close();router.push(destinations[msg.action]);
+    }catch{if(preview.current===close)close();}};
+    preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot}));}catch{close();}
   }
 
   if (loading) return <main className="min-h-screen p-8"><p>J’IA prépare ton Career Journey…</p></main>;
 
+  if(!owner||!data)return <main className="min-h-screen p-8"><p role="alert">{message||"Career Journey indisponible."}</p>{owner&&<button onClick={()=>void load()} className="mt-4 rounded-xl border p-3">Réessayer</button>}</main>;
   const journey = data?.journey;
   const snapshot = journey?.latestSnapshot || {};
   return (
@@ -63,6 +110,7 @@ export default function CareerJourneyPage() {
           <h1 className="mt-1 text-3xl font-semibold">Votre carrière, suivie dans le temps.</h1>
           <p className="mt-2 max-w-3xl text-slate-600">J’IA relie objectif, écarts, actions, preuves facultatives et réévaluation. Vous acceptez, refusez ou modifiez chaque proposition.</p>
           <div className="mt-5 flex flex-wrap gap-3">
+            {alpha&&<button disabled={busy} onClick={()=>void openNativeJourney()} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold">Aperçu Android natif</button>}
             <button disabled={busy} onClick={() => post({ action: "REASSESS" })} className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Réévaluer avec J’IA</button>
             <button disabled={busy} onClick={() => post({ consentFollowUp: !journey?.consentFollowUp })} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold">{journey?.consentFollowUp ? "Suivi activé" : "Activer le suivi"}</button>
           </div>
@@ -71,9 +119,9 @@ export default function CareerJourneyPage() {
 
         <section className="grid gap-4 md:grid-cols-4">
           <Stat title="Préparation" value={journey?.latestReadiness ?? "—"} suffix={journey?.latestReadiness == null ? "" : "/100"} />
-          <Stat title="Écarts" value={snapshot?.gaps?.length ?? 0} />
-          <Stat title="Missions" value={data?.missions?.length ?? 0} />
-          <Stat title="Objectifs" value={data?.goals?.length ?? 0} />
+          <Stat title="Écarts" value={Array.isArray(snapshot?.gaps)?snapshot.gaps.length:"—"} />
+          <Stat title="Missions" value={Array.isArray(data?.missions)?data.missions.length:"—"} />
+          <Stat title="Objectifs" value={Array.isArray(data?.goals)?data.goals.length:"—"} />
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
@@ -114,7 +162,7 @@ export default function CareerJourneyPage() {
                   <input value={evidenceTitle} onChange={e => setEvidenceTitle(e.target.value)} placeholder="Ex. Résultat terrain / challenge géré" className="w-full rounded-xl border border-slate-200 bg-white p-2 text-sm" />
                   <textarea value={evidenceDescription} onChange={e => setEvidenceDescription(e.target.value)} placeholder="Ce qui a réellement été réalisé…" className="w-full rounded-xl border border-slate-200 bg-white p-2 text-sm" />
                   <div className="grid grid-cols-2 gap-2"><input value={evidenceMetric} onChange={e => setEvidenceMetric(e.target.value)} placeholder="Métrique (ex. CA)" className="rounded-xl border border-slate-200 bg-white p-2 text-sm" /><input value={evidenceValue} onChange={e => setEvidenceValue(e.target.value)} placeholder="Valeur" inputMode="decimal" className="rounded-xl border border-slate-200 bg-white p-2 text-sm" /></div>
-                  <div className="flex gap-2"><button disabled={busy || !evidenceTitle.trim()} onClick={async () => { await post({ action: "ADD_EVIDENCE", missionId: m.id, title: evidenceTitle, description: evidenceDescription, type: "DOCUMENT", terrainKind: "PHOTO_OR_TERRAIN", metric: evidenceMetric, value: evidenceValue ? Number(evidenceValue) : undefined, acceptedByUser: true }); setEvidenceFor(null); }} className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Enregistrer</button><button onClick={() => setEvidenceFor(null)} className="rounded-full border border-slate-300 px-3 py-1.5 text-xs">Annuler</button></div>
+                  <div className="flex gap-2"><button disabled={busy || !evidenceTitle.trim()} onClick={async () => { const saved=await post({ action: "ADD_EVIDENCE", missionId: m.id, title: evidenceTitle, description: evidenceDescription, type: "DOCUMENT", terrainKind: "PHOTO_OR_TERRAIN", metric: evidenceMetric, value: evidenceValue ? Number(evidenceValue) : undefined, acceptedByUser: true }); if(saved)setEvidenceFor(null); }} className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Enregistrer</button><button onClick={() => setEvidenceFor(null)} className="rounded-full border border-slate-300 px-3 py-1.5 text-xs">Annuler</button></div>
                 </div>}
               </div>
             ))}
