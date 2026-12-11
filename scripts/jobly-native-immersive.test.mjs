@@ -308,3 +308,16 @@ test("B6 catalogs use owner-bound route and nonce, fresh canonical GET and no to
  assert.match(read("app/campus/page.tsx"),/NativeB6CatalogPreview route="\/campus"/);
  assert.match(read("app/communities/page.tsx"),/NativeB6CatalogPreview route="\/communities"/);
 });
+
+
+test("B6 native Events and Bons Plans remain read-only and the public Pass checks the canonical endpoint without caching",()=>{
+ const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),p=read(k+"NativePublicPassScreen.kt");
+ for(const term of ['"/events"','"/bons-plans"','"/api/events"','"/api/bon-plans?limit=50"','standaloneReady'])assert.ok(w.includes(term),term);
+ assert.match(n,/href=="\/events\/"\+id/);
+ assert.match(read("app/events/page.tsx"),/NativeB6CatalogPreview route="\/events"/);
+ assert.match(read("app/bons-plans/page.tsx"),/NativeB6CatalogPreview route="\/bons-plans"/);
+ for(const term of ['appendPath("api").appendPath("pass").appendPath(code)','connection.instanceFollowRedirects=false','connection.useCaches=false','connection.setRequestProperty("Cache-Control","no-store")','p.getString("passCode")==code','SecureFlagPolicy.SecureOn','delay(30000)','Lifecycle.Event.ON_PAUSE'])assert.ok(p.includes(term),term);
+ assert.doesNotMatch(p,/SharedPreferences|FileOutputStream|Authorization|access_token|setRequestProperty\("Cookie"/);
+ assert.match(read(k+"NativePublicPages.kt"),/NativePublicPassContract.code\(it\)!=null/);
+ assert.match(read(k+"AlphaNativeShell.kt"),/NativePublicPassScreen\(nativePublicRoute/);
+});
