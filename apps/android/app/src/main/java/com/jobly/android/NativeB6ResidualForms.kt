@@ -28,17 +28,17 @@ internal object NativeB6ResidualContract {
   Button(enabled=checks.all{it},onClick={val o=JSONObject();keys.forEach{o.put(it,true)};onAction("baDraft",o.toString())},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Continuer vers les pièces et la localisation","Continue to documents and location"))}
  }
 }
-@Composable internal fun NativeB6PaymentDraft(lang:String,onAction:(String,String)->Unit){
+@Composable internal fun NativeB6PaymentDraft(lang:String,onAction:(String,String)->Unit,onBusy:(Boolean)->Unit={}){
  val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
- var method by remember{mutableStateOf("MTN_MOMO")};var reference by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")}
+ var method by remember{mutableStateOf("MTN_MOMO")};var reference by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
  val names=listOf("MTN Mobile Money","Orange Money",l("Virement bancaire","Bank transfer"),l("Autre","Other"))
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-  Text(l("Préparer le justificatif","Prepare payment proof"),style=MaterialTheme.typography.titleLarge)
-  NativeB6ResidualContract.methods.forEachIndexed{i,m->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(method==m,{method=m});Text(names[i])}}
-  OutlinedTextField(reference,{reference=it.take(120)},label={Text(l("Référence de transaction","Transaction reference"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
-  OutlinedTextField(notes,{notes=it.take(1000)},label={Text(l("Note facultative","Optional note"))},modifier=Modifier.fillMaxWidth())
+  Text(l("Transmettre le justificatif","Submit payment proof"),style=MaterialTheme.typography.titleLarge)
+  NativeB6ResidualContract.methods.forEachIndexed{i,m->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(method==m,{method=m},enabled=!busy);Text(names[i])}}
+  OutlinedTextField(reference,{reference=it.take(120)},label={Text(l("Référence de transaction","Transaction reference"))},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!busy)
+  OutlinedTextField(notes,{notes=it.take(1000)},label={Text(l("Note facultative","Optional note"))},modifier=Modifier.fillMaxWidth(),enabled=!busy)
   val raw=JSONObject().put("method",method).put("reference",reference.trim()).put("notes",notes).toString()
-  Button(enabled=NativeB6ResidualContract.payment(raw),onClick={onAction("paymentDraft",raw)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Continuer vers le reçu et la confirmation","Continue to receipt and confirmation"))}
+  NativePaymentProofInput(lang,raw,onAction){busy=it;onBusy(it)}
  }
 }
 

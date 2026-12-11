@@ -1203,6 +1203,9 @@ class MainActivity : ComponentActivity() {
             val catalog=nativeB6Catalog?:return
             if(ch.url!=webView.url||!alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),catalog.route)||!alphaNavigation.matchesB6ProviderSnapshot(catalog)){clearNativeJobs();return}
             if(!NativeB6CatalogContract.permits(catalog,action,value))return
+            if(action in setOf("paymentProofBegin","paymentProofChunk","paymentProofSubmit")){
+                runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())}.onFailure{clearNativeJobs()};return
+            }
             if(action=="shareReferral"){
                 runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value),if(nativeJobsLang=="en")"Share my link" else "Partager mon lien"))}.onFailure{Toast.makeText(this,if(nativeJobsLang=="en")"Share unavailable" else "Partage indisponible",Toast.LENGTH_SHORT).show()};return
             }

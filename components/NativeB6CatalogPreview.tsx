@@ -16,6 +16,7 @@ import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
 import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,type WorkspaceRoute} from "./native-b6-workspaces";
 import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
+import {createPaymentProofTransfer,submitAndroidPaymentProof} from "./native-android-payment-proof";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
@@ -24,7 +25,7 @@ const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 // State-machine coverage only; does not certify complete Compose parity in the route registry.
 const b6ResidualStateRoutes=new Set(["/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility"]);
 const b6NextReadRoutes=new Set(["/campus","/communities","/events","/institution"]);
-const completeB6Route=(route:string)=>b6NextReadRoutes.has(route)||b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
+const completeB6Route=(route:string)=>paymentRoute(route)||b6NextReadRoutes.has(route)||b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
 const records=(value:unknown):Record<string,unknown>[]=>Array.isArray(value)?value.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)):[];
@@ -175,7 +176,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    window.clearTimeout(timer);
-   const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
+   const receiptTransfer=createPaymentProofTransfer();
+   const close=()=>{receiptTransfer.clear();window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
@@ -267,6 +269,29 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
       onCommunityChanged?.();
      }catch{if(active()){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"||route==="/partner/payment"){inFlight.current=false;void open(campusRequest,undefined,paymentPage,message,true,owner,1,true);}}}
      finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
+    if(paymentRoute(route)&&["paymentProofBegin","paymentProofChunk","paymentProofSubmit"].includes(msg.action)){
+     if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="PAYMENT_DRAFT"))return;
+     let proof:ReturnType<typeof receiptTransfer.receive>=null;
+     try{proof=receiptTransfer.receive(msg.action,msg.value);}catch{
+      const notice=en?"Receipt incomplete. Refresh before sending.":"Justificatif incomplet. Actualisez avant l’envoi.";
+      close();void open(campusRequest,undefined,1,notice,true,owner);return;
+     }
+     if(!proof)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      const current=async()=>closeRef.current===close&&active()&&expiresAt>Date.now()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner;
+      if(!fresh||fresh.user.id!==owner||!await current()){close();return;}
+      const result=await submitAndroidPaymentProof(route,fresh.access_token,proof,current,ctrl.signal);
+      if(!active()||closeRef.current!==close)return;
+      const notice=result==="confirmed"?(en?"Receipt recorded by JOBLY. Check the Finance status.":"Justificatif enregistré par JOBLY. Consultez le statut Finance."):result==="refused"?(en?"Receipt refused. Verify the current payment.":"Justificatif refusé. Vérifiez le paiement actuel."):(en?"Result uncertain. Verify before sending again.":"Résultat incertain. Vérifiez avant un nouvel envoi.");
+      if(result==="uncertain")uncertain.current=true;
+      close();inFlight.current=false;void open(campusRequest,undefined,1,notice,true,owner,1,result==="uncertain");
+     }catch{
+      if(active()&&closeRef.current===close){uncertain.current=true;close();inFlight.current=false;void open(campusRequest,undefined,1,en?"Result uncertain. Verify before sending again.":"Résultat incertain. Vérifiez avant un nouvel envoi.",true,owner,1,true);}
+     }finally{inFlight.current=false;}
      return;
     }
     if((msg.action==="baDraft"&&baRoute(route))||(msg.action==="paymentDraft"&&paymentRoute(route))){

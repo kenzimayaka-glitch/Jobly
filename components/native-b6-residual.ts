@@ -35,10 +35,13 @@ export async function fetchResidualCatalog(route:string,opts:RequestInit,lang:st
   heading=l("Confirmer votre paiement","Confirm your payment");
   add("event",clean(event.title,300),d.purpose==="PUBLICATION"?l("Publication","Publication"):l("Mise en avant","Featured"));
   add("amount",l("Montant","Amount"),String(p.amount)+" "+p.currency);
+  add("reference",l("Référence JOBLY","JOBLY reference"),id);
   add("instructions",l("Instructions de paiement","Payment instructions"),clean(d.instructions,1000));
   const sub=obj(d.submission);
   const statuses:Record<string,string>={SUBMITTED:l("En attente de validation Finance","Awaiting Finance review"),APPROVED:l("Paiement validé","Payment approved"),REJECTED:l("Justificatif rejeté","Proof rejected")};
   add("status",l("État du paiement","Payment status"),statuses[String(sub.status)]||clean(p.status,100));
+  if(clean(sub.transactionReference,120))add("receipt-reference",l("Référence transmise","Submitted reference"),clean(sub.transactionReference,120));
+  if(clean(sub.reviewNote,1000))add("finance-note",l("Note Finance","Finance note"),clean(sub.reviewNote,1000));
   if(d.canSubmit&&p.status==="PENDING"&&(!d.submission||sub.status==="REJECTED"))add("payment-draft",l("Préparer le justificatif","Prepare payment proof"),"","PAYMENT_DRAFT");
   summary=l("Le justificatif et la confirmation finale sont requis. Aucun transfert ni publication automatique.","Proof and final confirmation are required. No automatic transfer or publication.");
  }else throw Error("route");
