@@ -79,7 +79,7 @@ class NativeJobDetailScreenTest {
         compose.setContent{AlphaDesignTheme("light"){NativeApplicationTimelineScreen(data,"fr",{opened=true})}}
         compose.onNodeWithText("Jalons enregistrés").assertExists()
         compose.onNodeWithText("Consultée").assertDoesNotExist()
-        compose.onNodeWithTag("native-application-timeline").performScrollToIndex(5)
+        compose.onNodeWithTag("native-application-timeline").performScrollToIndex(6)
         compose.onNodeWithTag("native-timeline-full").performClick()
         compose.runOnIdle{assertTrue(opened)}
     }
