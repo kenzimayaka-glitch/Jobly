@@ -79,6 +79,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   const cta = CTA[kind];
   const preview=useRef<(()=>void)|null>(null);
   const attempt=useRef(0);
+  const autoOpened=useRef<string|null>(null);
   const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":kind==="radar"?"/opportunity-radar":null;
   useEffect(()=>{
     const clear=()=>{attempt.current++;preview.current?.();};
@@ -90,6 +91,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   async function openNativeProjection(){
     const expected=career.owner;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(preview.current)return;
     if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||!navigator.onLine||location.pathname+location.search!==route||location.hash)return;
     const radar=kind==="radar";
     if(radar&&(feed.owner!==expected||feed.status!=="ready"||feed.receivedAt===null))return;
@@ -140,6 +142,13 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   }
 
 
+  // Wait for the existing BottomNav owner/route handshake before automatic Compose entry.
+  useEffect(()=>{
+    if(!alpha||!route||!career.owner||career.status!=="ready"||!c||(kind==="radar"&&(feed.status!=="ready"||feed.owner!==career.owner)))return;
+    const key=route+":"+career.owner;const tryOpen=()=>{if(autoOpened.current===key||!navigator.onLine||document.documentElement.dataset.joblyNativeTabs!=="true"||location.pathname!==route||location.search||location.hash)return;autoOpened.current=key;void openNativeProjection();};
+    const observer=new MutationObserver(tryOpen);observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-jobly-native-tabs"]});
+    const timer=window.setTimeout(tryOpen,150);return()=>{observer.disconnect();window.clearTimeout(timer);};
+  },[alpha,route,career.owner,career.status,c,kind,feed.status,feed.owner,feed.receivedAt,lang]);
   const loading = (needsCareer && career.status === "loading") || (needsJobs && feed.status === "loading");
   const failed = (needsCareer && career.status === "error") || (needsJobs && feed.status === "error");
 
