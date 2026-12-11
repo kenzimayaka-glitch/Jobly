@@ -51,7 +51,7 @@ internal object NativePublicRoutes {
         if (uri.scheme != "https" || uri.userInfo != null ||
             uri.scheme + "://" + uri.encodedAuthority != origin ||
             uri.encodedQuery != null || uri.encodedFragment != null) return null
-        return uri.encodedPath?.takeIf { it in documents }
+        return uri.encodedPath?.takeIf { it in documents || NativePublicPassContract.code(it)!=null }
     }
 }
 
