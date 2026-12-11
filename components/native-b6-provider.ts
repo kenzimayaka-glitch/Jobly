@@ -5,6 +5,16 @@ export const providerServiceRoles:Record<string,string>={logements:"HOUSING",fin
 export const providerWorkspaceRoute=(route:string)=>["dashboard","rapports","logements","financements"].some(k=>route===prefix+k);
 export const providerRoute=(route:string)=>Object.keys(providerRoles).some(k=>route===prefix+k)||providerWorkspaceRoute(route);
 const roleFor=(route:string)=>providerRoles[route.slice(prefix.length)]||providerServiceRoles[route.slice(prefix.length)]||null;
+export function providerNavigationAllowed(route:string,target:string,expectedRole:string,provider:unknown):boolean{
+ const p=obj(provider);
+ if(!providerRoute(route)||!providerRoute(target)||target===route||!["FINANCE","HOUSING","TRANSPORT"].includes(expectedRole)||p.providerType!==expectedRole||p.status!=="ACTIVE"||p.kycStatus!=="VERIFIED")return false;
+ const from=roleFor(route),to=roleFor(target);
+ return (!from||from===expectedRole)&&(!to||to===expectedRole);
+}
+export async function verifyProviderNavigation(route:string,target:string,expectedRole:string,opts:RequestInit):Promise<boolean>{
+ const r=await fetch("/api/mobility/partner/me",{...opts,cache:"no-store"});
+ return r.ok&&providerNavigationAllowed(route,target,expectedRole,obj(await r.json()).provider);
+}
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const relation=(v:unknown)=>obj(Array.isArray(v)?v[0]:v);
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
