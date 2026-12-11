@@ -6,8 +6,8 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
-import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix} from "./native-b6-actions";
-type Route="/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
+import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
+type Route="/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[]};
@@ -86,7 +86,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -133,6 +133,12 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(msg.action==="mobilityDraft"&&route===mobilityPrefix+"request"&&typeof msg.value==="string"){
+     const draft=validateMobilityDraft(msg.value);if(!draft||!onMobilityDraft||!snapshot.allowed||snapshot.rows.filter(row=>row.category==="OFFER").length!==1)return;
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+     close();onMobilityDraft(draft);return;
+    }
     if(msg.action==="eventDraft"&&route==="/events/create"&&typeof msg.value==="string"){
      const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft||!snapshot.rows.some(row=>row.category==="DOMAIN"&&row.id===draft.domain))return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
@@ -180,9 +186,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     }
     let target:string|undefined;
     if(msg.action==="navigate"&&typeof msg.value==="string"&&snapshot.allowed&&snapshot.rows.some(r=>r.href===msg.value))target=msg.value;
-    if(msg.value===""){if(route==="/campus"){if(msg.action==="cv")target="/talent/cvs";if(msg.action==="community")target="/communities";if(msg.action==="jobs")target="/jobs";}else if(route==="/communities"&&msg.action==="subscribe"&&!snapshot.allowed)target="/abonnement";else if(route==="/events"&&msg.action==="createEvent")target="/events/create";else if(route==="/bons-plans"){if(msg.action==="campus")target="/campus";if(msg.action==="community")target="/communities";if(msg.action==="events")target="/events";if(msg.action==="mobility")target="/mobility";}}
+    if(msg.value===""){if(route==="/campus"){if(msg.action==="cv")target="/talent/cvs";if(msg.action==="community")target="/communities";if(msg.action==="jobs")target="/jobs";}else if(route==="/communities"&&msg.action==="subscribe"&&!snapshot.allowed)target="/abonnement";else if(route==="/events"&&msg.action==="createEvent")target="/events/create";else if(route==="/bons-plans"){if(msg.action==="campus")target="/campus";if(msg.action==="community")target="/communities";if(msg.action==="events")target="/events";if(msg.action==="mobility")target="/bons-plans/mobility";}}
     if(detail&&msg.value===""){if(msg.action==="backCatalog")target=detail.kind==="events"?"/events":"/communities";if(msg.action==="subscribe"&&detail.kind==="communities"&&!snapshot.allowed)target="/abonnement";}
-    if(route.startsWith(mobilityPrefix)&&nativeExtraRoute(route)&&msg.value===""){const destinations:Record<string,string>={mobilityStatus:mobilityPrefix+"status",mobilityPrograms:mobilityPrefix+"programs",mobilityPass:mobilityPrefix+"pass",mobilityRequest:mobilityPrefix+"request"};target=destinations[msg.action];}
+    if((route.startsWith(mobilityPrefix)||route==="/bons-plans/mobility")&&nativeExtraRoute(route)&&msg.value===""){const destinations:Record<string,string>={mobilityStatus:mobilityPrefix+"status",mobilityPrograms:mobilityPrefix+"programs",mobilityPass:mobilityPrefix+"pass",mobilityRequest:mobilityPrefix+"request"};target=destinations[msg.action];}
     if(!target)return;
     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
