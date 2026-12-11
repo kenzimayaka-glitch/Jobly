@@ -65,6 +65,8 @@ export async function POST(req: NextRequest) {
       .eq("userId", user.id)
       .maybeSingle();
     if (existingError) throw new Error(existingError.message);
+    const nativeCreateOnly = req.headers.get("x-jobly-native-provider-create") === "1";
+    if (nativeCreateOnly && existing) return NextResponse.json({ message: "Un dossier existe déjà. Actualisez son statut." }, { status: 409 });
     if (existing && existing.providerType !== providerType) {
       return NextResponse.json({ message: "Un compte prestataire ne peut représenter qu'une seule catégorie de service. Contacte Jobly pour changer la catégorie après clôture des services existants." }, { status: 409 });
     }
@@ -90,7 +92,7 @@ export async function POST(req: NextRequest) {
       contractAcceptedByUserId: user.id,
       updatedAt: contractAcceptedAt,
     };
-    const result = existing
+    const result = existing && !nativeCreateOnly
       ? await db.from("MobilityServiceProvider").update(values).eq("id", existing.id)
         .select("id,providerType,legalName,displayName,kycStatus,status,contractVersion,contractAcceptedAt").single()
       : await db.from("MobilityServiceProvider").insert(values)

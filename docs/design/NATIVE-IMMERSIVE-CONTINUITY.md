@@ -24,6 +24,13 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : protection création unique et relance B6
+
+- Base 01801c90ea636712c2bf6fa2a2a3f4197927e060. Correction du risque de remplacement concurrent d'un dossier prestataire par le nouveau flux Android : en-tête opt-in create-only, refus 409 si profil existant, insertion uniquement (pas d'update). Le parcours partagé sans en-tête conserve son contrat précédent. Modification API strictement nécessaire à la sécurité du nouveau client Android ; empreinte exacte réconciliée dans le registre. Le comportement concurrent en base dépend aussi de l'unicité userId et doit être testé en environnement autorisé.
+- Test B6 exécutable ajouté : création unique, relecture, statut pending, aucun POST si profil déjà présent. Relance B6 via le chemin de test existant ; aucune campagne Web volontaire. Sur 01801c90, B7 SUCCESS, confidentialité Android SUCCESS, B8 inventaire et contrats natifs SUCCESS ; autres contrôles encore en cours au relevé. Aucun statut de route promu, aucune production modifiée.
+
+---
+
 # 11/12/2026 — PASS 01 Android : contre-audit des recettes et correction de régression
 
 - Base cc5e0d33a4a887c25e21ab377da9dae849d7c29f. Sur 44d7914c, B6 2/3, B8 4/8, compilation isolée automatique en échec : redéclaration de payload dans l'adaptateur prestataire (TS2451), assertion de pagination sur l'ancienne signature, empreinte page Mobility non réconciliée. Correction causale : nom profilePayload distinct, assertion vérifiant la signature réellement utilisée, deux empreintes de sources page Mobility/CV réconciliées avec les blobs Git de cc5e0d33. Le verrou B9 n'est ni neutralisé ni promu.

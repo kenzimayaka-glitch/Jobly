@@ -439,3 +439,21 @@ test("B6 native payout validates and confirms server result without exposing pho
 });
 
  test("Native provider pages use exact bounded server pagination and reject inconsistent metadata",async()=>{const ts=(await import("typescript")).default;const {runInNewContext}=await import("node:vm");const module={exports:{}};let calls=[],bad=false;const fetch=async(url)=>{calls.push(url);return {ok:true,json:async()=>url.endsWith("/me")?{provider:{providerType:"TRANSPORT",status:"ACTIVE",kycStatus:"VERIFIED"}}:{assignments:[],pagination:{page:2,hasPrevious:!bad,hasNext:false}}}};runInNewContext(ts.transpileModule(readFileSync("components/native-b6-provider.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch});const p=await module.exports.fetchProviderCatalog("/bons-plans/mobility/partner/validations",{},2);assert.equal(p.providerPage.page,2);assert.ok(calls.includes("/api/mobility/partner/assignments?nativePage=2&validation=1"));bad=true;await assert.rejects(()=>module.exports.fetchProviderCatalog("/bons-plans/mobility/partner/validations",{},2));});
+
+
+test("Android provider registration sends create-only request and verifies pending owner dossier",async()=>{
+ const ts=(await import("typescript")).default,{runInNewContext}=await import("node:vm"),{File}=await import("node:buffer"),module={exports:{}};
+ const calls=[],path="owner/00000000-0000-4000-8000-000000000001.pdf";
+ let existing=false,created=false;
+ const draft={providerType:"HOUSING",legalName:"Fixture",displayName:"Fixture",registrationNumber:"",countryCode:"CM",city:"Douala",contactEmail:"",contactPhone:"",acceptTerms:true,termsVersion:"JOBLY-MOBILITY-PROVIDER-2026-11-05-v1"};
+ const provider={id:"provider-1",providerType:"HOUSING",kycEvidenceStoragePath:path,status:"PENDING_REVIEW",kycStatus:"PENDING",contractVersion:draft.termsVersion};
+ const fetch=async(url,opts)=>{calls.push({url,opts});if(opts.method==="POST"&&url.endsWith("kyc-document"))return {status:201,json:async()=>({storagePath:path})};if(opts.method==="POST"){created=true;return {status:201,json:async()=>({provider})};}return {ok:true,json:async()=>({provider:existing||created?provider:null,termsVersion:draft.termsVersion})};};
+ runInNewContext(ts.transpileModule(readFileSync("components/native-android-provider-registration.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch,File,FormData,Uint8Array,atob});
+ const m=module.exports,signal=new AbortController().signal,proof={draft,file:new File(["%PDF-"],"fixture.pdf",{type:"application/pdf"})};
+ assert.equal(await m.registerAndroidProvider(proof,"fixture",async()=>true,signal),"confirmed");
+ const post=calls.find(x=>x.url.endsWith("/me")&&x.opts.method==="POST");
+ assert.equal(post.opts.headers["x-jobly-native-provider-create"],"1");
+ assert.equal(JSON.parse(post.opts.body).kycEvidenceStoragePath,path);
+ calls.length=0;existing=true;assert.equal(await m.registerAndroidProvider(proof,"fixture",async()=>true,signal),"refused");assert.ok(calls.every(x=>x.opts.method!=="POST"));
+ const server=readFileSync("app/api/mobility/partner/me/route.ts","utf8");assert.match(server,/nativeCreateOnly && existing/);assert.match(server,/existing && !nativeCreateOnly/);
+});

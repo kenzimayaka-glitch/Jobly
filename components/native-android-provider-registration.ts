@@ -52,7 +52,7 @@ export async function registerAndroidProvider(proof:{draft:Draft;file:File},toke
  if(up.status!==201)return up.status>=500?"uncertain":"refused";
  const path=obj(await up.json()).storagePath;
  if(typeof path!=="string"||path.length>500||path.includes("..")||!await eligible())return "uncertain";
- const response=await fetch(url,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({...proof.draft,kycEvidenceStoragePath:path}),signal,cache:"no-store",redirect:"error"});
+ const response=await fetch(url,{method:"POST",headers:{...headers,"Content-Type":"application/json","x-jobly-native-provider-create":"1"},body:JSON.stringify({...proof.draft,kycEvidenceStoragePath:path}),signal,cache:"no-store",redirect:"error"});
  if(response.status!==201||!await current())return "uncertain";
  const p=obj(obj(await response.json()).provider),after=obj((await read())?.provider);
  if(typeof p.id!=="string"||after.id!==p.id||after.providerType!==proof.draft.providerType||after.kycEvidenceStoragePath!==path||after.status!=="PENDING_REVIEW"||after.kycStatus!=="PENDING"||after.contractVersion!==PROVIDER_TERMS||!await current())return "uncertain";
