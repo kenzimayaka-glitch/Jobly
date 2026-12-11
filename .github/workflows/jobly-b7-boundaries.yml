@@ -1,0 +1,31 @@
+name: JOBLY B7 - privacy and route contracts
+on:
+  push:
+    branches:
+      - work/jobly-native-immersive-360-20261210
+    paths:
+      - 'components/admin/**'
+      - 'app/admin/**'
+      - 'app/admin-setup/**'
+      - 'app/support/**'
+      - 'app/api/support/**'
+      - 'app/shared/**'
+      - 'app/public/recruitment-listing/**'
+      - 'app/cv/share/**'
+      - 'next.config.mjs'
+      - 'docs/design/native-route-register-20261210.json'
+      - 'scripts/jobly-b7-boundaries.test.mjs'
+      - '.github/workflows/jobly-b7-boundaries.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  b7-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/jobly-b7-boundaries.test.mjs
