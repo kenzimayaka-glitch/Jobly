@@ -261,8 +261,8 @@
       "blob": "281ff1b61f0b21315066a16c86857780a4edf369",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Estimate GET /api/mobility/estimate; map/cities; Talent journey and existing links.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/partner/dashboard",
@@ -270,8 +270,8 @@
       "blob": "88d5d055f15a3743c0328997fcd65d59ffa71a09",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Provider onboarding/KYC GET/POST /api/mobility/partner/me and /kyc-document; separate from affiliate Partner.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/partner/demandes",
@@ -279,8 +279,8 @@
       "blob": "5514ebaba750764d755b76f14410c9e0db4b51d7",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerAssignments; GET/PATCH/POST /api/mobility/partner/assignments, own verified active provider and canonical RPC.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/bons-plans/mobility/partner/dossiers",
@@ -288,8 +288,8 @@
       "blob": "01279959a153e96a662e6393a07c7d35d8a89c4d",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerAssignments; GET/PATCH/POST assignments; role and assignment ownership enforced by server/RPC.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/bons-plans/mobility/partner/financements",
@@ -297,8 +297,8 @@
       "blob": "b2dd10561e666363888da368b18f21df06f533ea",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerServices; /api/mobility/partner/me and /services; no subsidy authority inferred.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/partner/logements",
@@ -306,8 +306,8 @@
       "blob": "dddc4d72697e1bee800f1916f41e1b3506f0b2f1",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerServices; /api/mobility/partner/me and /services.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/partner/rapports",
@@ -315,8 +315,8 @@
       "blob": "1f972c9916839c9a078edd2bdad718e7d968358a",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerMobilityReports; /api/mobility/partner/reports; actor scoped.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/partner/trajets",
@@ -324,8 +324,8 @@
       "blob": "6405457fa7ba9a81e4dbd864d47b5fd336fad5c2",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerAssignments; GET/PATCH/POST assignments; transport and existing Pass confirmation.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/bons-plans/mobility/partner/validations",
@@ -333,8 +333,8 @@
       "blob": "051e0421a809823d049b54ea14f68644b4490387",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Reconnected to PartnerAssignments validationOnly; IN_PROGRESS TRANSPORT, confirmation; POST assignments/consume RPC; not institution subsidy.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/bons-plans/mobility/talent/pass",
@@ -342,8 +342,8 @@
       "blob": "25c131d84e87ef65e410eae58c6a782064cfb3e3",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Owner-authenticated /api/mobility/pass, QR; no client grant.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/talent/programs",
@@ -351,8 +351,8 @@
       "blob": "2d719762045927aa63dee031cff274f221f972cc",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET request/programs, program-applications; preserve eligibility.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/talent/request",
@@ -360,8 +360,8 @@
       "blob": "03f52669b8fe16b6a1382c0f964b926cafc8607a",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/matches/last-accepted, /api/mobility/request; existing request submission.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans/mobility/talent/status",
@@ -369,8 +369,8 @@
       "blob": "a15a0e797f81213da5b95fac10fd9df1516d24b8",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/mobility/request; existing status and map.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/bons-plans",
@@ -378,8 +378,8 @@
       "blob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "GET /api/bon-plans, moderation and interactions/comments existing endpoints with session, source audit; native menu link only.",
-      "proof": "app/bons-plans/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET/POST /api/bon-plans; moderation, interactions and comments; role and ownership test pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/campus",
@@ -387,8 +387,8 @@
       "blob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Existing campus listings and institutions via /api/campus/opportunities and /api/campus/institutions, session-aware; source audit only, native menu links to Web.",
-      "proof": "app/campus/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET /api/campus/opportunities and /api/campus/institutions, authenticated; jobs/CV/community handoff.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/candidatures/gmail",
@@ -477,8 +477,8 @@
       "blob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/communities",
@@ -486,8 +486,8 @@
       "blob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Existing community list/filter through /api/community, optional session; native menu points to existing destination, detail and actions remain Web.",
-      "proof": "app/communities/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET /api/community, optional session; detail and entitlement navigation.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/cv",
@@ -549,8 +549,8 @@
       "blob": "ba7e45daab77415561133b93af914791065ff551",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/events/[id] and /ecosystem; published campaign window, route-bound abort and explicit error.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/events/create",
@@ -558,8 +558,8 @@
       "blob": "8079df9e5ee21871c7554e5652c887af9e336a28",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "POST /api/events/media and /api/events; explicit rights/safety consent; publication/payment handoff.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/events",
@@ -567,8 +567,8 @@
       "blob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "GET /api/events; featured/recommended/all and create/detailed links, original payment semantics retained; native drawer entry, not migrated.",
-      "proof": "app/events/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET /api/events; current published window, featured and personalized recommendations.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/events/payment/[paymentId]",
@@ -576,8 +576,8 @@
       "blob": "bf082903777c8b9bc7572a26e2e9c703bfc727f7",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET/POST manual payment route and POST proof upload; owner/pending/review, no client payment confirmation.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/institution/login",
@@ -585,8 +585,8 @@
       "blob": "e46c7e00493814dc75fd129f03d75f42ee92deab",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing identity V2/legacy institution login; /api/institution/overview and /auth/login.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/institution/mobility",
@@ -594,8 +594,8 @@
       "blob": "72589cb419087c6e3d2082142515e1f822e6f94d",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Institution dashboard/applications/programs/providers, allocation/assignment/disbursement; institution ownership, independent finance verification.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/institution",
@@ -603,8 +603,8 @@
       "blob": "2ae38d2f23094d9fdcde97d5065bb31e97facc1d",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Institution dashboard/intelligence/logout and existing InstitutionNativeOverview; full native parity not proven.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/jia/android-assist",
@@ -765,8 +765,8 @@
       "blob": "d2b88b501944900e8d8ba6af44a58c88af1ac520",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing redirect; audit target/role and flow parity before migration.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/login",
@@ -774,8 +774,8 @@
       "blob": "b23932b5c417fde09c835848caa66a9c1365e398",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing loginWithUsernamePassword; /api/mobility/partner/me role check.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/onboarding",
@@ -783,8 +783,8 @@
       "blob": "f93c45d67ce658637e3e90623064670c4fae340c",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Existing /api/partner/ba-onboarding, authenticated onboarding; no automatic provider grants.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner",
@@ -792,8 +792,8 @@
       "blob": "6f2b3343204d66d69053dade84fa1dbda7783fe3",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "PartnerWorkspace/PartnerDashboard; /api/partner/profile and /commissions; preserve affiliate roles.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/payment",
@@ -801,8 +801,8 @@
       "blob": "2fbdb9fab435f0719bed88caad9042b4ec000c75",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Android Alpha PartnerDashboard paymentOnly and legacy commissions history, authenticated profile/commission endpoints; display payable/paid/pending, billing-dependent Mobile Money, no simulated transfer or payment grant.",
-      "proof": "Source review: app/partner/payment/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/profile",
@@ -810,8 +810,8 @@
       "blob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Authenticated GET/PUT /api/partner/profile, payout provider/phone and KYC status, existing destination rights, no native form yet.",
-      "proof": "app/partner/profile/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/referral",
@@ -819,8 +819,8 @@
       "blob": "ceda04f070396cc498d770c93896ced5cc90f5ea",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Android Alpha PartnerDashboard referralOnly and legacy referral view; authenticated profile, commissions through shared workspace, referral link copy, no authorization from local state.",
-      "proof": "Source review: app/partner/referral/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "roleApiActions": "PartnerWorkspace referralOnly and /api/partner/profile; share/copy existing link.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/partner/settings",
@@ -828,8 +828,8 @@
       "blob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Existing AccountSettings ecosystem PARTNER, back profile, settings action unchanged, native drawer only.",
-      "proof": "app/partner/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "AccountSettings ecosystem PARTNER; existing settings actions, no new grants.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
     },
     {
       "route": "/pass/[code]",
@@ -837,8 +837,8 @@
       "blob": "7ece79c43d541933138c92bb1c4b9941d1819fc0",
       "bulk": "B6",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public GET /api/pass/[code]; code-bound state, no-store, no-referrer, server readiness gate; no private data projection.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
     },
     {
       "route": "/public/recruitment-listing/[token]",
