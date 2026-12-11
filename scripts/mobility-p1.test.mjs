@@ -86,7 +86,11 @@ test("un montant de coût invalide ne disparaît pas silencieusement", () => {
 
 test("le Talent ne peut pas fournir le salaire de référence", () => {
   const route = readFileSync(new URL("../app/api/mobility/request/route.ts", import.meta.url), "utf8");
-  assert.match(route, /from\("RecruitmentOffer"\)/);
+  const offer=readFileSync(new URL("../lib/mobilityOffer.ts", import.meta.url),"utf8");
+  assert.match(route,/readAcceptedMobilityOffer\(gate.sb, application.id\)/);
+  assert.match(offer,/from\("RecruitmentOffer"\)/);
+  assert.match(offer,/\.eq\("applicationId",applicationId\)/);
+  assert.match(offer,/Number\(offer.salaryProposed\)>0/);
   assert.match(route, /salaryProposed/);
   assert.match(route, /salarySource: "RECRUITER_OFFER"/);
   assert.doesNotMatch(route, /body\.salary|body\["salary"\]/);
