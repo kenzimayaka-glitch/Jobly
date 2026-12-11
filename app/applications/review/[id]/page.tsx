@@ -24,13 +24,16 @@ export default function ApplicationReviewPage() {
   const [result, setResult] = useState<"submitted"|"pendingProof"|null>(null);
   const generation=useRef(0);
   const inFlight=useRef(false);
+  const preview=useRef<(()=>void)|null>(null);
+  const [nativeAvailable,setNativeAvailable]=useState(false);
+  useEffect(()=>{setNativeAvailable(Boolean((window as unknown as {joblyNativeJobs?:unknown}).joblyNativeJobs));},[]);
 
   useEffect(() => {
     const epoch=++generation.current;
     const controller=new AbortController();
     const client=getSupabaseClient();
     let expected:string|null=null;
-    const clear=()=>{generation.current++;controller.abort();setOwner(null);setData(null);setLetter("");setLoading(false);setSending(false);setResult(null);setError("Session modifiée. Revenez aux offres.");};
+    const clear=()=>{preview.current?.();generation.current++;controller.abort();setOwner(null);setData(null);setLetter("");setLoading(false);setSending(false);setResult(null);setError("Session modifiée. Revenez aux offres.");};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(expected&&session?.user.id!==expected))clear();});
     window.addEventListener("jobly:device-session-revoked",clear);
     setData(null);setLetter("");setOwner(null);setResult(null);setError("");setLoading(true);setSending(false);
@@ -51,10 +54,25 @@ export default function ApplicationReviewPage() {
       }catch(e){if(generation.current===epoch)setError(e instanceof Error?e.message:"Impossible de charger la préparation.");}
       finally{if(generation.current===epoch)setLoading(false);}
     })();
-    return()=>{generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
+    return()=>{preview.current?.();generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
   }, [params.id]);
 
   const ready=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible."&&letter.trim()&&letter.length<=30000);
+  async function openPreview(){
+    const route="/applications/review/"+params.id;
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!bridge||!data||!owner||sending||result||data.application.id!==params.id||location.pathname+location.search!==route)return;
+    const epoch=generation.current;const session=await getSupabaseClient().auth.getSession().catch(()=>null);
+    if(generation.current!==epoch||session?.data.session?.user.id!==owner||location.pathname+location.search!==route)return;
+    preview.current?.();
+    const nonce=crypto.randomUUID();const clean=(v:string,max:number)=>v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,max);
+    const snapshot={id:params.id,title:clean(data.job.title,240),company:clean(data.job.company||"",180),status:clean(data.application.status,32),channel:clean(data.channel,32),hasLetter:!!letter.trim(),hasCv:!!data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible.",hasRecipient:!!data.recipient};
+    let timer:number|undefined;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;preview.current=null;};
+    const receive=(event:MessageEvent)=>{try{const v=JSON.parse(String(event.data));if(v.nonce!==nonce)return;if(v.action==="ready")window.clearTimeout(timer);else if(v.action==="web"||v.action==="closed")close();}catch{close();}};
+    preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang:document.documentElement.lang.split("-")[0],snapshot}));}catch{close();}
+  }
   async function confirm() {
     if (!ready||!data||!owner||inFlight.current||result) return;
     inFlight.current=true;const epoch=generation.current;setSending(true);setError("");
@@ -76,6 +94,7 @@ export default function ApplicationReviewPage() {
   return <main className="min-h-[100dvh] bg-[#F7FAFF] px-4 py-6 text-[#17212B]">
     <div className="mx-auto max-w-2xl">
       <button onClick={() => router.back()} className="mb-4 text-sm font-black text-[#22448B]">← Retour à l'offre</button>
+      {nativeAvailable&&data&&owner&&!sending&&!result&&<button type="button" onClick={()=>void openPreview()} className="mb-3 min-h-12 w-full rounded-2xl border border-slate-200 bg-white p-3 text-sm font-bold">Aperçu natif de la candidature</button>}
       <section className="rounded-[28px] bg-white p-6 shadow-sm">
         <p className="text-[10px] font-black uppercase tracking-[1.8px] text-[#B59A00]">J’IA · traitement de candidature</p>
         <h1 className="mt-2 text-2xl font-black">{result==="submitted"||data?.application.status==="SUBMITTED"?"Candidature envoyée":result==="pendingProof"?"Envoi effectué, preuve en attente":data?.application.status==="SUBMITTING"?"Envoi en cours de traitement":ready?"Relisez votre candidature":"Candidature à vérifier"}</h1>
