@@ -3,6 +3,8 @@
 - Recette HTTP isolée active identité v2 pour le gate Institution (sinon 404 par feature flag). La preview Vercel reste bloquée par mapping E2E manquant et protection, aucun contournement. Android CI utilise l'ancienne URL E2E pour le build ; instrumentation synthétique n'est pas qualification APK connecté à la nouvelle preview.
 - B6 33/33 construction, 0/33 parité intégrale attestée. Matrice contradictoire actualisée ; autres écarts (GPS/fichiers natifs, opérations Institution Mobility, écritures restantes, atomicité et revue KYC) maintenus. Relancer campagnes exactes.
 
+- Dernier relevé : eba7d2c4 B6 [48730142226](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730142226) SUCCESS, B8 [48730142225](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730142225) SUCCESS, Android 48730142305 IN_PROGRESS, Web 48730142255 IN_PROGRESS au relevé précédent ; recette 0bc597cc 48730018101 CANCELLED par concurrence. Sur 88cc5f26 : [JOBLY B8 — transversal quality 48730421004](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730421004) IN_PROGRESS; [Android J'IA WebView 48730421015](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730421015) IN_PROGRESS; [JOBLY immersive — isolated Web compilation 48730421006](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730421006) IN_PROGRESS; [JOBLY B6 — ecosystem contracts 48730421054](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48730421054) SUCCESS. Aucune campagne annulée n'est une preuve ; requalifier au SHA exact. Vercel : 0 recette exacte authentifiée, blocage de configuration inchangé. Pas de vert global.
+
 ---
 
 # 11/12/2026 — B6 contre-épreuve : correction marqueur PAYOUT_EDIT
