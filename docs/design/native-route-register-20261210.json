@@ -213,20 +213,22 @@
     {
       "route": "/applications/review/[id]",
       "source": "app/applications/review/[id]/page.tsx",
-      "blob": "799ad11984dd5a47edc1c8818cec845116aa3dc9",
+      "blob": "9acf631f3fbab4622a440c343e254cbd2e85a4d2",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.6: Editeur et revue natifs; contre-recette restante. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.6: Editeur et revue natifs; contre-recette restante. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle).",
+      "baselineBlob": "799ad11984dd5a47edc1c8818cec845116aa3dc9"
     },
     {
       "route": "/auth/activation",
       "source": "app/auth/activation/page.tsx",
-      "blob": "e8b9133c59f3fd75fa496eaba087aa3531e8fe25",
+      "blob": "f2b87fae799862ff918c1fb4d2306026e6db435d",
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_ACTIVATION_OPT_IN_PENDING_INTEGRATION",
       "roleApiActions": "managed invited account; POST activation six-digit code, PUT identifier/password/confirmation, POST activation/contact request/verify provider 6–10 digit email OTP; server flags and grants retained",
-      "proof": "NativeActivationScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; isolated hosted E2E pending"
+      "proof": "NativeActivationScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; isolated hosted E2E pending",
+      "baselineBlob": "e8b9133c59f3fd75fa496eaba087aa3531e8fe25"
     },
     {
       "route": "/auth/callback",
@@ -240,11 +242,12 @@
     {
       "route": "/auth/recovery",
       "source": "app/auth/recovery/page.tsx",
-      "blob": "5d9dbdd32d6a30d608b2cb5f473b578330eca1e6",
+      "blob": "ad21120689a6d2e430d85c1f655d0442a73cb2f5",
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_RECOVERY_OPT_IN_PENDING_INTEGRATION",
       "roleApiActions": "public recovery request/verify/reset, password/identifier modes; POST /api/auth/recovery, feature flag, scoped encrypted HttpOnly server proof; existing Web fallback and login",
-      "proof": "NativeRecoveryScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; CI pending; isolated hosted client needed"
+      "proof": "NativeRecoveryScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; CI pending; isolated hosted client needed",
+      "baselineBlob": "5d9dbdd32d6a30d608b2cb5f473b578330eca1e6"
     },
     {
       "route": "/auth/reset-password",
@@ -258,20 +261,22 @@
     {
       "route": "/bons-plans/mobility",
       "source": "app/bons-plans/mobility/page.tsx",
-      "blob": "281ff1b61f0b21315066a16c86857780a4edf369",
+      "blob": "bd8a812844d6d3537578bd2ee32ec9e250ec81b4",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "Estimate GET /api/mobility/estimate; map/cities; Talent journey and existing links.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native Compose estimator, canonical public HTTPS GET, validated scenario and real returned metrics; no eligibility claim; map remains Web. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native Compose estimator, canonical public HTTPS GET, validated scenario and real returned metrics; no eligibility claim; map remains Web. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.",
+      "baselineBlob": "281ff1b61f0b21315066a16c86857780a4edf369"
     },
     {
       "route": "/bons-plans/mobility/partner/dashboard",
       "source": "app/bons-plans/mobility/partner/dashboard/page.tsx",
-      "blob": "88d5d055f15a3743c0328997fcd65d59ffa71a09",
+      "blob": "c971de642a9709b0c9890e76583f760b19144004",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_PROVIDER_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Provider onboarding/KYC GET/POST /api/mobility/partner/me and /kyc-document; separate from affiliate Partner.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 v1.6 J/B6 I: Verified active profile, legal name/city, service count and exact role navigation; initial registration, KYC upload and convention remain Web. Source native-b6-provider.ts, NativeB6ProviderActions.kt, NativeB6CatalogScreen.kt and existing page/components; new Android run 48723068705 and B6 48723076184 pending at checkpoint; no full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 v1.6 J/B6 I: Verified active profile, legal name/city, service count and exact role navigation; initial registration, KYC upload and convention remain Web. Source native-b6-provider.ts, NativeB6ProviderActions.kt, NativeB6CatalogScreen.kt and existing page/components; new Android run 48723068705 and B6 48723076184 pending at checkpoint; no full parity.",
+      "baselineBlob": "88d5d055f15a3743c0328997fcd65d59ffa71a09"
     },
     {
       "route": "/bons-plans/mobility/partner/demandes",
@@ -330,65 +335,72 @@
     {
       "route": "/bons-plans/mobility/partner/validations",
       "source": "app/bons-plans/mobility/partner/validations/page.tsx",
-      "blob": "051e0421a809823d049b54ea14f68644b4490387",
+      "blob": "d48e3b5eff32941c1881dd244d4f6faca29c25b2",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_PROVIDER_PENDING_QUALIFICATION",
       "roleApiActions": "Reconnected to PartnerAssignments validationOnly; IN_PROGRESS TRANSPORT, confirmation; POST assignments/consume RPC; not institution subsidy.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for TRANSPORT. Transport in progress only, no transitions, explicit Pass consumption. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified. 11/12/2026 contradiction: previous parser rejected heading/summary on assignment routes. Fixed a37956ac; actual JSON parser fixture added 75f05b98. Previous Android 48722228639 3/3 SUCCESS did not prove this path; new instrumentation pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for TRANSPORT. Transport in progress only, no transitions, explicit Pass consumption. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified. 11/12/2026 contradiction: previous parser rejected heading/summary on assignment routes. Fixed a37956ac; actual JSON parser fixture added 75f05b98. Previous Android 48722228639 3/3 SUCCESS did not prove this path; new instrumentation pending.",
+      "baselineBlob": "051e0421a809823d049b54ea14f68644b4490387"
     },
     {
       "route": "/bons-plans/mobility/talent/pass",
       "source": "app/bons-plans/mobility/talent/pass/page.tsx",
-      "blob": "25c131d84e87ef65e410eae58c6a782064cfb3e3",
+      "blob": "e3523333adcc773c1c81d3478003be03f8630e1c",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "Owner-authenticated /api/mobility/pass, QR; no client grant.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.",
+      "baselineBlob": "25c131d84e87ef65e410eae58c6a782064cfb3e3"
     },
     {
       "route": "/bons-plans/mobility/talent/programs",
       "source": "app/bons-plans/mobility/talent/programs/page.tsx",
-      "blob": "2d719762045927aa63dee031cff274f221f972cc",
+      "blob": "0074121980f5628f4283988d53fa9924c1f115cb",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "GET request/programs, program-applications; preserve eligibility.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native verified program list and existing applications, gated explicit application to canonical POST; no funding approval, confirmation identity verified. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native verified program list and existing applications, gated explicit application to canonical POST; no funding approval, confirmation identity verified. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.",
+      "baselineBlob": "2d719762045927aa63dee031cff274f221f972cc"
     },
     {
       "route": "/bons-plans/mobility/talent/request",
       "source": "app/bons-plans/mobility/talent/request/page.tsx",
-      "blob": "03f52669b8fe16b6a1382c0f964b926cafc8607a",
+      "blob": "60cff7f9476bafe7839706ff9fb02d1dda690c22",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/matches/last-accepted, /api/mobility/request; existing request submission.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native request draft, verified accepted recruiter offer from shared server predicate, cities/housing, identity-bound handoff to existing map and final confirmation; no native POST or automatic request creation. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native request draft, verified accepted recruiter offer from shared server predicate, cities/housing, identity-bound handoff to existing map and final confirmation; no native POST or automatic request creation. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.",
+      "baselineBlob": "03f52669b8fe16b6a1382c0f964b926cafc8607a"
     },
     {
       "route": "/bons-plans/mobility/talent/status",
       "source": "app/bons-plans/mobility/talent/status/page.tsx",
-      "blob": "a15a0e797f81213da5b95fac10fd9df1516d24b8",
+      "blob": "a7432cea527f8f5186553daa956d71d249e559ed",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/mobility/request; existing status and map.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner-scoped request lookup using legacy ID only as untrusted hint; eligibility, recruiter guarantee, steps and repayment summary; map and full schedule remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner-scoped request lookup using legacy ID only as untrusted hint; eligibility, recruiter guarantee, steps and repayment summary; map and full schedule remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.",
+      "baselineBlob": "a15a0e797f81213da5b95fac10fd9df1516d24b8"
     },
     {
       "route": "/bons-plans",
       "source": "app/bons-plans/page.tsx",
-      "blob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6",
+      "blob": "43b8e1eaed0b9c8f2d91b67f1676b83ceadfddc5",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST /api/bon-plans; moderation, interactions and comments; role and ownership test pending.",
-      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending."
+      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending.",
+      "baselineBlob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6"
     },
     {
       "route": "/campus",
       "source": "app/campus/page.tsx",
-      "blob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a",
+      "blob": "e7577804b80200cd4aabab5e379241e2232c4236",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/campus/opportunities and /api/campus/institutions, authenticated; jobs/CV/community handoff.",
-      "proof": "B6 pass 11: category-before-pagination server contract; native adjacent page and category navigation via session-bound bridge; default legacy 100 unchanged, recruiter cap 500 remains, native institution directory and search still bounded; qualification pending."
+      "proof": "B6 pass 11: category-before-pagination server contract; native adjacent page and category navigation via session-bound bridge; default legacy 100 unchanged, recruiter cap 500 remains, native institution directory and search still bounded; qualification pending.",
+      "baselineBlob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a"
     },
     {
       "route": "/candidatures/gmail",
@@ -402,11 +414,12 @@
     {
       "route": "/candidatures",
       "source": "app/candidatures/page.tsx",
-      "blob": "53de1fdb4a029a59324abe7bbf7de7aeb503b1c5",
+      "blob": "971424531eb2aac37b14739f5441ffbf21985df4",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "Authenticated GET /api/applications and per-ID mutation, existing filtering and refresh, /jobs entry; preserve owner restrictions, statuses and error handling. Source-level contract only.",
-      "proof": "B4.7: Chronologie et actions de suivi; concurrence et E2E restants. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.7: Chronologie et actions de suivi; concurrence et E2E restants. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle).",
+      "baselineBlob": "53de1fdb4a029a59324abe7bbf7de7aeb503b1c5"
     },
     {
       "route": "/career-brain",
@@ -438,11 +451,12 @@
     {
       "route": "/career-journey",
       "source": "app/career-journey/page.tsx",
-      "blob": "ffb39798f8a8e108283ea5486e1a22ce2a8930be",
+      "blob": "65dd3b05f8d83314d79d35cee006334fce75a318",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.9/B4.12–14: Projection, objectifs/missions, déclarations, recommandations/revues; pièces jointes, DB et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48685885099 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.9/B4.12–14: Projection, objectifs/missions, déclarations, recommandations/revues; pièces jointes, DB et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48685885099 (preuve technique de sous-lot, pas de parité individuelle).",
+      "baselineBlob": "ffb39798f8a8e108283ea5486e1a22ce2a8930be"
     },
     {
       "route": "/career-os",
@@ -474,20 +488,22 @@
     {
       "route": "/communities/[id]",
       "source": "app/communities/[id]/page.tsx",
-      "blob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674",
+      "blob": "4528e10327cfd71fa0f31bb44d6173543e8f87e6",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
-      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending."
+      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending.",
+      "baselineBlob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674"
     },
     {
       "route": "/communities",
       "source": "app/communities/page.tsx",
-      "blob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c",
+      "blob": "35dd99a54be8784398ad83bb05f6e877749b47c9",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/community, optional session; detail and entitlement navigation.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog search/category, subscription gate, exact detail navigation; membership/posts/comments/report remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog search/category, subscription gate, exact detail navigation; membership/posts/comments/report remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.",
+      "baselineBlob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c"
     },
     {
       "route": "/cv",
@@ -510,11 +526,12 @@
     {
       "route": "/dashboard",
       "source": "app/dashboard/page.tsx",
-      "blob": "e48e5f7070b234398e94cb1e06126e7b69fc2ef6",
+      "blob": "0aa38fc264c36a9c65609a901051f308ff51b8a9",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_TALENT_PREVIEW_PENDING_QUALIFICATION",
       "roleApiActions": "Existing authenticated /api/profile, /api/jobs, /api/applications, /api/talent/ai-bonus (welcome bonus existing side effect), profile completion real, recommendations and all original actions. Shared TalentHero in Alpha and legacy Web: right portrait, three-dot account menu, local alpha-only cutout, original fallback; Compose migration and actual device/hosted privacy/visual E2E pending. B4.2: four authenticated independent no-store reads; no invented unavailable counts, compatibility fallback, place or remote modality. Existing first-visit bonus POST and all destinations retained. Native view must preserve these distinctions; fixed portrait depth without scroll-linked transforms. NativeTalentHomeScreen and NativeTalentHomeContract created as presentation-only Compose scaffold; owner-bound adapter, true native alpha mask contour/reveal, privileged menu parity and integration pending. Web fallback still active. Explicit authenticated preview: existing profile owner and native Alpha handshake must agree; bounded no-token/no-photo snapshot; typed navigation/search/bonus callbacks, Web fallback. Portrait, admin parity and automatic replacement remain pending. v1.5 approved bounded bidirectional parallax; local owner portrait display derivative via nonce-scoped memory-only PNG, no photo URL or token, existing Web alpha-only segmentation reused. Native preview remains explicit. Native portrait visual fidelity and delayed image availability pending. Late portrait observation max 60s, original then only verified cutout upgrade; lifecycle cleanup and ack. Drawer parity for deals/subscription/offline and owner-bound shared server ADMIN context. Preview remains explicit. Six-language native strings FR/EN/AR/PT/ES/SW, RTL except physical-right portrait, compact layout at <380dp or 150%+, persistent primary navigation/rail, localized descriptions. Source only; actual device and hosted qualification pending. v1.5 overrides all historical no-parallax notes. Synthetic Android main-frame bridge fixture (not hosted auth) tests owner, nonce, action and reset; alpha PNG decoder instrumentation and invalid navigation sync clears overlay. Exact hosted build mismatch blocks closure. Preview guard added before hosted build; no production or e2e branch mutation. Scoped env review required before creating candidate.",
-      "proof": "app/dashboard/page.tsx, components/TalentHero.tsx, AlphaCandidateOverview.tsx, PageHeader.tsx; owner approved visual concept, source construction only; exact CI pending. B4.2 source hardening; CI and Compose integration pending. NativeTalentHomeTest source added; no Android integration or visual qualification claimed. NativeTalentPreview, NativeTalentSnapshot, MainActivity and AlphaNativeShell integration source; CI pending. NativeTalentPortrait decoder and scroll/reveal contract added; CI/device visual pending. Source and additional static regression test; qualification pending. NativeTalentCopy and compact 320dp/200% Arabic instrumentation plus static coverage added. Vercel project prj_7B3nK76wDdgQbHK4WFz59DsKKYJQ: existing E2E deployment dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR serves da669d2 on e2e/recette; no deployment listed for immersive branch at inspection. APK provenance explicitly hosted_exact_sha=NOT_VERIFIED. Vercel branch env metadata: E2E values only e2e/recette; divergence confirmed (532 ahead / 964 behind). docs/design/IMMERSIVE-HOSTED-GATE.md and gate tests. Web isolated typecheck/build and preflight 48673083665 SUCCESS at 8bb485ea; real hosted mapping remains unverified. Android corrected fixture run 48673083466 pending at this checkpoint. B4.2 corrected fixture CI 48673083466 all 3 jobs SUCCESS, 32/32 emulator; 48673083665 Web compile SUCCESS. Hosted/physical still open."
+      "proof": "app/dashboard/page.tsx, components/TalentHero.tsx, AlphaCandidateOverview.tsx, PageHeader.tsx; owner approved visual concept, source construction only; exact CI pending. B4.2 source hardening; CI and Compose integration pending. NativeTalentHomeTest source added; no Android integration or visual qualification claimed. NativeTalentPreview, NativeTalentSnapshot, MainActivity and AlphaNativeShell integration source; CI pending. NativeTalentPortrait decoder and scroll/reveal contract added; CI/device visual pending. Source and additional static regression test; qualification pending. NativeTalentCopy and compact 320dp/200% Arabic instrumentation plus static coverage added. Vercel project prj_7B3nK76wDdgQbHK4WFz59DsKKYJQ: existing E2E deployment dpl_HjkKW5w1tVZ67vAvv34U1WJGsSBR serves da669d2 on e2e/recette; no deployment listed for immersive branch at inspection. APK provenance explicitly hosted_exact_sha=NOT_VERIFIED. Vercel branch env metadata: E2E values only e2e/recette; divergence confirmed (532 ahead / 964 behind). docs/design/IMMERSIVE-HOSTED-GATE.md and gate tests. Web isolated typecheck/build and preflight 48673083665 SUCCESS at 8bb485ea; real hosted mapping remains unverified. Android corrected fixture run 48673083466 pending at this checkpoint. B4.2 corrected fixture CI 48673083466 all 3 jobs SUCCESS, 32/32 emulator; 48673083665 Web compile SUCCESS. Hosted/physical still open.",
+      "baselineBlob": "e48e5f7070b234398e94cb1e06126e7b69fc2ef6"
     },
     {
       "route": "/decouvrir-jobly",
@@ -537,65 +554,72 @@
     {
       "route": "/ecosystem",
       "source": "app/ecosystem/page.tsx",
-      "blob": "24c1433c0bde9aec62d8931926271270c846a98d",
+      "blob": "8f17271f89a370e7831025fc8eb435639dd18420",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_ECOSYSTEM_SELECTOR_PENDING_INTEGRATION",
       "roleApiActions": "Existing choice Talent /dashboard, Recruiter /recruiter, Partner /partner, remembers last ecosystem ID locally (not authorization); institution /institution guarded by destination; mode=switcher existing presentation; no API in selector. Bon Plan flag currently unused in selector, do not invent access. Responsive scrolling and native button semantics preserved; Compose migration pending. Native Compose selector FR through exact route bridge: three original cards and Institution, exact official images, single selection; Web handler stores existing last ecosystem and navigates. Other options preserve Web header, account/notification controls; no authorization or entitlements granted.",
-      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration."
+      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration.",
+      "baselineBlob": "24c1433c0bde9aec62d8931926271270c846a98d"
     },
     {
       "route": "/events/[id]",
       "source": "app/events/[id]/page.tsx",
-      "blob": "ba7e45daab77415561133b93af914791065ff551",
+      "blob": "7d51b04b0239be176fdf597b99b5965244a624ba",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/events/[id] and /ecosystem; published campaign window, route-bound abort and explicit error.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 B6 second pass: Native authenticated Event detail, exact published identity, existing ecosystem, dates/location/organizer/audience, full Web for media/registration. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 B6 second pass: Native authenticated Event detail, exact published identity, existing ecosystem, dates/location/organizer/audience, full Web for media/registration. NativeB6CatalogScreen.kt + NativeB6CatalogPreview.tsx, 3810f01d through 964a3b5d. New CI 48692844413 pending, not qualified.",
+      "baselineBlob": "ba7e45daab77415561133b93af914791065ff551"
     },
     {
       "route": "/events/create",
       "source": "app/events/create/page.tsx",
-      "blob": "8079df9e5ee21871c7554e5652c887af9e336a28",
+      "blob": "3575cdd689c80156991112151d00176e0e9c892a",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "POST /api/events/media and /api/events; explicit rights/safety consent; publication/payment handoff.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 third wave: Native draft with domain, title, description, mode, city, organizer and registration URL; handed off in memory to existing Web form, consent reset; no automatic creation, payment or media upload. Dates and remaining form still Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 third wave: Native draft with domain, title, description, mode, city, organizer and registration URL; handed off in memory to existing Web form, consent reset; no automatic creation, payment or media upload. Dates and remaining form still Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.",
+      "baselineBlob": "8079df9e5ee21871c7554e5652c887af9e336a28"
     },
     {
       "route": "/events",
       "source": "app/events/page.tsx",
-      "blob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3",
+      "blob": "889962cd9681ba87593930cd549d4751fbb37773",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/events; current published window, featured and personalized recommendations.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native published catalog with featured/recommended categories and event detail/create navigation; video/media, detail, payment and creation remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native published catalog with featured/recommended categories and event detail/create navigation; video/media, detail, payment and creation remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.",
+      "baselineBlob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3"
     },
     {
       "route": "/events/payment/[paymentId]",
       "source": "app/events/payment/[paymentId]/page.tsx",
-      "blob": "bf082903777c8b9bc7572a26e2e9c703bfc727f7",
+      "blob": "87c07eb843efa7b8d02d8d1a9ab1e6be5c905fe4",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_RESIDUAL_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST manual payment route and POST proof upload; owner/pending/review, no client payment confirmation.",
-      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity."
+      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity.",
+      "baselineBlob": "bf082903777c8b9bc7572a26e2e9c703bfc727f7"
     },
     {
       "route": "/institution/login",
       "source": "app/institution/login/page.tsx",
-      "blob": "e46c7e00493814dc75fd129f03d75f42ee92deab",
+      "blob": "c3937b014f4048c41abdd55e8d698813493a9551",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_SCOPED_LOGIN_PENDING_QUALIFICATION",
       "roleApiActions": "Existing identity V2/legacy institution login; /api/institution/overview and /auth/login.",
-      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof."
+      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof.",
+      "baselineBlob": "e46c7e00493814dc75fd129f03d75f42ee92deab"
     },
     {
       "route": "/institution/mobility",
       "source": "app/institution/mobility/page.tsx",
-      "blob": "72589cb419087c6e3d2082142515e1f822e6f94d",
+      "blob": "588b83da290f7519c81bdb47a8ce94c9a626c9bd",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Institution dashboard/applications/programs/providers, allocation/assignment/disbursement; institution ownership, independent finance verification.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.",
+      "baselineBlob": "72589cb419087c6e3d2082142515e1f822e6f94d"
     },
     {
       "route": "/institution",
@@ -645,11 +669,12 @@
     {
       "route": "/jobs/[id]",
       "source": "app/jobs/[id]/page.tsx",
-      "blob": "3a78670e63cc5c92c5842f281a81eb3ee0365caa",
+      "blob": "2cac51d52b595c579e645d92bce6cdc84fe21376",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_JOB_DETAIL_PRESENTATION_PENDING_ADAPTER",
       "roleApiActions": "B4.4: public existing detail GET /api/jobs/[id]?source; canonical sections with legacy fallback, company description if returned, expiration including platform archive, source routes preserved, existing apply/WhatsApp/email/external/prepare J’IA/share unchanged except expiry guard. Authenticated catalogue score handoff owner+source+id, 120s memory only, no candidate values, unknown score remains unavailable on direct link. Compose detail scaffold with sections/facts/company/score criteria and explicit full/back callbacks, six languages UI, no adapter yet, no mutation. Shared transitions and live personalized detail computation pending.",
-      "proof": "NativeJobDetailScreen.kt, NativeJobDetailScreenTest.kt, job-detail-match-handoff.ts, Web detail and catalogue source changes; static/instrumentation qualification pending."
+      "proof": "NativeJobDetailScreen.kt, NativeJobDetailScreenTest.kt, job-detail-match-handoff.ts, Web detail and catalogue source changes; static/instrumentation qualification pending.",
+      "baselineBlob": "3a78670e63cc5c92c5842f281a81eb3ee0365caa"
     },
     {
       "route": "/jobs",
@@ -708,11 +733,12 @@
     {
       "route": "/offline",
       "source": "app/offline/page.tsx",
-      "blob": "974cb673bf40df534ca316c348f522cfc574d036",
+      "blob": "2b25125e8ab0f9267f17cd1db5beff67d101b434",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": null,
+      "baselineBlob": "974cb673bf40df534ca316c348f522cfc574d036"
     },
     {
       "route": "/offre/[id]",
@@ -726,11 +752,12 @@
     {
       "route": "/onboarding",
       "source": "app/onboarding/page.tsx",
-      "blob": "84d85152643ba895a88308c978302a22c6a7c8cc",
+      "blob": "17e94adb40372e62f6b8c4ed3628589e7f00d371",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "Verified session required, Google metadata or email-bound draft, missing identity can be re-entered; username availability/suggest, complete-signup, provider password update, optional profile-photo, consent; journey then J’IA and ecosystem; online required, no success on partial upload.",
-      "proof": "app/onboarding/page.tsx source audit; Compose, session rotation, retry and E2E pending"
+      "proof": "app/onboarding/page.tsx source audit; Compose, session rotation, retry and E2E pending",
+      "baselineBlob": "84d85152643ba895a88308c978302a22c6a7c8cc"
     },
     {
       "route": "/opportunities",
@@ -753,38 +780,42 @@
     {
       "route": "/",
       "source": "app/page.tsx",
-      "blob": "092bbbc2ce02fadc896143b32244851255d275a0",
+      "blob": "0ac44179f746962f0d3c8eb845a46056b54f8d1e",
       "bulk": "B2",
       "android": "PARTIAL_NATIVE_LOGIN_AND_SIGNUP_OTP_PENDING_INTEGRATION",
       "roleApiActions": "Public entry/login via existing username login and session manager; signup details and provider OTP request/verify/resend; confirmed matching email before setup; username check/suggest, complete-signup, password update and optional photo with consent; Google, recovery, journey, J’IA and ecosystem; Android opt-in FR partial, identity completion still Web. Offline no auth success.; V2 native identity after verified email, fixed JB prefix and optional photo via existing Web flow; same finalization function, no token bridge.; native J’IA welcome for six supported locales, local official portrait assets, explicit continue/back, web fallback retained.; presentation appearance rotation every 5h, shared deterministic policy for legacy qualified assets; Ultra modular catalog gated.; optional Android native gallery picker and square crop confirmed in memory, JPEG <=512 KiB sent via verified existing bridge, server normalizes private photo; camera, Google and hosted positive flow pending.",
-      "proof": "NativeLoginScreen.kt, NativeSignupDetailsScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx; baseline 30ac9ade 4/4 CI; d44ba81a pending exact qualification, hosted E2E pending; dedc2090 native identity/consent code, exact CI and hosted positive completion pending.; B2.6 6e441f2f CI 4/4 SUCCESS; B2.7 7b38a6e6 code published, CI pending; no hosted/visual proof.; e30c5bc5 photo picker source and tests, CI pending. B3.2 exact 36261228 3/3 CI success (not E2E)."
+      "proof": "NativeLoginScreen.kt, NativeSignupDetailsScreen.kt, NativeSignupOtpScreen.kt, MainActivity.kt, app/page.tsx; baseline 30ac9ade 4/4 CI; d44ba81a pending exact qualification, hosted E2E pending; dedc2090 native identity/consent code, exact CI and hosted positive completion pending.; B2.6 6e441f2f CI 4/4 SUCCESS; B2.7 7b38a6e6 code published, CI pending; no hosted/visual proof.; e30c5bc5 photo picker source and tests, CI pending. B3.2 exact 36261228 3/3 CI success (not E2E).",
+      "baselineBlob": "092bbbc2ce02fadc896143b32244851255d275a0"
     },
     {
       "route": "/partner/kyc",
       "source": "app/partner/kyc/page.tsx",
-      "blob": "d2b88b501944900e8d8ba6af44a58c88af1ac520",
+      "blob": "24ee30c389ad9fe972e6bb7a0f412e90c70a44d8",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_RESIDUAL_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "Existing redirect; audit target/role and flow parity before migration.",
-      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity."
+      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity.",
+      "baselineBlob": "d2b88b501944900e8d8ba6af44a58c88af1ac520"
     },
     {
       "route": "/partner/login",
       "source": "app/partner/login/page.tsx",
-      "blob": "b23932b5c417fde09c835848caa66a9c1365e398",
+      "blob": "c09aee94d733dddbe4e82017e29c1eb783f1c80b",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_SCOPED_LOGIN_PENDING_QUALIFICATION",
       "roleApiActions": "Existing loginWithUsernamePassword; /api/mobility/partner/me role check.",
-      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof."
+      "proof": "B6 pass 9 native login bridge exact route, canonical server authentication; pending end-to-end role proof.",
+      "baselineBlob": "b23932b5c417fde09c835848caa66a9c1365e398"
     },
     {
       "route": "/partner/onboarding",
       "source": "app/partner/onboarding/page.tsx",
-      "blob": "f93c45d67ce658637e3e90623064670c4fae340c",
+      "blob": "c76b9d1bfa92f22cbc7c7d84f967f3a9dbf0d957",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_RESIDUAL_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "Existing /api/partner/ba-onboarding, authenticated onboarding; no automatic provider grants.",
-      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity."
+      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity.",
+      "baselineBlob": "f93c45d67ce658637e3e90623064670c4fae340c"
     },
     {
       "route": "/partner",
@@ -807,11 +838,12 @@
     {
       "route": "/partner/profile",
       "source": "app/partner/profile/page.tsx",
-      "blob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb",
+      "blob": "68d541089f98c0cf8d5473b37d0756d394e809d7",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.",
+      "baselineBlob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb"
     },
     {
       "route": "/partner/referral",
@@ -825,20 +857,22 @@
     {
       "route": "/partner/settings",
       "source": "app/partner/settings/page.tsx",
-      "blob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6",
+      "blob": "783825d22c6fb2dc72974ce3b7144223d65c648c",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "AccountSettings ecosystem PARTNER; existing settings actions, no new grants.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.",
+      "baselineBlob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6"
     },
     {
       "route": "/pass/[code]",
       "source": "app/pass/[code]/page.tsx",
-      "blob": "7ece79c43d541933138c92bb1c4b9941d1819fc0",
+      "blob": "3bea03373e0aaa8432d89e8cb868b01ec65c89da",
       "bulk": "B6",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Public GET /api/pass/[code]; code-bound state, no-store, no-referrer, server readiness gate; no private data projection.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native verification for strictly formatted public Pass links via canonical HTTPS GET, no cache/redirect, secure dialog, result expiry and foreground revalidation; malformed routes remain Web; hosted exact SHA and emulator pending. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native verification for strictly formatted public Pass links via canonical HTTPS GET, no cache/redirect, secure dialog, result expiry and foreground revalidation; malformed routes remain Web; hosted exact SHA and emulator pending. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.",
+      "baselineBlob": "7ece79c43d541933138c92bb1c4b9941d1819fc0"
     },
     {
       "route": "/public/recruitment-listing/[token]",
@@ -861,11 +895,12 @@
     {
       "route": "/recruiter/applications360",
       "source": "app/recruiter/applications360/page.tsx",
-      "blob": "0ada9d57c688500cc5fe2b6ec660964d43444f7e",
+      "blob": "88ee3642c9af16946a4b70021e04d0008dec2262",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "GET/POST /api/recruitment360/applications: list, ATS score, shortlist/reserve/defer/reject. Bearer restoration and session purge 4d17a945; explicit recruitment scope and document role gate 62df812a. Existing RPC write authorization to verify on isolated DB, no Compose.",
-      "proof": "Source inspection 11/12/2026: app/recruiter/applications360/page.tsx; Web/API fixes 62df812a, 4d17a945; isolated handler fixtures 3fd53002, CI d49964c1 pending. No complete Compose route or hosted parity proof."
+      "proof": "Source inspection 11/12/2026: app/recruiter/applications360/page.tsx; Web/API fixes 62df812a, 4d17a945; isolated handler fixtures 3fd53002, CI d49964c1 pending. No complete Compose route or hosted parity proof.",
+      "baselineBlob": "0ada9d57c688500cc5fe2b6ec660964d43444f7e"
     },
     {
       "route": "/recruiter/ats",
@@ -1005,38 +1040,42 @@
     {
       "route": "/shared/analytics/[token]",
       "source": "app/shared/analytics/[token]/page.tsx",
-      "blob": "7babc3a2982d31154b7d2d7b227c895b8d0f76d6",
+      "blob": "8cb766f1f77c6f343822932b40891c916d16ea98",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "Lien à capacité; GET /api/shared/analytics/:token; expiration/révocation; pas de stockage hors ligne; inventaire source 11/12/2026, pas qualification serveur individuelle",
-      "proof": "Audit page source B7; cycle de vie 9482ce97; en-têtes 605ecf06"
+      "proof": "Audit page source B7; cycle de vie 9482ce97; en-têtes 605ecf06",
+      "baselineBlob": "7babc3a2982d31154b7d2d7b227c895b8d0f76d6"
     },
     {
       "route": "/support",
       "source": "app/support/page.tsx",
-      "blob": "8422ec418793d7727f4d75605aaaf122e81d3c78",
+      "blob": "ba2b988f9e295e12a5df72189b5a360b72016de3",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "Session propriétaire; GET/POST /api/support/tickets, POST :id/messages; notes internes exclues; session fraîche; inventaire source 11/12/2026, pas qualification serveur individuelle",
-      "proof": "Audit page source B7; cloisonnement 4e12e9a1"
+      "proof": "Audit page source B7; cloisonnement 4e12e9a1",
+      "baselineBlob": "8422ec418793d7727f4d75605aaaf122e81d3c78"
     },
     {
       "route": "/talent/cvs/original",
       "source": "app/talent/cvs/original/page.tsx",
-      "blob": "798695b00500c209e14d4338d8e1ac0e0b66b749",
+      "blob": "886512efaf43aabe190dedc5041484a06487289f",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": null,
+      "baselineBlob": "798695b00500c209e14d4338d8e1ac0e0b66b749"
     },
     {
       "route": "/talent/cvs",
       "source": "app/talent/cvs/page.tsx",
-      "blob": "574b2d654e4abb1d58eb17ea695701df83650e82",
+      "blob": "cc79c49293cb56279a44f4c5216f83daaba97ce0",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.8: Menu natif opt-in; import/édition/export/stockage restent Web ou à qualifier. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48682152563 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.8: Menu natif opt-in; import/édition/export/stockage restent Web ou à qualifier. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48682152563 (preuve technique de sous-lot, pas de parité individuelle).",
+      "baselineBlob": "574b2d654e4abb1d58eb17ea695701df83650e82"
     },
     {
       "route": "/talent/profile",
@@ -1206,7 +1245,8 @@
     {
       "route": "/api/applications/[id]",
       "source": "app/api/applications/[id]/route.ts",
-      "blob": "99424f00efc5b8fca5bbff5badc362a8d5f099c7"
+      "blob": "cdf9899f4c25e86d5543a67a064af0d76e6818e3",
+      "baselineBlob": "99424f00efc5b8fca5bbff5badc362a8d5f099c7"
     },
     {
       "route": "/api/applications/[id]/submit",
@@ -1236,7 +1276,8 @@
     {
       "route": "/api/applications",
       "source": "app/api/applications/route.ts",
-      "blob": "a00ad7c32e2a7a9f29b2539bbf00b8e0a500fe36"
+      "blob": "c92a87821c790e3476da9b247609ca082c977be4",
+      "baselineBlob": "a00ad7c32e2a7a9f29b2539bbf00b8e0a500fe36"
     },
     {
       "route": "/api/auth/activation/contact",
@@ -1381,7 +1422,8 @@
     {
       "route": "/api/career-journey",
       "source": "app/api/career-journey/route.ts",
-      "blob": "6204c9868230399031e5a59067010e3e07db1f3b"
+      "blob": "96cf3d2cdcc8854f2d2fb342da852f06a207683c",
+      "baselineBlob": "6204c9868230399031e5a59067010e3e07db1f3b"
     },
     {
       "route": "/api/career-os",
@@ -1481,7 +1523,8 @@
     {
       "route": "/api/events/[id]/ecosystem",
       "source": "app/api/events/[id]/ecosystem/route.ts",
-      "blob": "c1a4bb4a9abd7c3c5498fcd39f063d33ed4bd2a2"
+      "blob": "5af0d5c5492765ec83bf340ecc3dce53803b8504",
+      "baselineBlob": "c1a4bb4a9abd7c3c5498fcd39f063d33ed4bd2a2"
     },
     {
       "route": "/api/events/[id]/feature",
@@ -1511,7 +1554,8 @@
     {
       "route": "/api/events",
       "source": "app/api/events/route.ts",
-      "blob": "58e59fdf16e6a50619796c27a02b024e0cf4b97f"
+      "blob": "def34eb4dff5f84b5f58f9406f622af802bd4f0c",
+      "baselineBlob": "58e59fdf16e6a50619796c27a02b024e0cf4b97f"
     },
     {
       "route": "/api/institution/auth/login",
@@ -1711,7 +1755,8 @@
     {
       "route": "/api/matches/last-accepted",
       "source": "app/api/matches/last-accepted/route.ts",
-      "blob": "cbb032afbff8baf049386af10bacfb887475b625"
+      "blob": "cbfe8638d621bf3b77ccddcdcbe97c2ba90e5a64",
+      "baselineBlob": "cbb032afbff8baf049386af10bacfb887475b625"
     },
     {
       "route": "/api/me",
@@ -1761,7 +1806,8 @@
     {
       "route": "/api/mobility/estimate",
       "source": "app/api/mobility/estimate/route.ts",
-      "blob": "ea403782264966c589b997ef54f07a8ff0f27c17"
+      "blob": "3e94bbb82e626904e1f99e0200889d9ce46b714b",
+      "baselineBlob": "ea403782264966c589b997ef54f07a8ff0f27c17"
     },
     {
       "route": "/api/mobility/jia/intelligence",
@@ -1831,7 +1877,8 @@
     {
       "route": "/api/mobility/request",
       "source": "app/api/mobility/request/route.ts",
-      "blob": "addff40e484d0ee4d9f3daee1c35590d4a0ce1a1"
+      "blob": "db5f6c508741941188c0659060d09f50c4d5f0b8",
+      "baselineBlob": "addff40e484d0ee4d9f3daee1c35590d4a0ce1a1"
     },
     {
       "route": "/api/notifications",
@@ -2051,7 +2098,8 @@
     {
       "route": "/api/recruitment360/applications",
       "source": "app/api/recruitment360/applications/route.ts",
-      "blob": "a3810def878c13cc0ecc6bd24fefbfd17ff4e8b2"
+      "blob": "0a331ef98db69c6a6ac3962421479bb24d570d7b",
+      "baselineBlob": "a3810def878c13cc0ecc6bd24fefbfd17ff4e8b2"
     },
     {
       "route": "/api/recruitment360/decisions",
@@ -2206,5 +2254,13 @@
       "/readiness",
       "/talent/cvs"
     ]
+  },
+  "sourceSnapshot": {
+    "commit": "d5935828def6aaf7a769949fd6f75fb0e0dcfcd0",
+    "tree": "3408dfb3e64dd813d8d9a643b0cd9ab603a84b86",
+    "verifiedPages": 117,
+    "verifiedApis": 218,
+    "updatedBlobHashes": 48,
+    "qualification": "Source inventory only; status and functional parity unchanged."
   }
 }

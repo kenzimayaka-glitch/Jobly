@@ -39,6 +39,12 @@ jobs:
             command: pnpm audit --prod --audit-level moderate
           - scope: typecheck
             command: pnpm typecheck
+          - scope: talent-career-jia
+            command: pnpm test:p1-talent-jia
+          - scope: recruiter-finance
+            command: pnpm test:p1-recruiter-finance
+          - scope: inventory-release-gate
+            command: pnpm test:p1-inventory
     name: B8 — ${{ matrix.scope }}
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co

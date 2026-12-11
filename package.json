@@ -26,7 +26,11 @@
     "test:p2-hibp": "node --experimental-strip-types --test scripts/p2-pwned-passwords.test.mjs",
     "test:security-core": "node --experimental-strip-types --test scripts/jobly-security-core.test.mjs",
     "test:jia-experience": "node --experimental-strip-types --test scripts/jia-experience-engine.test.mjs scripts/jia-workspace.test.mjs scripts/jia-access.test.mjs scripts/jia-variation-inventory.test.mjs scripts/jia-conversation-write-guard.test.mjs scripts/jia-responsive-layout.test.mjs scripts/jia-session-isolation-integration.test.mjs",
-    "test:auth": "node --experimental-strip-types --test scripts/authentication-flow-regression.test.mjs scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-bulk1.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-institution-overview.test.mjs"
+    "test:auth": "node --experimental-strip-types --test scripts/authentication-flow-regression.test.mjs scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-bulk1.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-institution-overview.test.mjs",
+    "test:p1-talent-jia": "pnpm test:career-os && pnpm test:jia-experience && pnpm test:jia-watch && node --test scripts/external-application-assistant.test.mjs",
+    "test:p1-recruiter-finance": "node --test scripts/jobly-recruiter-b5-boundaries.test.mjs scripts/security-entitlements.test.mjs && pnpm test:billing",
+    "test:p1-inventory": "node --test scripts/jobly-b9-release-gate.test.mjs",
+    "test:p1-global": "pnpm test:p1-talent-jia && pnpm test:p1-recruiter-finance && pnpm test:p1-inventory"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
