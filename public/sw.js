@@ -1,4 +1,4 @@
-const CACHE = "jobly-pwa-v5";
+const CACHE = "jobly-pwa-v6";
 const APP_SHELL = [
   "/",
   "/offline",
@@ -13,21 +13,22 @@ function publicAsset(url) {
   return url.origin === self.location.origin && !url.search &&
     (url.pathname.startsWith("/_next/static/") || APP_SHELL.includes(url.pathname));
 }
-function cacheable(response) {
-  return response.ok && response.type === "basic" &&
+function cacheable(response, expectedUrl) {
+  return response.ok && response.type === "basic" && !response.redirected &&
+    (!expectedUrl || response.url === expectedUrl) &&
     !/private|no-store/i.test(response.headers.get("Cache-Control") || "") &&
-    !response.headers.has("Set-Cookie") && !/cookie|authorization/i.test(response.headers.get("Vary") || "");
+    !response.headers.has("Set-Cookie") && !/cookie|authorization|\*/i.test(response.headers.get("Vary") || "");
 }
 async function precachePublic(cache, path) {
   const url = new URL(path, self.location.origin);
   if (!publicAsset(url)) return;
   const response = await fetch(url.href, {cache:"reload",credentials:"omit"});
-  if (cacheable(response)) await cache.put(url.pathname, response);
+  if (cacheable(response, url.href)) await cache.put(url.pathname, response);
 }
 async function precacheOfflineWorkspace(cache) {
   try {
     const response = await fetch("/offline", { cache: "reload", credentials: "omit" });
-    if (!cacheable(response)) return;
+    if (!cacheable(response, new URL("/offline", self.location.origin).href)) return;
     const copy = response.clone();
     await cache.put("/offline", copy);
     const html = await response.text();
@@ -90,13 +91,13 @@ self.addEventListener("fetch", (event) => {
           // Request the public shell without credentials; private data is loaded
           // separately by the owner-bound offline workspace.
           const response = await fetch("/offline", {credentials:"omit",cache:"no-store"});
-          if (cacheable(response)) {
+          if (cacheable(response, new URL("/offline", self.location.origin).href)) {
             const copy = response.clone();
             await (await caches.open(CACHE)).put("/offline", copy);
           }
           return response;
         } catch {
-          return Response.error();
+          return new Response("Hors connexion / Offline", {status:503, headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
         }
       }
 
@@ -123,7 +124,7 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       try {
         const response = await fetch(request, {credentials:"omit"});
-        if (cacheable(response)) await cache.put(request, response.clone());
+        if (cacheable(response, url.href)) await cache.put(request, response.clone());
         return response;
       } catch { return Response.error(); }
     })()
