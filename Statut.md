@@ -1,3 +1,11 @@
+# 11/12/2026 — B4.4 aperçu détail réellement raccordé
+- Prompt maître relu (shared elements carte→détail, réduction motion, timeline réelle, parité et consentement). Pas de modification du prompt ni du parallaxe v1.5.
+- 48677068763 et 48677119557 : privacy et APK SUCCESS, émulateurs encore en cours au relevé. 48676564089 ancien SHA : APK/émulateur FAILURE. Correction import Kotlin qualifiée sur compilation, activation encore à qualifier.
+- Construction : 3289c85c parseur borné avec allowlist et réutilisation NativeJobsSnapshot ; 08d1ce05 route détail exacte + propriétaire ; f6aad960 montage Compose dans shell ; 48edcdbe pont existant joblyNativeJobs étendu au détail, contrôle URL/source/id/nonce, nettoyage lifecycle, expiration absolue du score, retour Web/catalogue ; f9d7222d aperçu explicite depuis vrai détail Web normalisé, sans jeton ni donnée candidate brute ; ebe18e79 invalidation de handshake en cours sur changement session/revocation et timeout ; d941832f tests snapshot, clé interdite, route/propriétaire/reset. Aucun nouvel endpoint ni envoi candidature. Aucune PROD modifiée.
+- CI du pont Android [48677569147](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48677569147) IN_PROGRESS ; Web exact ebe18e79 [48677699618](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48677699618) PENDING ; Android tests d941832f [48677707048](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48677707048) QUEUED. Aucun vert anticipé.
+- B4.4 aperçu raccordé mais non qualifié sur vrai pont E2E ; shared elements réels (carte→détail) non construits, revue candidature native et parité actions non closes. Maintenir le fallback complet. B4.2 hébergé/visuel/TalkBack encore ouvert ; reprendre CI exacte, corriger, puis transition partagée avec même identité d'offre et respect motion, revue explicite sans envoi avant validation. Pas de preuve physique/visuelle ni contre-auditeur indépendant sur cette passe.
+---
+
 # 11/12/2026 — Relevé qualification fiche d’offre
 - [CI 48675552865](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48675552865) : android-debug-build SUCCESS ; android-emulator-smoke IN_PROGRESS ; privacy-tests SUCCESS.
 - [CI 48676422521](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48676422521) : privacy-tests SUCCESS ; android-debug-build IN_PROGRESS ; android-emulator-smoke IN_PROGRESS.
