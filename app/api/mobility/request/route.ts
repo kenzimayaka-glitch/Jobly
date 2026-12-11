@@ -50,6 +50,8 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const applicationId = String(body.applicationId || "").trim();
+    const nativeRequestId=body.requestId;
+    if(nativeRequestId!==undefined&&(typeof nativeRequestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(nativeRequestId)))return NextResponse.json({message:"Identifiant de demande invalide."},{status:400});
     const depart = String(body.departKey || "YAOUNDE") as CameroonCityKey;
     const arrivee = String(body.arriveeKey || "DOUALA") as CameroonCityKey;
     const housingType = String(body.typeLocal || "CHAMBRE");
@@ -122,7 +124,7 @@ export async function POST(req: NextRequest) {
       thresholdPercent: 50,
     });
 
-    const requestId = crypto.randomUUID();
+    const requestId = nativeRequestId ?? crypto.randomUUID();
     const status = eligibility.status === "INELIGIBLE" ? "INELIGIBLE" : "DRAFT";
     const { data: request, error: requestError } = await gate.sb.from("MobilityRequest").insert({
       id: requestId,
@@ -157,6 +159,7 @@ export async function POST(req: NextRequest) {
       recruiterGuaranteed: false,
       cniWatermarked: false,
     }).select("*").single();
+    if(requestError?.code==="23505"&&nativeRequestId)return NextResponse.json({message:"Demande déjà soumise ou en cours de vérification."},{status:409,headers:{"Cache-Control":"private, no-store"}});
     if (requestError) throw new Error("MOBILITY_REQUEST_CREATE_FAILED: " + requestError.message);
 
     const { error: costsError } = await gate.sb.from("MobilityCostItem").insert(
