@@ -20,7 +20,7 @@ export async function fetchNativeExtra(route:string,opts:RequestInit,page?:numbe
  if(route==="/bons-plans/mobility"||route===mobilityPrefix+"request"){
   const request=route===mobilityPrefix+"request";
   result.heading=request?"Ma demande Mobility":"Estimer ma mobilité";
-  for(const [id,city] of Object.entries(CAMEROON_CITIES))add(id,"CITY",city.name,"");
+  for(const [id,city] of Object.entries(CAMEROON_CITIES))add(id,"CITY",city.name,JSON.stringify({lat:city.lat,lng:city.lng}));
   if(request){
    const r=await fetch("/api/matches/last-accepted",opts);if(!r.ok)throw Error("offer unavailable");
    const item=obj(obj(await r.json()).application);
@@ -66,6 +66,7 @@ export async function fetchNativeExtra(route:string,opts:RequestInit,page?:numbe
   }
  }else{
   const reason=clean(request.eligibilityReason,700);if(reason)result.summary+=" · "+reason;
+  for(const [id,name,lat,lng] of [["route-depart",request.departCity,request.departLat,request.departLng],["route-arrivee",request.arriveeCity,request.arriveeLat,request.arriveeLng]] as const){if(typeof name==="string"&&typeof lat==="number"&&Number.isFinite(lat)&&Math.abs(lat)<=90&&typeof lng==="number"&&Number.isFinite(lng)&&Math.abs(lng)<=180)add(id,"ROUTE_POINT",name,JSON.stringify({lat,lng}));}
   const step=finite(request.currentStep);
   for(const [i,s] of MOBILITY_STEPS.entries())add("step-"+i,step!==null&&i+1<=step?"DONE":"STEP",String(s),"");
   if(!Array.isArray(body.repaymentPlans))throw Error("repayment schema");
@@ -130,12 +131,12 @@ export async function verifyNativeMobilityRequest(id:string,applicationId:string
  const categories=new Set(rows(d.costs).map(x=>x.category));
  return request.id===id&&request.applicationId===applicationId&&request.salarySource==="RECRUITER_OFFER"&&categories.has("TRANSPORT")&&categories.has("HOUSING")&&categories.has("INSTALLATION")&&typeof decision.id==="string"&&!!decision.id;
 }
-export async function submitNativeMobilityRequest(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string,requestId:string,token:string){
+export async function submitNativeMobilityRequest(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string,requestId:string,token:string,isCurrent:()=>Promise<boolean>){
  const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
  const offer=await fetch("/api/matches/last-accepted",{headers,cache:"no-store",redirect:"error"});
  if(!offer.ok)return {state:"refused" as const};
  const selected=obj(obj(await offer.json()).application);
- if(selected.id!==applicationId||!selected.recruiterJobId)return {state:"refused" as const};
+ if(selected.id!==applicationId||!selected.recruiterJobId||!(await isCurrent()))return {state:"refused" as const};
  const r=await fetch("/api/mobility/request",{method:"POST",headers,cache:"no-store",redirect:"error",body:JSON.stringify({requestId,applicationId,departKey:draft.depart,arriveeKey:draft.arrivee,typeLocal:draft.housing})});
  if([400,401,403,404,422].includes(r.status))return {state:"refused" as const};
  if(r.status!==201)return {state:"uncertain" as const};
