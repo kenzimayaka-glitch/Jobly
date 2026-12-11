@@ -19,6 +19,7 @@ import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft
 import {createPaymentProofTransfer,submitAndroidPaymentProof} from "./native-android-payment-proof";
 import {createBaProofTransfer,submitAndroidBaProof} from "./native-android-ba-proof";
 import {parseAndroidEvent,createAndroidEvent} from "./native-android-event-create";
+import {createProviderKycTransfer,registerAndroidProvider} from "./native-android-provider-registration";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
@@ -106,7 +107,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout,onPayoutSaved}:{route:Route;onPayoutSaved?:(draft:{provider:string;phone:string})=>void;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout,onPayoutSaved,providerOnboarding=false}:{route:Route;providerOnboarding?:boolean;onPayoutSaved?:(draft:{provider:string;phone:string})=>void;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang,setLang}=useI18n();
  const {mode:themeMode,setThemeMode}=useTheme();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
@@ -115,8 +116,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  const inFlight=useRef(false),uncertain=useRef(false),autoOpened=useRef<string|null>(null);
  const detail=detailRoute(route);
  const en=lang==="en";
- const needsShell=baRoute(route)||paymentRoute(route)||route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
- const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,baRoute(route)?"partner":"talent",route,lang);
+ const needsShell=providerOnboarding||baRoute(route)||paymentRoute(route)||route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
+ const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,providerOnboarding?"mobility-onboarding":baRoute(route)?"partner":"talent",route,lang);
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
   const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clearMobilitySession();clear();}});
@@ -151,7 +152,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(offlineAtStart&&completeB6Route(route)){snapshot={route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Offline":"Hors connexion",summary:en?"Reconnect and refresh to verify your information.":"Reconnectez-vous puis actualisez pour vérifier vos informations.",loadFailure:true};}
    else if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
    else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId,paymentPage,payoutNotice),route};}
-   else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage),route};}
+   else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage,providerOnboarding),route};}
    // Lock survives authoritative refresh after an uncertain write, including profile and programs.
    else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts,route===mobilityPrefix+"programs"?providerPage:undefined,owner);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
@@ -182,9 +183,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    window.clearTimeout(timer);
-   const receiptTransfer=createPaymentProofTransfer(),baTransfer=createBaProofTransfer();
-   const baExpiryTimer=baRoute(route)?window.setTimeout(()=>baTransfer.clear(),Math.max(0,expiresAt-Date.now())):undefined;
-   const close=()=>{receiptTransfer.clear();baTransfer.clear();window.clearTimeout(baExpiryTimer);window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
+   const receiptTransfer=createPaymentProofTransfer(),baTransfer=createBaProofTransfer(),providerTransfer=createProviderKycTransfer();
+   const baExpiryTimer=baRoute(route)||providerOnboarding?window.setTimeout(()=>{baTransfer.clear();providerTransfer.clear();},Math.max(0,expiresAt-Date.now())):undefined;
+   const close=()=>{receiptTransfer.clear();baTransfer.clear();providerTransfer.clear();window.clearTimeout(baExpiryTimer);window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
@@ -292,6 +293,24 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      close();router.push("/partner");return;
+    }
+    if(providerOnboarding&&route==="/bons-plans/mobility/partner/dashboard"&&["providerKycBegin","providerKycChunk","providerKycSubmit"].includes(msg.action)){
+     if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="PROVIDER_REGISTER"))return;
+     let proof:ReturnType<typeof providerTransfer.receive>=null;
+     try{proof=providerTransfer.receive(msg.action,msg.value);}catch{close();void open(campusRequest,undefined,1,en?"Document incomplete. Refresh.":"Document incomplet. Actualisez.",true,owner);return;}
+     if(!proof)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      const current=async()=>closeRef.current===close&&active()&&expiresAt>Date.now()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner;
+      if(!fresh||fresh.user.id!==owner||!await current()){close();return;}
+      const result=await registerAndroidProvider(proof,fresh.access_token,current,ctrl.signal);
+      if(!active()||closeRef.current!==close)return;
+      if(result==="uncertain")uncertain.current=true;
+      const notice=result==="confirmed"?(en?"Application recorded. Review pending.":"Dossier enregistré. Examen en attente."):result==="refused"?(en?"Application refused.":"Dossier refusé."):(en?"Result uncertain. Verify before retrying.":"Résultat incertain. Vérifiez avant de réessayer.");
+      close();inFlight.current=false;void open(campusRequest,undefined,1,notice,true,owner,1,result==="uncertain");
+     }catch{if(active()&&closeRef.current===close){uncertain.current=true;close();inFlight.current=false;void open(campusRequest,undefined,1,en?"Result uncertain. Verify before retrying.":"Résultat incertain. Vérifiez avant de réessayer.",true,owner,1,true);}}finally{inFlight.current=false;}
+     return;
     }
     if(baRoute(route)&&["baProofBegin","baProofChunk","baProofSubmit"].includes(msg.action)){
      if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="BA_DRAFT"))return;

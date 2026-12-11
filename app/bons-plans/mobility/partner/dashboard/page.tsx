@@ -108,6 +108,7 @@ export default function PartnerDashboardMobility() {
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">JOBLY MOBILITY · PRESTATAIRES</span>
         <h1 className="mt-4 text-3xl font-black">Espace prestataire Mobility</h1>
         {provider?.status==="ACTIVE"&&provider.kycStatus==="VERIFIED"&&<NativeB6CatalogPreview route="/bons-plans/mobility/partner/dashboard"/>}
+        {alpha&&!loading&&!(provider?.status==="ACTIVE"&&provider.kycStatus==="VERIFIED")&&<NativeB6CatalogPreview route="/bons-plans/mobility/partner/dashboard" providerOnboarding/>}
         {alpha&&provider&&provider.status==="ACTIVE"&&provider.kycStatus==="VERIFIED"&&["FINANCE","HOUSING","TRANSPORT"].includes(provider.providerType)&&<div className="mt-5"><AlphaWorkspaceOverview eyebrow="Mobility" title={provider.displayName} description="Opérations de votre catégorie de prestataire. Les accès aux dossiers restent contrôlés par Jobly." metrics={[{label:"Services enregistrés",value:serviceCount}]} actions={ALPHA_MOBILITY_NATIVE[("mobility-"+provider.providerType) as keyof typeof ALPHA_MOBILITY_NATIVE].filter(i=>!i.href.endsWith("/dashboard")).map(i=>({label:i.label,href:i.href}))}/></div>}
         {loading ? <p className="mt-5 text-sm text-slate-500">Chargement…</p> : provider ? (
           <section className="mt-6 rounded-[24px] border p-6">

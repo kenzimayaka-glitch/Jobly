@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : adaptation de l'inscription prestataire Mobility
+
+- Base 9ed3fc097f9a27b51e2d1592bdc54c96522f2ff5. Ouverture Android réservée à l'inscription/suivi du dashboard Mobility, distincte du rôle opérationnel : rôle local mobility-onboarding à destination unique, aucune attribution de rôle serveur ni accès aux dossiers/services. Point d'entrée partagé adapté uniquement sous détection Android Alpha ; rendu navigateur/PWA inchangé.
+- Formulaire Compose : catégorie, raison sociale, nom commercial, RCCM, pays, ville, contacts, convention versionnée, sélecteur PDF/JPEG/PNG (10 Mio), confirmation. Transfert borné 24 Kio, effacement à fermeture/expiration, propriétaire/route/nonce/session ; réutilisation des API dépôt KYC puis inscription. Relecture profil, chemin, convention, statuts PENDING/PENDING_REVIEW.
+- Inscription limitée aux comptes sans profil ; profils existants non actifs en lecture seule. Risque concurrent côté API existante (POST peut mettre à jour un profil apparu entre lecture et écriture), document orphelin possible ; à résoudre avant promotion. Aucun document ni compte réel créé, aucun déploiement.
+- Tests Android ajoutés. B8 précédent 48856958808 SUCCESS, Android 48856958930 en cours ; Android 42bbba81 48855494016 SUCCESS. Nouveau candidat à qualifier, aucune promotion (20 intégrales à qualifier, 32 partielles, 65 fallback). Priorités CV/candidatures, Career, média Event. Android seulement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : détail Event, inscription externe et tests de création
 
 - Base 767777908ab07f977b1cce80c35d278ea4c61cfc. /events/[id] : date de fin ajoutée à la projection existante, lien d'inscription HTTPS issu de l'événement publié, contrôle strict de l'URL côté adaptateur et Kotlin, confirmation du domaine de destination puis ouverture via le navigateur Android existant, aucune transmission de jeton ni prétention d'inscription réalisée. Liens HTTP, authentifiants, port atypique, fragment ou lien non conforme refusés dans le parcours natif. Aucun changement de page Web/PWA.

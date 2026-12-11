@@ -445,7 +445,7 @@ function match(pattern:string,path:string){const a=pattern.split("/"),b=path.spl
 export function alphaActive(role:AlphaRole,href:string):string|null{const path=alphaPath(href);const exact=ALPHA_TABS[role].find(t=>alphaPath(t.href)===path);if(exact)return exact.href;const child=Object.entries(CHILDREN[role]??{}).find(([pattern])=>match(pattern,path));return child?.[1]??null;}
 export const JIA_OPEN_EVENT="jobly:jia-open-conversation";
 
-export type AlphaNativeRole=AlphaRole|`mobility-${"FINANCE"|"HOUSING"|"TRANSPORT"}`;
+export type AlphaNativeRole=AlphaRole|"mobility-onboarding"|`mobility-${"FINANCE"|"HOUSING"|"TRANSPORT"}`;
 export const ALPHA_MOBILITY_NATIVE={
   "mobility-FINANCE": [
     {
@@ -523,6 +523,7 @@ export function alphaPrimary(role:AlphaRole):AlphaItem[]{
   return ALPHA_TABS[role].filter(item=>item.href!==overflow).slice(0,4);
 }
 export function alphaNativeActive(role:AlphaNativeRole,route:string):string|null{
+  if(role==="mobility-onboarding")return route==="/bons-plans/mobility/partner/dashboard"?route:null;
   if(role==="mobility-FINANCE"||role==="mobility-HOUSING"||role==="mobility-TRANSPORT")return ALPHA_MOBILITY_NATIVE[role].find(t=>t.href===alphaPath(route))?.href??null;
   if(role==="partner"&&alphaPath(route)==="/partner/onboarding")return "/partner/kyc";
   return alphaActive(role,route)??ALPHA_NATIVE_SECONDARY[role]?.find(item=>item.href===alphaPath(route))?.href??null;

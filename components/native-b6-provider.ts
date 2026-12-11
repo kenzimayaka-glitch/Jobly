@@ -26,12 +26,18 @@ function parsePage(payload:Record<string,unknown>,page:number,list:unknown[]):Na
  const p=obj(payload.pagination);if(p.page!==page||typeof p.hasPrevious!=="boolean"||typeof p.hasNext!=="boolean"||p.hasPrevious!==(page>1)||list.length>50||p.hasNext&&list.length!==50)throw Error("page");
  return {page,hasPrevious:p.hasPrevious,hasNext:p.hasNext};
 }
-export async function fetchProviderCatalog(route:string,opts:RequestInit,page?:number){
+export async function fetchProviderCatalog(route:string,opts:RequestInit,page?:number,onboarding=false){
  if(page!==undefined&&(!Number.isInteger(page)||page<1||page>99999))throw Error("page");
  if(!providerRoute(route))throw Error("route");
  const expectedRole=roleFor(route);
  const profile=await fetch("/api/mobility/partner/me",opts);if(!profile.ok)throw Error("provider");
- const provider=obj(obj(await profile.json()).provider);
+ const payload=obj(await profile.json()),provider=obj(payload.provider);
+ if(onboarding&&route===prefix+"dashboard"){
+  const rows:ProviderRow[]=[];const add=(id:string,category:string,title:string,detail:string)=>rows.push({id,category,title,detail,href:null,memberCount:null,postCount:null});
+  if(payload.provider===null){if(payload.termsVersion!=="JOBLY-MOBILITY-PROVIDER-2026-11-05-v1")throw Error("terms");add("provider-register","PROVIDER_REGISTER","Inscription prestataire",String(payload.termsVersion));}
+  else{add("provider-status","INFO","Statut du dossier",clean(provider.status,100));add("provider-kyc","INFO","Vérification KYC",clean(provider.kycStatus,100));}
+  return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading:"Espace prestataire Mobility",summary:"Inscription et suivi. Aucun accès aux opérations avant vérification et activation."};
+ }
  const role=provider.providerType;
  if(typeof role!=="string"||!["FINANCE","HOUSING","TRANSPORT"].includes(role)||(expectedRole&&role!==expectedRole)||provider.status!=="ACTIVE"||provider.kycStatus!=="VERIFIED")throw Error("provider gate");
  if(providerWorkspaceRoute(route))return fetchProviderWorkspace(route,opts,role,provider,page);

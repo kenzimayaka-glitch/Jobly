@@ -103,7 +103,9 @@ internal object NativeB6CatalogContract {
         if(route in NativeB6ProviderContract.routes)require(allowed&&rows.all{NativeB6ProviderContract.validRow(route,it)})
         if(route=="/bons-plans/mobility")require(allowed&&rows.all{it.category=="CITY"})
         if(route.endsWith("/talent/request"))require(rows.all{it.category in setOf("CITY","OFFER")}&&rows.count{it.category=="OFFER"}==(if(allowed)1 else 0))
-        val providerRole=if(route in NativeB6ProviderContract.workspaceRoutes)txt(o,"providerRole",20).also{require(allowed&&NativeB6ProviderContract.validWorkspace(route,it,rows))}else null
+        val registrationWorkspace=route==NativeProviderRegistrationContract.ROUTE&&!o.has("providerRole")
+        if(registrationWorkspace)require(allowed&&rows.all{it.href==null&&it.category in setOf("INFO","PROVIDER_REGISTER")}&&rows.count{it.category=="PROVIDER_REGISTER"}<=1&&rows.filter{it.category=="PROVIDER_REGISTER"}.all{it.id=="provider-register"&&it.detail==NativeProviderRegistrationContract.TERMS})
+        val providerRole=if(route in NativeB6ProviderContract.workspaceRoutes&&!registrationWorkspace)txt(o,"providerRole",20).also{require(allowed&&NativeB6ProviderContract.validWorkspace(route,it,rows))}else null
         if(providerRole==null)require(!o.has("providerRole"))
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
@@ -190,6 +192,7 @@ internal object NativeB6CatalogContract {
         "paymentProofBegin","paymentProofChunk","paymentProofSubmit"->paymentRoute(data.route)&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativePaymentProofContract.valid(action,value)
         "paymentDraft"->paymentRoute(data.route)&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativeB6ResidualContract.payment(value)
         "copyReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
+        "providerKycBegin","providerKycChunk","providerKycSubmit"->data.route==NativeProviderRegistrationContract.ROUTE&&data.providerRole==null&&data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="PROVIDER_REGISTER"}&&NativeProviderRegistrationContract.valid(action,value)
         "providerPublish"->!data.providerWriteLocked&&NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->!data.providerWriteLocked&&NativeB6ProviderContract.permits(data,value)
         "mobilityDraft"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
@@ -294,6 +297,7 @@ internal object NativeB6CatalogContract {
                     data.qr?.let{NativeB6Qr(it)}
                     if(!detail||providerList)OutlinedTextField(value=query,onValueChange={query=it.take(200)},label={Text(label("Rechercher","Search"))},modifier=Modifier.fillMaxWidth(),singleLine=true)}
                 if(data.providerWriteLocked)item{Text(label("Vérification requise avant toute nouvelle opération. Les actions sont verrouillées.","Verification required before another operation. Actions are locked."))}
+                if(data.route==NativeProviderRegistrationContract.ROUTE&&data.providerRole==null)item{NativeProviderRegistrationForm(data,lang,onAction)}
                 if(data.route in NativeB6ProviderContract.serviceRoles&&!data.providerWriteLocked)item{NativeB6ProviderServiceForm(data,lang,onAction)}
                 if(mobilityForm&&!data.providerWriteLocked)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route.endsWith("/talent/status")){val from=data.rows.firstOrNull{it.id=="route-depart"};val to=data.rows.firstOrNull{it.id=="route-arrivee"};if(from!=null&&to!=null)item{NativeMobilityRouteDiagram(from,to,lang)}}
