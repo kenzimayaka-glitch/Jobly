@@ -41,6 +41,22 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const ctx = await getOrCreateJourney(request);
     if(body.action==="ADD_EVIDENCE"&&body.requestId!==undefined&&["targetRole","targetDescription","targetHorizonMonths","consentFollowUp","reviewFrequency","status"].some(k=>body[k]!==undefined))return NextResponse.json({message:"Action de preuve isolée requise."},{status:400});
+    // Explicit native preference action: no mixed patches and no stale consent/frequency overwrite.
+    if(body.action==="REVIEW_FREQUENCY"){
+      const allowed=["OFF","WEEKLY","MONTHLY"];
+      if(Object.keys(body).some(k=>!["action","reviewFrequency","expectedFrequency"].includes(k))||!allowed.includes(body.reviewFrequency)||!allowed.includes(body.expectedFrequency)||body.reviewFrequency===body.expectedFrequency)return NextResponse.json({message:"Fréquence invalide."},{status:400});
+      const rights=await getCareerJourneyEntitlements(ctx.supabase,ctx.user.id);
+      if(!rights.canPeriodicReview)return NextResponse.json({message:"La revue périodique est disponible à partir de Start.",requiredPlan:"START"},{status:403});
+      if(ctx.journey.consentFollowUp!==true||ctx.journey.reviewFrequency!==body.expectedFrequency)return NextResponse.json({message:"Les préférences ont changé. Actualisez le parcours."},{status:409});
+      const {data,error}=await ctx.supabase.from("CareerJourney").update({reviewFrequency:body.reviewFrequency,updatedAt:new Date().toISOString()}).eq("id",ctx.journey.id).eq("userId",ctx.user.id).eq("consentFollowUp",true).eq("reviewFrequency",body.expectedFrequency).select("*").maybeSingle();
+      if(error)throw Error(error.message);
+      if(!data)return NextResponse.json({message:"Les préférences ont changé. Actualisez le parcours."},{status:409});
+      return NextResponse.json({ok:true,journey:data});
+    }
+    if(body.action==="CREATE_REVIEW"&&body.expectedFrequency!==undefined){
+      if(Object.keys(body).some(k=>!["action","expectedFrequency"].includes(k))||!["WEEKLY","MONTHLY"].includes(body.expectedFrequency))return NextResponse.json({message:"Revue invalide."},{status:400});
+      if(ctx.journey.consentFollowUp!==true||ctx.journey.reviewFrequency!==body.expectedFrequency)return NextResponse.json({message:"Les préférences ont changé. Actualisez le parcours."},{status:409});
+    }
     const journeyPatch: Record<string, unknown> = {};
     for (const key of ["targetRole","targetDescription","targetHorizonMonths","consentFollowUp","reviewFrequency","status"]) {
       if (body[key] !== undefined) journeyPatch[key] = body[key];
@@ -58,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (body.action === "CREATE_REVIEW") {
       const entitlements = await getCareerJourneyEntitlements(ctx.supabase, ctx.user.id);
       if (!entitlements.canPeriodicReview) return NextResponse.json({ message: "La revue périodique est disponible à partir de Start.", requiredPlan: "START" }, { status: 403 });
-      if (!ctx.journey.consentFollowUp || ctx.journey.reviewFrequency === "OFF") return NextResponse.json({ message: "La revue périodique nécessite le consentement de suivi et une fréquence active." }, { status: 400 });
+      if (ctx.journey.consentFollowUp !== true || !["WEEKLY","MONTHLY"].includes(ctx.journey.reviewFrequency)) return NextResponse.json({ message: "La revue périodique nécessite le consentement de suivi et une fréquence active." }, { status: 400 });
       const rateLimited = await enforceCareerReviewLimit(request, ctx.supabase, ctx.user.id);
       if (rateLimited) return rateLimited;
       const end = new Date();
