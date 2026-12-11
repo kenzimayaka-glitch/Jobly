@@ -231,3 +231,19 @@ test("Career GPS Gap and Readiness reuse server Career OS with bounded route and
  assert.match(h,/if\(revoked.current\)return/);
  assert.match(h,/sequence.current===seq/);
 });
+
+test("Radar uses owner-bound sampled offers with evaluated scores and exact expiring routes",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeCareerProjectionScreen.kt"),p=read("components/career/CareerSurface.tsx"),h=read("components/career/useCareerOs.ts");
+ assert.match(n,/"\/opportunity-radar" to "radar"/);
+ assert.match(n,/offers.length\(\)<=4/);
+ assert.match(n,/seen.add\(source\+":"\+id\)/);
+ assert.match(a,/projection.radarOffers.none\{it.route==value/);
+ assert.match(a,/projectionSnapshot\?\.kind=="radar"&&expires-System.currentTimeMillis\(\) !in 1L\.\.120000L/);
+ assert.match(p,/feed.owner!==expected/);
+ assert.match(p,/feed.receivedAt\?\?0\)\+120000/);
+ assert.match(p,/Array.isArray\(j.matchBreakdown\)/);
+ assert.match(p,/offers.find\(o=>/);
+ assert.match(p,/requestNativeDetail\(expected,target\)/);
+ assert.match(h,/setReceivedAt\(requestedAt\)/);
+ assert.match(h,/cache:"no-store"/);
+});
