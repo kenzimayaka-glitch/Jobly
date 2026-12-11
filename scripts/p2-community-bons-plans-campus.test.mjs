@@ -187,3 +187,14 @@ test("ADMIN 360 schema protects managed accounts, support records and community 
     assert.ok(migration.includes('grant all on table public."' + table + '" to service_role'));
   }
 });
+
+test("B6 Partner referral projection is owner-bound and does not provision profiles", () => {
+  const route=read("app/api/partner/native-referral/route.ts");
+  assert.ok(route.includes("getAuthUser(request)"));
+  assert.ok(route.includes('.eq("authUserId",auth.id)'));
+  assert.ok(route.includes('.select("referralCode").eq("userId",actor.data.id)'));
+  assert.ok(route.includes("private, no-store"));
+  assert.ok(route.includes("referralUrl(code)"));
+  assert.doesNotMatch(route,/ensureUser|ensurePartner|\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
+  assert.ok(route.includes('return reply({route:"/partner/referral",code,link})'));
+});
