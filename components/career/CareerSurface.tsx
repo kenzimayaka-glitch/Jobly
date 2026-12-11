@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { getSupabaseClient } from "@/lib/supabase";
+import { useAndroidAlphaNavigation } from "../useAndroidAlphaNavigation";
 import AppShell from "../ui/AppShell";
 import { Badge, Card, CTASection, DashboardCard, EmptyState, ErrorState, JobCard, JourneyBar, LoadingState, PageIntro, Progress, Section, StatCard, type JourneyStage } from "../ui";
 import ScoreRing from "../ScoreRing";
@@ -65,13 +68,54 @@ function ReadinessMessage(score: number): DictKey {
  * un contenu propre à chaque surface, alimenté par les données réelles.
  */
 export default function CareerSurface({ kind }: { kind: CareerKind }) {
-  const { t } = useI18n();
+  const { t,lang } = useI18n();
+  const router=useRouter();const alpha=useAndroidAlphaNavigation();
   const career = useCareerOs();
   const feed = useJobsSample(40);
   const needsCareer = NEEDS_CAREER.includes(kind);
   const needsJobs = NEEDS_JOBS.includes(kind);
   const c = career.data;
   const cta = CTA[kind];
+  const preview=useRef<(()=>void)|null>(null);
+  const attempt=useRef(0);
+  const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":null;
+  useEffect(()=>{
+    const clear=()=>{attempt.current++;preview.current?.();};
+    const client=getSupabaseClient();
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||session?.user.id!==career.owner)clear();});
+    window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);
+    return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);};
+  },[career.owner,route,c,lang]);
+  async function openNativeProjection(){
+    const expected=career.owner;
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||location.pathname+location.search!==route)return;
+    const seq=++attempt.current;
+    const active=()=>attempt.current===seq&&location.pathname+location.search===route;
+    const session=await getSupabaseClient().auth.getSession().catch(()=>null);
+    if(!active()||session?.data.session?.user.id!==expected)return;
+    preview.current?.();
+    const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max):null;
+    const score=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=100?v:null;
+    const level=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<=100?v:null;
+    const rawRows=kind==="gps"&&Array.isArray(c.roadmap)?c.roadmap.map(row=>({title:clean(row.title,600),detail:clean(row.action,1000),score:null,done:typeof row.done==="boolean"?row.done:null})):kind==="gap"&&Array.isArray(c.gap)?c.gap.map(row=>({title:clean(row,600),detail:null,score:null,done:null})):kind==="readiness"&&c.dimensions&&typeof c.dimensions==="object"?Object.entries(c.dimensions).map(([k,v])=>({title:clean(t(("career.dim."+k) as DictKey),600),detail:null,score:score(v?.score),done:null})):[];
+    const rows=rawRows.filter(row=>row.title).slice(0,60);
+    const snapshot={kind,readiness:score(c.readiness),currentLevel:kind==="gps"?level(c.currentLevel):null,targetLevel:kind==="gps"?level(c.targetLevel):null,gapCount:Array.isArray(c.gap)&&c.gap.length<=10000?c.gap.length:null,nextAction:kind==="gps"?clean(c.nextBestAction,1000):null,rows,truncated:rows.length!==rawRows.length||rawRows.some(row=>row.title?.length===600||row.detail?.length===1000)};
+    const destinations:Record<string,string>={careerOs:"/career-os",careerJourney:"/career-journey",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
+    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
+    const receive=async(event:MessageEvent)=>{try{
+      const msg=JSON.parse(String(event.data));if(preview.current!==close||!active()||msg.nonce!==nonce||msg.value!=="")return;
+      if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+      if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(!connected||typeof msg.action!=="string"||!Object.prototype.hasOwnProperty.call(destinations,msg.action)||destinations[msg.action]===route)return;
+      const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
+      close();router.push(destinations[msg.action]);
+    }catch{if(preview.current===close)close();}};
+    preview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner:expected,nonce,lang,snapshot}));}catch{close();}
+  }
+
 
   const loading = (needsCareer && career.status === "loading") || (needsJobs && feed.status === "loading");
   const failed = (needsCareer && career.status === "error") || (needsJobs && feed.status === "error");
@@ -90,6 +134,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     <AppShell role="talent" active="/career-brain" title={title} eyebrow="JOBLY" backHref="/career-os" avatarUrl={undefined} initial="J">
       <JourneyBar current={STAGE[kind]} className="mb-5" />
       <PageIntro eyebrow={t("career.eyebrow")} title={title} subtitle={t(key("desc"))} />
+      {alpha&&route&&career.owner&&career.status==="ready"&&c&&<button type="button" onClick={()=>void openNativeProjection()} className="mt-4 min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{lang==="en"?"Open native assessment":"Ouvrir l’analyse Android native"}</button>}
 
       {loading ? (
         <LoadingState />
