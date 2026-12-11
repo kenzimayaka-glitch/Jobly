@@ -1,0 +1,58 @@
+name: JOBLY B8 — transversal quality
+on:
+  push:
+    branches: ["work/jobly-native-immersive-360-20261210"]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "public/sw.js"
+      - "public/manifest.webmanifest"
+      - "apps/android/**"
+      - "scripts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "next.config.mjs"
+      - ".github/workflows/jobly-b8-cross-platform.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobly-b8-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    if: github.ref == 'refs/heads/work/jobly-native-immersive-360-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: offline
+            command: pnpm test:offline-first
+          - scope: security
+            command: pnpm test:security-core && pnpm test:auth
+          - scope: native-contracts
+            command: node --experimental-strip-types --test scripts/jobly-native-immersive.test.mjs scripts/jobly-alpha-motion.test.mjs
+          - scope: dependency-audit
+            command: pnpm audit --prod --audit-level moderate
+          - scope: typecheck
+            command: pnpm typecheck
+    name: B8 — ${{ matrix.scope }}
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: ${{ matrix.command }}
