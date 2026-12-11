@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { acceptedMobilityOffer } from "../lib/mobilityOffer.ts";
 import { calculateMobilityEligibility, DEFAULT_MOBILITY_THRESHOLD_PERCENT } from "../lib/mobilityEligibility.ts";
 
 const establishedUser = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
@@ -307,4 +308,19 @@ test("B6: transport validations reuse canonical assignments, never institutional
  const api=readFileSync(new URL("../app/api/mobility/partner/assignments/route.ts",import.meta.url),"utf8");
  assert.match(api,/mobility_consume_pass/);
  assert.match(api,/p_actor_user_id/);
+});
+
+
+test("B6: shared accepted-offer gate rejects interviews and unapproved salaries",()=>{
+ const pending={status:"INTERVIEW",salaryProposed:500000};const accepted={status:"ACCEPTED",salaryProposed:500000};
+ assert.equal(acceptedMobilityOffer([pending]),null);
+ assert.equal(acceptedMobilityOffer([{status:"ACCEPTED",salaryProposed:0}]),null);
+ assert.equal(acceptedMobilityOffer([{status:"ACCEPTED",salaryProposed:"NaN"}]),null);
+ assert.equal(acceptedMobilityOffer([pending,accepted]),accepted);
+ const preflight=readFileSync(new URL("../app/api/matches/last-accepted/route.ts",import.meta.url),"utf8");
+ const submission=readFileSync(new URL("../app/api/mobility/request/route.ts",import.meta.url),"utf8");
+ assert.match(preflight,/readAcceptedMobilityOffer\(sb,application.id\)/);
+ assert.match(preflight,/\.eq\("userId",u.id\)/);
+ assert.match(submission,/readAcceptedMobilityOffer\(gate.sb, application.id\)/);
+ assert.doesNotMatch(preflight,/\.in\("status",\["OFFER","INTERVIEW"\]\)/);
 });
