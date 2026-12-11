@@ -216,3 +216,31 @@ internal object NativeApplicationEditorContract {
         }
     }
 }
+
+/** CV navigation hub: never transfers private documents, storage paths, payment IDs or scores. */
+internal object NativeCvHubContract {
+    val actions=setOf("web","cvStudio","cvOriginal")
+    fun valid(snapshot:org.json.JSONObject)=snapshot.length()==0
+}
+@Composable internal fun NativeCvHubScreen(lang:String,onAction:(String)->Unit,modifier:Modifier=Modifier){
+    val en=lang=="en"
+    fun label(fr:String,english:String)=if(en)english else fr
+    LazyColumn(modifier.fillMaxSize().testTag("native-cv-hub").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+        item{Text(label("CV et documents","CV and documents"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
+        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(label("Mon espace CV","My CV workspace"),style=MaterialTheme.typography.titleLarge)
+            Text(label("Importer, modifier, prévisualiser et exporter avec les droits de votre compte.","Import, edit, preview and export using your account permissions."))
+            Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-workspace")){Text(label("Ouvrir mes CV","Open my CVs"))}
+        }}}
+        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(label("Atelier CV","CV studio"),style=MaterialTheme.typography.titleLarge)
+            Text(label("Versions professionnelle et ATS.","Professional and ATS versions."))
+            OutlinedButton(onClick={onAction("cvStudio")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Ouvrir l’atelier","Open studio"))}
+        }}}
+        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(label("Document original","Original document"),style=MaterialTheme.typography.titleLarge)
+            Text(label("Consulter le PDF original s’il est disponible.","View the original PDF if available."))
+            OutlinedButton(onClick={onAction("cvOriginal")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-original")){Text(label("Consulter le document original","View original document"))}
+        }}}
+    }
+}
