@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {usePathname} from "next/navigation";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import {providerRoute} from "@/components/native-b6-provider";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type Assignment = {
@@ -14,6 +17,7 @@ type Assignment = {
 };
 
 export default function PartnerAssignments({ title = "Mes demandes", validationOnly = false }: { title?: string; validationOnly?: boolean }) {
+  const pathname=usePathname()||"";
   const [rows, setRows] = useState<Assignment[]>([]);
   const [message, setMessage] = useState("Chargement des affectations…");
   const [busy, setBusy] = useState<string | null>(null);
@@ -92,6 +96,7 @@ export default function PartnerAssignments({ title = "Mes demandes", validationO
       <div className="mx-auto max-w-5xl">
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">MOBILITY PARTNER</span>
         <h1 className="mt-4 text-3xl font-black">{title}</h1>
+        {providerRoute(pathname)&&<NativeB6CatalogPreview route={pathname as `/bons-plans/mobility/partner/${string}`} onCommunityChanged={()=>{setCodes({});void load().catch(()=>{setRows([]);setMessage("Actualisation impossible.");});}}/>}
         {message && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">{message}</p>}
         <div className="mt-6 grid gap-4">
           {rows.map((row) => {
