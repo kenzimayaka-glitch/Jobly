@@ -30,7 +30,7 @@ export default function StatusPage() {
       if (response.ok && payload.request) {
         setRequest(payload.request);
         setPlans(payload.repaymentPlans||[]);
-        localStorage.setItem("jobly-mobility-request", JSON.stringify(payload.request));
+        localStorage.setItem("jobly-mobility-request", JSON.stringify({id:payload.request.id}));
       } else if (!response.ok) { setRequest(null); setMessage(payload.message || "Actualisation du dossier impossible."); }
     })().catch(() => { if (active) setMessage("Actualisation du dossier impossible."); });
     return () => { active = false; };
