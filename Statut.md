@@ -24,6 +24,12 @@
 
 ---
 
+# 11/12/2026 — BULK qualification 20 + recettes 32 sans compilation
+
+- Candidat applicatif 1646353b28e7e13329982a9bca87bb66b4b457c8, APK 16564169157, Android run 48863721723, B8 48863721736 SUCCESS. Deux jobs de qualification indépendants réutilisent les rapports de ce run, rejouent les contrats ciblés et produisent un rapport par route. Pas de Gradle ni recompilation. Résultats à vérifier ; qualification physique/hébergée non acquise. 20 intégrales à qualifier, 32 partielles, 65 hors périmètre.
+
+---
+
 # 11/12/2026 — PASS 01 : qualification 52 routes et catalogue candidatures
 
 - Dernier point de reprise : b11a6120ae754a99f72833c027ac0f147ba4135c et correctif de confidentialité/catalogue suivant. 20 routes intégrales à qualifier, 32 partielles, 65 hors périmètre. Matrice individuelle des 52 admissions native maintenue, pas de promotion automatique.

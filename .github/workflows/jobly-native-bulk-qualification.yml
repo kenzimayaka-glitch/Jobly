@@ -1,0 +1,90 @@
+name: JOBLY Android - bulk qualifications 20 and 32 (no build)
+
+on:
+  push:
+    branches:
+      - "work/jobly-native-immersive-360-20261210"
+    paths:
+      - ".github/workflows/jobly-native-bulk-qualification.yml"
+      - "scripts/jobly-bulk-route-evidence.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CANDIDATE_SHA: 1646353b28e7e13329982a9bca87bb66b4b457c8
+  SOURCE_RUN: "48863721723"
+
+jobs:
+  qualification:
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: integral-20
+            pattern: "activation|recovery|legal|public|Pass|provider|Provider|program|payout|referral|Scoped login|scoped native login|admission matrix"
+          - group: partial-32
+            pattern: "signup|identity|Talent|ecosystem|Jobs|Job detail|job detail|Application|application|tracking|Timeline|CV|Career|Radar|Mobility|B6|event|BA|Partner|Community|Candidatures|admission matrix"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Replay relevant native source and business contract tests (no build)
+        id: contracts
+        working-directory: candidate
+        env:
+          PATTERN: ${{ matrix.pattern }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/bulk-report"
+          node --experimental-strip-types --test --test-name-pattern="$PATTERN" scripts/jobly-native-immersive.test.mjs 2>&1 | tee "$RUNNER_TEMP/bulk-report/contracts.tap"
+      - name: Verify exact existing instrumentation provenance and obtain reports
+        id: provenance
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bulk-report" "$RUNNER_TEMP/instrumentation"
+          for i in $(seq 1 45); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/bulk-report/source-run.json"
+            test "$(jq -r .head_sha "$RUNNER_TEMP/bulk-report/source-run.json")" = "$CANDIDATE_SHA"
+            if [ "$(jq -r .status "$RUNNER_TEMP/bulk-report/source-run.json")" = completed ]; then break; fi
+            sleep 10
+          done
+          test "$(jq -r .status "$RUNNER_TEMP/bulk-report/source-run.json")" = completed
+          echo "conclusion=$(jq -r .conclusion "$RUNNER_TEMP/bulk-report/source-run.json")" >> "$GITHUB_OUTPUT"
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name jobly-android-instrumentation-results --dir "$RUNNER_TEMP/instrumentation"
+      - name: Route by route qualification report (no build)
+        if: always()
+        env:
+          GROUP: ${{ matrix.group }}
+          CONTRACT_RESULT: ${{ steps.contracts.outcome }}
+          SOURCE_CONCLUSION: ${{ steps.provenance.outputs.conclusion }}
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/jobly-bulk-route-evidence.py --candidate candidate --report-dir "$RUNNER_TEMP/instrumentation" --group "$GROUP" --sha "$CANDIDATE_SHA" --run-id "$SOURCE_RUN" --out "$RUNNER_TEMP/bulk-report" --contracts "$CONTRACT_RESULT" --source-conclusion "${SOURCE_CONCLUSION:-unverified}"
+          rc=$?
+          if test -f "$RUNNER_TEMP/bulk-report/qualification.md"; then cat "$RUNNER_TEMP/bulk-report/qualification.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$rc"
+      - name: Upload individual qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-bulk-${{ matrix.group }}
+          path: ${{ runner.temp }}/bulk-report/
+          if-no-files-found: error
+          retention-days: 14

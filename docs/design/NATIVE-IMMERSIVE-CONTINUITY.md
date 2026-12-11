@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — Qualification BULK 20 et recettes BULK 32 sans recompilation
+
+- Mandat propriétaire : qualifier les 20 routes Compose intégrales et lancer les recettes des 32 partielles simultanément ; ne pas recompiler systématiquement. Candidat applicatif figé 1646353b28e7e13329982a9bca87bb66b4b457c8, campagne Android 48863721723 : APK et confidentialité SUCCESS, instrumentation en cours au relevé. Artefact APK 16564169157. B8 48863721736 SUCCESS.
+- Nouveau workflow .github/workflows/jobly-native-bulk-qualification.yml : matrice de deux jobs indépendants integral-20 / partial-32, rejeu des contrats existants filtrés par famille, réutilisation exclusive des rapports instrumentés du run exact (vérification head_sha, attente bornée, aucun Gradle/SDK/build). Rapport JSON/Markdown par route et artefact TAP, preuve d'admission individuelle et tests de famille séparés. Les résultats manquants/contradictoires sont des réserves, pas des succès. Aucun changement de code applicatif ni nouvelle compilation demandée.
+- Portée : contrôles existants et contre-recette de contrats, pas une nouvelle exécution instrumentée indépendante ni une recette hébergée/visuelle complète. Le registre reste 20 intégrales à qualifier, 32 partielles, 65 hors périmètre. Aucun statut final promu. 
+
+---
+
 # 11/12/2026 — PASS 01 Android : contre-audit du catalogue des candidatures
 
 - Base b11a6120ae754a99f72833c027ac0f147ba4135c. Sécurisation de la chronologie et du catalogue en fenêtre Compose SecureOn, respect des insets Android, rejet des catalogues imbriqués avant parsing, test de navigation des filtres avec défilement natif explicite. Aucune modification des droits métier ni des API. 
