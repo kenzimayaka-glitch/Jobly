@@ -864,8 +864,8 @@
       "blob": "0ada9d57c688500cc5fe2b6ec660964d43444f7e",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET/POST /api/recruitment360/applications: list, ATS score, shortlist/reserve/defer/reject. Bearer restoration and session purge 4d17a945; explicit recruitment scope and document role gate 62df812a. Existing RPC write authorization to verify on isolated DB, no Compose.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/applications360/page.tsx; Web/API fixes 62df812a, 4d17a945; isolated handler fixtures 3fd53002, CI d49964c1 pending. No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/ats",
@@ -873,8 +873,8 @@
       "blob": "3560121065238119743fc5cea29a79c4fffd8cda",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Authenticated application and jobs lists, per-ID pipeline status mutation, refresh and Recruitment360 links. Preserve company ownership and transitions; cross-view consistency and error rollback to qualify.",
-      "proof": "Source review: app/recruiter/ats/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "roleApiActions": "GET /api/recruiter/applications and /api/recruiter/jobs; PATCH /api/recruiter/applications/[id]. Preserve recruiter precedence vs candidate, transitions, concurrency and viewed side effects.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/ats/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/candidatures",
@@ -882,8 +882,8 @@
       "blob": "73fea8aedf2b1949580dd2623310d52e88ec477e",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Authenticated /api/recruiter/applications, Gmail import POST, Gmail connect settings, accept/reject sends email via existing recruiter Gmail then PATCH per ID; review risk of partial completion and duplicate email if PATCH fails. No real email sent in audit. Preserve explicit consent.",
-      "proof": "Source review: app/recruiter/candidatures/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "roleApiActions": "GET /api/recruiter/applications; Gmail import, send and PATCH status. Send-before-PATCH means partial success and duplicate mail risk; no real message.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/candidatures/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/discover/[token]",
@@ -891,8 +891,8 @@
       "blob": "fbaa5461bc99017fe3ba192689cf784fb8c3b4a2",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Public token capability GET /api/recruiter/discover/[token], expiry/revocation and minimal output; no token in native logs or persistent state.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/discover/[token]/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/jobs/[id]",
@@ -900,8 +900,8 @@
       "blob": "1419d0b92a9d0bbe459ce10109e477511ceebac3",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Shared RecruiterJobForm: GET/PATCH/DELETE /api/recruiter/jobs/[id], applications and status PATCH. Preserve ownership, confirmations, validation, publication and deletion constraints.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/jobs/[id]/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/jobs/new",
@@ -909,8 +909,8 @@
       "blob": "34d5ce10e7dd4516f78bf84ffb3ef8ea300c554f",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Shared RecruiterJobForm: POST /api/recruiter/jobs. Reuse schema, entitlement, drafts, publishing, errors; no duplicate create.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/jobs/new/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/jobs",
@@ -918,8 +918,8 @@
       "blob": "3f9efe3e2231a8648ec01307167b9bba4766d86a",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Authenticated /api/recruiter/jobs plus /api/recruiter/applications?markViewed=0; refresh, create, listings and job details. Preserve markViewed=0 semantics and company scope.",
-      "proof": "Source review: app/recruiter/jobs/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "roleApiActions": "GET /api/recruiter/jobs + GET /api/recruiter/applications?markViewed=0, filter, details, create, listings; do not mark viewed in overview.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/jobs/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/listings",
@@ -927,8 +927,8 @@
       "blob": "bc75c1056ceb21665b08b85d227503d23dc3f8cb",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET/POST /api/recruitment360/listings; publication/export, candidate consent, role, expiry and revoke; no private storage exposure.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/listings/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/mobility",
@@ -936,8 +936,8 @@
       "blob": "c6412d20ba901f7cc802983439901699f30dff7f",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/mobility/partner/reports?format=json and GET/POST /api/mobility/recruiter/agreement, POST /api/mobility/recruiter/guarantee; cross B6 rights, contract and finance.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/mobility/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/onboarding",
@@ -945,8 +945,8 @@
       "blob": "8506a2c96c8950546032c65392c7e41871756c77",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET/PUT /api/recruiter/profile, onboarding completeness, preserve existing data and required fields, session and confirmation.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/onboarding/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter",
@@ -954,8 +954,8 @@
       "blob": "d28ee93778baa12312c06d98b016d767ce7b3108",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "RecruiterDashboard: profile, jobs, applications?markViewed=0, ai-bonus GET/POST first visit, jia/intelligence; reuse actual counters, no duplicate bonus, account change purges.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/profile",
@@ -963,8 +963,8 @@
       "blob": "e2f40b06ca78821d1b3e169a32d8dd199940e160",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "Authenticated /api/recruiter/profile read/write, existing company profile, source audit; native menu entry only.",
-      "proof": "app/recruiter/profile/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "GET/PUT /api/recruiter/profile; owner and server validation, draft/error, native navigation entry only.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/profile/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/settings",
@@ -972,8 +972,8 @@
       "blob": "9155e056d18edc2b9306e6fc81055f892fef56b2",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "AccountSettings RECRUITER plus authenticated /api/recruiter/ai-bonus, existing settings, native drawer only.",
-      "proof": "app/recruiter/settings/page.tsx source review; navigation entry only, E2E and Compose pending"
+      "roleApiActions": "AccountSettings RECRUITER, ai-bonus, Gmail connect/disconnect, subscriptions, J’IA preferences; cross B2/B8, no credential transfer.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/settings/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/talents",
@@ -981,8 +981,8 @@
       "blob": "55a8f3a39c18f6d2aa8b5f69897d1bb78a6ee374",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/recruiter/talents; filters, entitlements, visibility and consent, no private candidate data outside authorization.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/talents/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/recruiter/talents/profile",
@@ -990,8 +990,8 @@
       "blob": "10276db63667dfb435aa870e41d9d2aa13fe72c2",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "GET /api/recruiter/talents/profile; selected candidate and entitlement, disclosure restrictions, revocation and back navigation.",
+      "proof": "Source inspection 11/12/2026: app/recruiter/talents/profile/page.tsx; No complete Compose route or hosted parity proof."
     },
     {
       "route": "/settings",
