@@ -14,7 +14,7 @@ const fail=(message:string,status=400,code="EVENT_ERROR")=>NextResponse.json({er
 export async function GET(request:NextRequest){
   try{
     const sb=adminClient(),now=new Date().toISOString();
-    const {data:events,error}=await sb.from("Event").select("*").eq("status","PUBLISHED").lte("campaignStartAt",now).gte("campaignEndAt",now).order("createdAt",{ascending:false}).limit(100);
+    const {data:events,error}=await sb.from("Event").select("*").eq("status","PUBLISHED").lte("campaignStartAt",now).gt("campaignEndAt",now).order("createdAt",{ascending:false}).limit(100);
     if(error)throw new Error(error.message);
     const {data:featured,error:fe}=await sb.from("EventFeaturedCampaign").select("eventId,startAt,endAt,slot,status").eq("status","ACTIVE").lte("startAt",now).gte("endAt",now).order("slot",{ascending:true}).limit(6);
     if(fe)throw new Error(fe.message);
@@ -65,6 +65,7 @@ export async function POST(request:NextRequest){
     const body=await request.json().catch(()=>null);
     if(!body || typeof body!=="object" || Array.isArray(body))return fail("Données événement invalides.");
 
+    if(body.rightsAccepted!==true||body.safetyAccepted!==true)return fail("Les droits sur les contenus et les règles de publication doivent être acceptés.",400,"EVENT_CONSENT_REQUIRED");
     const title=String(body.title??"").trim();
     const description=String(body.description??"").trim();
     const domain=String(body.domain??"").trim();
