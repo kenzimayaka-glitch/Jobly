@@ -120,7 +120,7 @@ internal object NativeApplicationReviewContract {
 }
 
 /** Recorded milestones only; no invented historical stages or mutation actions. */
-internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?,val statusSource:String?=null)
+internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?,val statusSource:String?=null,val catalog:NativeApplicationCatalog?=null)
 internal object NativeApplicationTimelineContract {
     fun parseDate(value:String):java.util.Date {
         require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z").matches(value))
@@ -128,6 +128,7 @@ internal object NativeApplicationTimelineContract {
         return requireNotNull(parser.parse(value))
     }
     fun parse(o:org.json.JSONObject):NativeApplicationTimelineData?=runCatching{
+        if(o.optString("kind")=="catalog")return@runCatching NativeApplicationTimelineData("catalog","",null,"",null,null,null,null,catalog=requireNotNull(NativeApplicationCatalogContract.parse(o)))
         require(o.keys().asSequence().all{it in setOf("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt","statusSource")})
         fun text(k:String,max:Int):String?{val v=o.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun date(k:String):String?=text(k,40)?.also{parseDate(it)}
@@ -150,6 +151,7 @@ internal object NativeApplicationTimelineContract {
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun format(value:java.util.Date)=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT,if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(value)
+    data.catalog?.let{NativeApplicationCatalogScreen(it,lang,onAction);return}
     val events=NativeApplicationTimelineContract.milestones(data)
     var action by remember(data.id){mutableStateOf<String?>(null)}
     var input by remember(data.id){mutableStateOf("")}

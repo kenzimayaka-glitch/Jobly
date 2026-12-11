@@ -683,3 +683,11 @@ test("Four Android Career views have bounded native loading, error and expiry st
  assert.match(m,/projection.screenState!="ready"&&\(action !in setOf\("web","refresh"\)/);
  assert.match(ui,/AlphaSkeletonCard/);assert.match(ui,/native-career-retry/);
 });
+
+
+test("Candidatures Android exposes native catalog, exact selection and read-only refresh",()=>{
+ const n=read(k+"NativeApplicationCatalogScreen.kt"),p=read("app/candidatures/page.tsx"),m=read(k+"MainActivity.kt");
+ assert.match(n,/data.rows.any\{it.id==value\}/);assert.match(n,/rows.map\{it.id\}.distinct\(\)/);
+ assert.match(p,/rows.some\(r=>r.id===msg.value\)/);assert.match(p,/document.documentElement.dataset.joblyNativeTabs!=="true"/);
+ assert.match(m,/NativeApplicationCatalogContract.permits\(row.catalog,action,value\)/);
+});

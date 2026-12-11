@@ -75,6 +75,8 @@ export default function CandidaturesPage() {
   const previewEpoch=useRef(0);
   const patchBusy=useRef(false);
   const nativeLocked=useRef(new Set<string>());
+  const catalogOpened=useRef(false);
+  const [catalogEpoch,setCatalogEpoch]=useState(0);
 
   const load = useCallback(async (t: string) => {
     const epoch=sessionEpoch.current;
@@ -95,7 +97,7 @@ export default function CandidaturesPage() {
 
   useEffect(() => {
     let live=true;const client=getSupabaseClient();
-    const clear=()=>{previewEpoch.current++;timelinePreview.current?.();sessionEpoch.current++;ownerRef.current=null;setToken(null);setApps([]);setCounters({envoyees:0,vues:0,entretien:0});setOpenId(null);setProofDraft({});setInterviewDraft({});setNotice(null);setSavingId(null);setLoading(false);};
+    const clear=()=>{catalogOpened.current=false;previewEpoch.current++;timelinePreview.current?.();sessionEpoch.current++;ownerRef.current=null;setToken(null);setApps([]);setCounters({envoyees:0,vues:0,entretien:0});setOpenId(null);setProofDraft({});setInterviewDraft({});setNotice(null);setSavingId(null);setLoading(false);};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
     const revoke=()=>{clear();router.replace("/");};window.addEventListener("jobly:device-session-revoked",revoke);
     const epoch=sessionEpoch.current;
@@ -147,6 +149,46 @@ export default function CandidaturesPage() {
     }
   }
 
+  function timelineSnapshot(app:Application){
+    const clean=(v:string,max:number)=>v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max);
+    const date=(v:string|null|undefined)=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
+    return {id:app.id,title:clean(app.job?.title||"Offre",240)||"Offre",company:app.job?.companyName?clean(app.job.companyName,180):null,status:app.status,statusSource:app.statusSource==="CANDIDATE"||app.statusSource==="RECRUITER"?app.statusSource:null,createdAt:date(app.createdAt),submittedAt:date(app.submittedAt),viewedAt:date(app.viewedAt),interviewAt:date(app.interviewAt)};
+  }
+  async function openNativeCatalog(){
+    const owner=ownerRef.current,route="/candidatures";
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!alpha||!bridge||!owner||loading||error||!navigator.onLine||timelinePreview.current||location.pathname+location.search!==route)return;
+    const epoch=sessionEpoch.current,attempt=++previewEpoch.current;
+    const active=()=>sessionEpoch.current===epoch&&previewEpoch.current===attempt&&ownerRef.current===owner&&navigator.onLine&&location.pathname+location.search===route;
+    const session=await getSupabaseClient().auth.getSession().catch(()=>null);
+    if(!active()||session?.data.session?.user.id!==owner||timelinePreview.current)return;
+    const rows=apps.filter(a=>/^[A-Za-z0-9_-]{1,160}$/.test(a.id)&&Object.prototype.hasOwnProperty.call(STATUS_STYLE,a.status)).slice(0,500).map(timelineSnapshot);
+    const snapshot={kind:"catalog",rows,sent:counters.envoyees,seen:counters.vues,interviews:counters.entretien,truncated:rows.length!==apps.length||apps.length>=1000,notice:notice?.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,400)||null};
+    const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(timelinePreview.current===close)timelinePreview.current=null;};
+    const receive=async(event:MessageEvent)=>{try{
+      const msg=JSON.parse(String(event.data));if(timelinePreview.current!==close||!active()||msg.nonce!==nonce)return;
+      if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+      if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(!connected||typeof msg.value!=="string")return;
+      const fresh=await getSupabaseClient().auth.getSession();if(timelinePreview.current!==close||!active()||fresh.data.session?.user.id!==owner)return;
+      if(msg.action==="timelineSelect"&&rows.some(r=>r.id===msg.value)){const selected=apps.find(a=>a.id===msg.value);if(!selected)return;close();if(nativeLocked.current.has(selected.id)){setNotice("Vérification requise avant toute nouvelle opération.");setCatalogEpoch(v=>v+1);catalogOpened.current=false;return;}await openNativeTimeline(selected);return;}
+      if(msg.value!==""||!["timelineRefresh","timelineJobs"].includes(msg.action))return;
+      close();if(msg.action==="timelineJobs"){router.push("/jobs");return;}
+      setLoading(true);await load(fresh.data.session.access_token);if(active()){catalogOpened.current=false;setCatalogEpoch(v=>v+1);}
+    }catch{if(timelinePreview.current===close)close();}};
+    timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}
+  }
+  useEffect(()=>{
+    if(!alpha||!ownerRef.current||loading||error)return;
+    const tryOpen=()=>{if(catalogOpened.current||timelinePreview.current||document.documentElement.dataset.joblyNativeTabs!=="true"||!navigator.onLine)return;catalogOpened.current=true;void openNativeCatalog();};
+    const observer=new MutationObserver(tryOpen);observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-jobly-native-tabs"]});
+    const timer=window.setTimeout(tryOpen,150);
+    const offline=()=>{previewEpoch.current++;timelinePreview.current?.();catalogOpened.current=false;};
+    window.addEventListener("offline",offline);window.addEventListener("online",tryOpen);
+    return()=>{observer.disconnect();window.clearTimeout(timer);window.removeEventListener("offline",offline);window.removeEventListener("online",tryOpen);};
+  },[alpha,token,loading,error,apps,counters,notice,catalogEpoch,lang]);
   async function openNativeTimeline(app:Application){
     const owner=ownerRef.current;const route="/candidatures";
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
@@ -165,7 +207,7 @@ export default function CandidaturesPage() {
     const receive=async(event:MessageEvent)=>{try{
       const msg=JSON.parse(String(event.data));if(timelinePreview.current!==close||msg.nonce!==nonce||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||location.pathname+location.search!==route)return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
-      if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(msg.action==="web"||msg.action==="closed"){close();catalogOpened.current=false;setCatalogEpoch(v=>v+1);return;}
       if(!connected||msg.id!==app.id||typeof msg.value!=="string")return;
       const review=msg.action==="timelineReview"&&msg.value===app.id&&["PREPARED","USER_REVIEW"].includes(app.status);
       let payload:Record<string,unknown>|null=null;
@@ -179,6 +221,7 @@ export default function CandidaturesPage() {
       if(timelinePreview.current!==close||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||fresh.data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
       close();if(review){router.push("/applications/review/"+encodeURIComponent(app.id));return;}
       if(payload)await patch(app.id,payload,true);
+      if(sessionEpoch.current===epoch){catalogOpened.current=false;setCatalogEpoch(v=>v+1);}
     }catch{if(timelinePreview.current===close)close();}};
     timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}

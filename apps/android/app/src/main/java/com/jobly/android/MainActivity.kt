@@ -1245,6 +1245,10 @@ class MainActivity : ComponentActivity() {
         if(nativeTimeline!=null){
             if(ch.url!=webView.url||!alphaNavigation.matchesTimelineOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
             val row=nativeTimeline?:return
+            if(row.catalog!=null){
+                if(!NativeApplicationCatalogContract.permits(row.catalog,action,value))return
+                clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
+            }
             val valid=when(action){
                 "web"->value.isEmpty()
                 "timelineReview"->value.isEmpty()&&row.status in setOf("PREPARED","USER_REVIEW")

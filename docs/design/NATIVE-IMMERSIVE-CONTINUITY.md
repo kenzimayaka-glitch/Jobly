@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : catalogue natif des candidatures et clôture multidisciplinaire
+
+- Base 651ef5dbe608f67b4a894ffeca50e572bc26cf7a. Mandat propriétaire : exécuter en une passe les 52 routes au vert, sans afficher le prompt d'exécution. Audit suivant les fonctions d'architecture Compose/Nav3, UX information, accessibilité, expert Talent/Career, sécurité et QA contradictoire, avec priorité à la réutilisation. Le prompt maître demeure seul référentiel ; aucun élargissement Web/PWA.
+- /candidatures : ajout du catalogue Compose, compteurs autoritatifs, cartes cliquables, recherche et filtres, sélection par ID exact de la chronologie native existante, actualisation, navigation offres, retour du détail au catalogue. Mise en page adaptative grand texte ; verrou d'incertitude conservé. Projection limitée à 500 lignes reçues (API existante non paginée), signalement de limite, aucune prétention d'exhaustivité serveur. Les états chargement/erreur natifs et transport hors connexion restent à terminer. Aucune candidature réelle modifiée.
+- Tests instrumentés sélection/filtre/ID/duplication et contrat ajouté, empreinte du point d'entrée Android réconciliée. B8 48862584858 SUCCESS, Android 48862589746 en cours au relevé. Nouveau candidat à qualifier. La CI ne prouve pas à elle seule la complétude fonctionnelle, esthétique ou physique.
+- Registre maintenu : 20 intégrales à qualifier, 32 partielles, 65 hors périmètre. Fermeture 52/52 non acquise : poursuivre les écarts résiduels, notamment Career Journey, CV officiel, authentification, offres, média, Mobility et Partner/institutions. Aucun déploiement ni statut vert fictif.
+
+---
+
 # 11/12/2026 — PASS 01 Android : états natifs des quatre parcours Career
 
 - Base 6735aedb13b1060238a1629caee8d7448b5a95b7. B8 48861803794 SUCCESS ; Android 48861803829 en cours au relevé ; candidat Career 2e59e8c3 Android 48860642140 SUCCESS et B8 48860641873 SUCCESS.
