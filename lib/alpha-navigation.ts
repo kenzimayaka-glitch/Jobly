@@ -401,6 +401,8 @@ const CHILDREN: Partial<Record<AlphaRole,Record<string,string>>> = {
     "/admin/workspaces/[code]": "/admin/workspaces"
   },
   "talent": {
+    "/communities/[id]": "/communities",
+    "/events/[id]": "/events",
     "/ai/application": "/ai/companion",
     "/ai/interview": "/ai/companion",
     "/ai/learning": "/ai/companion",
