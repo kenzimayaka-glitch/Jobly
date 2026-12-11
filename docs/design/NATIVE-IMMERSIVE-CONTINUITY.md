@@ -2,6 +2,34 @@
 
 **Décision impérative, applicable immédiatement à toutes les reprises, passes, BULKS, prompts, audits et livraisons de JOBLY : poursuivre uniquement la version Android native Kotlin / Jetpack Compose. Les versions Web et PWA sont désormais hors périmètre de travail.** Cette instruction récente prévaut sur toute disposition antérieure contradictoire du prompt maître, de ses addenda, des cahiers des charges, plans ou documents de continuité. Elle ne diminue aucune exigence esthétique, fonctionnelle ou de sécurité applicable à Android.
 
+## Mandat impératif du propriétaire — interdiction de livraison incomplète (11 décembre 2026)
+
+**Aucune vague de construction ne peut être déclarée livrée, close ou au vert si une seule de ses pages ou exigences applicables reste incomplète, non raccordée, non qualifiée ou sans preuve.** Cette règle s'applique dès maintenant à toutes les reprises JOBLY Android et ne modifie ni les exigences du prompt maître ni la discipline de non-dérapage.
+
+- Unité de construction et de livraison : une vague de cinq pages maximum (dernière vague : deux pages). Achever les 32 pages partielles avant toute migration des 65 autres. Les recettes peuvent être mutualisées, mais jamais une clôture fictive en BULK.
+- Chaque mandat de construction impose une chaîne d'exécution complète : identifier le delta à partir des preuves existantes, coder et raccorder réellement les fonctionnalités, vérifier la parité métier et l'expérience Android, lancer les recettes ciblées, lire leurs résultats, corriger les échecs, contre-auditer les preuves, puis actualiser le registre et la continuité. Un audit, une proposition, un prompt, un plan, un commit isolé ou une CI déclenchée ne constitue pas un livrable de vague.
+- Ne pas interrompre volontairement le travail au stade de l'audit lorsqu'une correction exécutable reste accessible. Capitaliser sur l'existant, éviter les répétitions et les compilations intermédiaires inutiles ; compiler uniquement lorsque nécessaire pour obtenir une preuve du code modifié, sans réduire la couverture requise.
+- Critères de sortie cumulatifs, page par page : parité fonctionnelle exhaustive avec le référentiel métier, interface Compose complète sans WebView de secours pour les fonctions internes de la page, navigation et accès aux actions cohérents, états métier réels (chargement, vide, erreur, reprise, hors connexion selon le cahier des charges), accessibilité et esthétique conformes, autorisations et confidentialité, recettes fonctionnelles et non-régression au SHA exact, preuves visuelles et appareil requises par le prompt maître. Une réussite de tests de famille ou d'admission ne démontre pas à elle seule la complétude.
+- Interdiction des raccourcis : pas de fonctionnalité neutralisée ou reportée sans mandat, pas de faux succès, pas de baisse de seuil ni de modification de statut pour contourner une réserve, pas de passage à la vague suivante avant clôture de la vague courante. Les changements utiles mais non achevés restent des points de reprise internes, non des livraisons.
+- Si un obstacle réel (accès, environnement, quota, preuve en cours, capacité d'exécution ou validation externe indispensable) empêche la clôture, conserver la vague OUVERTE / BLOQUÉE, documenter précisément le travail effectivement réalisé, le blocage, la preuve manquante et le point de reprise. Poursuivre les corrections réalisables dans cette même vague sans attendre une autorisation déjà donnée. Ne jamais prétendre travailler en arrière-plan ou garantir une clôture non vérifiée.
+- À la clôture, inscrire les cinq verdicts individuels (deux pour la dernière vague), les références de commits et recettes, les preuves requises et l'absence de réserve bloquante ; faire évoluer le compteur uniquement à partir des pages réellement achevées et qualifiées. Les comptes rendus intermédiaires restent explicitement distincts du livrable complet.
+
+### Ordre des vagues (périmètre figé)
+
+| Vague | Routes | Cible cumulative de construction |
+|---|---|---:|
+| 1 | /career-gps, /career-gap, /readiness, /opportunity-radar, /career-journey | 25/52 |
+| 2 | /jobs, /jobs/[id], /applications/review/[id], /candidatures, /talent/cvs | 30/52 |
+| 3 | /dashboard, /, /ecosystem, /bons-plans, /campus | 35/52 |
+| 4 | /bons-plans/mobility, /bons-plans/mobility/partner/dashboard, /bons-plans/mobility/talent/request, /bons-plans/mobility/talent/status, /institution/mobility | 40/52 |
+| 5 | /communities, /communities/[id], /events, /events/[id], /events/create | 45/52 |
+| 6 | /events/payment/[paymentId], /institution, /partner, /partner/payment, /partner/settings | 50/52 |
+| 7 | /partner/kyc, /partner/onboarding | 52/52 |
+
+**Point de reprise immédiat : vague 1 OUVERTE.** Le précédent contre-audit a identifié les écarts Career (notamment reprise réseau, organisation des analyses, preuves et scénarios Journey, ouverture automatique et reprise des opérations), mais n'a produit aucune nouvelle construction. Ne pas recommencer cet audit : traiter les écarts et procéder aux recettes. Le dernier candidat applicatif 1646353b28e7e13329982a9bca87bb66b4b457c8 a obtenu Android 3/3 SUCCESS, 160/160 tests instrumentés, B8 SUCCESS ; les deux BULKS de qualification 48864961488 sont SUCCESS (20/20 et 32/32 admissions, 26/26 et 87/87 tests de contrats), avec qualification finale encore ouverte. Aucun statut promu : 20 routes intégralement codées à qualifier, 32 partielles et 65 hors périmètre. HEAD documentaire de référence avant cette règle : ebe10f9d9a9c46ad710ad1192b5a1df3ba627cce.
+
+---
+
 ## Périmètre autorisé
 - Construire et finaliser les écrans Android natifs, leurs composants, transitions, animations, navigation, accessibilité, identité visuelle, J’IA Ultra, portrait immersif, parité métier et parcours complets.
 - Réutiliser en lecture les fonctionnalités, règles, contrats API, modèles et inventaires Web existants comme référentiel métier ; ne pas recopier l'ancienne interface. Les services backend partagés restent utilisables pour Android. Intervenir sur un service partagé uniquement si indispensable au fonctionnement Android, en préservant les contrats et en documentant la nécessité ; aucune refonte Web/PWA autonome.
@@ -14,7 +42,7 @@
 - Ne pas supprimer, désactiver ou dégrader les versions existantes ni leurs données, ne pas changer IAM, secrets, production ou paiements sans mandat distinct.
 
 ## Point de reprise Android
-- Branche : `work/jobly-native-immersive-360-20261210` ; dernier candidat de code `997030f17b5711894843e556b439c6f633c91cc7`.
+- Branche : `work/jobly-native-immersive-360-20261210` ; dernier candidat de code qualifié techniquement `1646353b28e7e13329982a9bca87bb66b4b457c8`.
 - APK autonome JOBLY Design Démo : campagne 48805304953 réussie (compilation, vérification de signature, isolation et lancement hors connexion sur émulateur), artefact 16534012198. Galerie de 22 entrées de test du rendu réel, données fictives isolées ; ne constitue ni une recette métier intégrale, ni la validation physique, ni la clôture des 117 routes. L'illustration non détourée limite l'évaluation de la parallaxe du portrait. L'APK métier normal demeure distinct.
 - Dernier inventaire : 20 routes Compose intégralement codées à qualifier, 32 partielles, 65 fallback ; à réconcilier avec le registre et les preuves réelles lors de la prochaine construction. Aucun statut de route promu par la présente décision.
 - Ordre de reprise : poursuivre exclusivement l'industrialisation immersive et la construction Android intégrale, qualification Android en parallèle, corrections causales des blocages pertinents pour Android ; livrer des APK testables à chaque jalon utile. Maintenir la charte et les effets approuvés, sans faux vert.
