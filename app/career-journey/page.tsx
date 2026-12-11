@@ -111,7 +111,6 @@ export default function CareerJourneyPage() {
     const epoch=epochRef.current;const attempt=++previewSeq.current;
     const active=()=>epochRef.current===epoch&&previewSeq.current===attempt&&ownerRef.current===expected&&navigator.onLine&&location.pathname+location.search===route&&!location.hash;
     try{await authHeaders(expected);}catch{return;}if(!active())return;
-    preview.current?.();
     const count=(v:unknown)=>Array.isArray(v)&&v.length<=10000?v.length:null;
     const readiness=record.journey?.latestReadiness;
     const snapshot={readiness:typeof readiness==="number"&&Number.isInteger(readiness)&&readiness>=0&&readiness<=100?readiness:null,gaps:count(journey.latestSnapshot?.gaps),missions:count(record.missions),goals:count(record.goals),followUp:typeof journey.consentFollowUp==="boolean"?journey.consentFollowUp:null,nextAction:typeof journey.latestSnapshot?.nextBestAction==="string"?journey.latestSnapshot.nextBestAction.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,1000):null};

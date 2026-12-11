@@ -52,6 +52,13 @@
 
 ---
 
+# 11/12/2026 — Vague 1 : correction du verrou de type Journey
+
+- Recettes du premier candidat 66967c6a : B7 48889854269 SUCCESS ; compilation isolée 48889854210 et B8 48889854213 FAIL sur TS2349 dans le pont Android de Journey (appel redondant après garde preview.current). Suppression de cet appel impossible ; conservation du garde single-flight et des contrôles owner/nonce/epoch.
+- Le correctif de relecture 7f1fcbdc reste intégré. Nouvelle qualification sur le candidat corrigé requise ; aucune déclaration de clôture avant preuves. 
+
+---
+
 # 11/12/2026 — Vague 1 : contre-audit de confirmation des mutations Career
 
 - Base 66967c6a1ef1ee081a1dacc75cbc658003c9a745. Correction causale : une réponse POST positive ne suffit plus à déclarer une action Journey confirmée. Lecture GET fraîche, rapprochement par ID et attributs métier pour objectifs, missions, déclarations, revues et préférences ; recommandations rapprochées par ID. Un résultat incomplet ou discordant conserve le verrou d'incertitude. Invalidation des tentatives asynchrones obsolètes. Priorités Gap numérotées sans altérer les libellés accessibles existants.
