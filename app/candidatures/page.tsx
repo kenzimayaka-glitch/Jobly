@@ -71,6 +71,8 @@ export default function CandidaturesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const sessionEpoch=useRef(0);
   const ownerRef=useRef<string|null>(null);
+  const timelinePreview=useRef<(()=>void)|null>(null);
+  const previewEpoch=useRef(0);
 
   const load = useCallback(async (t: string) => {
     const epoch=sessionEpoch.current;
@@ -91,12 +93,12 @@ export default function CandidaturesPage() {
 
   useEffect(() => {
     let live=true;const client=getSupabaseClient();
-    const clear=()=>{sessionEpoch.current++;ownerRef.current=null;setToken(null);setApps([]);setCounters({envoyees:0,vues:0,entretien:0});setOpenId(null);setProofDraft({});setInterviewDraft({});setNotice(null);setSavingId(null);setLoading(false);};
+    const clear=()=>{previewEpoch.current++;timelinePreview.current?.();sessionEpoch.current++;ownerRef.current=null;setToken(null);setApps([]);setCounters({envoyees:0,vues:0,entretien:0});setOpenId(null);setProofDraft({});setInterviewDraft({});setNotice(null);setSavingId(null);setLoading(false);};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
     const revoke=()=>{clear();router.replace("/");};window.addEventListener("jobly:device-session-revoked",revoke);
     const epoch=sessionEpoch.current;
     void client.auth.getSession().then(({data})=>{if(!live||sessionEpoch.current!==epoch)return;if(!data.session){clear();router.replace("/");return;}ownerRef.current=data.session.user.id;setToken(data.session.access_token);void load(data.session.access_token);}).catch(()=>{if(live){clear();setError("Session indisponible.");}});
-    return()=>{live=false;sessionEpoch.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);};
+    return()=>{live=false;previewEpoch.current++;timelinePreview.current?.();sessionEpoch.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);};
   }, [router, load]);
 
   async function patch(id: string, payload: Record<string, unknown>) {
@@ -125,6 +127,24 @@ export default function CandidaturesPage() {
     }
   }
 
+  async function openNativeTimeline(app:Application){
+    const owner=ownerRef.current;const route="/candidatures";
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!alpha||!bridge||!owner||location.pathname+location.search!==route||!apps.some(a=>a.id===app.id)||!/^[A-Za-z0-9_-]{1,160}$/.test(app.id))return;
+    const epoch=sessionEpoch.current;const attempt=++previewEpoch.current;
+    const {data}=await getSupabaseClient().auth.getSession().catch(()=>({data:{session:null}}));
+    if(sessionEpoch.current!==epoch||previewEpoch.current!==attempt||data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
+    timelinePreview.current?.();
+    const nonce=crypto.randomUUID();
+    const clean=(v:string,max:number)=>v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max);
+    const date=(v:string|null|undefined)=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
+    const snapshot={id:app.id,title:clean(app.job?.title||"Offre",240),company:app.job?.companyName?clean(app.job.companyName,180):null,status:app.status,createdAt:date(app.createdAt),submittedAt:date(app.submittedAt),viewedAt:date(app.viewedAt),interviewAt:date(app.interviewAt)};
+    let timer:number|undefined;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;timelinePreview.current=null;};
+    const receive=(event:MessageEvent)=>{try{const msg=JSON.parse(String(event.data));if(msg.nonce!==nonce)return;if(msg.action==="ready")window.clearTimeout(timer);else if(msg.action==="web"||msg.action==="closed")close();}catch{close();}};
+    timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}
+  }
   const visibleApps=alpha?apps.filter(a=>stage==="all"||(stage==="progress"&&["DISCOVERED","PREPARED","USER_REVIEW","SUBMITTING","SUBMITTED","ACKNOWLEDGED"].includes(a.status))||(stage==="interview"&&a.status==="INTERVIEW")||(stage==="result"&&["OFFER","REJECTED"].includes(a.status))):apps;
   if (loading) {
     return <main className="talent-shell grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
@@ -208,6 +228,7 @@ export default function CandidaturesPage() {
                   {isOpen && (
                     <div className="mt-3.5 space-y-3 border-t border-slate-100 pt-3.5">
                       <ApplicationTimeline app={app} en={en}/>
+                      {alpha&&<button type="button" onClick={()=>void openNativeTimeline(app)} className="min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold">{en?"Native tracking preview":"Aperçu natif du suivi"}</button>}
                       {["PREPARED","USER_REVIEW"].includes(app.status)&&<Link href={"/applications/review/"+encodeURIComponent(app.id)} className="inline-flex min-h-12 items-center font-bold text-jobly-blue">{en?"Review application":"Relire la candidature"}</Link>}
                       {app.statusSource === "RECRUITER" && (
                         <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-jobly-gray">
