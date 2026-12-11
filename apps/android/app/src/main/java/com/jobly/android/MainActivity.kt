@@ -1176,7 +1176,17 @@ class MainActivity : ComponentActivity() {
                             runCatching{replyProxy.postMessage(JSONObject().put("nonce",nonce).put("action","ready").put("value","").toString())}
                         }
                         "update"->{
-                            if(nativeJobsChannel?.nonce!=nonce||nativeJobsOwner!=owner)return
+                            if(nativeJobsChannel?.nonce!=nonce||nativeJobsOwner!=owner||nativeJobsChannel?.url!=url)return
+                            if(b6){
+                                val previous=nativeB6Catalog?:return
+                                if(!previous.loading||!NativeB6CatalogContract.completeB6Route(route))return
+                                val expires=body.optLong("expiresAt",0L);if(expires-System.currentTimeMillis() !in 1L..120000L)return
+                                val next=NativeB6CatalogContract.parse(body.optJSONObject("snapshot")?:return,route)?:return
+                                if(next.loading||!alphaNavigation.matchesB6ProviderSnapshot(next))return
+                                nativeB6Catalog=next
+                                runCatching{replyProxy.postMessage(JSONObject().put("nonce",nonce).put("action","ready").put("value","").toString())}
+                                return
+                            }
                             if(detail)return
                             val next=NativeJobsSnapshot.parse(body.optJSONObject("snapshot")?:return)?:return
                             nativeJobsLang=body.optString("lang").takeIf{it in NativeTalentCopy.languages}?:"fr"

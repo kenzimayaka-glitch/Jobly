@@ -15,7 +15,7 @@ import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean};referralKyc?:string;passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;actionNotice?:string;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean};providerWriteLocked?:boolean;loadFailure?:boolean};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean};referralKyc?:string;passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;actionNotice?:string;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean};providerWriteLocked?:boolean;loadFailure?:boolean;loading?:boolean};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const completeB6Route=(route:string)=>route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
@@ -95,7 +95,8 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
 export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout,onPayoutSaved}:{route:Route;onPayoutSaved?:(draft:{provider:string;phone:string})=>void;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[retrySerial,setRetrySerial]=useState(0);
+ const handshakeRetries=useRef(0);
  const inFlight=useRef(false),uncertain=useRef(false),autoOpened=useRef<string|null>(null);
  const detail=detailRoute(route);
  const en=lang==="en";
@@ -117,7 +118,15 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(!active())return;if(!session?.user.id||(expectedOwner&&session.user.id!==expectedOwner))throw Error("session");
    const owner=session.user.id;ownerRef.current=owner;
    const opts={headers:{Authorization:"Bearer "+session.access_token},signal:ctrl.signal,cache:"no-store" as const};
-   const started=Date.now();
+   const started=Date.now();const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
+   let loadingSent=false;
+   if(completeB6Route(route)){
+    const loadingClose=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===loadingReceive)bridge.onmessage=null;if(closeRef.current===loadingClose)closeRef.current=null;ctrl.abort();};
+    const loadingReceive=(event:MessageEvent)=>{try{const msg=JSON.parse(String(event.data));if(msg.nonce!==nonce||!active()||closeRef.current!==loadingClose)return;if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;}else if(msg.action==="closed"||msg.action==="web"){loadingClose();setBusy(false);}}catch{loadingClose();}};
+    closeRef.current=loadingClose;bridge.onmessage=loadingReceive;
+    timer=window.setTimeout(()=>{if(closeRef.current!==loadingClose||connected)return;loadingClose();if(handshakeRetries.current<2&&!uncertain.current){handshakeRetries.current++;autoOpened.current=null;setRetrySerial(v=>v+1);}else setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");setBusy(false);},3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,expiresAt:started+120000,snapshot:{route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Loading":"Chargement",summary:"",loading:true}}));loadingSent=true;}catch{loadingClose();return;}
+   }
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
    try{
@@ -142,11 +151,11 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    if(thread)snapshot.commentThread=await fetchCommentThread(route,thread,snapshot,opts);
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
-   const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
+   window.clearTimeout(timer);
    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
-    if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+    if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
     if(msg.action==="web"||msg.action==="closed"){close();if(msg.action==="closed"&&completeB6Route(route)&&!uncertain.current)autoOpened.current=null;return;}
     if(!connected)return;
     if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value==="")&&!(completeB6Route(route)&&msg.action==="catalogRefresh"&&msg.value===""))return;
@@ -185,7 +194,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     }
     if(msg.action==="catalogRefresh"&&msg.value===""&&route!==mobilityPrefix+"pass"){
      if(inFlight.current||(uncertain.current&&!providerWriteLocked))return;
-     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||(expiresAt<=Date.now()&&!completeB6Route(route))){close();return;}close();inFlight.current=false;void open(campusRequest,thread,paymentPage,undefined,true,owner,providerPage,providerWriteLocked);}finally{inFlight.current=false;}return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||(expiresAt<=Date.now()&&!completeB6Route(route))){close();return;}close();inFlight.current=false;void open(campusRequest,thread,paymentPage,undefined,true,owner,completeB6Route(route)?1:providerPage,providerWriteLocked);}finally{inFlight.current=false;}return;
     }
     if(msg.action==="passRefresh"&&route===mobilityPrefix+"pass"&&msg.value===""){
      if(inFlight.current)return;
@@ -309,8 +318,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
     close();router.push(target);
    }catch{close();}};
-   closeRef.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-   try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot,expiresAt}));}catch{close();throw Error("bridge");}
+   closeRef.current=close;bridge.onmessage=receive;timer=window.setTimeout(()=>{close();if(loadingSent&&handshakeRetries.current<2&&!uncertain.current){handshakeRetries.current++;autoOpened.current=null;setRetrySerial(v=>v+1);}else setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");},3000);
+   try{bridge.postMessage(JSON.stringify({type:loadingSent?"update":"open",owner,nonce,lang,snapshot,expiresAt}));}catch{close();throw Error("bridge");}
   }catch{if(active())setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");}
   finally{if(epoch.current===ticket)setBusy(false);}
  }
@@ -324,7 +333,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   return()=>{window.clearTimeout(timer);window.removeEventListener("jobly:alpha-native-ready",attempt);window.removeEventListener("online",attempt);window.removeEventListener("focus",attempt);};
   // Automatic presentation only; exact owner/route/nonce still checked by both bridges.
   // eslint-disable-next-line react-hooks/exhaustive-deps
- },[alpha,route,needsShell,standaloneReady,busy]);
+ },[alpha,route,needsShell,standaloneReady,busy,retrySerial]);
  if(!alpha)return null;
  return <div className="mb-4"><button type="button" disabled={busy||uncertain.current||(needsShell&&!standaloneReady)} onClick={()=>void open()} className="min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{busy?(en?"Loading…":"Chargement…"):(en?"Open native Android view":"Ouvrir la vue Android native")}</button>{notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}{error&&<p role="alert" className="mt-2 text-sm">{error}</p>}{uncertain.current&&<button type="button" onClick={()=>window.location.reload()} className="min-h-12 underline">{en?"Reload and verify":"Recharger et vérifier"}</button>}</div>;
 }

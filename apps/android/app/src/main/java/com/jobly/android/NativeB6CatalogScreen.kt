@@ -18,7 +18,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null,val commentThread:NativeB6CommentThread?=null,val payoutDetails:NativePayoutDetails?=null,val commissionPage:NativeCommissionPage?=null,val referralKyc:String?=null,val passState:String?=null,val passCode:String?=null,val passUsages:Int?=null,val actionNotice:String?=null,val providerPage:NativeProviderPage?=null,val providerWriteLocked:Boolean=false,val loadFailure:Boolean=false)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null,val commentThread:NativeB6CommentThread?=null,val payoutDetails:NativePayoutDetails?=null,val commissionPage:NativeCommissionPage?=null,val referralKyc:String?=null,val passState:String?=null,val passCode:String?=null,val passUsages:Int?=null,val actionNotice:String?=null,val providerPage:NativeProviderPage?=null,val providerWriteLocked:Boolean=false,val loadFailure:Boolean=false,val loading:Boolean=false)
 internal data class NativeProviderPage(val page:Int,val hasPrevious:Boolean,val hasNext:Boolean)
 internal data class NativePayoutDetails(val provider:String?,val phone:String?)
 internal data class NativeCommissionPage(val page:Int,val hasPrevious:Boolean,val hasNext:Boolean)
@@ -43,11 +43,12 @@ internal object NativeB6CatalogContract {
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage","commentThread","payoutDetails","commissionPage","referralKyc","passState","passCode","passUsages","actionNotice","providerPage","providerWriteLocked","loadFailure")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage","commentThread","payoutDetails","commissionPage","referralKyc","passState","passCode","passUsages","actionNotice","providerPage","providerWriteLocked","loadFailure","loading")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
         val arr=o.getJSONArray("rows");require(arr.length()<=200)
+        if(o.has("loading")){require(completeB6Route(route)&&o.get("loading")==true&&arr.length()==0&&!bool("allowed")&&!bool("truncated")&&!bool("institutionsUnavailable"));require(o.keys().asSequence().toSet()==setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","loading"));return@runCatching NativeB6Catalog(route,emptyList(),false,false,false,txt(o,"heading",300),txt(o,"summary",4000),loading=true)}
         if(o.has("loadFailure")){require(completeB6Route(route)&&o.get("loadFailure")==true&&arr.length()==0&&!bool("allowed")&&!bool("truncated")&&!bool("institutionsUnavailable"));require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","loadFailure","providerWriteLocked")});val locked=if(o.has("providerWriteLocked")){require(completeB6Route(route)&&route!="/partner/referral"&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false;return@runCatching NativeB6Catalog(route,emptyList(),false,false,false,txt(o,"heading",300),txt(o,"summary",4000),providerWriteLocked=locked,loadFailure=true)}
         val seen=mutableSetOf<String>()
         val rows=(0 until arr.length()).map{i->
@@ -142,7 +143,7 @@ internal object NativeB6CatalogContract {
         val providerWriteLocked=if(o.has("providerWriteLocked")){require(completeB6Route(route)&&route!="/partner/referral"&&o.get("providerWriteLocked") is Boolean);o.getBoolean("providerWriteLocked")}else false
         NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage,commentThread,payoutDetails,commissionPage,referralKyc,passState,passCode,passUsages,actionNotice,providerPage,providerWriteLocked)
     }.getOrNull()
-    fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=if(data.loadFailure)value.isEmpty()&&action in setOf("catalogRefresh","web") else when(action){
+    fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=if(data.loading)value.isEmpty()&&action=="web" else if(data.loadFailure)value.isEmpty()&&action in setOf("catalogRefresh","web") else when(action){
         "commentsOpen"->data.allowed&&idPattern.matches(value)&&data.rows.any{it.id==value&&(data.route=="/bons-plans"||communityDetail(data.route)&&data.membership=="MEMBER"&&it.category=="POST")}
         "commentsBack"->value.isEmpty()&&data.commentThread!=null
         "campusPage"->campusPageAction(data,value)
@@ -180,6 +181,19 @@ internal object NativeB6CatalogContract {
     }
 }
 @Composable internal fun NativeB6CatalogScreen(data:NativeB6Catalog,lang:String,onAction:(String,String)->Unit){
+    if(data.loading){
+        val en=lang=="en"
+        Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+            Surface(Modifier.fillMaxSize().safeDrawingPadding()){
+                Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+                    Text(data.heading.orEmpty(),style=MaterialTheme.typography.headlineMedium)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    repeat(3){Card(Modifier.fillMaxWidth()){Spacer(Modifier.height(80.dp))}}
+                    TextButton(onClick={onAction("web","")}){Text(if(en)"Cancel" else "Annuler")}
+                }
+            }
+        };return
+    }
     if(data.loadFailure){
         val en=lang=="en"
         Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){

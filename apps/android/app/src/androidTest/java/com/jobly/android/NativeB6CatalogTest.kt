@@ -72,6 +72,9 @@ class NativeB6CatalogTest {
         val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}
         for(route in routes){
             val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Unavailable").put("summary","Refresh").put("loadFailure",true)
+            val loading=JSONObject(body.toString()).apply{remove("loadFailure");put("loading",true)}
+            val progress=requireNotNull(NativeB6CatalogContract.parse(loading,route));assertTrue(progress.loading)
+            assertFalse(NativeB6CatalogContract.permits(progress,"catalogRefresh",""));assertTrue(NativeB6CatalogContract.permits(progress,"web",""))
             val state=requireNotNull(NativeB6CatalogContract.parse(body,route))
             assertTrue(NativeB6CatalogContract.permits(state,"catalogRefresh",""))
             for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
