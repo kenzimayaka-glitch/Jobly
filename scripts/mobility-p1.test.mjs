@@ -328,3 +328,28 @@ test("B6: shared accepted-offer gate rejects interviews and unapproved salaries"
  assert.match(submission,/readAcceptedMobilityOffer\(gate.sb, application.id\)/);
  assert.doesNotMatch(preflight,/\.in\("status",\["OFFER","INTERVIEW"\]\)/);
 });
+
+test("B6 native provider dispatch preserves verified roles, exact assignment and transport-only validation",async()=>{
+ const src=readFileSync(new URL("../components/native-b6-provider.ts",import.meta.url),"utf8");
+ const ts=(await import("typescript")).default;
+ const {runInNewContext}=await import("node:vm");
+ const code=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const module={exports:{}};const id="00000000-0000-0000-0000-000000000001";
+ let role="FINANCE",kyc="VERIFIED",calls=[];
+ const fetch=async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>url.endsWith("/me")?{provider:{providerType:role,status:"ACTIVE",kycStatus:kyc}}:{assignments:[{id,status:"IN_PROGRESS",MobilityProviderService:{serviceType:role==="FINANCE"?"FINANCING":role}}]}}};
+ runInNewContext(code,{module,exports:module.exports,fetch});
+ const api=module.exports,prefix="/bons-plans/mobility/partner/";
+ const finance=await api.fetchProviderCatalog(prefix+"dossiers",{});
+ assert.equal(finance.rows[0].category,"FINANCE:IN_PROGRESS");
+ const consume=JSON.stringify({id,kind:"consume",passCode:"JOBLY-MOB-"+"a".repeat(32)});
+ const transition=JSON.stringify({id,kind:"transition",status:"COMPLETED"});
+ assert.equal(api.providerAction(prefix+"dossiers",consume,finance),null);
+ assert.equal(api.providerAction(prefix+"dossiers",transition,finance).method,"PATCH");
+ await assert.rejects(()=>api.fetchProviderCatalog(prefix+"validations",{}));
+ role="TRANSPORT";const transport=await api.fetchProviderCatalog(prefix+"validations",{});
+ assert.equal(api.providerAction(prefix+"validations",consume,transport).method,"POST");
+ assert.equal(api.providerAction(prefix+"validations",transition,transport),null);
+ assert.equal(api.providerAction(prefix+"validations",JSON.stringify({id:"foreign",kind:"consume",passCode:"JOBLY-MOB-"+"a".repeat(32)}),transport),null);
+ kyc="PENDING";await assert.rejects(()=>api.fetchProviderCatalog(prefix+"validations",{}));
+ assert.ok(calls.every(x=>x.url==="/api/mobility/partner/me"||x.url==="/api/mobility/partner/assignments"));
+});
