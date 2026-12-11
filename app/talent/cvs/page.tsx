@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useState, useRef } from "react";
 import { getSupabaseClient } from "../../../lib/supabase";
 import { useRouter } from "next/navigation";
 import PageHeader from "../../../components/PageHeader";
@@ -17,7 +17,7 @@ type CV = {
   languages: string[]; achievements: string[]; atsKeywords: string[];
   ats: number; createdAt: string;
 };
-const KEY = "jobly:talent-cvs";
+// Legacy unscoped CV drafts are deliberately never read or reassigned to another account.
 const CV_TEMPLATES = [
   { id: "classic", name: "Jobly Classic", access: "FREE", description: "Sobre, lisible et ATS-friendly." },
   { id: "modern", name: "Jobly Modern", access: "FREE", description: "Équilibre visuel et impact professionnel." },
@@ -40,10 +40,33 @@ function score(c: CV) {
   return Math.min(100, n);
 }
 
-export default function TalentCVs() {
+export default function TalentCVs(){
+  const [owner,setOwner]=useState<string|null>(null);
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    const client=getSupabaseClient();let live=true;let generation=0;let revoked=false;
+    const clear=()=>{generation++;revoked=true;setOwner(null);setLoading(false);};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+      if(!live)return;generation++;
+      if(event==="SIGNED_OUT"||!session){clear();return;}
+      if(event==="SIGNED_IN")revoked=false;
+      if(!revoked){setOwner(session.user.id);setLoading(false);}
+    });
+    window.addEventListener("jobly:device-session-revoked",clear);
+    const epoch=generation;
+    void client.auth.getSession().then(({data})=>{if(live&&generation===epoch&&!revoked){setOwner(data.session?.user.id??null);setLoading(false);}}).catch(()=>{if(live&&generation===epoch)clear();});
+    return()=>{live=false;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
+  },[]);
+  if(!owner)return <main className="grid min-h-[100dvh] place-items-center p-6 text-sm font-bold">{loading?"Chargement…":"Session requise pour accéder à vos CV."}</main>;
+  return <TalentCVWorkspace key={owner} owner={owner}/>;
+}
+
+function TalentCVWorkspace({owner}:{owner:string}) {
   const router = useRouter();
   const alpha=useAndroidAlphaNavigation();
   const [cvs, setCvs] = useState<CV[]>([]);
+  const live=useRef(false);
+  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[owner]);
   const [cv, setCv] = useState<CV>({ ...empty, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
   const [file, setFile] = useState("");
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -79,21 +102,24 @@ export default function TalentCVs() {
   };
 
   useEffect(() => {
-    try { setCvs(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {}
-    fetch("/api/entitlements", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(x => {
+    let active=true;
+    void getAccessToken().then(token=>token?fetch("/api/entitlements", { cache: "no-store",headers:{Authorization:"Bearer "+token} }):null).then(r => r?.ok ? r.json() : null).then(x => {
+      if(!active||!live.current)return;
       if (x?.subscription?.plan) setPlan(x.subscription.plan);
       if (Number.isFinite(Number(x?.entitlements?.cvAtsDownloadPriceXaf))) setCvAtsPaymentAmount(Number(x.entitlements.cvAtsDownloadPriceXaf));
       if (Number.isFinite(Number(x?.entitlements?.cvOptimizedDownloadPriceXaf))) setCvOptimizedPaymentAmount(Number(x.entitlements.cvOptimizedDownloadPriceXaf));
     }).catch(() => {});
-  }, []);
+    return()=>{active=false;};
+  }, [owner]);
 
   const ats = useMemo(() => score(cv), [cv]);
   const update = (k: keyof CV, v: string) => setCv(x => ({ ...x, [k]: v }));
-  const notify = (text: string, kind: "info" | "error" | "success" = "info") => { setMessageKind(kind); setMessage(text); };
+  const notify = (text: string, kind: "info" | "error" | "success" = "info") => { if(live.current){setMessageKind(kind); setMessage(text);} };
   async function removeImportedCv() {
     setBusy(true);
     try {
       const token = await getAccessToken();
+      if(originalMeta?.storagePath&&!token)throw new Error("Session requise pour supprimer le document original.");
       if (originalMeta?.storagePath && token) {
         const res = await fetch("/api/talent/cv/original", { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Suppression impossible.");
@@ -110,11 +136,11 @@ export default function TalentCVs() {
       const supabase = getSupabaseClient();
       const { data } = await supabase.auth.getSession();
       const session = data.session;
-      if (!session?.access_token) return null;
+      if (!live.current||session?.user.id!==owner||!session.access_token) return null;
       const expiresAt = Number(session.expires_at || 0) * 1000;
       if (!expiresAt || expiresAt - Date.now() > 60_000) return session.access_token;
       const refreshed = await supabase.auth.refreshSession();
-      return refreshed.data.session?.access_token || null;
+      return live.current&&refreshed.data.session?.user.id===owner?refreshed.data.session.access_token:null;
     } catch { return null; }
   }
 
@@ -158,19 +184,22 @@ export default function TalentCVs() {
         const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
         const profileRes = await fetch("/api/profile", { method: "PUT", headers, body: JSON.stringify({ section: "profil", displayName: next.fullName, phone: next.phone, headline: next.headline, summary: next.summary })});
         if (!profileRes.ok) throw new Error((await profileRes.json().catch(() => ({}))).message || "Le profil Jobly n’a pas pu être synchronisé.");
-        const skillsRes = await fetch("/api/profile", { method: "PUT", headers, body: JSON.stringify({ section: "skills", skills: next.skills.split(",").map(name => ({ name: name.trim() })).filter(x => x.name) })});
+        const freshToken=await getAccessToken();if(!freshToken)throw new Error("Session modifiée : synchronisation interrompue.");
+        const skillsRes = await fetch("/api/profile", { method: "PUT", headers:{...headers,Authorization:"Bearer "+freshToken}, body: JSON.stringify({ section: "skills", skills: next.skills.split(",").map(name => ({ name: name.trim() })).filter(x => x.name) })});
         if (!skillsRes.ok) throw new Error("Les compétences n’ont pas pu être synchronisées.");
         if (originalFile) {
           const form = new FormData(); form.append("file", originalFile); if (originalMeta?.pages) form.append("pages", String(originalMeta.pages));
-          const originalRes = await fetch("/api/talent/cv/original", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+          const originalToken=await getAccessToken();if(!originalToken)throw new Error("Session modifiée : import interrompu.");
+          const originalRes = await fetch("/api/talent/cv/original", { method: "POST", headers: { Authorization: `Bearer ${originalToken}` }, body: form });
           const originalBody = await originalRes.json().catch(() => ({}));
           if (!originalRes.ok) throw new Error(originalBody.message || "Le CV original n’a pas pu être enregistré.");
           setOriginalMeta({ storagePath: originalBody.storagePath });
         }
       }
+      if(!live.current||!await getAccessToken())return;
       const all = [next, ...cvs.filter(x => x.id !== next.id)];
-      setCvs(all); localStorage.setItem(KEY, JSON.stringify(all)); setCv(next);
-      notify("CV enregistré : version Jobly, données de profil et document original sont conservés.", "success");
+      setCvs(all); setCv(next);
+      notify("Profil et compétences synchronisés"+(originalFile?" ; original enregistré.":".")+" Version éditée disponible dans cette session uniquement.", "success");
     } catch (err) { notify(err instanceof Error ? err.message : "Enregistrement impossible.", "error"); }
     finally { setBusy(false); }
   }
@@ -200,6 +229,7 @@ export default function TalentCVs() {
         if (res.status === 401) throw new Error("Ta session Jobly n’est plus valide. Reconnecte-toi puis réessaie.");
         throw new Error(data.message || "Import impossible.");
       }
+      if(!live.current||!await getAccessToken())return;
       setExtracted(data.cv);
       setOriginalMeta({ pages: data.pages });
       setOriginalFile(f);
@@ -222,7 +252,7 @@ export default function TalentCVs() {
 
   async function exportPdf(service: "ATS" | "OPTIMIZED" = "ATS", paymentId?: string) {
     const included = plan !== "FREE";
-    if (!included) {
+    if (!included&&!paymentId) {
       openCvPayment(service === "OPTIMIZED" ? "CV_OPTIMIZED_DOWNLOAD" : "CV_ATS_DOWNLOAD");
       return;
     }
@@ -236,6 +266,7 @@ export default function TalentCVs() {
         throw new Error(data.message || "Téléchargement impossible.");
       }
       const blob = await res.blob();
+      if(!live.current||!await getAccessToken())return;
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${cv.fullName || "CV-Jobly"}-${service === "OPTIMIZED" ? "Jobly-optimise" : "ATS"}.pdf`; a.click(); URL.revokeObjectURL(url);
       notify(service === "OPTIMIZED" ? "CV Jobly optimisé téléchargé." : "CV ATS téléchargé.", "success");
     } catch (err) { notify(err instanceof Error ? err.message : "Téléchargement impossible.", "error"); }
@@ -264,6 +295,7 @@ export default function TalentCVs() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "Impossible de lancer le paiement.");
+      if(!live.current||!await getAccessToken())return;
       if (data.included) {
         setCvPaymentOpen(false);
         await exportPdf(cvPaymentFeature === "CV_OPTIMIZED_DOWNLOAD" ? "OPTIMIZED" : "ATS");
@@ -288,6 +320,7 @@ export default function TalentCVs() {
       const res = await fetch(`/api/payments/${cvPaymentId}/verify`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "Vérification impossible.");
+      if(!live.current||!await getAccessToken())return;
       if (data.payment?.status !== "SUCCESSFUL") {
         setCvPaymentMessage(`Statut du paiement : ${data.verification?.status || data.payment?.status || "inconnu"}. Validez le paiement puis réessayez.`);
         return;
