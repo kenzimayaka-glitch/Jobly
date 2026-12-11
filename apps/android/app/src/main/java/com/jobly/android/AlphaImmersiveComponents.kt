@@ -59,6 +59,22 @@ internal fun alphaGutterForWidth(widthDp: Int): Dp = when {
         content = content)
 }
 
+// Clickable variant uses the same shapes and palette; retains native semantics and enabled state.
+@Composable internal fun AlphaImmersiveCard(
+    onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    featured: Boolean = false, content: @Composable ColumnScope.() -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Card(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (featured) scheme.primaryContainer else scheme.surface,
+            contentColor = if (featured) scheme.onPrimaryContainer else scheme.onSurface),
+        border = BorderStroke(1.dp, if (featured) scheme.primary.copy(alpha = .25f) else scheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (featured) 3.dp else 1.dp),
+        content = content)
+}
+
 // Press feedback is not success feedback. The business callback remains untouched.
 @Composable internal fun AlphaImmersiveButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,

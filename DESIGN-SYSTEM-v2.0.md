@@ -12,6 +12,8 @@ Le document historique v2.0 ci-dessous est conservé. Pour les surfaces de la re
 | AlphaImmersiveButton | ouverture offre, CTA Career, consultation B6 | codé, pression 0,97, haptique conditionnelle, cible 48dp ; morphing confirmé non livré |
 | AlphaMetricProgress | Career, détail offre, missions | codé, valeur réelle et sémantique finale |
 | AlphaSkeletonCard | chargement offres/B6 | codé, transition bornée, sans boucle ; shimmer complet restant |
+| Bento Talent | trois indicateurs métier réels, deux colonnes + carte large, une colonne en mode compact/grands caractères | codé, qualification visuelle restante |
+| Navigation Talent | pilule flottante opaque, quatre destinations et rail existant | codé, rétractation native restant |
 | alphaContentGutter | listes/détails des familles concernées | codé, espacement adaptatif ; tablette/fold à tester |
 
 Les composants visuels ne manipulent ni API ni données privées. Aucun changement des contrats d'actions. Ce socle n'est pas une certification d'esthétique ni de complétude des routes. Restent notamment le vrai glassmorphism avec fallback, Bento adaptatif avancé, shared elements, morphing sur confirmation serveur, scroll motion natif, rétractation native, photos et Ultra, captures, mesures et accessibilité. Utiliser les primitives existantes et les étendre selon les exigences résiduelles, pas de seconde bibliothèque concurrente.

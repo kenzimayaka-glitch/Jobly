@@ -164,19 +164,33 @@ internal object NativeTalentHomeContract {
         val stats=listOf(Triple(copy("Offres disponibles","Available jobs"),NativeTalentHomeContract.count(data.offers),"/jobs"),
             Triple(copy("Candidatures envoyées","Applications sent"),NativeTalentHomeContract.count(data.applications),"/candidatures"),
             Triple(copy("Profil professionnel","Professional profile"),NativeTalentHomeContract.percent(data.completion),"/career-os"))
-        stats.forEach{(label,value,route)->Card(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=64.dp)){
-            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                Text(label);Text(value,style=MaterialTheme.typography.titleLarge)
-                if(value=="—")Text(copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
+        // Bento adapts to available width and font scale; real metrics and routes are unchanged.
+        val statTile: @Composable (Triple<String,String,String>,Modifier,Boolean)->Unit = { stat,slot,featured ->
+            val (label,value,route)=stat
+            AlphaImmersiveCard(onClick={navigate(route)},modifier=slot.heightIn(min=96.dp),featured=featured){
+                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(label,style=MaterialTheme.typography.labelLarge)
+                    Text(value,style=MaterialTheme.typography.headlineMedium)
+                    if(value=="—")Text(copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
+                }
             }
-        }}
+        }
+        if(compact){
+            stats.forEach{statTile(it,Modifier.fillMaxWidth(),it.third=="/career-os")}
+        }else{
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                statTile(stats[0],Modifier.weight(1f),false)
+                statTile(stats[1],Modifier.weight(1f),false)
+            }
+            statTile(stats[2],Modifier.fillMaxWidth(),true)
+        }
         Text(copy("Offres recommandées","Recommended jobs"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
         when{
             data.recommendations==null -> Text(copy("Recommandations indisponibles","Recommendations unavailable"))
             data.recommendations.isEmpty() -> Text(copy("Aucune recommandation disponible","No recommendations available"))
             else -> data.recommendations.take(3).forEach{offer->
                 val route=NativeTalentHomeContract.offerRoute(offer)
-                Card(onClick={route?.let(onNavigate)},enabled=route!=null,modifier=Modifier.fillMaxWidth()){
+                AlphaImmersiveCard(onClick={route?.let(onNavigate)},enabled=route!=null,modifier=Modifier.fillMaxWidth()){
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                         Text(offer.title,style=MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(offer.company,offer.location).joinToString(" · ").ifBlank{copy("Détails dans l’offre","Details in listing")})
@@ -193,7 +207,10 @@ internal object NativeTalentHomeContract {
         links.forEach{(label,route)->OutlinedButton(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label)}}
     }
     }
-    if(!wide)NativeTalentTabs(lang,false,navigate,Modifier.fillMaxWidth())
+    if(!wide)Surface(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),
+        shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp){
+        NativeTalentTabs(lang,false,navigate,Modifier.fillMaxWidth())
+    }
     }
     }
     }
@@ -205,7 +222,7 @@ internal object NativeTalentHomeContract {
     if(wide)NavigationRail(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationRailItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
             icon={Icon(androidx.compose.ui.res.painterResource(icon),null)},label={Text(label(name))},alwaysShowLabel=true)}
-    }else NavigationBar(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
+    }else NavigationBar(modifier=modifier,containerColor=Color.Transparent,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationBarItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
             icon={Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={Text(label(name),style=MaterialTheme.typography.labelSmall,maxLines=2)},alwaysShowLabel=true)}
     }
