@@ -1,3 +1,9 @@
+# 11/12/2026 — B8 correction assertion de non-régression B6
+- B8 48725348203 4/5, job 149781394844 : test provider workspace exige préfixe exact val detail=communityDetail(route), alors que la condition workspaceRoutes a été ajoutée en tête. Remplacement par contrôle de présence dans la même expression des clauses Community, Event, prestataires et nouveaux workspaces ; exigences conservées et renforcées, aucune modification fonctionnelle du parseur.
+- B6 48725348083 SUCCESS et B7 48725348268 SUCCESS sur 0b0500c1 ; Web 48725348282 CANCELLED, Android encore en cours au dernier relevé. Relancer les contrats B8 et Android via push du test ; ne pas déclarer vert sans nouvelle preuve. Pas de changement PROD.
+
+---
+
 # 11/12/2026 — B6 passe 8 complément : recettes applicatives synthétiques
 - Après 0b0500c1, contrôles de non-régression : agrégats commissions refusés si nombre exact serveur différent du nombre retourné (prévention troncature silencieuse), clipboard natif refuse service indisponible. Aucun changement des règles métier.
 - Suite test:mobility-p1 enrichie de recettes exécutant réellement le module de projection avec réponses HTTP synthétiques : parrainage correct/incorrect, commissions et zéro réel, montant négatif, statut KYC soumis, absence de données privées, profil, scope institution autorisé/refusé, réponse 403, Mobility. Complément aux tests instrumentés Compose. Ne vaut pas E2E hébergée avec comptes réels.

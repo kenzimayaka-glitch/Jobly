@@ -386,7 +386,7 @@ test("B6 provider native flow uses verified provider roles and existing assignme
 
 test("B6 provider workspace has exact role navigation, scoped reports and explicit existing service publication",()=>{
  const n=read(k+"NativeB6ProviderActions.kt"),s=read(k+"NativeB6CatalogScreen.kt"),p=read("components/NativeB6CatalogPreview.tsx"),w=read("components/native-b6-provider.ts");
- assert.match(s,/val detail=communityDetail\(route\).*route in NativeB6ProviderContract.routes.*route in NativeB6ProviderContract.workspaceRoutes/);
+ const detailExpression=s.match(/val detail=([^\n]+)/)?.[1]||"";for(const clause of ["communityDetail(route)","eventDetail(route)","route in NativeB6ProviderContract.routes","route in NativeB6ProviderContract.workspaceRoutes","route in workspaceRoutes"])assert.ok(detailExpression.includes(clause),clause);
  assert.match(s,/NativeB6ProviderContract.validWorkspace\(route,it,rows\)/);
  assert.match(n,/it.href in workspaceLinks\(role\)/);
  assert.match(w,/!ids.has\(x.id\)/);
