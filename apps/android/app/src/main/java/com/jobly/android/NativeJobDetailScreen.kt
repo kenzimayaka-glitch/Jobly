@@ -110,7 +110,7 @@ internal object NativeApplicationReviewContract {
 }
 
 /** Recorded milestones only; no invented historical stages or mutation actions. */
-internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?)
+internal data class NativeApplicationTimelineData(val id:String,val title:String,val company:String?,val status:String,val createdAt:String?,val submittedAt:String?,val viewedAt:String?,val interviewAt:String?,val statusSource:String?=null)
 internal object NativeApplicationTimelineContract {
     fun parseDate(value:String):java.util.Date {
         require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z").matches(value))
@@ -118,20 +118,48 @@ internal object NativeApplicationTimelineContract {
         return requireNotNull(parser.parse(value))
     }
     fun parse(o:org.json.JSONObject):NativeApplicationTimelineData?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt")})
+        require(o.keys().asSequence().all{it in setOf("id","title","company","status","createdAt","submittedAt","viewedAt","interviewAt","statusSource")})
         fun text(k:String,max:Int):String?{val v=o.opt(k);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun date(k:String):String?=text(k,40)?.also{parseDate(it)}
         val id=requireNotNull(text("id",160));require(NativeApplicationReviewContract.route(id)!=null)
         val status=requireNotNull(text("status",32));require(status.matches(Regex("[A-Z_]{1,32}")))
-        NativeApplicationTimelineData(id,requireNotNull(text("title",240)).also{require(it.isNotBlank())},text("company",180),status,date("createdAt"),date("submittedAt"),date("viewedAt"),date("interviewAt"))
+        NativeApplicationTimelineData(id,requireNotNull(text("title",240)).also{require(it.isNotBlank())},text("company",180),status,date("createdAt"),date("submittedAt"),date("viewedAt"),date("interviewAt"),text("statusSource",32)?.also{require(it in setOf("CANDIDATE","RECRUITER"))})
     }.getOrNull()
+    fun permits(data:NativeApplicationTimelineData,action:String,value:String):Boolean {
+        if(data.statusSource!="CANDIDATE")return false
+        return when(action){
+            "timelineProof"->data.status=="DISCOVERED"&&value.length in 1..2048&&runCatching{val u=java.net.URI(value);u.scheme in setOf("https","http")&&u.host!=null&&u.userInfo==null}.getOrDefault(false)
+            "timelineInterview"->data.status in setOf("SUBMITTED","ACKNOWLEDGED")&&runCatching{parseDate(value);true}.getOrDefault(false)
+            "timelineDecision"->data.status in setOf("SUBMITTED","ACKNOWLEDGED","INTERVIEW")&&value in setOf("OFFER","REJECTED")
+            else->false
+        }
+    }
     fun milestones(data:NativeApplicationTimelineData)=listOf("created" to data.createdAt,"submitted" to data.submittedAt,"viewed" to data.viewedAt).mapNotNull{(key,value)->value?.let{key to parseDate(it)}}.sortedBy{it.second}
 }
-@Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier,onReview:()->Unit={}){
+@Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier,onReview:()->Unit={},onAction:(String,String)->Unit={_,_->}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun format(value:java.util.Date)=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT,if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(value)
     val events=NativeApplicationTimelineContract.milestones(data)
+    var action by remember(data.id){mutableStateOf<String?>(null)}
+    var input by remember(data.id){mutableStateOf("")}
+    var confirmed by remember(data.id){mutableStateOf(false)}
+    fun select(next:String){action=next;input="";confirmed=false}
+    val candidate=data.statusSource=="CANDIDATE"
+    if(action!=null)Dialog(onDismissRequest={action=null;input="";confirmed=false},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,dismissOnClickOutside=false)){
+        Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surface){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Text(label("Confirmer la mise à jour","Confirm update"),style=MaterialTheme.typography.titleLarge)
+            when(action){
+                "timelineProof"->OutlinedTextField(input,{input=it.take(2048);confirmed=false},label={Text(label("Lien de preuve","Proof URL"))},singleLine=true)
+                "timelineInterview"->OutlinedTextField(input,{input=it.take(10);confirmed=false},label={Text("AAAA-MM-JJ / YYYY-MM-DD")},singleLine=true)
+                "timelineDecision"->{Row{RadioButton(input=="OFFER",{input="OFFER";confirmed=false});Text(label("Acceptée","Accepted"))};Row{RadioButton(input=="REJECTED",{input="REJECTED";confirmed=false});Text(label("Refusée","Rejected"))}}
+            }
+            val value=if(action=="timelineInterview")input+"T00:00:00.000Z" else input.trim()
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(confirmed,{confirmed=it});Text(label("Je confirme cette déclaration.","I confirm this declaration."))}
+            Button(onClick={val selected=action?:return@Button;if(confirmed&&NativeApplicationTimelineContract.permits(data,selected,value)){action=null;onAction(selected,value);input=""}},enabled=confirmed&&NativeApplicationTimelineContract.permits(data,action.orEmpty(),value),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Enregistrer","Save"))}
+            TextButton(onClick={action=null;input="";confirmed=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Annuler","Cancel"))}
+        }}
+    }
     LazyColumn(modifier.fillMaxSize().testTag("native-application-timeline").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("Suivi de candidature","Application tracking"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
         item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -142,6 +170,11 @@ internal object NativeApplicationTimelineContract {
         if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
         items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
         data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
+        if(candidate&&data.status in setOf("DISCOVERED","SUBMITTED","ACKNOWLEDGED","INTERVIEW"))item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            if(data.status=="DISCOVERED")OutlinedButton(onClick={select("timelineProof")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Joindre une preuve","Attach proof"))}
+            if(data.status in setOf("SUBMITTED","ACKNOWLEDGED"))OutlinedButton(onClick={select("timelineInterview")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Déclarer un entretien","Record interview"))}
+            if(data.status in setOf("SUBMITTED","ACKNOWLEDGED","INTERVIEW"))OutlinedButton(onClick={select("timelineDecision")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Déclarer un résultat","Record result"))}
+        }}}
         item{if(data.status in setOf("PREPARED","USER_REVIEW"))OutlinedButton(onClick=onReview,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-review")){Text(label("Relire la candidature","Review application"))};Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
     }
 }
