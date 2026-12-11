@@ -370,7 +370,7 @@ function JobDetailInner() {
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
     if(generation!==detailGeneration.current||session?.data.session?.user.id!==owner||window.location.pathname+window.location.search!==route)return;
     detailBridge.current?.close();
-    const nonce=crypto.randomUUID();const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\\x00-\\x1f\\x7f-\\x9f]/g," ").trim().slice(0,max):null;
+    const nonce=crypto.randomUUID();const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):null;
     const pct=(v:unknown)=>{const n=detailPercent(v);return n===null?null:Math.round(n);};
     const match=activeMatch&&activeMatch.expiresAt>Date.now()?activeMatch:null;
     const snapshot={offer:{id:params.id,source,title:clean(displayTitle,240),company:clean(company,180),location:clean(normalizedLocationLabel,180),contract:clean(contract,80),remote:clean(remote,80),match:pct(match?.score),expired:deadlineExpired},companyDescription:clean(job?.company?.description,1600),facts:headerFacts.map(x=>clean(x.value,240)??"").filter(Boolean),sections:displaySections.slice(0,18).map(s=>({key:s.key,title:clean(s.title,180),kind:s.kind,items:s.items.slice(0,12).map(x=>clean(x,1600)??"").filter(Boolean)})),criteria:(match?.criteria??[]).map(x=>({id:clean(x.id,100),title:clean(x.label,180),status:x.status,score:pct(x.score),required:x.required})),confidence:pct(match?.confidence),deadline:clean(deadline,120),truncated:displaySections.some(s=>s.items.length>12||s.items.some(x=>x.length>1600))||String(job?.company?.description??"").length>1600};
