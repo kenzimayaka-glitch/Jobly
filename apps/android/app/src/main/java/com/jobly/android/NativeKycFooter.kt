@@ -10,14 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /** Legal content stays in the same composition; never clears the current KYC form or clock. */
-@Composable internal fun NativeKycFooter(enabled: Boolean = true, modifier: Modifier = Modifier) {
+@Composable internal fun NativeKycFooter(enabled: Boolean = true, modifier: Modifier = Modifier, language:String="fr") {
     var legal by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             TextButton(onClick = { legal = "/legal/terms" }, enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Conditions") }
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(if(language=="en")"Terms" else "Conditions") }
             TextButton(onClick = { legal = "/legal/privacy" }, enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Confidentialité") }
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(if(language=="en")"Privacy" else "Confidentialité") }
         }
         Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA",
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 4.dp))
@@ -36,6 +36,6 @@ import androidx.compose.ui.unit.dp
                     }
                     doc.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
-            }, confirmButton = { TextButton(onClick = { legal = null }) { Text("Fermer") } })
+            }, confirmButton = { TextButton(onClick = { legal = null }) { Text(if(language=="en")"Close" else "Fermer") } })
     }
 }

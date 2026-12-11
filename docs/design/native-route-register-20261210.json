@@ -223,11 +223,11 @@
     {
       "route": "/auth/activation",
       "source": "app/auth/activation/page.tsx",
-      "blob": "f2b87fae799862ff918c1fb4d2306026e6db435d",
+      "blob": "8782e801494ad4bbdb78f7966cc6b9069b913472",
       "bulk": "B2",
-      "android": "PARTIAL_NATIVE_ACTIVATION_OPT_IN_PENDING_INTEGRATION",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "managed invited account; POST activation six-digit code, PUT identifier/password/confirmation, POST activation/contact request/verify provider 6–10 digit email OTP; server flags and grants retained",
-      "proof": "NativeActivationScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; isolated hosted E2E pending",
+      "proof": "NativeActivationScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; isolated hosted E2E pending; c00a7ac0: native default FR/EN, feature-disabled state, all existing form stages and navigation, recovery password visibility, canonical HTTPS API, ephemeral proof/grant. Source construction only; physical and hosted success still pending. No flag activation.",
       "baselineBlob": "e8b9133c59f3fd75fa496eaba087aa3531e8fe25"
     },
     {
@@ -242,11 +242,11 @@
     {
       "route": "/auth/recovery",
       "source": "app/auth/recovery/page.tsx",
-      "blob": "ad21120689a6d2e430d85c1f655d0442a73cb2f5",
+      "blob": "a68b687f4bdbd678a889aab2338fd69ad67f456e",
       "bulk": "B2",
-      "android": "PARTIAL_NATIVE_RECOVERY_OPT_IN_PENDING_INTEGRATION",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "public recovery request/verify/reset, password/identifier modes; POST /api/auth/recovery, feature flag, scoped encrypted HttpOnly server proof; existing Web fallback and login",
-      "proof": "NativeRecoveryScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; CI pending; isolated hosted client needed",
+      "proof": "NativeRecoveryScreen.kt, MainActivity.kt, NativeImmersiveContractsTest.kt; CI pending; isolated hosted client needed; c00a7ac0: native default FR/EN, feature-disabled state, all existing form stages and navigation, recovery password visibility, canonical HTTPS API, ephemeral proof/grant. Source construction only; physical and hosted success still pending. No flag activation.",
       "baselineBlob": "5d9dbdd32d6a30d608b2cb5f473b578330eca1e6"
     },
     {
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "d5935828def6aaf7a769949fd6f75fb0e0dcfcd0",
-    "tree": "3408dfb3e64dd813d8d9a643b0cd9ab603a84b86",
+    "commit": "c00a7ac0b6d587ad8e6a022731532d2ce3c4cd89",
+    "tree": "f627d9078ece9c1027ba2ba9ec33fb0a0fd5d6d2",
     "verifiedPages": 117,
     "verifiedApis": 218,
-    "updatedBlobHashes": 48,
-    "qualification": "Source inventory only; status and functional parity unchanged."
+    "updatedBlobHashes": 2,
+    "qualification": "Two changed page blobs verified directly at c00a7ac0; no qualification implied."
   }
 }

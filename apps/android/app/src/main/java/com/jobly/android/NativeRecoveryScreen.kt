@@ -211,7 +211,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             }
             }
             }
-            NativeKycFooter(enabled = !busy)
+            NativeKycFooter(enabled = !busy,language=language)
         }
     }
 }

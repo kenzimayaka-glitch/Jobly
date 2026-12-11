@@ -60,6 +60,12 @@ class NativeImmersiveContractsTest {
         assertEquals(null,NativeLoginContract.scopedDestination(partner.copy(route="/"),"recovery"))
         assertEquals(null,NativeLoginContract.scopedDestination(partner,"https://example.org"))
     }
+    @Test fun identityPresentationAcceptsOnlyKnownLanguagesAndExplicitGate() {
+        assertEquals(NativeIdentityPresentation("fr",true),NativeIdentityPresentation.parse("open"))
+        assertEquals(NativeIdentityPresentation("en",false),NativeIdentityPresentation.parse("open:en:disabled"))
+        assertEquals(NativeIdentityPresentation("fr",true),NativeIdentityPresentation.parse("open:fr:enabled"))
+        for(raw in listOf("open:ar:enabled","open:en:true","open:fr:enabled:extra","https://evil.example","", "open:en"))assertNull(NativeIdentityPresentation.parse(raw))
+    }
     @Test fun recoveryContractKeepsServerProofScopeAndCodePolicy() {
         val origin = "https://jobly.example"
         assertTrue(NativeRecoveryContract.accepts("$origin/auth/recovery", origin))

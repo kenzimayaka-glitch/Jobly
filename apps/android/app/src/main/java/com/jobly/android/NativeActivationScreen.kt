@@ -251,7 +251,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     }
                 }
             }
-            NativeKycFooter(enabled = !busy)
+            NativeKycFooter(enabled = !busy,language=language)
         }
     }
 }
