@@ -1,6 +1,12 @@
 package com.jobly.android
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,6 +64,22 @@ internal object NativeTalentHomeContract {
     val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
         copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
     val scrollState=rememberScrollState()
+    val context=LocalContext.current
+    val accessibility=context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+    var accessible by remember(accessibility){mutableStateOf(accessibility?.isTouchExplorationEnabled==true)}
+    DisposableEffect(accessibility){val listener=android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener{accessible=it};accessibility?.addTouchExplorationStateChangeListener(listener);onDispose{accessibility?.removeTouchExplorationStateChangeListener(listener)}}
+    var tabsVisible by remember{mutableStateOf(true)}
+    val threshold=with(LocalDensity.current){24.dp.toPx()}.toInt().coerceAtLeast(1)
+    LaunchedEffect(scrollState,motion,accessible,threshold){
+        tabsVisible=true
+        if(motion&&!accessible){var anchor=scrollState.value
+            snapshotFlow{scrollState.value to scrollState.canScrollForward}.collect{(offset,canForward)->
+                if(offset==0||!canForward){tabsVisible=true;anchor=offset}
+                else if(offset-anchor>=threshold){tabsVisible=false;anchor=offset}
+                else if(anchor-offset>=threshold){tabsVisible=true;anchor=offset}
+            }
+        }
+    }
     val limit=with(LocalDensity.current){32.dp.toPx()}
     val canMove=motion&&data.allowMotion&&data.cutout
     val travel by remember(scrollState,limit,canMove){derivedStateOf{if(canMove)(scrollState.value*.10f).coerceIn(0f,limit) else 0f}}
@@ -207,9 +229,11 @@ internal object NativeTalentHomeContract {
         links.forEach{(label,route)->OutlinedButton(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label)}}
     }
     }
-    if(!wide)Surface(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),
-        shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp){
-        NativeTalentTabs(lang,false,navigate,Modifier.fillMaxWidth())
+    if(!wide)AnimatedVisibility(visible=tabsVisible||!motion||accessible,enter=expandVertically()+fadeIn(),exit=shrinkVertically()+fadeOut()){
+        Surface(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),
+            shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp){
+            NativeTalentTabs(lang,false,navigate,Modifier.fillMaxWidth())
+        }
     }
     }
     }

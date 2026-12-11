@@ -138,7 +138,7 @@ jobs:
 
   android-emulator-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -169,4 +169,19 @@ jobs:
           script: |
             adb devices -l
             trap 'adb logcat -d -t 500 || true' EXIT
-            timeout 12m gradle -p apps/android --no-daemon --console=plain -PjoblyBaseUrl=https://jobly.test :app:connectedDebugAndroidTest --stacktrace
+            # Retry dependency throttling only, never assertion failures.
+            log="$RUNNER_TEMP/jobly-instrumentation.log"
+            rc=1
+            for attempt in 1 2 3; do
+              if timeout 12m gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:connectedDebugAndroidTest --stacktrace > "$log" 2>&1; then
+                cat "$log"
+                rc=0
+                break
+              else
+                rc=$?
+                cat "$log"
+              fi
+              if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|HTTP[^[:digit:]]+429|429 Too Many Requests' "$log" || grep -Eq 'There (was|were) [0-9]+ failure|tests completed, [1-9][0-9]* failed|ComposeTimeoutException' "$log"; then break; fi
+              sleep $((attempt * 30))
+            done
+            exit "$rc"

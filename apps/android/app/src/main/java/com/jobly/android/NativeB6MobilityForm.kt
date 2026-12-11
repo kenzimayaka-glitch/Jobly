@@ -3,6 +3,9 @@ package com.jobly.android
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -100,15 +103,25 @@ internal object NativeB6MobilityFormContract {
     val a=NativeB6MobilityFormContract.point(from)?:return
     val b=NativeB6MobilityFormContract.point(to)?:return
     val en=lang=="en";val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary
+    var zoom by remember(a,b){mutableFloatStateOf(1f)}
+    var pan by remember(a,b){mutableStateOf(Offset.Zero)}
     AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(if(en)"Geographic overview" else "Aperçu géographique",style=MaterialTheme.typography.titleMedium)
         Text(from.title+" → "+to.title)
-        Canvas(Modifier.fillMaxWidth().height(132.dp).semantics{contentDescription=from.title+" — "+to.title}){
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedButton(onClick={zoom=(zoom-.5f).coerceAtLeast(1f);if(zoom==1f)pan=Offset.Zero},enabled=zoom>1f,modifier=Modifier.weight(1f)){Text("−")}
+            OutlinedButton(onClick={zoom=1f;pan=Offset.Zero},modifier=Modifier.weight(2f)){Text(if(en)"Reset" else "Recentrer")}
+            OutlinedButton(onClick={zoom=(zoom+.5f).coerceAtMost(4f)},enabled=zoom<4f,modifier=Modifier.weight(1f)){Text("+")}
+        }
+        Canvas(Modifier.fillMaxWidth().height(180.dp).clipToBounds().pointerInput(a,b){
+            detectTransformGestures{_,delta,factor,_->zoom=(zoom*factor).coerceIn(1f,4f);pan=if(zoom==1f)Offset.Zero else Offset((pan.x+delta.x).coerceIn(-size.width.toFloat(),size.width.toFloat()),(pan.y+delta.y).coerceIn(-size.height.toFloat(),size.height.toFloat()))}
+        }.semantics{contentDescription=from.title+" — "+to.title}){
             val latMin=minOf(a.first,b.first);val lngMin=minOf(a.second,b.second)
             val dy=maxOf(kotlin.math.abs(a.first-b.first),0.1);val dx=maxOf(kotlin.math.abs(a.second-b.second),0.1)
             val pad=20.dp.toPx();val scale=minOf((size.width-2*pad).coerceAtLeast(1f)/dx.toFloat(),(size.height-2*pad).coerceAtLeast(1f)/dy.toFloat())
             fun pos(p:Pair<Double,Double>)=Offset((size.width-dx.toFloat()*scale)/2+(p.second-lngMin).toFloat()*scale,(size.height+dy.toFloat()*scale)/2-(p.first-latMin).toFloat()*scale)
-            val start=pos(a);val end=pos(b);drawLine(primary,start,end,strokeWidth=3.dp.toPx());drawCircle(secondary,6.dp.toPx(),start);drawCircle(primary,5.dp.toPx(),end)
+            fun transformed(p:Pair<Double,Double>):Offset{val origin=Offset(size.width/2,size.height/2);return origin+(pos(p)-origin)*zoom+pan}
+            val start=transformed(a);val end=transformed(b);drawLine(primary,start,end,strokeWidth=3.dp.toPx());drawCircle(secondary,6.dp.toPx(),start);drawCircle(primary,5.dp.toPx(),end)
         }
         Text(if(en)"Straight-line illustration; no road routing or live location." else "Tracé à vol d’oiseau, sans itinéraire routier ni localisation en direct.",style=MaterialTheme.typography.bodySmall)
     }}

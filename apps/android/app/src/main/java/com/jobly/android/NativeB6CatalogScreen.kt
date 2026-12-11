@@ -2,6 +2,7 @@ package com.jobly.android
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
@@ -249,8 +250,9 @@ internal object NativeB6CatalogContract {
             }
         };return
     }
-    var query by remember(data){mutableStateOf("")}
-    var category by remember(data){mutableStateOf(data.campusPage?.category?:"ALL")}
+    var query by remember(data.route){mutableStateOf("")}
+    var category by remember(data.route,data.campusPage?.category){mutableStateOf(data.campusPage?.category?:"ALL")}
+    LaunchedEffect(data.rows,category,data.campusPage){if(data.campusPage==null&&category!="ALL"&&data.rows.none{it.category==category})category="ALL"}
     if(data.commentThread!=null){val thread=data.commentThread;Dialog(onDismissRequest={onAction("commentsBack","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){Surface(Modifier.fillMaxSize().safeDrawingPadding()){LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Text(label("Commentaires","Comments"),style=MaterialTheme.typography.headlineMedium);OutlinedButton(onClick={onAction("commentsBack","")}){Text(label("Retour","Back"))}};if(thread.comments.isEmpty())item{Text(label("Aucun commentaire","No comments"))};items(thread.comments,key={it.id}){c->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(c.author,style=MaterialTheme.typography.titleMedium);Text(c.content);Text(c.date,style=MaterialTheme.typography.bodySmall)}}};if(thread.truncated)item{Text(label("Historique partiel : utilisez la vue complète.","Partial history: use the full view."))};item{OutlinedButton(onClick={onAction("web","")}){Text(label("Vue complète","Full view"))}}}}};return}
     val categories=if(data.campusPage!=null)listOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB","INSTITUTION") else listOf("ALL")+data.rows.map{it.category}.distinct().sorted()
     fun categoryLabel(c:String)=when(c.substringAfterLast(":")){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");"PROPOSED"->label("Proposée","Proposed");"ACCEPTED"->label("Acceptée","Accepted");"DECLINED"->label("Refusée","Declined");"IN_PROGRESS"->label("En cours","In progress");"COMPLETED"->label("Terminée","Completed");"CANCELLED"->label("Annulée","Cancelled");"SERVICE"->label("Service","Service");"REPORT"->label("Rapport","Report");"AVAILABLE"->label("Disponible","Available");"APPLIED"->label("Candidature transmise","Application submitted");"LOCKED"->label("Non accessible","Unavailable");else->c}
@@ -275,7 +277,9 @@ internal object NativeB6CatalogContract {
                 if(mobilityForm&&!data.providerWriteLocked)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route.endsWith("/talent/status")){val from=data.rows.firstOrNull{it.id=="route-depart"};val to=data.rows.firstOrNull{it.id=="route-arrivee"};if(from!=null&&to!=null)item{NativeMobilityRouteDiagram(from,to,lang)}}
                 if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
-                if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={val page=data.campusPage;if(page!=null&&c!="INSTITUTION"&&c!=page.category)onAction("campusPage","1:"+c)else category=c},label={Text(categoryLabel(c))})}
+                if(!detail)item{LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=2.dp)){
+                    items(categories,key={it}){c->FilterChip(selected=category==c,onClick={val page=data.campusPage;if(page!=null&&c!="INSTITUTION"&&c!=page.category)onAction("campusPage","1:"+c)else category=c},label={Text(categoryLabel(c))},modifier=Modifier.heightIn(min=48.dp))}
+                }}
                 if((data.route=="/communities"||communityDetail)&&!data.allowed)item{Text(label("Abonnement actif requis pour accéder aux communautés.","An active subscription is required to access communities."));Button(onClick={onAction("subscribe","")}){Text(label("Abonnement","Subscription"))}}
                 if(communityDetail&&data.allowed)item{
                     when(data.membership){

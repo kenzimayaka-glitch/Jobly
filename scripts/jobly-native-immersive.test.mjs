@@ -368,7 +368,10 @@ test("B6 Mobility estimate and request preserve canonical pricing, verified offe
  assert.match(w,/fetch\("\/api\/matches\/last-accepted",opts\)/);
  assert.match(p,/close\(\);onMobilityDraft\(draft,applicationId\);return;/);
  assert.match(request,/application\?\.id!==applicationId/);
- assert.match(request,/JSON.stringify\(\{id:payload.request.id\}\)/);
+ assert.match(request,/finishMobilityAttempt\(owner,requestId,true\)/);
+ assert.match(request,/submitNativeMobilityRequest\(draft,application.id,requestId,token,current\)/);
+ assert.doesNotMatch(request,/localStorage|sessionStorage/);
+ assert.match(read("lib/mobility-client-session.ts"),/scope!==owner/);
  assert.doesNotMatch(n,/Authorization|requestMethod="POST"|SharedPreferences/);
  assert.match(read("app/bons-plans/mobility/page.tsx"),/NativeB6CatalogPreview route="\/bons-plans\/mobility"/);
 });
@@ -504,12 +507,14 @@ test("Native job detail offers only explicit canonical owner-revalidated actions
  test("Four Career views open automatically only after the owner-scoped native shell handshake",()=>{const p=read("components/career/CareerSurface.tsx");assert.ok(p.includes('document.documentElement.dataset.joblyNativeTabs!=="true"'));assert.ok(p.includes('autoOpened.current=key;void openNativeProjection()'));assert.ok(p.includes('observer.disconnect()'));});
 
 test("Mobility shared transport: deterministic submission, exact owner readback, conflicts and no replay",async()=>{
- const ts=(await import("typescript")).default,{runInNewContext}=await import("node:vm"),{webcrypto}=await import("node:crypto");
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm"),{webcrypto}=await import("node:crypto");
  const module={exports:{}},calls=[];let dossier=null,postStatus=201,ownerCurrent=true;
  const draft={depart:"YAOUNDE",arrivee:"DOUALA",housing:"CHAMBRE"},cities={YAOUNDE:{name:"Yaoundé"},DOUALA:{name:"Douala"}};
  const response=(status,body)=>({status,ok:status>=200&&status<300,json:async()=>body});
  const fetch=async(url,opts)=>{calls.push({url,method:opts.method||"GET"});if(url.includes("?requestId="))return dossier?response(200,dossier):response(404,{});if(url==="/api/matches/last-accepted")return response(200,{application:{id:"app-1",recruiterJobId:"job-1"}});if(url==="/api/mobility/request"&&opts.method==="POST"){const body=JSON.parse(opts.body);dossier={request:{id:body.requestId,applicationId:"app-1",salarySource:"RECRUITER_OFFER",departCity:"Yaoundé",arriveeCity:"Douala",housingType:"CHAMBRE"},costs:["TRANSPORT","HOUSING","INSTALLATION"].map(category=>({category})),decision:{id:"d-1"}};return response(postStatus,{request:{id:body.requestId}});}throw Error("unexpected request");};
- runInNewContext(ts.transpileModule(read("components/native-mobility-submission.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch,crypto:webcrypto,TextEncoder,require:(p)=>{assert.equal(p,"@/lib/cities");return {CAMEROON_CITIES:cities};}});
+ const source=stripTypeScriptTypes(read("components/native-mobility-submission.ts")).replace(/^import\s*\{\s*CAMEROON_CITIES\s*\}\s*from\s*"@\/lib\/cities";/m,"").replace(/\bexport\s+(?=(?:async\s+)?function\s)/g,"");
+ assert.doesNotMatch(source,/^\s*(?:import|export)\s/m);
+ runInNewContext(source+"\nmodule.exports={mobilitySubmissionId,submitNativeMobilityRequest};",{module,fetch,crypto:webcrypto,TextEncoder,CAMEROON_CITIES:cities});
  const {mobilitySubmissionId,submitNativeMobilityRequest}=module.exports;
  const id=await mobilitySubmissionId("owner-1","app-1",draft);
  assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -523,10 +528,14 @@ test("Mobility shared transport: deterministic submission, exact owner readback,
  ownerCurrent=false;assert.equal((await submit()).state,"refused");assert.equal(calls.filter(x=>x.method==="POST").length,2);
 });
 test("Mobility session memory isolates account changes and recovers only via owner-authenticated server",async()=>{
- const ts=(await import("typescript")).default,{runInNewContext}=await import("node:vm"),module={exports:{}},calls=[];
- runInNewContext(ts.transpileModule(read("lib/mobility-client-session.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch:async(url,opts)=>{calls.push({url,opts});return {ok:true,status:200,json:async()=>({request:{id:"server-owned"}})};}});
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm"),module={exports:{}},calls=[];
+ const source=stripTypeScriptTypes(read("lib/mobility-client-session.ts")).replace(/\bexport\s+(?=(?:async\s+)?function\s)/g,"");
+ assert.doesNotMatch(source,/^\s*(?:import|export)\s/m);
+ runInNewContext(source+"\nmodule.exports={beginMobilityAttempt,pendingMobilityAttempt,finishMobilityAttempt,resolveMobilityRequestId,clearMobilitySession};",{module,fetch:async(url,opts)=>{calls.push({url,opts});return {ok:true,status:200,json:async()=>({request:{id:"server-owned"}})};}});
  const m=module.exports,opts={headers:{Authorization:"Bearer fixture"}};
  assert.equal(m.beginMobilityAttempt("a",{id:"id-a",applicationId:"app-a"}),true);assert.equal(m.beginMobilityAttempt("a",{id:"id-b",applicationId:"app-b"}),false);m.finishMobilityAttempt("a","id-a",true);assert.equal(await m.resolveMobilityRequestId("a",opts),"id-a");assert.equal(calls.length,0);
  assert.equal(m.pendingMobilityAttempt("b"),null);assert.equal(await m.resolveMobilityRequestId("b",opts),"server-owned");assert.equal(calls[0].url,"/api/mobility/request?current=1");assert.equal(calls[0].opts.cache,"no-store");assert.equal(calls[0].opts.redirect,"error");
  m.clearMobilitySession();assert.equal(await m.resolveMobilityRequestId("a",opts),"server-owned");
 });
+
+test("Pass 1 native CV draft preview/export is explicit and local, not official document or network",()=>{const n=read(k+"NativeCvLocalPreview.kt"),hub=read(k+"NativeJobDetailScreen.kt");assert.match(n,/ActivityResultContracts.CreateDocument\("application\/pdf"\)/);assert.match(n,/NativeCvHubContract.draft/);assert.match(n,/SecureFlagPolicy.SecureOn/);assert.match(n,/require\(uri.scheme=="content"\)/);assert.doesNotMatch(n,/HttpURLConnection|SharedPreferences|WebView|fetch\(/);assert.match(hub,/native-cv-local-preview/);assert.match(hub,/send\("cvEditSave"\)/);assert.match(hub,/send\("cvEditPreview"\)/);});

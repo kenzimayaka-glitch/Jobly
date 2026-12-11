@@ -78,7 +78,13 @@ internal object NativeJobsCopy {
             item {
                 AlphaImmersiveHeading(label("title"))
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
-                if(data.basketCount!=null&&data.basketCount>0)OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("review")+" ("+data.basketCount+")")}
+                if(data.basketCount!=null&&data.basketCount>0){
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        AlphaImmersiveButton(onClick={query="";filter=NativeJobsFilter.BASKET},modifier=Modifier.weight(1f).testTag("native-jobs-basket")){Text(label("basket")+" ("+data.basketCount+")")}
+                        OutlinedButton(onClick=onFull,modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text(label("review"))}
+                    }
+                    if(filter==NativeJobsFilter.BASKET&&data.basketCount>shown.size)Text(label("partial"),style=MaterialTheme.typography.bodySmall)
+                }
                 Text(NativeTalentHomeContract.count(data.total),style=MaterialTheme.typography.titleLarge)
                 if(data.total==null)Text(label("unknown"))
                 OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),label={Text(label("search"))},singleLine=true)

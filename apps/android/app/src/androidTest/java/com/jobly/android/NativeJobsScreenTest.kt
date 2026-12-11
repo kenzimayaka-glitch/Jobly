@@ -47,5 +47,14 @@ class NativeJobsScreenTest {
         assertEquals(listOf(selected),NativeJobsContract.filter(listOf(selected,b),"",NativeJobsFilter.BASKET))
         assertEquals(emptyList<NativeJobsOffer>(),NativeJobsContract.filter(listOf(a,b),"",NativeJobsFilter.BASKET))
     }
+    @Test fun basketButtonOpensNativeFilteredListWithoutInvokingFallback(){
+        var fallback=0
+        compose.setContent{AlphaDesignTheme("light"){NativeJobsScreen(NativeJobsData(listOf(a.copy(inBasket=true),b),total=2,basketCount=1),"fr",{},{},{fallback++})}}
+        compose.onNodeWithTag("native-jobs-basket").performClick()
+        compose.onNodeWithTag("native-jobs-list").performScrollToIndex(2)
+        compose.onNodeWithText("Ingénieur").assertExists()
+        compose.onNodeWithText("Stage").assertDoesNotExist()
+        compose.runOnIdle{assertEquals(0,fallback)}
+    }
     @Test fun copyComplete(){for(lang in listOf("fr","en","ar","pt","es","sw"))for(key in NativeJobsCopy.keys)assertTrue(NativeJobsCopy.text(key,lang)!=key)}
 }

@@ -34,7 +34,7 @@ internal object NativeEcosystemContract {
     fun accepts(url:String,origin:String):Boolean = url==origin+"/ecosystem" || url==origin+"/ecosystem?mode=switcher"
     fun validAction(action:String):Boolean = action in setOf("talent","recruiter","partner","institution","web")
 }
-@Composable private fun EcosystemCard(item:NativeEcosystemItem,onSelect:()->Unit,modifier:Modifier=Modifier){
+@Composable private fun EcosystemCard(item:NativeEcosystemItem,onSelect:()->Unit,modifier:Modifier=Modifier,enabled:Boolean=true){
     val assets=LocalContext.current.assets
     val image by produceState<ImageBitmap?>(null,item.asset,assets){
         value=withContext(Dispatchers.IO){runCatching{
@@ -43,7 +43,7 @@ internal object NativeEcosystemContract {
             }
         }.getOrNull()}
     }
-    Card(onClick=onSelect,modifier=modifier.heightIn(min=144.dp),
+    Card(onClick=onSelect,enabled=enabled,modifier=modifier.heightIn(min=144.dp),
         colors=CardDefaults.cardColors(containerColor=item.tone,contentColor=item.ink),
         shape=RoundedCornerShape(24.dp)){
         Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
@@ -91,8 +91,8 @@ internal object NativeEcosystemCopy {
                     Modifier.semantics { heading() },style=MaterialTheme.typography.headlineLarge)
                 Text(label(if(switcher)"switchBody" else "body"))
                 if(wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.weight(1f))}
-                } else items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.fillMaxWidth())}
+                    items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.weight(1f),enabled=!selected)}
+                } else items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.fillMaxWidth(),enabled=!selected)}
                 OutlinedButton(onClick={select("institution")},enabled=!selected,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(label("institution"))
                 }
