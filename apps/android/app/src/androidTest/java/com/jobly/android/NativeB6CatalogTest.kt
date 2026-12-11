@@ -60,6 +60,14 @@ class NativeB6CatalogTest {
         assertTrue(NativeB6CatalogContract.permits(plans,"mobility",""))
         assertFalse(NativeB6CatalogContract.permits(plans,"createEvent",""))
     }
+    @Test fun nativeCatalogRefreshIsReadOnlyAndRouteBound(){
+        val route="/partner/profile"
+        val data=NativeB6Catalog(route,emptyList(),false,true,false)
+        assertTrue(NativeB6CatalogContract.permits(data,"catalogRefresh",""))
+        assertFalse(NativeB6CatalogContract.permits(data,"catalogRefresh","mutation"))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(route="/admin"),"catalogRefresh",""))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(route="/partner/referral"),"catalogRefresh",""))
+    }
     @Test fun nativeMobilityPassStatesNeverExposeAnUnverifiedCode(){
         val route="/bons-plans/mobility/talent/pass"
         val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Pass").put("summary","").put("passState","LOCKED")
