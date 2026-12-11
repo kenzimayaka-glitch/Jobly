@@ -160,7 +160,7 @@ export async function getOfflineDocument(userId: string): Promise<Blob | null> {
       request.onerror = () => reject(request.error);
     });
   } finally { db.close(); }
-  if (!record || record.kind !== "document") return null;
+  if (!record || record.kind !== "document" || record.userId !== userId) return null;
   const key = await getEncryptionKey(userId);
   const iv = record.iv instanceof ArrayBuffer ? new Uint8Array(record.iv) : new Uint8Array(record.iv);
   const encrypted = record.ciphertext instanceof ArrayBuffer ? record.ciphertext : new Uint8Array(record.ciphertext).buffer;
@@ -201,13 +201,15 @@ export async function getOfflineSnapshot(userId?: string, expectedAuthUserId?: s
       request.onerror = () => reject(request.error);
     });
   } finally { db.close(); }
-  if (!record) return null;
+  if (!record || record.userId !== resolvedUserId || record.kind !== "snapshot") return null;
   const snapshot = await decryptRecord<OfflineSnapshot>(record);
-  if (new Date(snapshot.expiresAt).getTime() <= Date.now()) {
+  if (snapshot.userId !== resolvedUserId || !snapshot.authUserId) return null;
+  if (expectedAuthUserId && snapshot.authUserId !== expectedAuthUserId) return null;
+  const expiry = new Date(snapshot.expiresAt).getTime();
+  if (!Number.isFinite(expiry) || expiry <= Date.now()) {
     await clearOfflineData(resolvedUserId, snapshot.authUserId);
     return null;
   }
-  if (expectedAuthUserId && snapshot.authUserId !== expectedAuthUserId) return null;
   return snapshot;
 }
 
