@@ -53,6 +53,7 @@ internal object NativeB6MobilityFormContract {
     var result by remember(data){mutableStateOf<Map<String,Long>?>(null)}
     var busy by remember(data){mutableStateOf(false)}
     var failed by remember(data){mutableStateOf(false)}
+    var confirm by remember(data,depart,arrivee,housing){mutableStateOf(false)}
     val salaryValue=salary.toLongOrNull()
     LaunchedEffect(depart,arrivee,housing,salary,calculate){
         result=null;failed=false;busy=false
@@ -68,8 +69,15 @@ internal object NativeB6MobilityFormContract {
     Text(l("Logement","Housing"));NativeB6MobilityFormContract.housing.sorted().forEach{kind->FilterChip(selected=housing==kind,onClick={housing=kind},label={Text(when(kind){"CHAMBRE"->l("Chambre","Room");"STUDIO"->"Studio";else->l("Appartement","Apartment")})})}
     if(isRequest){
         val value=JSONObject().put("depart",depart).put("arrivee",arrivee).put("housing",housing).toString()
-        Text(l("Vérifiez la carte puis confirmez l'ouverture du dossier dans le parcours complet. Aucun dossier n'est créé ici.","Review the map and confirm the request in the full flow. No request is created here."))
-        Button(onClick={onAction("mobilityDraft",value)},enabled=NativeB6MobilityFormContract.valid(data,value)){Text(l("Vérifier le trajet","Review journey"))}
+        Text(l("Le salaire provient uniquement de l’offre acceptée. La convention employeur et les conditions d’éligibilité sont vérifiées par JOBLY.","Salary comes only from the accepted offer. JOBLY verifies the employer agreement and eligibility."))
+        if(confirm){
+            Text(l("Confirmez l’ouverture du dossier pour ces villes et ce logement. Aucun financement n’est approuvé à cette étape.","Confirm opening the request for these cities and housing. No funding is approved at this stage."))
+            Button(onClick={confirm=false;onAction("mobilitySubmit",value)},enabled=NativeB6MobilityFormContract.valid(data,value),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Confirmer ma demande","Confirm request"))}
+            TextButton(onClick={confirm=false}){Text(l("Annuler","Cancel"))}
+        }else{
+            Button(onClick={confirm=true},enabled=NativeB6MobilityFormContract.valid(data,value),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Ouvrir mon dossier","Open request"))}
+        }
+        OutlinedButton(onClick={onAction("mobilityDraft",value)},enabled=NativeB6MobilityFormContract.valid(data,value)){Text(l("Vérifier la carte détaillée","Review detailed map"))}
     }else{
         OutlinedTextField(value=salary,onValueChange={salary=it.filter(Char::isDigit).take(16)},label={Text(l("Salaire mensuel indicatif (FCFA)","Indicative monthly salary (XAF)"))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
         Button(onClick={calculate++},enabled=!busy&&salaryValue!=null&&salaryValue in 0L..9007199254740991L){Text(l("Calculer","Calculate"))}
