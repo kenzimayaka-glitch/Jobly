@@ -27,4 +27,17 @@ export function readDetailMatch(owner:string,id:string,source:string):DetailMatc
  if(!current||current.expires<=Date.now()){current=null;return null;}
  return current.owner===owner?current.rows.get(source+":"+id)??null:null;
 }
-export function clearDetailMatches(){current=null;}
+export function clearDetailMatches(){current=null;nativeDetailIntent=null;}
+
+// One-shot presentation intent issued only by a verified native catalogue click.
+// No storage, credential, offer content or authorization grant.
+let nativeDetailIntent:{owner:string;route:string;expires:number}|null=null;
+export function requestNativeDetail(owner:string,route:string){
+ if(owner&&/^\/jobs\/[A-Za-z0-9_-]{1,160}\?source=(discovery|recruiter)$/.test(route))nativeDetailIntent={owner,route,expires:Date.now()+15_000};
+}
+export function consumeNativeDetail(owner:string,route:string){
+ const value=nativeDetailIntent;
+ if(!value)return false;
+ nativeDetailIntent=null;
+ return value.owner===owner&&value.route===route&&value.expires>Date.now();
+}
