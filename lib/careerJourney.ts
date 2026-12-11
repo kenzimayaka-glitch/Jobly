@@ -199,6 +199,8 @@ export async function updateMission(supabase: any, userId: string, missionId: st
     REASSESS: [],
   };
   if (action === "REASSESS") throw Object.assign(new Error("La réévaluation est une action de parcours, pas une transition de mission."), { status: 400 });
+  if (!Object.prototype.hasOwnProperty.call(transitions,action)) throw Object.assign(new Error("Action de mission invalide."), { status: 400 });
+  if (patch.expectedStatus !== undefined && patch.expectedStatus !== mission.status) throw Object.assign(new Error("La mission a changé. Rechargez le parcours."), { status: 409 });
   if (!transitions[action].includes(mission.status)) {
     throw Object.assign(new Error("Transition de mission invalide : " + mission.status + " → " + (status ?? action) + "."), { status: 409 });
   }
