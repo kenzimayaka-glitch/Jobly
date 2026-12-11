@@ -151,7 +151,7 @@ test("Private native editor is opt-in and secure, and uses existing explicit Web
  assert.match(p,/openPreview\("editor"\)/);
  assert.match(p,/mode!=="editor"\|\|!connected/);
  assert.match(p,/fresh.data.session\?\.user.id!==owner/);
- assert.match(p,/await confirm\(edited\)/);
+ assert.match(p,/await confirmNative\(edited\)/);assert.match(p,/before.recipient!==data.recipient/);assert.match(p,/after\?\.application.status==="SUBMITTED"/);
  assert.match(p,/body:JSON.stringify\(\{letterText:edited\}\)/);
 });
 test("Timeline review shortcut is limited to the exact selected prepared application",()=>{
@@ -169,7 +169,7 @@ test("Native tracking mutations require explicit confirmation, owner and recruit
  assert.match(n,/securePolicy=SecureFlagPolicy.SecureOn/);
  assert.match(a,/NativeApplicationTimelineContract.permits\(row,action,value\)/);
  assert.match(a,/put\("id",row.id\)/);
- assert.match(p,/if\(payload\)await patch\(app.id,payload\)/);
+ assert.match(p,/if\(payload\)await patch\(app.id,payload,true\)/);assert.match(p,/body.application\?\.id===id&&exact/);
  assert.match(p,/fresh.data.session\?\.user.id!==owner/);
  assert.match(p,/patchBusy.current/);
  assert.match(api,/actions.length!==1/);

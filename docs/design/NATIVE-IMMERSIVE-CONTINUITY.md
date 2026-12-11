@@ -24,6 +24,13 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : contre-recette des contrats candidatures
+
+- Base 8a1af549d18f0c2312da95fe0ad9bc30952ace6b. B8 48859555889 du premier candidat 33c82d24 : 7/8, typecheck/inventaire SUCCESS, native-contracts en échec sur deux assertions statiques qui attendaient les anciens appels confirm(edited) et patch(app.id,payload). Correction des assertions pour exiger les nouveaux raccordements Android et leurs contrôles supplémentaires (destinataire, statut, ID/champ relu). Aucune suppression de recette. B7 48859555659 SUCCESS. Nouveau candidat soumis à CI ; résultats exacts à relever.
+- Toujours 52 admissions dans la matrice, aucune qualification de parité déclarée. Aucun déploiement ni envoi réel.
+
+---
+
 # 11/12/2026 — PASS 01 Android : contrôle contradictoire matrice et disponibilité Radar
 
 - Base 33c82d24dbebf746b256ed2a65007e3483322ccf. Correction du cas /ecosystem dans les 52 admissions : contrat NativeEcosystemContract dédié (pas un onglet Talent), origine et action admin refusée. Opportunity Radar : état Compose d'expiration recalculé pendant la consultation, bouton désactivé à échéance, seconde vérification à l'action ; aucune offre supprimée ni score inventé. Test instrumenté limite temporelle et rendu indisponible ajouté.
