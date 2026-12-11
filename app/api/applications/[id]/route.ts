@@ -33,6 +33,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     const actions=["proofUrl","interviewAt","status"].filter(k=>Object.prototype.hasOwnProperty.call(b,k));
     if(actions.length!==1||Object.keys(b).length!==1)return NextResponse.json({message:"Une seule action de suivi est requise."},{status:400});
     const conflict=()=>NextResponse.json({message:"Le statut a changé ou cette action est indisponible. Actualisez la candidature."},{status:409});
+    if(existing.statusSource!=="CANDIDATE")return conflict();
     const payload: Record<string, unknown> = { updatedAt: new Date().toISOString() };
 
     if (typeof b.proofUrl === "string" && b.proofUrl.trim()) {
@@ -52,7 +53,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     if (typeof b.interviewAt === "string" && b.interviewAt) {
       if(!["SUBMITTED","ACKNOWLEDGED"].includes(existing.status)||existing.statusSource==="RECRUITER")return conflict();
       const instant=new Date(b.interviewAt);
-      if(!Number.isFinite(instant.getTime()))return NextResponse.json({message:"Date d’entretien invalide."},{status:400});
+      if(!Number.isFinite(instant.getTime())||instant.toISOString()!==b.interviewAt)return NextResponse.json({message:"Date d’entretien invalide."},{status:400});
       payload.interviewAt = instant.toISOString();
       if (existing.status === "SUBMITTED" || existing.status === "ACKNOWLEDGED") {
         payload.status = "INTERVIEW";
