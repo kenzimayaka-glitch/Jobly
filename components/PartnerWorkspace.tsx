@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -201,6 +202,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
         />
 
         <div className="mx-auto w-full max-w-3xl px-5 py-5 sm:px-6">
+          {alpha&&partner&&<NativeB6CatalogPreview route={paymentOnly?"/partner/payment":referralOnly?"/partner/referral":"/partner"}/>}
           {toastMessage && <button onClick={()=>setToastMessage("")} className="mb-4 w-full rounded-2xl bg-emerald-50 p-3 text-left text-xs font-extrabold text-emerald-700">{toastMessage}</button>}
           {alpha&&!focused&&<AlphaWorkspaceOverview eyebrow="Partenaire" title={institution?.organizationName||"Mes commissions"} description="Suivez vos gains et accédez aux outils de parrainage et de paiement." metrics={[{label:"À payer",value:!commissionsAvailable?null:formatXAF(totals.payable,"F"),href:"/partner/payment"},{label:"Déjà payé",value:!commissionsAvailable?null:formatXAF(totals.paid,"F"),href:"/partner/payment"},{label:"En attente",value:!commissionsAvailable?null:formatXAF(totals.pending,"F"),href:"/partner/payment"}]} actions={[{label:"Parrainage",href:"/partner/referral"},{label:"Paiements et coordonnées",href:"/partner/payment"},{label:kyc.label,href:"/partner/kyc"}]}/>}
           {!alpha&&<><h1 className="font-heading text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-navy sm:text-[32px]">

@@ -19,6 +19,29 @@ export async function GET(request:NextRequest){
   if(partner.error)throw Error("PARTNER_LOOKUP");
   if(!partner.data)return reply({message:"Profil partenaire requis."},403);
   const code=partner.data.referralCode;
+  const view=request.nextUrl.searchParams.get("view");
+  if(view!==null){
+   if(!["/partner","/partner/payment","/partner/profile","/partner/settings"].includes(view))return reply({message:"Vue invalide."},400);
+   const owned=await db.from("Partner").select("id,kycStatus,payoutProvider").eq("userId",actor.data.id).maybeSingle();
+   if(owned.error||!owned.data)throw Error("PARTNER_LOOKUP");
+   const profile=owned.data;
+   const review=await db.from("PartnerKyc").select("status").eq("partnerId",profile.id).maybeSingle();
+   if(review.error)throw Error("KYC_LOOKUP");
+   const kyc=review.data?.status==="SUBMITTED"?"SUBMITTED":typeof profile.kycStatus==="string"?profile.kycStatus:"UNAVAILABLE";
+   const payout=["ORANGE_MONEY","MTN_MOMO"].includes(profile.payoutProvider)?profile.payoutProvider:null;
+   if(view==="/partner/profile"||view==="/partner/settings")return reply({route:view,kyc,payout});
+   const commissions=await db.from("Commission").select("status,amount,currency").eq("partnerId",profile.id).limit(1001);
+   if(commissions.error||!Array.isArray(commissions.data)||commissions.data.length>1000)throw Error("COMMISSION_LOOKUP");
+   const totals={payable:0,paid:0,pending:0};
+   for(const c of commissions.data){
+    if(c.currency!=="XAF"||typeof c.amount!=="number"||!Number.isFinite(c.amount)||c.amount<0)throw Error("COMMISSION_AMOUNT");
+    if(c.status==="PAID")totals.paid+=c.amount;
+    else if(c.status==="PAYABLE"||c.status==="PAYMENT_EXECUTED")totals.payable+=c.amount;
+    else totals.pending+=c.amount;
+   }
+   if(Object.values(totals).some(v=>!Number.isFinite(v)||v>Number.MAX_SAFE_INTEGER))throw Error("COMMISSION_TOTAL");
+   return reply({route:view,kyc,payout,totals});
+  }
   if(typeof code!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(code))throw Error("REFERRAL_CODE");
   const link=referralUrl(code);
   const url=new URL(link);

@@ -397,3 +397,15 @@ test("B6 provider workspace has exact role navigation, scoped reports and explic
  assert.match(n,/Confirmer la publication de ce service/);
  assert.match(read("app/bons-plans/mobility/partner/layout.tsx"),/kycStatus === "VERIFIED"/);
 });
+
+test("B6 workspace uses owner and role bound bridge, exact referral copy and institution scope",()=>{
+ const w=read("components/native-b6-workspaces.ts"),p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),a=read(k+"AlphaNativeNavigation.kt");
+ assert.ok(w.includes("/api/partner/native-referral"));assert.ok(w.includes("/api/institution/overview"));
+ assert.ok(w.includes("institutionId&&id!==institutionId"));assert.ok(p.includes("fetchWorkspaceCatalog(route,opts,lang,institutionId)"));
+ assert.ok(n.includes("copyReferral"));assert.ok(a.includes('state?.role=="partner"'));assert.ok(a.includes('state?.role=="institution"'));
+ assert.ok(read(k+"MainActivity.kt").includes('if(action=="copyReferral")'));
+ assert.ok(read("components/InstitutionNativeOverview.tsx").includes("institutionId={data.institution.id}"));
+ const route=read("app/api/partner/native-referral/route.ts");
+ assert.ok(route.includes('.eq("partnerId",profile.id)'));assert.ok(route.includes('review.data?.status==="SUBMITTED"?"SUBMITTED"'));
+ assert.doesNotMatch(route,/payoutPhone|identityFront|documentContent|access_token/);
+});

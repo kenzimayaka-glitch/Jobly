@@ -8,7 +8,8 @@ import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation"
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
-type Route=`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
+import {workspaceRoute,fetchWorkspaceCatalog,type WorkspaceRoute} from "./native-b6-workspaces";
+type Route=WorkspaceRoute|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string};
@@ -87,7 +88,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId}:{route:Route;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -101,7 +102,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
   window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
   return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
- },[route]);
+ },[route,institutionId]);
  async function open(){
   if(busy||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
@@ -115,7 +116,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const started=Date.now();
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
-   if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts),route};}
+   if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId),route};}
+   else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts),route};}
    else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
    else{

@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import InstitutionAlphaNav from "@/components/InstitutionAlphaNav";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
@@ -151,7 +152,7 @@ export default function InstitutionalMobilityDashboard() {
         {message && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{message}</p>}
 
         {data && (
-          <><InstitutionAlphaNav authorized={true}/>{alpha&&<nav className="mt-4 flex flex-wrap gap-2" aria-label="Opérations Mobility">{[["Programmes","programs"],["Dossiers","applications"],["Affectations","assignments"],["Échéanciers","schedules"],["Justificatifs","evidence"]].map(([label,id])=><a key={id} href={"#mob-"+id} className="alpha-filter inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold">{label}</a>)}</nav>}
+          <><InstitutionAlphaNav authorized={true}/><NativeB6CatalogPreview route="/institution/mobility"/>{alpha&&<nav className="mt-4 flex flex-wrap gap-2" aria-label="Opérations Mobility">{[["Programmes","programs"],["Dossiers","applications"],["Affectations","assignments"],["Échéanciers","schedules"],["Justificatifs","evidence"]].map(([label,id])=><a key={id} href={"#mob-"+id} className="alpha-filter inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold">{label}</a>)}</nav>}
             <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Kpi label="Institutions autorisées" value={data.institutions.length} />
               <Kpi label="Programmes" value={data.programs.length} />

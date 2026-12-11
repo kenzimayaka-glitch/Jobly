@@ -593,18 +593,18 @@
       "source": "app/institution/mobility/page.tsx",
       "blob": "72589cb419087c6e3d2082142515e1f822e6f94d",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Institution dashboard/applications/programs/providers, allocation/assignment/disbursement; institution ownership, independent finance verification.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/institution",
       "source": "app/institution/page.tsx",
       "blob": "2ae38d2f23094d9fdcde97d5065bb31e97facc1d",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Institution dashboard/intelligence/logout and existing InstitutionNativeOverview; full native parity not proven.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/jia/android-assist",
@@ -791,45 +791,45 @@
       "source": "app/partner/page.tsx",
       "blob": "6f2b3343204d66d69053dade84fa1dbda7783fe3",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace/PartnerDashboard; /api/partner/profile and /commissions; preserve affiliate roles.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/partner/payment",
       "source": "app/partner/payment/page.tsx",
       "blob": "2fbdb9fab435f0719bed88caad9042b4ec000c75",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/partner/profile",
       "source": "app/partner/profile/page.tsx",
       "blob": "3cf07fa7b17d6af7b56de26fd1b200f682ccfeeb",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "GET/PUT /api/partner/profile; payout provider and phone, KYC.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/partner/referral",
       "source": "app/partner/referral/page.tsx",
       "blob": "ceda04f070396cc498d770c93896ced5cc90f5ea",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace referralOnly and /api/partner/profile; share/copy existing link.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/partner/settings",
       "source": "app/partner/settings/page.tsx",
       "blob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "AccountSettings ecosystem PARTNER; existing settings actions, no new grants.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven."
     },
     {
       "route": "/pass/[code]",
@@ -1886,7 +1886,7 @@
     {
       "route": "/api/partner/native-referral",
       "source": "app/api/partner/native-referral/route.ts",
-      "blob": "f6dc430297d94d6d592d46d31b7e653777915c34"
+      "blob": "e035fae2ecd71b545c4481b6f94d8e69e3702c03"
     },
     {
       "route": "/api/partner/profile",
