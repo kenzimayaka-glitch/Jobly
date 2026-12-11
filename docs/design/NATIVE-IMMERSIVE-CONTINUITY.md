@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : actualisation Career et détails autoritatifs
+
+- Base 0b4e7aa49603afb64ed4ce14adbb2741b52d8f77. B8 48859888706 SUCCESS 8/8, confidentialité Android 48859888820 SUCCESS ; compilation et émulateur encore en cours au relevé. B6 48859767049 SUCCESS. La matrice des 52 admissions demeure active.
+- /career-gps, /career-gap, /readiness, /opportunity-radar : action Compose d'actualisation avec vérification session/propriétaire/route, fermeture du snapshot précédent, rechargement des API existantes et réouverture automatique via handshake natif. En cas d'erreur, le composant partagé existant conserve son état d'erreur ; une présentation Compose autonome de tous ces états reste à construire.
+- GPS : numéro réel d'étape du référentiel, rejet des doublons/valeurs invalides. Readiness : éléments de preuve déjà retournés par l'API, affichage repliable, limite de 12 par dimension et 400 caractères, signalement de projection tronquée, aucune preuve ni score inventé. Aucun changement d'API ni de rendu Web/PWA, uniquement l'adaptateur de projection Android et Kotlin.
+- Tests instrumentés de validation route/champ/borne et test de contrat ajoutés ; nouveau candidat à qualifier. Les 20 intégrales et 32 partielles restent inchangées jusqu'à clôture réelle. Restent Career Journey, CV officiel/ATS, catalogue natif des candidatures et complétude des états natifs. Aucun déploiement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : contre-recette des contrats candidatures
 
 - Base 8a1af549d18f0c2312da95fe0ad9bc30952ace6b. B8 48859555889 du premier candidat 33c82d24 : 7/8, typecheck/inventaire SUCCESS, native-contracts en échec sur deux assertions statiques qui attendaient les anciens appels confirm(edited) et patch(app.id,payload). Correction des assertions pour exiger les nouveaux raccordements Android et leurs contrôles supplémentaires (destinataire, statut, ID/champ relu). Aucune suppression de recette. B7 48859555659 SUCCESS. Nouveau candidat soumis à CI ; résultats exacts à relever.

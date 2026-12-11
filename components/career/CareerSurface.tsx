@@ -105,9 +105,9 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max):null;
     const score=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=100?v:null;
     const level=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<=100?v:null;
-    const rawRows=kind==="gps"&&Array.isArray(c.roadmap)?c.roadmap.map(row=>({title:clean(row.title,600),detail:clean(row.action,1000),score:null,done:typeof row.done==="boolean"?row.done:null})):kind==="gap"&&Array.isArray(c.gap)?c.gap.map(row=>({title:clean(row,600),detail:null,score:null,done:null})):kind==="readiness"&&c.dimensions&&typeof c.dimensions==="object"?Object.entries(c.dimensions).map(([k,v])=>({title:clean(t(("career.dim."+k) as DictKey),600),detail:null,score:score(v?.score),done:null})):[];
+    const rawRows=kind==="gps"&&Array.isArray(c.roadmap)?c.roadmap.map(row=>({title:clean(row.title,600),detail:clean(row.action,1000),score:null,done:typeof row.done==="boolean"?row.done:null,step:typeof row.step==="number"&&Number.isInteger(row.step)&&row.step>=1&&row.step<=10000?row.step:null})):kind==="gap"&&Array.isArray(c.gap)?c.gap.map(row=>({title:clean(row,600),detail:null,score:null,done:null})):kind==="readiness"&&c.dimensions&&typeof c.dimensions==="object"?Object.entries(c.dimensions).map(([k,v])=>({title:clean(t(("career.dim."+k) as DictKey),600),detail:null,score:score(v?.score),done:null,evidence:Array.isArray(v?.evidence)?v.evidence.map(x=>clean(x,400)).filter((x):x is string=>!!x).slice(0,12):[]})):[];
     const rows=rawRows.filter(row=>row.title).slice(0,60);
-    const snapshot={kind,readiness:score(c.readiness),currentLevel:kind==="gps"?level(c.currentLevel):null,targetLevel:kind==="gps"?level(c.targetLevel):null,gapCount:Array.isArray(c.gap)&&c.gap.length<=10000?c.gap.length:null,nextAction:kind==="gps"?clean(c.nextBestAction,1000):null,rows,truncated:rows.length!==rawRows.length||rawRows.some(row=>row.title?.length===600||row.detail?.length===1000)};
+    const snapshot={kind,readiness:score(c.readiness),currentLevel:kind==="gps"?level(c.currentLevel):null,targetLevel:kind==="gps"?level(c.targetLevel):null,gapCount:Array.isArray(c.gap)&&c.gap.length<=10000?c.gap.length:null,nextAction:kind==="gps"?clean(c.nextBestAction,1000):null,rows,truncated:rows.length!==rawRows.length||rawRows.some(row=>row.title?.length===600||row.detail?.length===1000)||(kind==="readiness"&&Object.values(c.dimensions||{}).some(v=>Array.isArray(v?.evidence)&&(v.evidence.length>12||v.evidence.some(x=>typeof x!=="string"||x.length>400))))};
     const offerExpiry=(j:FeedJob)=>{const dates=[j.expirationAt,j.deadline].map(v=>typeof v==="string"?Date.parse(v):NaN).filter(Number.isFinite);return dates.length?Math.min(...dates):null;};
     const validRadar=radar?feed.jobs.filter(j=>j&&typeof j.id==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(j.id)&&["discovery","recruiter"].includes(j.source)&&clean(j.title,240)&&j.deadlineExpired!==true&&j.platformExpired!==true&&(offerExpiry(j)??Infinity)>Date.now()):[];
     const evaluated=(j:FeedJob)=>Array.isArray(j.matchBreakdown)&&j.matchBreakdown.some(x=>x&&typeof x==="object"&&["MATCH","PARTIAL","MISMATCH"].includes(x.status)&&score(x.score)!==null)?score(j.matchPercent):null;
@@ -132,6 +132,10 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
         const target="/jobs/"+chosen.id+"?source="+chosen.source;requestNativeDetail(expected,target);close();router.push(target);return;
       }
       if(!connected||typeof msg.action!=="string")return;
+      if(msg.action==="refresh"){
+        const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
+        close();autoOpened.current=null;await Promise.all([career.reload(),...(radar?[feed.reload()]:[])]);return;
+      }
       const target=msg.action==="primaryCta"?cta.primary:msg.action==="secondaryCta"?cta.secondary:Object.prototype.hasOwnProperty.call(destinations,msg.action)?destinations[msg.action]:null;
       if(!target||target===route)return;
       const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;

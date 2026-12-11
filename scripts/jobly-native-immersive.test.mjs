@@ -656,3 +656,11 @@ test("Android application submit and tracking require authoritative confirmation
  assert.match(r,/await confirmNative\(edited\)/);assert.match(r,/before.application.tailoredCvText!==data.application.tailoredCvText/);assert.match(r,/after\?\.application.status==="SUBMITTED"/);assert.match(r,/nativeUncertain.current=true/);
  assert.match(t,/if\(payload\)await patch\(app.id,payload,true\)/);assert.match(t,/nativeLocked.current.add\(id\)/);assert.match(t,/body.application\?\.id===id&&exact/);
 });
+
+
+test("Native Career refresh revalidates owner and reloads authoritative assessments; evidence stays route scoped",()=>{
+ const p=read("components/career/CareerSurface.tsx"),n=read(k+"NativeCareerProjectionScreen.kt");
+ assert.match(p,/msg.action==="refresh"/);assert.match(p,/close\(\);autoOpened.current=null;await Promise.all\(\[career.reload\(\)/);
+ assert.match(n,/require\(kind=="readiness"\)/);assert.match(n,/steps.size==steps.distinct\(\).size/);assert.match(n,/onAction\("refresh"\)/);
+ assert.match(p,/v.evidence.map\(x=>clean\(x,400\)\)/);
+});

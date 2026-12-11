@@ -185,6 +185,19 @@ class NativeJobDetailScreenTest {
         assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gap"))
         nav.reset();assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gps"))
     }
+    @Test fun careerEvidenceAndRoadmapStepsAreRouteBound(){
+        val gps=JSONObject().put("kind","gps").put("rows",JSONArray().put(JSONObject().put("title","Fixture").put("step",3))).put("truncated",false)
+        assertEquals(3,requireNotNull(NativeCareerProjectionContract.parse(gps,"/career-gps")).rows.single().step)
+        val duplicate=JSONObject(gps.toString()).put("rows",JSONArray().put(JSONObject().put("title","First").put("step",3)).put(JSONObject().put("title","Second").put("step",3)))
+        assertNull(NativeCareerProjectionContract.parse(duplicate,"/career-gps"))
+        val row=JSONObject().put("title","Fixture dimension").put("score",70).put("evidence",JSONArray().put("Fixture evidence"))
+        val readiness=JSONObject().put("kind","readiness").put("rows",JSONArray().put(row)).put("truncated",false)
+        assertEquals(listOf("Fixture evidence"),requireNotNull(NativeCareerProjectionContract.parse(readiness,"/readiness")).rows.single().evidence)
+        assertNull(NativeCareerProjectionContract.parse(JSONObject(readiness.toString()).put("kind","gap"),"/career-gap"))
+        row.put("evidence",JSONArray().put("x".repeat(401)))
+        assertNull(NativeCareerProjectionContract.parse(readiness,"/readiness"))
+        assertTrue("refresh" in NativeCareerProjectionContract.ctaActions)
+    }
     @Test fun nativeGapProjectionShowsRecordedRowAndExplicitFallback(){
         val row=NativeCareerProjection("gap",null,null,null,1,null,listOf(NativeCareerRow("Fixture gap",null,null,null)),false)
         var action:String?=null
