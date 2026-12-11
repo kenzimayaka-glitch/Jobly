@@ -76,7 +76,8 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
                         AlphaNavDisplay(state, Modifier.width(if(fontScale > 1.3f) 112.dp else 96.dp).fillMaxHeight(), true, motion, select, onBack)
                     }
                     if (nativePublicRoute != null) {
-                        NativePublicPage(nativePublicRoute, onPublicHome, Modifier.weight(1f).fillMaxHeight())
+                        if(NativePublicPassContract.code(nativePublicRoute)!=null) NativePublicPassScreen(nativePublicRoute,onPublicHome,Modifier.weight(1f).fillMaxHeight())
+                        else NativePublicPage(nativePublicRoute, onPublicHome, Modifier.weight(1f).fillMaxHeight())
                     } else AndroidView(factory = {
                         (content.parent as? ViewGroup)?.removeView(content)
                         content
