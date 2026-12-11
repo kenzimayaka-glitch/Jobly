@@ -213,3 +213,21 @@ test("Career Journey native projection is owner-bound, factual and does not dupl
  assert.match(p,/if\(saved\)setEvidenceFor\(null\)/);
  for(const path of ["/career-os","/career-gps","/career-gap","/readiness","/opportunity-radar"])assert.ok(p.includes(path));
 });
+
+test("Career GPS Gap and Readiness reuse server Career OS with bounded route and owner scopes",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeCareerProjectionScreen.kt"),p=read("components/career/CareerSurface.tsx"),h=read("components/career/useCareerOs.ts");
+ assert.match(a,/alphaNavigation.matchesCareerProjectionOwner\(owner,route\)/);
+ assert.match(a,/NativeCareerProjectionContract.parse\(rawSnapshot,route\)/);
+ assert.match(n,/val kind=routes\[route\]\?:error\("route"\);require\(o.getString\("kind"\)==kind\)/);
+ assert.match(n,/a.length\(\)<=60/);
+ assert.match(n,/securePolicy=SecureFlagPolicy.SecureOn/);
+ assert.match(p,/session\?\.data.session\?\.user.id!==expected/);
+ assert.match(p,/fresh.data.session\?\.user.id!==expected/);
+ assert.match(p,/score\(c.readiness\)/);
+ assert.match(p,/c.roadmap.map/);
+ assert.match(p,/c.gap.map/);
+ assert.match(p,/Object.entries\(c.dimensions\)/);
+ assert.match(h,/fresh.data.session\?\.user.id!==expected/);
+ assert.match(h,/if\(revoked.current\)return/);
+ assert.match(h,/sequence.current===seq/);
+});
