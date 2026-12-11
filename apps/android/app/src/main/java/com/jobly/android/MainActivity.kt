@@ -1099,6 +1099,7 @@ class MainActivity : ComponentActivity() {
                             val rawSnapshot=body.optJSONObject("snapshot")?:return
                             if(cvHub&&!NativeCvHubContract.valid(rawSnapshot))return
                             val b6Snapshot=if(b6) NativeB6CatalogContract.parse(rawSnapshot,route)?:return else null
+                            if(b6Snapshot!=null&&!alphaNavigation.matchesB6ProviderSnapshot(b6Snapshot))return
                             val projectionSnapshot=if(projection) NativeCareerProjectionContract.parse(rawSnapshot,route)?:return else null
                             val journeySnapshot=if(journey) NativeCareerJourneyContract.parse(rawSnapshot)?:return else null
                             val timelineSnapshot=if(timeline) NativeApplicationTimelineContract.parse(rawSnapshot)?:return else null
@@ -1136,7 +1137,7 @@ class MainActivity : ComponentActivity() {
         val ch=nativeJobsChannel?:return
         if(nativeB6Catalog!=null){
             val catalog=nativeB6Catalog?:return
-            if(ch.url!=webView.url||!alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),catalog.route)){clearNativeJobs();return}
+            if(ch.url!=webView.url||!alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),catalog.route)||!alphaNavigation.matchesB6ProviderSnapshot(catalog)){clearNativeJobs();return}
             if(!NativeB6CatalogContract.permits(catalog,action,value))return
             clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
         }
