@@ -35,8 +35,10 @@ export function useCareerOs() {
   const [owner,setOwner]=useState<string|null>(null);
   const ownerRef=useRef<string|null>(null);
   const generation=useRef(0);
+  const revoked=useRef(false);
   const sequence=useRef(0);
   const load=useCallback(async()=>{
+    if(revoked.current)return;
     const epoch=generation.current;const seq=++sequence.current;
     const active=()=>generation.current===epoch&&sequence.current===seq;
     setStatus("loading");setData(null);
@@ -59,7 +61,7 @@ export function useCareerOs() {
 
   useEffect(()=>{
     const client=getSupabaseClient();let live=true;
-    const clear=()=>{if(!live)return;generation.current++;sequence.current++;ownerRef.current=null;setOwner(null);setData(null);setStatus("error");router.replace("/");};
+    const clear=()=>{if(!live)return;revoked.current=true;generation.current++;sequence.current++;ownerRef.current=null;setOwner(null);setData(null);setStatus("error");router.replace("/");};
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
     window.addEventListener("jobly:device-session-revoked",clear);
     void load();
