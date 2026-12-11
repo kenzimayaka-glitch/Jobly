@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useAndroidAlphaNavigation } from "@/components/useAndroidAlphaNavigation";
@@ -33,11 +33,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || "/admin";
   const [checking, setChecking] = useState(true);
+  const [authEpoch, setAuthEpoch] = useState(0);
+  const ownerRef = useRef<string | null>(null);
+  const epochRef = useRef(0);
+  const [verifiedEpoch, setVerifiedEpoch] = useState(-1);
   const [verifiedPath,setVerifiedPath]=useState("");
   const android=useAndroidAlphaNavigation();
   const {lang}=useI18n();
   const [authorized, setAuthorized] = useState(false);
-  const nativeTabs=useNativeAlphaTabs(android&&authorized&&!checking&&verifiedPath===pathname,"admin",pathname,lang);
+  const nativeTabs=useNativeAlphaTabs(android&&authorized&&!checking&&verifiedPath===pathname&&verifiedEpoch===authEpoch,"admin",pathname,lang);
   const visibleNav=nativeTabs?NAV.filter(i=>!ALPHA_TABS.admin.some(t=>t.href===i.href)):NAV;
   const [token, setToken] = useState("");
   const [spaces, setSpaces] = useState<WorkspaceRow[]>([]);
@@ -45,42 +49,67 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    const auth = getSupabaseClient().auth;
+    const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
+      const owner = session?.user.id ?? null;
+      if (event === "INITIAL_SESSION") return;
+      if (event === "SIGNED_OUT" || owner !== ownerRef.current || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        ownerRef.current = owner;
+        epochRef.current += 1;
+        setAuthorized(false); setChecking(true); setVerifiedPath(""); setVerifiedEpoch(-1);
+        setToken(""); setSpaces([]); setManagedAccounts([]); setMessage("");
+        setAuthEpoch(epochRef.current);
+        if (event === "SIGNED_OUT") router.replace("/");
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [router]);
+
+  useEffect(() => {
     let alive = true;
+    const controller = new AbortController();
+    const current = () => alive && !controller.signal.aborted && epochRef.current === authEpoch;
     setChecking(true);setAuthorized(false);setVerifiedPath("");setToken("");setSpaces([]);setManagedAccounts([]);
-    const auth=getSupabaseClient().auth;
-    const {data:{subscription}}=auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){alive=false;setAuthorized(false);setToken("");setSpaces([]);setManagedAccounts([]);router.replace("/");}});
     (async () => {
       const session = await getSupabaseClient().auth.getSession();
       const accessToken = session.data.session?.access_token;
-      if (!accessToken) { router.replace("/"); return; }
-      const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+      if (!current()) return;
+      if (!accessToken || !session.data.session?.user.id) { router.replace("/"); return; }
+      ownerRef.current = session.data.session.user.id;
+      const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store", signal: controller.signal });
       const body = await response.json().catch(() => ({}));
+      if (!current()) return;
       if (!response.ok || body.user?.role !== "ADMIN" || !body.capabilities?.canSwitchAdmin) {
         router.replace("/ecosystem");
         return;
       }
-      if (!alive) return;
+      if (!current()) return;
       setToken(accessToken);
       setAuthorized(true);
       setVerifiedPath(pathname);
+      setVerifiedEpoch(authEpoch);
       try {
-        const spacesResponse = await fetch("/api/admin/workspaces", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+        const spacesResponse = await fetch("/api/admin/workspaces", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store", signal: controller.signal });
         const spacesBody = await spacesResponse.json().catch(() => ({}));
-        if (alive && spacesResponse.ok) setSpaces((spacesBody.workspaces || []).filter((space: WorkspaceRow) => space.enabled));
+        if (current() && spacesResponse.ok) setSpaces((spacesBody.workspaces || []).filter((space: WorkspaceRow) => space.enabled));
       } catch {}
       try {
-        const accountsResponse = await fetch("/api/admin/accounts", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+        const accountsResponse = await fetch("/api/admin/accounts", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store", signal: controller.signal });
         const accountsBody = await accountsResponse.json().catch(() => ({}));
-        if (alive && accountsResponse.ok) setManagedAccounts(accountsBody.accounts || []);
+        if (current() && accountsResponse.ok) setManagedAccounts(accountsBody.accounts || []);
       } catch {}
-      if(alive)setChecking(false);
-    })().catch(() => { if (alive) router.replace("/ecosystem"); });
-    return () => { alive = false; subscription.unsubscribe(); };
-  }, [router, pathname]);
+      if(current())setChecking(false);
+    })().catch(() => { if (current()) router.replace("/ecosystem"); });
+    return () => { alive = false; controller.abort(); };
+  }, [router, pathname, authEpoch]);
 
   async function switchToUser() {
+    const epoch = epochRef.current;
+    if (!authorized || checking || verifiedEpoch !== epoch || !token) return;
     setMessage("");
     try {
+      const session = await getSupabaseClient().auth.getSession();
+      if (epochRef.current !== epoch || session.data.session?.user.id !== ownerRef.current || session.data.session?.access_token !== token) return;
       const response = await fetch("/api/admin/context", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -88,13 +117,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Changement d'espace impossible.");
-      router.replace("/dashboard");
+      if (epochRef.current === epoch) router.replace("/dashboard");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Changement d'espace impossible.");
+      if (epochRef.current === epoch) setMessage(error instanceof Error ? error.message : "Changement d'espace impossible.");
     }
   }
 
-  if (checking || verifiedPath!==pathname) return <main className="grid min-h-[100dvh] place-items-center bg-[#F4F7FC] font-semibold text-[#17315D]">Vérification de l'identité administrateur…</main>;
+  if (checking || verifiedPath!==pathname || verifiedEpoch!==authEpoch) return <main className="grid min-h-[100dvh] place-items-center bg-[#F4F7FC] font-semibold text-[#17315D]">Vérification de l'identité administrateur…</main>;
   if (!authorized) return null;
 
   const isActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"));
@@ -176,7 +205,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </nav>
         </header>
         {message && <div className="px-4 pt-3 text-sm font-bold text-red-700 sm:px-6">{message}</div>}
-        {children}
+        <div key={authEpoch}>{children}</div>
       </div>
     </div>
   );
