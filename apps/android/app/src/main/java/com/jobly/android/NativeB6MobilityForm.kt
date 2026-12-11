@@ -2,6 +2,10 @@ package com.jobly.android
 
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +20,7 @@ import javax.net.ssl.HttpsURLConnection
 
 internal object NativeB6MobilityFormContract {
     val housing=setOf("CHAMBRE","STUDIO","APPART")
+    fun point(row:NativeB6Row):Pair<Double,Double>?=runCatching{val o=JSONObject(row.detail);require(o.keys().asSequence().toSet()==setOf("lat","lng"));val lat=o.get("lat");val lng=o.get("lng");require(lat is Number&&lng is Number&&lat.toDouble().isFinite()&&lng.toDouble().isFinite()&&lat.toDouble() in -90.0..90.0&&lng.toDouble() in -180.0..180.0);lat.toDouble() to lng.toDouble()}.getOrNull()
     fun valid(data:NativeB6Catalog,value:String):Boolean=runCatching{
         require(data.route=="/bons-plans/mobility/talent/request"&&data.allowed&&data.rows.count{it.category=="OFFER"}==1&&value.length<=500)
         val o=JSONObject(value);require(o.keys().asSequence().toSet()==setOf("depart","arrivee","housing"))
@@ -67,6 +72,8 @@ internal object NativeB6MobilityFormContract {
     Text(l("Départ","Departure"));cities.forEach{city->FilterChip(selected=depart==city.id,onClick={depart=city.id},label={Text(city.title)})}
     Text(l("Destination","Destination"));cities.forEach{city->FilterChip(selected=arrivee==city.id,onClick={arrivee=city.id},label={Text(city.title)})}
     Text(l("Logement","Housing"));NativeB6MobilityFormContract.housing.sorted().forEach{kind->FilterChip(selected=housing==kind,onClick={housing=kind},label={Text(when(kind){"CHAMBRE"->l("Chambre","Room");"STUDIO"->"Studio";else->l("Appartement","Apartment")})})}
+    val from=cities.firstOrNull{it.id==depart};val to=cities.firstOrNull{it.id==arrivee}
+    if(from!=null&&to!=null)NativeMobilityRouteDiagram(from,to,lang)
     if(isRequest){
         val value=JSONObject().put("depart",depart).put("arrivee",arrivee).put("housing",housing).toString()
         Text(l("Le salaire provient uniquement de l’offre acceptée. La convention employeur et les conditions d’éligibilité sont vérifiées par JOBLY.","Salary comes only from the accepted offer. JOBLY verifies the employer agreement and eligibility."))
@@ -86,4 +93,23 @@ internal object NativeB6MobilityFormContract {
         result?.let{r->listOf("distanceKm" to l("Distance (km)","Distance (km)"),"transportCost" to l("Transport (FCFA)","Transport (XAF)"),"housingCost" to l("Logement mensuel (FCFA)","Monthly housing (XAF)"),"movingCost" to l("Installation (FCFA)","Moving (XAF)"),"total" to l("Budget initial (FCFA)","Initial budget (XAF)"),"monthly" to l("Mensualité indicative (FCFA)","Indicative installment (XAF)"),"mobilityFit" to "Mobility Fit (%)").forEach{(key,label)->Text(label+" : "+r.getValue(key))}}
         Text(l("Simulation uniquement. Aucun droit au financement n'est accordé.","Simulation only. No funding eligibility is granted."))
     }
+}
+
+// Native geographic overview: real coordinates and a straight segment, not a road route.
+@Composable internal fun NativeMobilityRouteDiagram(from:NativeB6Row,to:NativeB6Row,lang:String){
+    val a=NativeB6MobilityFormContract.point(from)?:return
+    val b=NativeB6MobilityFormContract.point(to)?:return
+    val en=lang=="en";val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary
+    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Text(if(en)"Geographic overview" else "Aperçu géographique",style=MaterialTheme.typography.titleMedium)
+        Text(from.title+" → "+to.title)
+        Canvas(Modifier.fillMaxWidth().height(132.dp).semantics{contentDescription=from.title+" — "+to.title}){
+            val latMin=minOf(a.first,b.first);val lngMin=minOf(a.second,b.second)
+            val dy=maxOf(kotlin.math.abs(a.first-b.first),0.1);val dx=maxOf(kotlin.math.abs(a.second-b.second),0.1)
+            val pad=20.dp.toPx();val scale=minOf((size.width-2*pad).coerceAtLeast(1f)/dx.toFloat(),(size.height-2*pad).coerceAtLeast(1f)/dy.toFloat())
+            fun pos(p:Pair<Double,Double>)=Offset((size.width-dx.toFloat()*scale)/2+(p.second-lngMin).toFloat()*scale,(size.height+dy.toFloat()*scale)/2-(p.first-latMin).toFloat()*scale)
+            val start=pos(a);val end=pos(b);drawLine(primary,start,end,strokeWidth=3.dp.toPx());drawCircle(secondary,6.dp.toPx(),start);drawCircle(primary,5.dp.toPx(),end)
+        }
+        Text(if(en)"Straight-line illustration; no road routing or live location." else "Tracé à vol d’oiseau, sans itinéraire routier ni localisation en direct.",style=MaterialTheme.typography.bodySmall)
+    }}
 }
