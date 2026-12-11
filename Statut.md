@@ -3,6 +3,8 @@
 - Suite test:mobility-p1 enrichie de recettes exécutant réellement le module de projection avec réponses HTTP synthétiques : parrainage correct/incorrect, commissions et zéro réel, montant négatif, statut KYC soumis, absence de données privées, profil, scope institution autorisé/refusé, réponse 403, Mobility. Complément aux tests instrumentés Compose. Ne vaut pas E2E hébergée avec comptes réels.
 - Campagnes du commit 0b0500c1 constatées : B6 48725348083 queued, B8 48725348203 queued, Android 48725348233 in_progress, Web 48725348282 in_progress, B7 48725348268 in_progress. Nouvelle vague par push du complément ; vérifier SHA exact. Couverture de construction inchangée, 28/33 B6 et 47/117 global, parité non qualifiée.
 
+- Campagnes du complément 770b5b20 confirmées : [B6 48725544567](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544567), [B8 48725544590](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544590), [Android 48725545284](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725545284), [B7 48725544625](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48725544625) toutes QUEUED au relevé. Campagne Web isolée sur 0b0500c1, pas de compilation isolée attestée sur le complément ; B8 inclut typecheck. Pas de recette hébergée réelle déclenchée, pas de compte réel ni paiement testé. Relevé intermédiaire 0b0500c1 : 48725348233 Android J'IA WebView in_progress; 48725348268 JOBLY B7 - privacy and route contracts success; 48725348203 JOBLY B8 — transversal quality failure; 48725348282 JOBLY immersive — isolated Web compilation cancelled; 48725348083 JOBLY B6 — ecosystem contracts success.
+
 ---
 
 # 11/12/2026 — B6 passe 8 : raccordements Partner/Institution
