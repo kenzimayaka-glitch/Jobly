@@ -214,7 +214,7 @@ function TalentCVWorkspace({owner}:{owner:string}) {
       if (!token) throw new Error("Impossible de récupérer ta session Jobly active. Recharge la page puis réessaie.");
       let res = await fetch("/api/talent/cv/import", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
       if (res.status === 401) {
-        token = await (async () => { try { const refreshed = await getSupabaseClient().auth.refreshSession(); return refreshed.data.session?.access_token || null; } catch { return null; } })();
+        token = await (async () => { try { const refreshed = await getSupabaseClient().auth.refreshSession(); return live.current&&refreshed.data.session?.user.id===owner?refreshed.data.session.access_token:null; } catch { return null; } })();
         if (token) res = await fetch("/api/talent/cv/import", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
       }
       const responseText = await res.text();
