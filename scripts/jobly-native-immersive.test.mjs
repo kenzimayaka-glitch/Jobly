@@ -185,8 +185,8 @@ test("CV hub uses empty payload, exact owner and existing document routes",()=>{
  assert.match(a,/alphaNavigation.matchesCvOwner\(owner\)/);
  assert.match(a,/NativeCvHubContract.valid\(rawSnapshot\)/);
  assert.match(n,/snapshot.length\(\)==0/);
- assert.match(n,/val actions=setOf\("web","cvStudio","cvOriginal"\)/);
- assert.match(p,/snapshot:\{\}/);
+ assert.match(n,/val actions=setOf\("web","cvStudio","cvOriginal","cvEditSave","cvEditPreview"\)/);
+ assert.match(p,/snapshot:\{draft\}/);assert.match(n,/fun permits\(action:String,value:String,current:Map/);assert.match(p,/if\(!validDraft\(changed\)\)return/);assert.match(p,/await save\(next\)/);
  assert.match(p,/router.push\(msg.action==="cvStudio"\?"\/cv":"\/talent\/cvs\/original"\)/);
  assert.match(p,/TalentCVWorkspace key=\{owner\} owner=\{owner\}/);
  assert.doesNotMatch(p,/localStorage\.(getItem|setItem)/);
@@ -465,3 +465,5 @@ test("B6 payout prefill and paginated commission history remain scoped and read 
 test("Native job detail offers only explicit canonical owner-revalidated actions",()=>{const d=read("app/jobs/[id]/page.tsx"),n=read(k+"NativeJobDetailScreen.kt"),m=read(k+"MainActivity.kt");assert.ok(d.includes("fresh?.data.session?.user.id!==owner"));assert.ok(d.includes('if(reply.action==="detailApply")await apply()'));assert.ok(d.includes('else if(reply.action==="detailFavorite")toggleFavorite()'));assert.ok(n.includes('data.canApply&&data.offer.expired!=true'));assert.ok(m.includes('NativeJobDetailContract.permits(nativeJobDetail?:return,action)'));});
 
  test("B6 referral preserves actual KYC status and does not pretend to scan email",()=>{const api=read("app/api/partner/native-referral/route.ts"),w=read("components/PartnerWorkspace.tsx"),n=read(k+"NativePartnerReferralScreen.kt"),c=read(k+"NativeB6CatalogScreen.kt");assert.ok(api.includes('scanAvailable:false'));assert.ok(api.includes('.eq("partnerId",partner.data.id)'));assert.doesNotMatch(w,/detectReferralByEmail\(/);assert.ok(n.includes("Scanner indisponible"));assert.ok(c.includes('require(allowed&&route=="/partner/referral")'));});
+
+ test("Native ecosystem supports all six locales and defers opening until effect survives cleanup",()=>{const n=read(k+"NativeEcosystemScreen.kt"),w=read("components/EcosystemSelector.tsx");assert.ok(n.includes('listOf("fr","en","ar","pt","es","sw")'));assert.ok(n.includes("LayoutDirection.Rtl"));assert.ok(w.includes("window.clearTimeout(timer)"));assert.ok(w.includes("document.documentElement.lang"));});

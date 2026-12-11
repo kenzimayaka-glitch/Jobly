@@ -181,10 +181,10 @@ function TalentCVWorkspace({owner}:{owner:string}) {
     finally { setBusy(false); }
   }
 
-  async function save() {
+  async function save(draft:CV=cv) {
     setBusy(true);
     try {
-      const next = { ...cv, ats, createdAt: cv.createdAt || new Date().toISOString(), name: cv.name || "Mon CV Jobly" };
+      const next = { ...draft, ats:score(draft), createdAt: draft.createdAt || new Date().toISOString(), name: draft.name || "Mon CV Jobly" };
       const token = await getAccessToken();
       if (!token) throw new Error("Ta session Jobly n’est plus active. Reconnecte-toi avant d’enregistrer ton CV.");
       {
@@ -350,21 +350,29 @@ function TalentCVWorkspace({owner}:{owner:string}) {
     const attempt=++hubEpoch.current;
     if(!await getAccessToken()||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route)return;
     cvHub.current?.();
-    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
+    const limits={fullName:200,headline:250,email:254,phone:40,summary:5000,skills:5000,experience:12000,education:8000} as const;
+    const keys=Object.keys(limits) as (keyof typeof limits)[];
+    const validDraft=(v:unknown):v is Record<keyof typeof limits,string>=>!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).sort().join(",")===keys.slice().sort().join(",")&&keys.every(key=>{const value=(v as Record<string,unknown>)[key];return typeof value==="string"&&value.length<=limits[key]&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(value);});
+    const draft=Object.fromEntries(keys.map(key=>[key,cv[key]]));if(!validDraft(draft)){notify("CV trop volumineux pour cet éditeur. Utilise l’éditeur complet.","error");return;}
+    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false,handling=false;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(cvHub.current===close)cvHub.current=null;};
     const receive=async(event:MessageEvent)=>{
       try{
         const msg=JSON.parse(String(event.data));
-        if(cvHub.current!==close||msg.nonce!==nonce||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route||msg.value!=="")return;
+        if(cvHub.current!==close||msg.nonce!==nonce||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route||typeof msg.value!=="string")return;
         if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
         if(msg.action==="closed"||msg.action==="web"){close();return;}
-        if(!connected||!["cvStudio","cvOriginal"].includes(msg.action))return;
+        if(!connected||handling||!["cvStudio","cvOriginal","cvEditSave","cvEditPreview"].includes(msg.action))return;
+        const editing=msg.action==="cvEditSave"||msg.action==="cvEditPreview";let changed:unknown=null;
+        if(editing){if(msg.value.length>120000)return;try{changed=JSON.parse(msg.value);}catch{return;}if(!validDraft(changed))return;}else if(msg.value!=="")return;
+        handling=true;
         if(!await getAccessToken()||cvHub.current!==close||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route)return;
-        close();router.push(msg.action==="cvStudio"?"/cv":"/talent/cvs/original");
+        close();if(editing&&validDraft(changed)){const next={...cv,...changed};setCv(next);if(msg.action==="cvEditSave")await save(next);else setPreviewOpen(true);return;}
+        router.push(msg.action==="cvStudio"?"/cv":"/talent/cvs/original");
       }catch{if(cvHub.current===close)close();}
     };
     cvHub.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
-    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang:document.documentElement.lang.split("-")[0],snapshot:{}}));}catch{close();}
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang:document.documentElement.lang.split("-")[0],snapshot:{draft}}));}catch{close();}
   }
 
   function openVersion(version: "jobly" | "ats") {
@@ -405,7 +413,7 @@ function TalentCVWorkspace({owner}:{owner:string}) {
             <textarea value={cv.experience} onChange={e => update("experience", e.target.value)} placeholder="Expériences professionnelles" rows={7} className="mt-3 w-full rounded-xl border px-4 py-3" />
             <textarea value={cv.education} onChange={e => update("education", e.target.value)} placeholder="Formation / certifications" rows={4} className="mt-3 w-full rounded-xl border px-4 py-3" />
             <div className="relative mt-4 space-y-2 print:hidden">
-              <button onClick={save} className="w-full rounded-xl bg-jobly-blue py-3 font-black text-white">Enregistrer</button>
+              <button onClick={()=>void save()} className="w-full rounded-xl bg-jobly-blue py-3 font-black text-white">Enregistrer</button>
               <button onClick={() => setPreviewOpen(true)} type="button" className="w-full rounded-xl border-2 border-[#0057B8] bg-white py-3 font-black text-[#0057B8]">Voir le CV</button>
               <div className="grid gap-2 sm:grid-cols-3">
                 <button onClick={() => exportPdf("ATS")} disabled={busy} className="rounded-xl bg-[#FFE135] py-3 font-black disabled:opacity-50"><span className="inline-flex items-center gap-1.5"><PremiumDiamond />Télécharger version ATS</span></button>

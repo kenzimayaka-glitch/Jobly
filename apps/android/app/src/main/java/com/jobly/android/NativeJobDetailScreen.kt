@@ -229,14 +229,31 @@ internal object NativeApplicationEditorContract {
 
 /** CV navigation hub: never transfers private documents, storage paths, payment IDs or scores. */
 internal object NativeCvHubContract {
-    val actions=setOf("web","cvStudio","cvOriginal")
-    fun valid(snapshot:org.json.JSONObject)=snapshot.length()==0
+    val actions=setOf("web","cvStudio","cvOriginal","cvEditSave","cvEditPreview")
+    val limits=linkedMapOf("fullName" to 200,"headline" to 250,"email" to 254,"phone" to 40,"summary" to 5000,"skills" to 5000,"experience" to 12000,"education" to 8000)
+    fun draft(raw:org.json.JSONObject):Map<String,String>?=runCatching{
+        require(raw.keys().asSequence().toSet()==limits.keys)
+        limits.mapValues{(key,max)->(raw.get(key) as String).also{v->require(v.length<=max&&v.none{it.isISOControl()&&it !in listOf('\n','\r','\t')})}}
+    }.getOrNull()
+    fun valid(snapshot:org.json.JSONObject)=snapshot.length()==0||snapshot.keys().asSequence().toSet()==setOf("draft")&&snapshot.optJSONObject("draft")?.let{draft(it)!=null}==true
+    fun permits(action:String,value:String,current:Map<String,String>?):Boolean=when(action){
+        "cvEditSave","cvEditPreview"->current!=null&&value.length<=120000&&runCatching{draft(org.json.JSONObject(value))!=null}.getOrDefault(false)
+        else->action in actions&&value.isEmpty()
+    }
 }
-@Composable internal fun NativeCvHubScreen(lang:String,onAction:(String)->Unit,modifier:Modifier=Modifier){
+@Composable internal fun NativeCvHubScreen(lang:String,onAction:(String)->Unit,modifier:Modifier=Modifier,draft:Map<String,String>?=null,onEdit:(String,String)->Unit={_,_->}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
+    val edited=remember(draft){mutableStateMapOf<String,String>().apply{draft?.let{putAll(it)}}}
+    var confirm by remember(draft){mutableStateOf(false)}
+    fun send(action:String){val json=org.json.JSONObject(edited.toMap()).toString();if(NativeCvHubContract.permits(action,json,draft))onEdit(action,json)}
+    val labels=mapOf("fullName" to label("Nom complet","Full name"),"headline" to label("Titre professionnel","Professional headline"),"email" to "Email","phone" to label("Téléphone","Phone"),"summary" to label("Résumé professionnel","Professional summary"),"skills" to label("Compétences","Skills"),"experience" to label("Expériences professionnelles","Work experience"),"education" to label("Formation / certifications","Education / certifications"))
     LazyColumn(modifier.fillMaxSize().testTag("native-cv-hub").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("CV et documents","CV and documents"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
+        if(draft!=null){
+            items(NativeCvHubContract.limits.keys.toList(),key={it}){key->OutlinedTextField(edited[key].orEmpty(),{edited[key]=it.take(NativeCvHubContract.limits.getValue(key));confirm=false},label={Text(labels.getValue(key))},modifier=Modifier.fillMaxWidth().testTag("native-cv-field-"+key),singleLine=key in setOf("fullName","headline","email","phone"),minLines=if(key in setOf("summary","skills","experience","education"))3 else 1)}
+            item{Text(label("Les champs édités restent dans cette session. Le profil et les compétences sont synchronisés à l’enregistrement.","Edited fields stay in this session. Profile and skills are synchronized when saved."));Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(confirm,{confirm=it});Text(label("Je confirme les modifications.","I confirm the changes."))};Button(onClick={send("cvEditSave")},enabled=confirm,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-save")){Text(label("Enregistrer","Save"))};OutlinedButton(onClick={send("cvEditPreview")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Voir le CV","Preview CV"))}}
+        }
         item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Mon espace CV","My CV workspace"),style=MaterialTheme.typography.titleLarge)
             Text(label("Importer, modifier, prévisualiser et exporter avec les droits de votre compte.","Import, edit, preview and export using your account permissions."))

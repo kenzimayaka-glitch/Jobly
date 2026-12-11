@@ -192,11 +192,11 @@ test("B6 Partner referral projection is owner-bound and does not provision profi
   const route=read("app/api/partner/native-referral/route.ts");
   assert.ok(route.includes("getAuthUser(request)"));
   assert.ok(route.includes('.eq("authUserId",auth.id)'));
-  assert.ok(route.includes('.select("referralCode").eq("userId",actor.data.id)'));
+  assert.ok(route.includes('.select("id,referralCode,kycStatus").eq("userId",actor.data.id)'));
   assert.ok(route.includes("private, no-store"));
   assert.ok(route.includes("referralUrl(code)"));
   assert.doesNotMatch(route,/ensureUser|ensurePartner|\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
-  assert.ok(route.includes('return reply({route:"/partner/referral",code,link})'));
+  assert.ok(route.includes('return reply({route:"/partner/referral",code,link,referralKyc,scanAvailable:false})'));
 });
 
 test("Campus pagination applies category before slicing, bounds pages and preserves default contract",async()=>{

@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity() {
     private var nativeCareerProjection by mutableStateOf<NativeCareerProjection?>(null)
     private var nativeCareerJourney by mutableStateOf<NativeCareerJourneyData?>(null)
     private var nativeCvHub by mutableStateOf(false)
+    private var nativeCvDraft by mutableStateOf<Map<String,String>?>(null)
+    private var nativeEcosystemLang by mutableStateOf("fr")
     private var nativeTimeline by mutableStateOf<NativeApplicationTimelineData?>(null)
     private var nativeEditor by mutableStateOf<NativeApplicationEditorData?>(null)
     private var nativeReview by mutableStateOf<NativeApplicationReviewData?>(null)
@@ -139,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)},nativeIdentityPresentation,{lang->sendNativeIdentityLanguage(lang)},{closeNativeRecovery();webView.loadUrl(baseUrl+"/?screen=forgot")},{action->finishNativeJobs(action)}) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)},nativeIdentityPresentation,{lang->sendNativeIdentityLanguage(lang)},{closeNativeRecovery();webView.loadUrl(baseUrl+"/?screen=forgot")},{action->finishNativeJobs(action)},nativeCvDraft,{action,value->finishNativeJobs(action,value)},nativeEcosystemLang) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1166,7 +1168,7 @@ class MainActivity : ComponentActivity() {
                             if(b6&&(expires-System.currentTimeMillis() !in 1L..120000L))return
                             nativeJobsOwner=owner;nativeJobsChannel=NativeLoginChannel(nonce,url,replyProxy)
                             nativeJobsLang=body.optString("lang").takeIf{it in NativeTalentCopy.languages}?:"fr"
-                            nativeJobs=snapshot;nativeJobDetail=detailSnapshot;nativeReview=reviewSnapshot;nativeEditor=editorSnapshot;nativeTimeline=timelineSnapshot;nativeCvHub=cvHub;nativeCareerJourney=journeySnapshot;nativeCareerProjection=projectionSnapshot;nativeB6Catalog=b6Snapshot;root.visibility=View.INVISIBLE;alphaOpening=false
+                            nativeJobs=snapshot;nativeJobDetail=detailSnapshot;nativeReview=reviewSnapshot;nativeEditor=editorSnapshot;nativeTimeline=timelineSnapshot;nativeCvHub=cvHub;nativeCvDraft=if(cvHub)rawSnapshot.optJSONObject("draft")?.let{NativeCvHubContract.draft(it)}else null;nativeCareerJourney=journeySnapshot;nativeCareerProjection=projectionSnapshot;nativeB6Catalog=b6Snapshot;root.visibility=View.INVISIBLE;alphaOpening=false
                             if(b6)root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeB6Catalog!=null)clearNativeJobs()},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
                             if(projectionSnapshot?.kind=="radar"&&expires-System.currentTimeMillis() !in 1L..120000L){clearNativeJobs();return}
                             if(projectionSnapshot?.kind=="radar")root.postDelayed({if(nativeJobsChannel?.nonce==nonce&&nativeCareerProjection?.kind=="radar")clearNativeJobs()},(expires-System.currentTimeMillis()).coerceIn(0L,120000L))
@@ -1218,8 +1220,8 @@ class MainActivity : ComponentActivity() {
         }
         if(nativeCvHub){
             if(ch.url!=webView.url||!alphaNavigation.matchesCvOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
-            if(action !in NativeCvHubContract.actions||value.isNotEmpty())return
-            clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value","").toString())};return
+            if(!NativeCvHubContract.permits(action,value,nativeCvDraft))return
+            clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
         }
         if(nativeTimeline!=null){
             if(ch.url!=webView.url||!alphaNavigation.matchesTimelineOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
@@ -1271,7 +1273,7 @@ class MainActivity : ComponentActivity() {
         if(nativeJobs==null&&nativeJobDetail==null&&nativeReview==null&&nativeTimeline==null&&!nativeCvHub&&nativeCareerJourney==null&&nativeCareerProjection==null&&nativeB6Catalog==null)return
         val ch=nativeJobsChannel
         if(notify&&ch!=null)runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action","closed").put("value","").toString())}
-        nativeJobs=null;nativeJobDetail=null;nativeReview=null;nativeEditor=null;nativeTimeline=null;nativeCvHub=false;nativeCareerJourney=null;nativeCareerProjection=null;nativeB6Catalog=null;nativeJobsOwner=null;nativeJobsChannel=null
+        nativeJobs=null;nativeJobDetail=null;nativeReview=null;nativeEditor=null;nativeTimeline=null;nativeCvHub=false;nativeCvDraft=null;nativeCareerJourney=null;nativeCareerProjection=null;nativeB6Catalog=null;nativeJobsOwner=null;nativeJobsChannel=null
         if(::root.isInitialized)root.visibility=View.VISIBLE
     }
 
@@ -1294,6 +1296,7 @@ class MainActivity : ComponentActivity() {
                             if(nativeEcosystem!=null || nativePublicRoute!=null || nativeJiaWelcome!=null ||
                                 nativeLoginState!=null || nativeRecovery!=null || nativeActivation!=null ||
                                 nativeSignupOtp!=null || nativeSignupDetails!=null)return
+                            nativeEcosystemLang=body.optString("lang").takeIf{it in NativeTalentCopy.languages}?:"fr"
                             nativeEcosystemChannel=NativeLoginChannel(nonce,url,replyProxy)
                             nativeEcosystem=url.endsWith("?mode=switcher")
                             root.visibility=View.INVISIBLE

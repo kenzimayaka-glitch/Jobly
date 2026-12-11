@@ -558,7 +558,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_ECOSYSTEM_SELECTOR_PENDING_INTEGRATION",
       "roleApiActions": "Existing choice Talent /dashboard, Recruiter /recruiter, Partner /partner, remembers last ecosystem ID locally (not authorization); institution /institution guarded by destination; mode=switcher existing presentation; no API in selector. Bon Plan flag currently unused in selector, do not invent access. Responsive scrolling and native button semantics preserved; Compose migration pending. Native Compose selector FR through exact route bridge: three original cards and Institution, exact official images, single selection; Web handler stores existing last ecosystem and navigates. Other options preserve Web header, account/notification controls; no authorization or entitlements granted.",
-      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration.",
+      "proof": "NativeEcosystemScreen.kt, MainActivity.kt and EcosystemSelector.tsx source construction; CI and hosted role/selection E2E pending; partial, not full native migration.; six-language native selector RTL and delayed handshake; header/parity/hosted evidence pending.",
       "baselineBlob": "24c1433c0bde9aec62d8931926271270c846a98d"
     },
     {
@@ -1070,11 +1070,11 @@
     {
       "route": "/talent/cvs",
       "source": "app/talent/cvs/page.tsx",
-      "blob": "cc79c49293cb56279a44f4c5216f83daaba97ce0",
+      "blob": "e3541a5b3d2b13febd684ded84f3a991f0f978e4",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.8: Menu natif opt-in; import/édition/export/stockage restent Web ou à qualifier. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48682152563 (preuve technique de sous-lot, pas de parité individuelle).",
+      "proof": "B4.8: Menu natif opt-in; import/édition/export/stockage restent Web ou à qualifier. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48682152563 (preuve technique de sous-lot, pas de parité individuelle).; Compose editable eight-field draft with strict bounded contract, explicit confirmation, canonical owner-bound save and preview handoff; import/export/payment/complete native feedback remain partial.",
       "baselineBlob": "574b2d654e4abb1d58eb17ea695701df83650e82"
     },
     {
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "06f365211f6f1050465f1c81741f482ec21ec654",
-    "tree": "8d81459758dd8358806b0c8c1b422a9a97c703a7",
+    "commit": "f6cd7239c028553a14f29ed2a5a6ca0761c3b33c",
+    "tree": "85e7e1280dee1525308b57d6527b3cff4a66af6a",
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Exact referral API blob reconciled; qualification pending."
+    "qualification": "Exact CV page hash reconciled; qualification pending."
   }
 }

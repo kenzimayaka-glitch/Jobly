@@ -89,8 +89,8 @@ export default function EcosystemSelector({ onGuide, showBonPlan: _showBonPlan }
         else if(data.action==="web"){used=true;}
       }catch{}
     };
-    try{bridge.postMessage(JSON.stringify({type:"open",nonce}));}catch{}
-    return()=>{active=false;bridge.onmessage=null;try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}};
+    const timer=window.setTimeout(()=>{if(!active)return;try{bridge.postMessage(JSON.stringify({type:"open",nonce,lang:document.documentElement.lang.split("-")[0]||"fr"}));}catch{}},0);
+    return()=>{active=false;window.clearTimeout(timer);bridge.onmessage=null;try{bridge.postMessage(JSON.stringify({type:"close",nonce}));}catch{}};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[router]);
 

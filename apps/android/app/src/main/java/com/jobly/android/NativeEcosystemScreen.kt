@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,30 +56,52 @@ internal object NativeEcosystemContract {
         }
     }
 }
-@Composable internal fun NativeEcosystemScreen(switcher:Boolean,onAction:(String)->Unit){
+internal object NativeEcosystemCopy {
+    private val languages=listOf("fr","en","ar","pt","es","sw")
+    private val rows=mapOf(
+        "welcome" to listOf("Bienvenue sur JOBLY","Welcome to JOBLY","مرحبًا بك في JOBLY","Bem-vindo ao JOBLY","Bienvenido a JOBLY","Karibu JOBLY"),
+        "switch" to listOf("Changer d’espace","Switch workspace","تغيير المساحة","Mudar de espaço","Cambiar de espacio","Badili nafasi"),
+        "choose" to listOf("Choisissez votre espace","Choose your workspace","اختر مساحتك","Escolha seu espaço","Elige tu espacio","Chagua nafasi yako"),
+        "new" to listOf("Choisissez votre nouvel espace","Choose your new workspace","اختر مساحتك الجديدة","Escolha seu novo espaço","Elige tu nuevo espacio","Chagua nafasi yako mpya"),
+        "switchBody" to listOf("Passez d’un écosystème à l’autre.","Switch between ecosystems.","انتقل بين الأنظمة.","Alterne entre ecossistemas.","Cambia entre ecosistemas.","Badili kati ya mifumo."),
+        "body" to listOf("Un écosystème, des opportunités, une seule plateforme.","One ecosystem, opportunities, one platform.","نظام واحد وفرص متعددة ومنصة واحدة.","Um ecossistema, oportunidades, uma plataforma.","Un ecosistema, oportunidades, una plataforma.","Mfumo mmoja, fursa, jukwaa moja."),
+        "institution" to listOf("Institution partenaire","Partner institution","مؤسسة شريكة","Instituição parceira","Institución asociada","Taasisi mshirika"),
+        "remember" to listOf("Votre choix sera mémorisé pour vos prochaines connexions.","Your choice will be remembered for future sign-ins.","سيتم حفظ اختيارك للدخول مستقبلاً.","Sua escolha será lembrada nos próximos acessos.","Tu elección se recordará en futuros accesos.","Chaguo lako litakumbukwa utakapoingia tena."),
+        "more" to listOf("Autres options JOBLY","Other JOBLY options","خيارات JOBLY الأخرى","Outras opções JOBLY","Otras opciones JOBLY","Chaguo nyingine za JOBLY"),
+        "talent" to listOf("Construisez votre avenir professionnel.","Build your professional future.","ابنِ مستقبلك المهني.","Construa seu futuro profissional.","Construye tu futuro profesional.","Jenga mustakabali wako wa kazi."),
+        "recruiter" to listOf("Trouvez les talents qui feront la différence.","Find talent that makes a difference.","اعثر على المواهب المميزة.","Encontre talentos que fazem a diferença.","Encuentra talentos que marcan la diferencia.","Pata vipaji vinavyoleta tofauti."),
+        "partner" to listOf("Développez votre activité avec Jobly.","Grow your business with Jobly.","طوّر نشاطك مع Jobly.","Expanda seu negócio com Jobly.","Desarrolla tu negocio con Jobly.","Kuza biashara yako na Jobly.")
+    )
+    fun text(key:String,lang:String)=rows.getValue(key)[languages.indexOf(lang).coerceAtLeast(0)]
+}
+@Composable internal fun NativeEcosystemScreen(switcher:Boolean,onAction:(String)->Unit,lang:String="fr"){
+    fun label(key:String)=NativeEcosystemCopy.text(key,lang)
+    val items=NativeEcosystemContract.items.map{it.copy(tagline=label(it.id))}
     var selected by remember(switcher){mutableStateOf(false)}
     val select:(String)->Unit={if(!selected){selected=true;onAction(it)}}
+    CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar")LayoutDirection.Rtl else LayoutDirection.Ltr){
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()){
             val wide=maxWidth>=720.dp
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement=Arrangement.spacedBy(16.dp)){
                 Image(painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.width(120.dp).height(40.dp))
-                Text(if(switcher)"Changer d’espace" else "Bienvenue sur JOBLY",style=MaterialTheme.typography.labelLarge)
-                Text(if(switcher)"Choisissez votre nouvel espace" else "Choisissez votre espace",
+                Text(label(if(switcher)"switch" else "welcome"),style=MaterialTheme.typography.labelLarge)
+                Text(label(if(switcher)"new" else "choose"),
                     Modifier.semantics { heading() },style=MaterialTheme.typography.headlineLarge)
-                Text(if(switcher)"Passez d’un écosystème à l’autre." else "Un écosystème, des opportunités, une seule plateforme.")
+                Text(label(if(switcher)"switchBody" else "body"))
                 if(wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    NativeEcosystemContract.items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.weight(1f))}
-                } else NativeEcosystemContract.items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.fillMaxWidth())}
+                    items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.weight(1f))}
+                } else items.forEach{item->EcosystemCard(item,{select(item.id)},Modifier.fillMaxWidth())}
                 OutlinedButton(onClick={select("institution")},enabled=!selected,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-                    Text("Institution partenaire")
+                    Text(label("institution"))
                 }
-                if(!switcher)Text("Votre choix sera mémorisé pour vos prochaines connexions.",style=MaterialTheme.typography.bodySmall)
+                if(!switcher)Text(label("remember"),style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick={select("web")},enabled=!selected,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-                    Text("Autres options JOBLY")
+                    Text(label("more"))
                 }
             }
         }
     }
+}
 }
