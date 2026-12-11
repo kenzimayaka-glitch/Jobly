@@ -1,3 +1,9 @@
+# 11/12/2026 — APK autonome de test du design Compose (mandat explicite)
+
+Variante `designDemo` isolée, applicationId `com.jobly.android.designdemo` (installation à côté de JOBLY), signature debug, Android 24+. Galerie dédiée de 22 entrées réutilisant les vrais composants Compose Talent/Bento, connexion, accueil J’IA, choix d’espace, offres, détails, revue, timeline, CV, Career et catalogues B6, thèmes FR/EN, états chargement/erreur. Données fictives exclusivement dans src/designDemo, mutations simulées en mémoire ; pas de compte, de serveur, de WebView, de SMS, GPS ou paiement. Portrait d'illustration existant non détouré, donc parallaxe du portrait détouré non attestée dans cette démo. Retrait des permissions sensibles et du launcher/receiver métier par manifest overlay ; CI dédiée vérifie signature/identité/permissions et lance la galerie hors connexion sur émulateur. Ne pas confondre démo et recette métier ou promotion de route ; code normal et prompt maître inchangés. APK et installation à attester sur le SHA réel, aucun déploiement ou changement IAM.
+
+---
+
 # 11/12/2026 — Correction groupée des deux régressions B6 après PROMPT 01
 
 - Départ 79b154a4. Précédent candidat visuel 7f3743d6 : APK SUCCESS, instrumentation SUCCESS, privacy 154/156 (48799607676) ; B8 7/8 (48799607268) ; Web SUCCESS sur cf604dce (48799390570). Deux échecs résiduels : stockage persistant B6 et second POST mélangé au contrat social. Aucune régression visuelle supplémentaire revendiquée.

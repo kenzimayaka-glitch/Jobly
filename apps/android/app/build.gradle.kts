@@ -56,6 +56,13 @@ android {
     }
 
     buildTypes {
+        create("designDemo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".designdemo"
+            versionNameSuffix = "-design-demo"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
