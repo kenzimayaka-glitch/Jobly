@@ -15,12 +15,22 @@ export async function GET(req: NextRequest) {
     if (!provider || provider.status !== "ACTIVE" || provider.kycStatus !== "VERIFIED") {
       return NextResponse.json({ message: "Prestataire Mobility vérifié et actif requis." }, { status: 403 });
     }
-    const { data, error } = await db.from("MobilityProviderAssignment")
-      .select("id,mobilityRequestId,serviceId,status,agreedAmount,currency,notes,acceptedAt,completedAt,createdAt,MobilityProviderService(title,serviceType,city),MobilityRequest(departCity,arriveeCity,distanceKm,status,costTotal)")
-      .eq("providerId", provider.id)
-      .order("createdAt", { ascending: false });
+    const nativeRaw=req.nextUrl.searchParams.get("nativePage");
+    if(nativeRaw!==null&&!/^[1-9][0-9]{0,4}$/.test(nativeRaw))return NextResponse.json({message:"Page invalide."},{status:400,headers:{"Cache-Control":"private, no-store"}});
+    const nativePage=nativeRaw===null?null:Number(nativeRaw);
+    const pageSize=50;
+    const validation=req.nextUrl.searchParams.get("validation");
+    if(validation!==null&&(nativePage===null||validation!=="1"))return NextResponse.json({message:"Filtre invalide."},{status:400});
+    let query=db.from("MobilityProviderAssignment")
+      .select("id,mobilityRequestId,serviceId,status,agreedAmount,currency,notes,acceptedAt,completedAt,createdAt,MobilityProviderService!inner(title,serviceType,city),MobilityRequest(departCity,arriveeCity,distanceKm,status,costTotal)",nativePage===null?{}:{count:"exact"})
+      .eq("providerId",provider.id)
+      .order("createdAt",{ascending:false}).order("id",{ascending:false});
+    if(validation==="1")query=query.eq("status","IN_PROGRESS").eq("MobilityProviderService.serviceType","TRANSPORT");
+    if(nativePage!==null)query=query.range((nativePage-1)*pageSize,nativePage*pageSize-1);
+    const {data,error,count}=await query;
     if (error) throw new Error(error.message);
-    return NextResponse.json({ assignments: data || [] });
+    if(nativePage!==null){if(typeof count!=="number"||!Number.isSafeInteger(count)||count<0||nativePage>Math.max(1,Math.ceil(count/pageSize)))return NextResponse.json({message:"Page indisponible."},{status:404,headers:{"Cache-Control":"private, no-store"}});return NextResponse.json({assignments:data||[],pagination:{page:nativePage,hasPrevious:nativePage>1,hasNext:nativePage*pageSize<count}},{headers:{"Cache-Control":"private, no-store"}});}
+    return NextResponse.json({ assignments: data || [] },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Demandes prestataire indisponibles." }, { status: 500 });
   }

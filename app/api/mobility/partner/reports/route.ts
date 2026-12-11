@@ -14,6 +14,28 @@ export async function GET(req: NextRequest) {
     if (!auth) return NextResponse.json({ message: "Session requise." }, { status: 401 });
     const sb = adminClient();
     const user = await ensureUser(sb, auth);
+    const nativeRaw=req.nextUrl.searchParams.get("nativePage");
+    if(nativeRaw!==null&&!/^[1-9][0-9]{0,4}$/.test(nativeRaw))return NextResponse.json({message:"Page invalide."},{status:400,headers:{"Cache-Control":"private, no-store"}});
+    const nativePage=nativeRaw===null?null:Number(nativeRaw);
+    const pageSize=50;
+    if(nativePage!==null){
+      if(req.nextUrl.searchParams.get("format")!=="json")return NextResponse.json({message:"Format invalide."},{status:400});
+      const p=await sb.from("MobilityServiceProvider").select("id,providerType,status,kycStatus").eq("userId",user.id).maybeSingle();
+      if(p.error)throw Error("PROVIDER_LOOKUP");
+      const provider=p.data;
+      if(!provider||provider.status!=="ACTIVE"||provider.kycStatus!=="VERIFIED"||!["FINANCE","HOUSING","TRANSPORT"].includes(provider.providerType))return NextResponse.json({message:"Prestataire vérifié et actif requis."},{status:403,headers:{"Cache-Control":"private, no-store"}});
+      // Reverse relation is an inner join on the same canonical assignment FK; one row per request.
+      const result=await sb.from("MobilityRequest").select("id,departCity,arriveeCity,distanceKm,costTotal,subventionPercent,status,eligibilityStatus,eligibilityBurdenPercent,recruiterGuaranteed,createdAt,MobilityProviderAssignment!inner(providerId,status,MobilityProviderService!inner(serviceType))",{count:"exact"})
+        .eq("MobilityProviderAssignment.providerId",provider.id)
+        .not("MobilityProviderAssignment.status","in",'("DECLINED","CANCELLED")')
+        .eq("MobilityProviderAssignment.MobilityProviderService.serviceType",provider.providerType==="FINANCE"?"FINANCING":provider.providerType)
+        .order("createdAt",{ascending:false}).order("id",{ascending:false}).range((nativePage-1)*pageSize,nativePage*pageSize-1);
+      if(result.error)throw Error("PROVIDER_REPORT_LOOKUP");
+      const count=result.count;
+      if(typeof count!=="number"||!Number.isSafeInteger(count)||count<0||nativePage>Math.max(1,Math.ceil(count/pageSize)))return NextResponse.json({message:"Page indisponible."},{status:404,headers:{"Cache-Control":"private, no-store"}});
+      const rows=(result.data||[]).map(({MobilityProviderAssignment,...row})=>row);
+      return NextResponse.json({rows,pagination:{page:nativePage,hasPrevious:nativePage>1,hasNext:nativePage*pageSize<count}},{headers:{"Cache-Control":"private, no-store"}});
+    }
     const role = String(user.role || "").toUpperCase();
     const isAdmin = role === "ADMIN";
     const isRecruiter = role === "RECRUITER";

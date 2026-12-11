@@ -1817,7 +1817,7 @@
     {
       "route": "/api/mobility/partner/assignments",
       "source": "app/api/mobility/partner/assignments/route.ts",
-      "blob": "fdfe02fc330fadd6cb210f0735799aec258d54ba"
+      "blob": "8621389f4a30df31c26dc2bccea973d2458b6763"
     },
     {
       "route": "/api/mobility/partner/housing",
@@ -1837,12 +1837,12 @@
     {
       "route": "/api/mobility/partner/reports",
       "source": "app/api/mobility/partner/reports/route.ts",
-      "blob": "5efdcd1c18ce10057928deb32faf5c1974875b05"
+      "blob": "b628a19910119d51950ce47ad5ae5855afd437ba"
     },
     {
       "route": "/api/mobility/partner/services",
       "source": "app/api/mobility/partner/services/route.ts",
-      "blob": "6d3a21fec149e428f7850c91bcbf97ff9953af32"
+      "blob": "68795fd1345df858142d9821ca06d3709f65a138"
     },
     {
       "route": "/api/mobility/partner/validate",
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "cb96c9130898b404c74fe2232dd24b4da4566c52",
-    "tree": "159136c286cc473f5e6d71816396802f27d57ffb",
+    "commit": "b7220e5901300fef7760a3eb6baa4830b15c6122",
+    "tree": "0352c5e9bcc1c3a489ecb92f8516c24d45b4946c",
     "verifiedPages": 117,
     "verifiedApis": 218,
-    "updatedBlobHashes": 1,
-    "qualification": "Exact pass page hash reconciled; construction classification only."
+    "updatedBlobHashes": 3,
+    "qualification": "Three paginated provider API source hashes; native integration pending."
   }
 }

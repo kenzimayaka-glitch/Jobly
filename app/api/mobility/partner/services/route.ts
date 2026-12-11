@@ -21,12 +21,18 @@ export async function GET(req: NextRequest) {
     if (!provider || provider.status !== "ACTIVE" || provider.kycStatus !== "VERIFIED") {
       return NextResponse.json({ message: "Prestataire Mobility vérifié et actif requis." }, { status: 403 });
     }
-    const { data, error } = await db.from("MobilityProviderService")
-      .select("id,serviceType,title,description,city,priceAmount,currency,serviceCapacity,status,createdAt,updatedAt")
-      .eq("providerId", provider.id)
-      .order("createdAt", { ascending: false });
+    const nativeRaw=req.nextUrl.searchParams.get("nativePage");
+    if(nativeRaw!==null&&!/^[1-9][0-9]{0,4}$/.test(nativeRaw))return NextResponse.json({message:"Page invalide."},{status:400,headers:{"Cache-Control":"private, no-store"}});
+    const nativePage=nativeRaw===null?null:Number(nativeRaw);
+    const pageSize=50;
+    let query=db.from("MobilityProviderService")
+      .select("id,serviceType,title,description,city,priceAmount,currency,serviceCapacity,status,createdAt,updatedAt",nativePage===null?{}:{count:"exact"})
+      .eq("providerId",provider.id).order("createdAt",{ascending:false}).order("id",{ascending:false});
+    if(nativePage!==null)query=query.range((nativePage-1)*pageSize,nativePage*pageSize-1);
+    const {data,error,count}=await query;
     if (error) throw new Error(error.message);
-    return NextResponse.json({ services: data || [] });
+    if(nativePage!==null){if(typeof count!=="number"||!Number.isSafeInteger(count)||count<0||nativePage>Math.max(1,Math.ceil(count/pageSize)))return NextResponse.json({message:"Page indisponible."},{status:404,headers:{"Cache-Control":"private, no-store"}});return NextResponse.json({services:data||[],pagination:{page:nativePage,hasPrevious:nativePage>1,hasNext:nativePage*pageSize<count}},{headers:{"Cache-Control":"private, no-store"}});}
+    return NextResponse.json({ services: data || [] },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Catalogue indisponible." }, { status: 500 });
   }
