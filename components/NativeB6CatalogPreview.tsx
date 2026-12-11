@@ -6,10 +6,10 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
-type Route="/campus"|"/communities"|"/events"|"/bons-plans";
+type Route="/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
@@ -51,12 +51,48 @@ function makeCatalog(route:Route,primary:Record<string,unknown>,institutions:Rec
  const access=primary.access as {allowed?:unknown}|undefined;
  return {route,rows,truncated:dropped||(route==="/campus"&&typeof primary.totalAvailable==="number"&&primary.totalAvailable>records(primary.items).length),allowed:route!=="/communities"||access?.allowed===true,institutionsUnavailable:route==="/campus"&&!institutions};
 }
-export default function NativeB6CatalogPreview({route}:{route:Route}){
+function detailRoute(route:Route){const m=/^\/(communities|events)\/([A-Za-z0-9_-]{1,140})$/.exec(route);return m&&route!=="/events/create"?{kind:m[1],id:m[2]}:null;}
+function asRecord(value:unknown):Record<string,unknown>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};}
+async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:RequestInit):Promise<Catalog>{
+ const rows:Row[]=[];let truncated=false;
+ const add=(row:Row)=>{if(rows.length>=100||rows.some(r=>r.id===row.id)){truncated=true;return;}rows.push(row);};
+ const base={route,rows,truncated:false,allowed:true,institutionsUnavailable:false};
+ if(detail.kind==="events"){
+  const url="/api/events/"+detail.id;
+  const r=await fetch(url,opts);if(!r.ok)throw Error("event unavailable");
+  const item=asRecord(asRecord(await r.json()).event);
+  if(item.id!==detail.id||item.status!=="PUBLISHED"||!clean(item.title,300))throw Error("invalid event");
+  for(const [id,value] of [["date",item.startAt],["location",item.venue||item.city||item.mode],["organizer",item.organizerName],["domain",item.domain],["audience",Array.isArray(item.audience)?item.audience.filter(x=>typeof x==="string").join(" · "):""]] as const){
+   const text=clean(value,1000);if(text)add({id,category:"EVENT_INFO",title:id,detail:text,href:null,memberCount:null,postCount:null});
+  }
+  try{const x=await fetch(url+"/ecosystem",opts);if(x.ok){const d=asRecord(await x.json());if(d.eventId===detail.id)for(const item of records(asRecord(d.ecosystem).consumers)){const id=clean(item.key,100);if(!idPattern.test(id)){truncated=true;continue;}add({id:"eco-"+id,category:"ECOSYSTEM",title:id,detail:clean(item.reason,1000),href:null,memberCount:null,postCount:null});}}else truncated=true;}catch{truncated=true;}
+  return {...base,truncated:truncated||(typeof item.description==="string"&&item.description.length>4000),heading:clean(item.title,300),summary:clean(item.description,4000),hasMedia:typeof item.mediaUrl==="string"&&!!item.mediaUrl,hasRegistration:typeof item.registrationUrl==="string"&&!!item.registrationUrl};
+ }
+ const r=await fetch("/api/community",opts);if(!r.ok)throw Error("community unavailable");
+ const data=asRecord(await r.json()),item=records(data.communities).find(x=>x.id===detail.id);
+ if(!item||!clean(item.name,300))throw Error("community missing");
+ const allowed=asRecord(data.access).allowed===true;
+ let membership:NonNullable<Catalog["membership"]>=!allowed?"LOCKED":item.membershipRole==="BANNED"?"BANNED":item.isMember===true?"MEMBER":"NONE";
+ if(membership==="MEMBER"){
+  const posts=await fetch("/api/community/"+detail.id+"/posts",opts);
+  if(!posts.ok){membership="UNAVAILABLE";}else{
+   for(const p of records(asRecord(await posts.json()).posts)){
+    const id=typeof p.id==="string"?p.id:"";if(!idPattern.test(id)||p.communityId!==detail.id||p.status!=="PUBLISHED"){truncated=true;continue;}
+    const author=asRecord(p.author);
+    add({id,category:"POST",title:clean(author.displayName||author.username,180)||"Publication",detail:clean(p.content,4000),href:null,memberCount:count(p.reactionCount),postCount:count(p.commentCount)});
+   }
+  }
+ }
+ return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
+}
+export default function NativeB6CatalogPreview({route,onCommunityChanged}:{route:Route;onCommunityChanged?:()=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
- const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const inFlight=useRef(false),uncertain=useRef(false);
+ const detail=detailRoute(route);
  const en=lang==="en";
- const needsShell=route==="/events"||route==="/bons-plans";
+ const needsShell=route==="/events"||route==="/bons-plans"||!!detail;
  const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,"talent",route,lang);
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
@@ -65,7 +101,7 @@ export default function NativeB6CatalogPreview({route}:{route:Route}){
   return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
  },[route]);
  async function open(){
-  if(busy||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
+  if(busy||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
   setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
   const active=()=>epoch.current===ticket&&!ctrl.signal.aborted&&navigator.onLine&&location.pathname===route&&!location.search&&!location.hash;
@@ -75,14 +111,19 @@ export default function NativeB6CatalogPreview({route}:{route:Route}){
    const owner=session.user.id;ownerRef.current=owner;
    const opts={headers:{Authorization:"Bearer "+session.access_token},signal:ctrl.signal,cache:"no-store" as const};
    const started=Date.now();
-   const endpoint:Record<Route,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
-   const primary=await fetch(endpoint[route],opts);
-   if(!primary.ok)throw Error("unavailable");const data=await primary.json();
-   if(!active())return;
-   let institutions:Record<string,unknown>|null=null;
-   if(route==="/campus"){try{const r=await fetch("/api/campus/institutions",opts);if(r.ok)institutions=await r.json();}catch{}}
+   const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
+   let snapshot:Catalog;
+   if(detail){snapshot=await fetchDetail(route,detail,opts);}
+   else{
+    const url=endpoint[route];if(!url)throw Error("route");
+    const primary=await fetch(url,opts);if(!primary.ok)throw Error("unavailable");const data=await primary.json();
+    if(!active())return;
+    let institutions:Record<string,unknown>|null=null;
+    if(route==="/campus"){try{const r=await fetch("/api/campus/institutions",opts);if(r.ok)institutions=await r.json();}catch{}}
+    snapshot=makeCatalog(route,data,institutions);
+   }
    if(!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!active())return;
-   const snapshot=makeCatalog(route,data,institutions);const expiresAt=started+120000;if(expiresAt<=Date.now())throw Error("expired");
+   const expiresAt=started+120000;if(expiresAt<=Date.now())throw Error("expired");
    const nonce=crypto.randomUUID();let connected=false;let timer:number|undefined;
    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
@@ -90,9 +131,30 @@ export default function NativeB6CatalogPreview({route}:{route:Route}){
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(detail?.kind==="communities"&&(msg.action==="join"||msg.action==="publish")){
+     const join=msg.action==="join";
+     const value=typeof msg.value==="string"?msg.value:"";
+     if(inFlight.current||uncertain.current||!snapshot.allowed||(join?(snapshot.membership!=="NONE"||value!==""):(snapshot.membership!=="MEMBER"||!value.trim()||value.length>4000||/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(value))))return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      close();setBusy(true);setNotice("");setError("");
+      const response=await fetch("/api/community/"+detail.id+(join?"/membership":"/posts"),{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+fresh.access_token,...(join?{}:{"Content-Type":"application/json"})},...(join?{}:{body:JSON.stringify({content:value.trim()})})});
+      if(!active())return;
+      const body=asRecord(await response.json().catch(()=>null));
+      if(!response.ok){if(response.status>=500){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");}else setError(en?"Action rejected by Jobly.":"Action refusée par JOBLY.");onCommunityChanged?.();return;}
+      if(!(join?body.membership:body.post)){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");onCommunityChanged?.();return;}
+      setNotice(join?(en?"Membership confirmed by Jobly.":"Adhésion confirmée par JOBLY."):(en?"Publication confirmed by Jobly.":"Publication confirmée par JOBLY."));
+      onCommunityChanged?.();
+     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Check the community before retrying.":"Résultat incertain. Vérifiez la communauté avant toute nouvelle tentative.");onCommunityChanged?.();}}
+     finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
     let target:string|undefined;
     if(msg.action==="navigate"&&typeof msg.value==="string"&&snapshot.allowed&&snapshot.rows.some(r=>r.href===msg.value))target=msg.value;
     if(msg.value===""){if(route==="/campus"){if(msg.action==="cv")target="/talent/cvs";if(msg.action==="community")target="/communities";if(msg.action==="jobs")target="/jobs";}else if(route==="/communities"&&msg.action==="subscribe"&&!snapshot.allowed)target="/abonnement";else if(route==="/events"&&msg.action==="createEvent")target="/events/create";else if(route==="/bons-plans"){if(msg.action==="campus")target="/campus";if(msg.action==="community")target="/communities";if(msg.action==="events")target="/events";if(msg.action==="mobility")target="/mobility";}}
+    if(detail&&msg.value===""){if(msg.action==="backCatalog")target=detail.kind==="events"?"/events":"/communities";if(msg.action==="subscribe"&&detail.kind==="communities"&&!snapshot.allowed)target="/abonnement";}
     if(!target)return;
     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
@@ -104,5 +166,5 @@ export default function NativeB6CatalogPreview({route}:{route:Route}){
   finally{if(epoch.current===ticket)setBusy(false);}
  }
  if(!alpha)return null;
- return <div className="mb-4"><button type="button" disabled={busy||(needsShell&&!standaloneReady)} onClick={()=>void open()} className="min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{busy?(en?"Loading…":"Chargement…"):(en?"Open native Android view":"Ouvrir la vue Android native")}</button>{error&&<p role="alert" className="mt-2 text-sm">{error}</p>}</div>;
+ return <div className="mb-4"><button type="button" disabled={busy||uncertain.current||(needsShell&&!standaloneReady)} onClick={()=>void open()} className="min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">{busy?(en?"Loading…":"Chargement…"):(en?"Open native Android view":"Ouvrir la vue Android native")}</button>{notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}{error&&<p role="alert" className="mt-2 text-sm">{error}</p>}{uncertain.current&&<button type="button" onClick={()=>window.location.reload()} className="min-h-12 underline">{en?"Reload and verify":"Recharger et vérifier"}</button>}</div>;
 }
