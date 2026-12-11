@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import PageHeader from "../../components/PageHeader";
@@ -16,10 +16,11 @@ import Link from "next/link";
 type Application = {
   id: string;
   source: "discovery" | "recruiter";
-  status: "DISCOVERED" | "SUBMITTED" | "ACKNOWLEDGED" | "INTERVIEW" | "OFFER" | "REJECTED";
+  status: "DISCOVERED" | "PREPARED" | "USER_REVIEW" | "SUBMITTING" | "SUBMITTED" | "ACKNOWLEDGED" | "INTERVIEW" | "OFFER" | "REJECTED";
   statusLabel: string;
   statusSource: "CANDIDATE" | "RECRUITER";
   proofUrl: string | null;
+  submittedAt?: string | null;
   viewedAt: string | null;
   interviewAt: string | null;
   createdAt: string;
@@ -31,12 +32,28 @@ type Counters = { envoyees: number; vues: number; entretien: number };
 
 const STATUS_STYLE: Record<Application["status"], string> = {
   DISCOVERED: "bg-slate-100 text-jobly-gray",
+  PREPARED: "bg-slate-100 text-jobly-gray",
+  USER_REVIEW: "bg-[#FFF8D9] text-amber-600",
+  SUBMITTING: "bg-slate-100 text-jobly-gray",
   SUBMITTED: "bg-blue-50 text-jobly-blue",
   ACKNOWLEDGED: "bg-blue-50 text-jobly-blue",
   INTERVIEW: "bg-[#FFF8D9] text-amber-600",
   OFFER: "bg-blue-50 text-jobly-blue",
   REJECTED: "bg-red-50 text-red-500",
 };
+
+function ApplicationTimeline({app,en}:{app:Application;en:boolean}){
+  const date=(value:string|null|undefined)=>value&&Number.isFinite(Date.parse(value))?value:null;
+  const events=[{label:en?"Created":"Créée",date:date(app.createdAt)},{label:en?"Submitted":"Envoyée",date:date(app.submittedAt)},{label:en?"Viewed":"Consultée",date:date(app.viewedAt)}].filter(e=>e.date).sort((a,b)=>Date.parse(a.date!)-Date.parse(b.date!));
+  const interview=date(app.interviewAt);
+  return <section aria-label={en?"Application timeline":"Chronologie de candidature"} className="rounded-2xl border border-slate-100 p-3">
+    <h3 className="text-sm font-extrabold">{en?"Recorded milestones":"Jalons enregistrés"}</h3>
+    <ol className="mt-3 space-y-3 border-l-2 border-slate-200 pl-4">{events.map(e=><li key={e.label} className="relative text-xs"><span aria-hidden="true" className="absolute -left-[21px] top-1 h-2 w-2 rounded-full bg-jobly-blue"/><strong>{e.label}</strong><time dateTime={e.date!} className="block text-jobly-gray">{new Date(e.date!).toLocaleString(en?"en-GB":"fr-FR")}</time></li>)}</ol>
+    {interview&&<p className="mt-3 text-xs"><strong>{en?"Interview scheduled":"Entretien planifié"} · </strong><time dateTime={interview}>{new Date(interview).toLocaleString(en?"en-GB":"fr-FR")}</time></p>}
+    <p className="mt-3 text-xs font-bold">{en?"Current recorded status":"Statut actuel enregistré"} : {app.statusLabel}</p>
+    <p className="mt-1 text-[11px] text-jobly-gray">{en?"Missing dates are not inferred.":"Les dates manquantes ne sont pas estimées."}</p>
+  </section>;
+}
 
 export default function CandidaturesPage() {
   const router = useRouter();
@@ -52,37 +69,39 @@ export default function CandidaturesPage() {
   const [interviewDraft, setInterviewDraft] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const sessionEpoch=useRef(0);
+  const ownerRef=useRef<string|null>(null);
 
   const load = useCallback(async (t: string) => {
+    const epoch=sessionEpoch.current;
     setError(null);
     try {
-      const res = await fetch("/api/applications", { headers: { Authorization: `Bearer ${t}` } });
+      const res = await fetch("/api/applications", { cache:"no-store",headers: { Authorization: `Bearer ${t}` } });
       const body = await res.json();
       if (!res.ok) throw new Error(body.message || "Candidatures indisponibles.");
+      if(sessionEpoch.current!==epoch)return;
       setApps(body.applications || []);
       setCounters(body.counters || { envoyees: 0, vues: 0, entretien: 0 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur de chargement.");
+      if(sessionEpoch.current===epoch)setError(e instanceof Error ? e.message : "Erreur de chargement.");
     } finally {
-      setLoading(false);
+      if(sessionEpoch.current===epoch)setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    getSupabaseClient()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (!data.session) {
-          router.replace("/");
-          return;
-        }
-        setToken(data.session.access_token);
-        load(data.session.access_token);
-      });
+    let live=true;const client=getSupabaseClient();
+    const clear=()=>{sessionEpoch.current++;ownerRef.current=null;setToken(null);setApps([]);setCounters({envoyees:0,vues:0,entretien:0});setOpenId(null);setProofDraft({});setInterviewDraft({});setNotice(null);setSavingId(null);setLoading(false);};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current)){clear();router.replace("/");}});
+    const revoke=()=>{clear();router.replace("/");};window.addEventListener("jobly:device-session-revoked",revoke);
+    const epoch=sessionEpoch.current;
+    void client.auth.getSession().then(({data})=>{if(!live||sessionEpoch.current!==epoch)return;if(!data.session){clear();router.replace("/");return;}ownerRef.current=data.session.user.id;setToken(data.session.access_token);void load(data.session.access_token);}).catch(()=>{if(live){clear();setError("Session indisponible.");}});
+    return()=>{live=false;sessionEpoch.current++;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",revoke);};
   }, [router, load]);
 
   async function patch(id: string, payload: Record<string, unknown>) {
-    if (!token) return;
+    if (!token||!ownerRef.current) return;
+    const epoch=sessionEpoch.current;
     setSavingId(id);
     setNotice(null);
     try {
@@ -92,6 +111,7 @@ export default function CandidaturesPage() {
         body: JSON.stringify(payload),
       });
       const body = await res.json();
+      if(sessionEpoch.current!==epoch)return;
       if (!res.ok) {
         setNotice(body.message || "Mise à jour impossible.");
         return;
@@ -99,13 +119,13 @@ export default function CandidaturesPage() {
       setApps((prev) => prev.map((a) => (a.id === id ? { ...a, ...body.application, statusLabel: a.statusLabel } : a)));
       await load(token);
     } catch {
-      setNotice("Erreur réseau, réessaie.");
+      if(sessionEpoch.current===epoch)setNotice("Erreur réseau, réessaie.");
     } finally {
-      setSavingId(null);
+      if(sessionEpoch.current===epoch)setSavingId(null);
     }
   }
 
-  const visibleApps=alpha?apps.filter(a=>stage==="all"||(stage==="progress"&&["DISCOVERED","SUBMITTED","ACKNOWLEDGED"].includes(a.status))||(stage==="interview"&&a.status==="INTERVIEW")||(stage==="result"&&["OFFER","REJECTED"].includes(a.status))):apps;
+  const visibleApps=alpha?apps.filter(a=>stage==="all"||(stage==="progress"&&["DISCOVERED","PREPARED","USER_REVIEW","SUBMITTING","SUBMITTED","ACKNOWLEDGED"].includes(a.status))||(stage==="interview"&&a.status==="INTERVIEW")||(stage==="result"&&["OFFER","REJECTED"].includes(a.status))):apps;
   if (loading) {
     return <main className="talent-shell grid min-h-[100dvh] place-items-center bg-[#F7FAFF] font-bold text-navy">Chargement…</main>;
   }
@@ -187,6 +207,8 @@ export default function CandidaturesPage() {
 
                   {isOpen && (
                     <div className="mt-3.5 space-y-3 border-t border-slate-100 pt-3.5">
+                      <ApplicationTimeline app={app} en={en}/>
+                      {["PREPARED","USER_REVIEW"].includes(app.status)&&<Link href={"/applications/review/"+encodeURIComponent(app.id)} className="inline-flex min-h-12 items-center font-bold text-jobly-blue">{en?"Review application":"Relire la candidature"}</Link>}
                       {app.statusSource === "RECRUITER" && (
                         <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-jobly-gray">
                           Le statut de cette candidature a été fixé par le recruteur.
