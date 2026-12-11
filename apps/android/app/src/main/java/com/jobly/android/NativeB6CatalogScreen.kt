@@ -149,6 +149,8 @@ internal object NativeB6CatalogContract {
         "campusPage"->campusPageAction(data,value)
         "institutionSelect"->data.route=="/institution"&&data.allowed&&value.matches(Regex("[A-Za-z0-9_-]{1,140}"))&&data.rows.any{it.category=="INSTITUTION_SELECT"&&it.id=="institution-"+value}
         "institutionLogout"->data.route=="/institution"&&data.allowed&&value.isEmpty()&&data.rows.any{it.category=="SIGNOUT"}
+        "providerNavigate"->data.allowed&&completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&value!=data.route&&(value=="/bons-plans/mobility/partner/dashboard"||value in NativeB6ProviderContract.workspaceLinks(data.providerRole?:NativeB6ProviderContract.routes[data.route]?:NativeB6ProviderContract.serviceRoles[data.route]?:""))
+        "referralNavigate"->data.allowed&&data.route=="/partner/referral"&&value in setOf("/partner/profile","/partner/payment","/partner/settings")
         "providerBack"->completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&value.isEmpty()
         "providerPage"->data.allowed&&data.providerPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
         "catalogRefresh"->acceptsRoute(data.route)&&!data.route.endsWith("/talent/pass")&&value.isEmpty()
@@ -211,7 +213,7 @@ internal object NativeB6CatalogContract {
         val row=data.rows.singleOrNull()
         val referral=row?.let{NativePartnerReferralContract.parse(JSONObject().put("route",data.route).put("code",it.title).put("link",it.detail),data.route)}
         Dialog(onDismissRequest={onAction("web","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
-            Surface(Modifier.fillMaxSize().safeDrawingPadding()){NativePartnerReferralScreen(referral,lang,{onAction("copyReferral",it)},{onAction("web","")},{onAction("shareReferral",it)},data.referralKyc,{onAction("referralBack","")},{onAction("catalogRefresh","")})}
+            Surface(Modifier.fillMaxSize().safeDrawingPadding()){NativePartnerReferralScreen(referral,lang,{onAction("copyReferral",it)},{onAction("web","")},{onAction("shareReferral",it)},data.referralKyc,{onAction("referralBack","")},{onAction("catalogRefresh","")},{onAction("referralNavigate",it)})}
         }
         return
     }
@@ -242,7 +244,7 @@ internal object NativeB6CatalogContract {
     var category by remember(data){mutableStateOf(data.campusPage?.category?:"ALL")}
     if(data.commentThread!=null){val thread=data.commentThread;Dialog(onDismissRequest={onAction("commentsBack","")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){Surface(Modifier.fillMaxSize().safeDrawingPadding()){LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Text(label("Commentaires","Comments"),style=MaterialTheme.typography.headlineMedium);OutlinedButton(onClick={onAction("commentsBack","")}){Text(label("Retour","Back"))}};if(thread.comments.isEmpty())item{Text(label("Aucun commentaire","No comments"))};items(thread.comments,key={it.id}){c->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(c.author,style=MaterialTheme.typography.titleMedium);Text(c.content);Text(c.date,style=MaterialTheme.typography.bodySmall)}}};if(thread.truncated)item{Text(label("Historique partiel : utilisez la vue complète.","Partial history: use the full view."))};item{OutlinedButton(onClick={onAction("web","")}){Text(label("Vue complète","Full view"))}}}}};return}
     val categories=if(data.campusPage!=null)listOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB","INSTITUTION") else listOf("ALL")+data.rows.map{it.category}.distinct().sorted()
-    fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
+    fun categoryLabel(c:String)=when(c.substringAfterLast(":")){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");"PROPOSED"->label("Proposée","Proposed");"ACCEPTED"->label("Acceptée","Accepted");"DECLINED"->label("Refusée","Declined");"IN_PROGRESS"->label("En cours","In progress");"COMPLETED"->label("Terminée","Completed");"CANCELLED"->label("Annulée","Cancelled");"SERVICE"->label("Service","Service");"REPORT"->label("Rapport","Report");"AVAILABLE"->label("Disponible","Available");"APPLIED"->label("Candidature transmise","Application submitted");"LOCKED"->label("Non accessible","Unavailable");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
     val eventDetail=NativeB6CatalogContract.eventDetail(data.route)
     val providerList=data.providerPage!=null
@@ -300,7 +302,11 @@ internal object NativeB6CatalogContract {
                 if(data.route=="/campus"){item{OutlinedButton(onClick={onAction("cv","")}){Text(label("Mes CV","My CVs"))}};item{OutlinedButton(onClick={onAction("community","")}){Text(label("Communautés","Communities"))}};item{OutlinedButton(onClick={onAction("jobs","")}){Text(label("Toutes les offres","All jobs"))}}}
                 if(data.route=="/events")item{OutlinedButton(onClick={onAction("createEvent","")}){Text(label("Créer un événement","Create an event"))}}
                 if(data.route=="/bons-plans"){item{OutlinedButton(onClick={onAction("campus","")}){Text("Campus")}};item{OutlinedButton(onClick={onAction("community","")}){Text("Community")}};item{OutlinedButton(onClick={onAction("mobility","")}){Text("Mobility")}};item{OutlinedButton(onClick={onAction("events","")}){Text("Events")}}}
-                if(providerList&&data.route.startsWith("/bons-plans/mobility/partner/"))item{OutlinedButton(onClick={onAction("providerBack","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Retour au tableau de bord","Back to dashboard"))}}
+                if(providerList&&data.route.startsWith("/bons-plans/mobility/partner/")){
+                    val role=data.providerRole?:NativeB6ProviderContract.routes[data.route]?:NativeB6ProviderContract.serviceRoles[data.route]?:""
+                    val links=(setOf("/bons-plans/mobility/partner/dashboard")+NativeB6ProviderContract.workspaceLinks(role)).filter{it!=data.route}
+                    items(links,key={it}){path->OutlinedButton(onClick={onAction("providerNavigate",path)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(when(path.substringAfterLast("/")){"dashboard"->label("Tableau de bord","Dashboard");"dossiers"->label("Dossiers","Cases");"financements"->label("Financements","Funding");"rapports"->label("Rapports","Reports");"demandes"->label("Demandes","Requests");"logements"->label("Logements","Housing");"trajets"->label("Trajets","Journeys");else->label("Validations","Validations")})}}
+                }
                 if(data.route in NativeB6CatalogContract.mobilityRoutes){item{OutlinedButton(onClick={onAction("mobilityStatus","")}){Text(label("Suivi","Status"))}};item{OutlinedButton(onClick={onAction("mobilityPrograms","")}){Text(label("Programmes","Programs"))}};item{OutlinedButton(onClick={onAction("mobilityPass","")}){Text("Pass")}};item{OutlinedButton(onClick={onAction("mobilityRequest","")}){Text(label("Demande","Request"))}}}
                 if(communityDetail||eventDetail)item{OutlinedButton(onClick={onAction("backCatalog","")}){Text(label("Retour au catalogue","Back to catalog"))}}
                 item{OutlinedButton(onClick={onAction("catalogRefresh","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Actualiser","Refresh"))}}

@@ -6,7 +6,7 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
-import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
+import {providerRoute,providerRoles,providerServiceRoles,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
 import {commentThreadEndpoint,fetchCommentThread} from "./native-b6-comments";
 import {parseCampusPage,type CampusPageRequest} from "@/lib/campus-page";
@@ -105,14 +105,16 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
   const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
-  window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
-  return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
+  const offline=()=>{if(inFlight.current&&completeB6Route(route))uncertain.current=true;clear();if(completeB6Route(route)&&!uncertain.current){autoOpened.current=null;setRetrySerial(v=>v+1);}};
+  window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",offline);
+  return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",offline);};
  },[route,institutionId]);
  async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string,paymentPage=1,payoutNotice?:string,refresh=false,expectedOwner?:string,providerPage=1,providerWriteLocked=false){
-  if((busy&&!refresh)||inFlight.current||(uncertain.current&&!providerWriteLocked)||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
+  if((busy&&!refresh)||inFlight.current||(uncertain.current&&!providerWriteLocked)||closeRef.current||(!navigator.onLine&&!completeB6Route(route))||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
   autoOpened.current=route;setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
-  const active=()=>epoch.current===ticket&&!ctrl.signal.aborted&&navigator.onLine&&location.pathname===route&&!location.search&&!location.hash;
+  const offlineAtStart=!navigator.onLine;
+  const active=()=>epoch.current===ticket&&!ctrl.signal.aborted&&(navigator.onLine||offlineAtStart&&completeB6Route(route))&&location.pathname===route&&!location.search&&!location.hash;
   try{
    const session=(await getSupabaseClient().auth.getSession()).data.session;
    if(!active())return;if(!session?.user.id||(expectedOwner&&session.user.id!==expectedOwner))throw Error("session");
@@ -130,7 +132,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
    try{
-   if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
+   if(offlineAtStart&&completeB6Route(route)){snapshot={route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Offline":"Hors connexion",summary:en?"Reconnect and refresh to verify your information.":"Reconnectez-vous puis actualisez pour vérifier vos informations.",loadFailure:true};}
+   else if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
    else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId,paymentPage,payoutNotice),route};}
    else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts,providerPage),route};}
    // Lock survives authoritative refresh after an uncertain write, including profile and programs.
@@ -157,7 +160,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
     if(msg.action==="web"||msg.action==="closed"){close();if(msg.action==="closed"&&completeB6Route(route)&&!uncertain.current)autoOpened.current=null;return;}
-    if(!connected)return;
+    if(!connected||!navigator.onLine)return;
     if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value==="")&&!(completeB6Route(route)&&msg.action==="catalogRefresh"&&msg.value===""))return;
     if(msg.action==="commentsOpen"||msg.action==="commentsBack"){
      if(inFlight.current||typeof msg.value!=="string"||!(msg.action==="commentsOpen"?commentThreadEndpoint(route,msg.value,snapshot):msg.value===""&&snapshot.commentThread))return;
@@ -188,6 +191,15 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const current=snapshot.providerPage;const next=typeof msg.value==="string"&&/^[1-9][0-9]{0,4}$/.test(msg.value)?Number(msg.value):0;
      if(inFlight.current||!((next===current.page+1&&current.hasNext)||(next===current.page-1&&current.hasPrevious)))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner,next,providerWriteLocked);}finally{inFlight.current=false;}return;
+    }
+    if(msg.action==="providerNavigate"&&providerRoute(route)&&!route.endsWith("/dashboard")&&typeof msg.value==="string"&&snapshot.allowed&&!snapshot.loadFailure){
+     const prefix="/bons-plans/mobility/partner/";const key=route.slice(prefix.length);const role=snapshot.providerRole||providerRoles[key]||providerServiceRoles[key];
+     const targets=role==="FINANCE"?["dashboard","dossiers","financements","rapports"]:role==="HOUSING"?["dashboard","demandes","logements","rapports"]:role==="TRANSPORT"?["dashboard","trajets","validations","rapports"]:[];
+     if(msg.value===route||!targets.some(x=>prefix+x===msg.value))return;
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push(msg.value);return;
+    }
+    if(msg.action==="referralNavigate"&&route==="/partner/referral"&&snapshot.allowed&&["/partner/profile","/partner/payment","/partner/settings"].includes(msg.value)){
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push(msg.value);return;
     }
     if(msg.action==="providerBack"&&providerRoute(route)&&!route.endsWith("/dashboard")&&msg.value===""){
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push("/bons-plans/mobility/partner/dashboard");return;
@@ -325,7 +337,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
  }
  useEffect(()=>{
   if(!alpha||autoOpened.current===route||(needsShell&&!standaloneReady))return;
-  const attempt=()=>{if(autoOpened.current===route||location.pathname!==route||location.search||location.hash||!navigator.onLine||busy||inFlight.current||uncertain.current||closeRef.current)return;void open();};
+  const attempt=()=>{if(autoOpened.current===route||location.pathname!==route||location.search||location.hash||(!navigator.onLine&&!completeB6Route(route))||busy||inFlight.current||uncertain.current||closeRef.current)return;void open();};
   const timer=window.setTimeout(attempt,800);
   window.addEventListener("jobly:alpha-native-ready",attempt);
   window.addEventListener("online",attempt);
