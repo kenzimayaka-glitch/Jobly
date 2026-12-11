@@ -68,8 +68,8 @@ class NativeB6CatalogTest {
         assertFalse(NativeB6CatalogContract.permits(data.copy(route="/admin"),"catalogRefresh",""))
         assertTrue(NativeB6CatalogContract.permits(data.copy(route="/partner/referral"),"catalogRefresh",""))
     }
-    @Test fun tenB6TargetRoutesRejectActionsInUnavailableState(){
-        val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}
+    @Test fun twentyB6TargetRoutesRejectActionsInUnavailableState(){
+        val routes=listOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")+listOf("demandes","dossiers","trajets","validations","logements","financements","rapports").map{"/bons-plans/mobility/partner/"+it}+listOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility")
         for(route in routes){
             val body=JSONObject().put("route",route).put("rows",JSONArray()).put("truncated",false).put("allowed",false).put("institutionsUnavailable",false).put("heading","Unavailable").put("summary","Refresh").put("loadFailure",true)
             val loading=JSONObject(body.toString()).apply{remove("loadFailure");put("loading",true)}
@@ -77,7 +77,7 @@ class NativeB6CatalogTest {
             assertFalse(NativeB6CatalogContract.permits(progress,"catalogRefresh",""));assertTrue(NativeB6CatalogContract.permits(progress,"web",""))
             val state=requireNotNull(NativeB6CatalogContract.parse(body,route))
             assertTrue(NativeB6CatalogContract.permits(state,"catalogRefresh",""))
-            for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
+            for(action in listOf("providerAction","providerPublish","payoutSave","social","copyReferral","shareReferral","navigate","mobilityDraft","baDraft","institutionLogout","commissionPage"))assertFalse(NativeB6CatalogContract.permits(state,action,""))
             assertNull(NativeB6CatalogContract.parse(JSONObject(body.toString()).put("allowed",true),route))
         }
     }
