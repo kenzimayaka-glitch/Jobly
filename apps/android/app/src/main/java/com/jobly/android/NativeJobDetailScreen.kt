@@ -1,6 +1,8 @@
 package com.jobly.android
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -282,6 +284,7 @@ internal object NativeCareerJourneyContract {
             "CREATE_GOAL"->o.keys().asSequence().all{it in setOf("action","title","description")}&&validText(o.getString("title"),240)&&o.optString("description").length<=2000
             "CREATE_MISSION"->o.keys().asSequence().all{it in setOf("action","title","objective")}&&validText(o.getString("title"),240)&&validText(o.getString("objective"),2000)
             "UPDATE_MISSION"->o.keys().asSequence().all{it in setOf("action","missionId","missionAction","expectedStatus")}&&data.missionRows.any{it.id==o.getString("missionId")&&it.status==o.getString("expectedStatus")&&o.getString("missionAction") in allowed(it.status)}
+            "ADD_EVIDENCE"->o.keys().asSequence().all{it in setOf("action","missionId","title","description","metric","value","unit")}&&data.missionRows.any{it.id==o.getString("missionId")}&&validText(o.getString("title"),240)&&listOf("description" to 2000,"metric" to 200,"unit" to 30).all{(key,max)->val v=o.getString(key);v.isEmpty()||validText(v,max)}&&run{val v=o.opt("value");(v==org.json.JSONObject.NULL||v is Number&&v.toDouble().isFinite()&&kotlin.math.abs(v.toDouble())<=1e12)&&((v==org.json.JSONObject.NULL&&o.getString("unit").isBlank())||o.getString("metric").isNotBlank())}
             "REASSESS"->o.length()==1
             "FOLLOW_UP"->o.length()==2&&data.followUp!=null&&o.get("consentFollowUp") is Boolean&&o.getBoolean("consentFollowUp")!=data.followUp
             else->false
@@ -295,6 +298,10 @@ internal object NativeCareerJourneyContract {
     var form by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf("") }
+    var evidenceMission by remember { mutableStateOf<String?>(null) }
+    var metric by remember { mutableStateOf("") }
+    var metricValue by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf("") }
     fun prepare(o:org.json.JSONObject){pending=o}
     fun actionLabel(action:String)=when(action){"ACCEPT"->label("Accepter","Accept");"REFUSE"->label("Refuser","Refuse");"DEFER"->label("Reporter","Defer");"COMPLETE"->label("Terminer","Complete");"ABANDON"->label("Abandonner","Abandon");else->action}
     Dialog(onDismissRequest={if(pending!=null)pending=null else if(form!=null)form=null else onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
@@ -320,6 +327,7 @@ internal object NativeCareerJourneyContract {
                     Text(mission.title,style=MaterialTheme.typography.titleMedium);mission.objective?.let{Text(it)}
                     Text(when(mission.status){"PROPOSED"->label("Proposée","Proposed");"ACCEPTED"->label("Acceptée","Accepted");"IN_PROGRESS"->label("En cours","In progress");"DEFERRED"->label("Reportée","Deferred");"COMPLETED"->label("Terminée","Completed");"ABANDONED"->label("Abandonnée","Abandoned");else->label("Statut inconnu","Unknown status")})
                     Text(mission.progress?.let{"$it %"}?:"—");mission.progress?.let{LinearProgressIndicator(progress={it/100f},modifier=Modifier.fillMaxWidth())}
+                    OutlinedButton(onClick={evidenceMission=mission.id;title="";detail="";metric="";metricValue="";unit="";form="ADD_EVIDENCE"},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-evidence-"+mission.id)){Text(label("Déclarer une preuve de terrain","Record field evidence"))}
                     NativeCareerJourneyContract.allowed(mission.status).forEach{action->OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","UPDATE_MISSION").put("missionId",mission.id).put("missionAction",action).put("expectedStatus",mission.status))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-"+action+"-"+mission.id)){Text(actionLabel(action))}}
                 }}}
                 item{OutlinedButton(onClick={form="CREATE_MISSION";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-mission")){Text(label("Créer une mission","Create mission"))}}
@@ -330,6 +338,18 @@ internal object NativeCareerJourneyContract {
             }
         }
     }
-    if(form!=null)AlertDialog(onDismissRequest={form=null;title="";detail=""},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(if(form=="CREATE_GOAL")label("Nouvel objectif","New goal")else label("Nouvelle mission","New mission"))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(value=title,onValueChange={title=it.take(240)},label={Text(label("Titre","Title"))},modifier=Modifier.testTag("native-journey-title"));OutlinedTextField(value=detail,onValueChange={detail=it.take(2000)},label={Text(if(form=="CREATE_GOAL")label("Description facultative","Optional description")else label("Objectif","Objective"))},modifier=Modifier.testTag("native-journey-detail"))}},confirmButton={TextButton(enabled=NativeCareerJourneyContract.validText(title,240)&&(form=="CREATE_GOAL"||NativeCareerJourneyContract.validText(detail,2000)),onClick={val kind=form?:return@TextButton;prepare(org.json.JSONObject().put("action",kind).put("title",title.trim()).put(if(kind=="CREATE_GOAL")"description" else "objective",detail.trim()));form=null}){Text(label("Continuer","Continue"))}},dismissButton={TextButton(onClick={form=null;title="";detail=""}){Text(label("Annuler","Cancel"))}})
-    pending?.let{o->AlertDialog(onDismissRequest={pending=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Confirmer cette action","Confirm this action"))},text={Text(when(o.optString("action")){"UPDATE_MISSION"->actionLabel(o.optString("missionAction"))+" : "+(data.missionRows.find{it.id==o.optString("missionId")}?.title?:"");"CREATE_GOAL","CREATE_MISSION"->o.optString("title");"FOLLOW_UP"->if(o.optBoolean("consentFollowUp"))label("Activer le suivi","Enable follow-up")else label("Désactiver le suivi","Disable follow-up");else->label("Réévaluer votre parcours","Reassess your journey")})},confirmButton={TextButton(enabled=NativeCareerJourneyContract.permits(data,o.toString()),onClick={val raw=o.toString();pending=null;title="";detail="";onMutation(raw)},modifier=Modifier.testTag("native-journey-confirm")){Text(label("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={pending=null}){Text(label("Annuler","Cancel"))}})}
+    if(form!=null&&form!="ADD_EVIDENCE")AlertDialog(onDismissRequest={form=null;title="";detail=""},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(if(form=="CREATE_GOAL")label("Nouvel objectif","New goal")else label("Nouvelle mission","New mission"))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(value=title,onValueChange={title=it.take(240)},label={Text(label("Titre","Title"))},modifier=Modifier.testTag("native-journey-title"));OutlinedTextField(value=detail,onValueChange={detail=it.take(2000)},label={Text(if(form=="CREATE_GOAL")label("Description facultative","Optional description")else label("Objectif","Objective"))},modifier=Modifier.testTag("native-journey-detail"))}},confirmButton={TextButton(enabled=NativeCareerJourneyContract.validText(title,240)&&(form=="CREATE_GOAL"||NativeCareerJourneyContract.validText(detail,2000)),onClick={val kind=form?:return@TextButton;prepare(org.json.JSONObject().put("action",kind).put("title",title.trim()).put(if(kind=="CREATE_GOAL")"description" else "objective",detail.trim()));form=null}){Text(label("Continuer","Continue"))}},dismissButton={TextButton(onClick={form=null;title="";detail=""}){Text(label("Annuler","Cancel"))}})
+    if(form=="ADD_EVIDENCE"){
+        val numeric=metricValue.trim().replace(',','.').toDoubleOrNull()
+        val payload=org.json.JSONObject().put("action","ADD_EVIDENCE").put("missionId",evidenceMission).put("title",title.trim()).put("description",detail.trim()).put("metric",metric.trim()).put("value",if(metricValue.isBlank())org.json.JSONObject.NULL else numeric?:org.json.JSONObject.NULL).put("unit",unit.trim())
+        AlertDialog(onDismissRequest={form=null;evidenceMission=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Déclaration de terrain","Field declaration"))},text={Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(label("Déclaration personnelle, non vérifiée. Aucun fichier n’est joint.","Personal, unverified declaration. No file attached."))
+            OutlinedTextField(title,{title=it.take(240)},label={Text(label("Titre","Title"))},modifier=Modifier.testTag("native-evidence-title"))
+            OutlinedTextField(detail,{detail=it.take(2000)},label={Text(label("Description facultative","Optional description"))})
+            OutlinedTextField(metric,{metric=it.take(200)},label={Text(label("Métrique facultative","Optional metric"))})
+            OutlinedTextField(metricValue,{metricValue=it.take(32)},label={Text(label("Valeur facultative","Optional value"))})
+            OutlinedTextField(unit,{unit=it.take(30)},label={Text(label("Unité facultative","Optional unit"))})
+        }},confirmButton={TextButton(enabled=(metricValue.isBlank()||numeric!=null&&numeric.isFinite())&&NativeCareerJourneyContract.permits(data,payload.toString()),onClick={prepare(payload);form=null}){Text(label("Continuer","Continue"))}},dismissButton={TextButton(onClick={form=null;evidenceMission=null;title="";detail="";metric="";metricValue="";unit=""}){Text(label("Annuler","Cancel"))}})
+    }
+    pending?.let{o->AlertDialog(onDismissRequest={pending=null},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(label("Confirmer cette action","Confirm this action"))},text={Text(when(o.optString("action")){"UPDATE_MISSION"->actionLabel(o.optString("missionAction"))+" : "+(data.missionRows.find{it.id==o.optString("missionId")}?.title?:"");"CREATE_GOAL","CREATE_MISSION"->o.optString("title");"ADD_EVIDENCE"->label("Enregistrer cette déclaration non vérifiée : ","Record this unverified declaration: ")+o.optString("title");"FOLLOW_UP"->if(o.optBoolean("consentFollowUp"))label("Activer le suivi","Enable follow-up")else label("Désactiver le suivi","Disable follow-up");else->label("Réévaluer votre parcours","Reassess your journey")})},confirmButton={TextButton(enabled=NativeCareerJourneyContract.permits(data,o.toString()),onClick={val raw=o.toString();pending=null;title="";detail="";onMutation(raw)},modifier=Modifier.testTag("native-journey-confirm")){Text(label("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={pending=null}){Text(label("Annuler","Cancel"))}})}
 }
