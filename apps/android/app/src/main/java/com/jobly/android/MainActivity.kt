@@ -1218,7 +1218,7 @@ class MainActivity : ComponentActivity() {
             val projection=nativeCareerProjection?:return
             if(action=="radarOffer"){
                 if(projection.kind!="radar"||projection.radarOffers.none{it.route==value&&(it.expiresAt==null||it.expiresAt>System.currentTimeMillis())})return
-            }else if((action!="web"&&action !in NativeCareerProjectionContract.destinations)||value.isNotEmpty())return
+            }else if((action!="web"&&action !in NativeCareerProjectionContract.destinations&&action !in NativeCareerProjectionContract.ctaActions)||value.isNotEmpty())return
             clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
         }
         if(nativeCareerJourney!=null){
