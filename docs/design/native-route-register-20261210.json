@@ -278,18 +278,18 @@
       "source": "app/bons-plans/mobility/partner/demandes/page.tsx",
       "blob": "5514ebaba750764d755b76f14410c9e0db4b51d7",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_PROVIDER_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerAssignments; GET/PATCH/POST /api/mobility/partner/assignments, own verified active provider and canonical RPC.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for HOUSING. Allowed assignment transitions, Pass consumption only for housing/transport in progress. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified."
     },
     {
       "route": "/bons-plans/mobility/partner/dossiers",
       "source": "app/bons-plans/mobility/partner/dossiers/page.tsx",
       "blob": "01279959a153e96a662e6393a07c7d35d8a89c4d",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_PROVIDER_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerAssignments; GET/PATCH/POST assignments; role and assignment ownership enforced by server/RPC.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for FINANCE. Allowed assignment transitions, Pass consumption only for housing/transport in progress. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified."
     },
     {
       "route": "/bons-plans/mobility/partner/financements",
@@ -323,18 +323,18 @@
       "source": "app/bons-plans/mobility/partner/trajets/page.tsx",
       "blob": "6405457fa7ba9a81e4dbd864d47b5fd336fad5c2",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_PROVIDER_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerAssignments; GET/PATCH/POST assignments; transport and existing Pass confirmation.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for TRANSPORT. Allowed assignment transitions, Pass consumption only for housing/transport in progress. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified."
     },
     {
       "route": "/bons-plans/mobility/partner/validations",
       "source": "app/bons-plans/mobility/partner/validations/page.tsx",
       "blob": "051e0421a809823d049b54ea14f68644b4490387",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_PROVIDER_PENDING_QUALIFICATION",
       "roleApiActions": "Reconnected to PartnerAssignments validationOnly; IN_PROGRESS TRANSPORT, confirmation; POST assignments/consume RPC; not institution subsidy.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026 scope lock v1.6, master J/B6 and I: Native Compose owner-bound provider list and explicit canonical actions for TRANSPORT. Transport in progress only, no transitions, explicit Pass consumption. Profile verification ACTIVE/VERIFIED, route role, assignment id and server re-read. No new financial authority. NativeB6ProviderActions.kt / native-b6-provider.ts / PartnerAssignments.tsx. Final Android 48722228639 pending; live multi-actor parity not certified."
     },
     {
       "route": "/bons-plans/mobility/talent/pass",
