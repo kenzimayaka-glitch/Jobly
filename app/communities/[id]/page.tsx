@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -53,7 +54,8 @@ function CommunityAvatar({ photoUrl, name, verified, fallbackName }: { photoUrl?
   );
 }
 
-export default function CommunityPage() {
+export default function CommunityPage(){const params=useParams<{id:string}>();return <CommunityDetailContent key={params.id}/>;}
+function CommunityDetailContent() {
   const { t, formatDate } = useI18n();
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -62,6 +64,7 @@ export default function CommunityPage() {
   const [content, setContent] = useState("");
   const [access, setAccess] = useState<Access>({ allowed: false, reason: "UNAUTHENTICATED" });
   const [joined, setJoined] = useState(false);
+  const [reloadVersion,setReloadVersion]=useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -71,6 +74,7 @@ export default function CommunityPage() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);setJoined(false);setPosts([]);setCommunity(null);
     async function load() {
       try {
         const headers = await communityAuthHeaders();
@@ -84,17 +88,18 @@ export default function CommunityPage() {
           const postsResponse = await fetch(`/api/community/${params.id}/posts`, { cache: "no-store", headers });
           if (postsResponse.ok) {
             const postsData = await postsResponse.json();
+            if(!active)return;
             setPosts(Array.isArray(postsData.posts) ? postsData.posts : []);
             setJoined(true);
           }
         }
-      } finally {
+      } catch { if(active)setMessage(t("common.error.generic")); } finally {
         if (active) setLoading(false);
       }
     }
     void load();
     return () => { active = false; };
-  }, [params.id]);
+  }, [params.id,reloadVersion]);
 
   async function join() {
     if (!access.allowed) {
@@ -235,6 +240,7 @@ export default function CommunityPage() {
       <div className="mx-auto max-w-3xl px-5 pb-12 pt-5">
         <button type="button" onClick={() => router.push("/communities")} className="mb-5 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-extrabold shadow-sm">← {t("community.detail.back")}</button>
 
+        <NativeB6CatalogPreview route={`/communities/${params.id}`} onCommunityChanged={()=>setReloadVersion(v=>v+1)}/>
         {loading ? (
           <div className="rounded-[26px] bg-white p-8 text-center text-sm text-slate-500 shadow-sm">{t("common.loading")}</div>
         ) : !community ? (
