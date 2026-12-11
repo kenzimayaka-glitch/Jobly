@@ -1,19 +1,24 @@
 "use client";
 const prefix="/bons-plans/mobility/partner/";
 export const providerRoles:Record<string,string>={demandes:"HOUSING",dossiers:"FINANCE",trajets:"TRANSPORT",validations:"TRANSPORT"};
-export const providerRoute=(route:string)=>Object.keys(providerRoles).some(k=>route===prefix+k);
-const roleFor=(route:string)=>providerRoute(route)?providerRoles[route.slice(prefix.length)]:null;
+export const providerServiceRoles:Record<string,string>={logements:"HOUSING",financements:"FINANCE"};
+export const providerWorkspaceRoute=(route:string)=>["dashboard","rapports","logements","financements"].some(k=>route===prefix+k);
+export const providerRoute=(route:string)=>Object.keys(providerRoles).some(k=>route===prefix+k)||providerWorkspaceRoute(route);
+const roleFor=(route:string)=>providerRoles[route.slice(prefix.length)]||providerServiceRoles[route.slice(prefix.length)]||null;
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const relation=(v:unknown)=>obj(Array.isArray(v)?v[0]:v);
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statuses=["PROPOSED","ACCEPTED","DECLINED","IN_PROGRESS","COMPLETED","CANCELLED"];
-type ProviderRow={id:string;category:string;title:string;detail:string;href:null;memberCount:null;postCount:null};
+type ProviderRow={id:string;category:string;title:string;detail:string;href:string|null;memberCount:null;postCount:null};
 export async function fetchProviderCatalog(route:string,opts:RequestInit){
- const role=roleFor(route);if(!role)throw Error("route");
+ if(!providerRoute(route))throw Error("route");
+ const expectedRole=roleFor(route);
  const profile=await fetch("/api/mobility/partner/me",opts);if(!profile.ok)throw Error("provider");
  const provider=obj(obj(await profile.json()).provider);
- if(provider.providerType!==role||provider.status!=="ACTIVE"||provider.kycStatus!=="VERIFIED")throw Error("provider gate");
+ const role=provider.providerType;
+ if(typeof role!=="string"||!["FINANCE","HOUSING","TRANSPORT"].includes(role)||(expectedRole&&role!==expectedRole)||provider.status!=="ACTIVE"||provider.kycStatus!=="VERIFIED")throw Error("provider gate");
+ if(providerWorkspaceRoute(route))return fetchProviderWorkspace(route,opts,role,provider);
  const r=await fetch("/api/mobility/partner/assignments",opts);if(!r.ok)throw Error("assignments");
  const payload=obj(await r.json());if(!Array.isArray(payload.assignments))throw Error("schema");
  const rows:ProviderRow[]=[];let truncated=false;
@@ -33,7 +38,7 @@ export async function fetchProviderCatalog(route:string,opts:RequestInit){
 const transitions:Record<string,string[]>={PROPOSED:["ACCEPTED","DECLINED"],ACCEPTED:["IN_PROGRESS"],IN_PROGRESS:["COMPLETED"]};
 export function providerAction(route:string,value:string,snapshot:{allowed:boolean;rows:{id:string;category:string}[]}){
  try{
-  const role=roleFor(route);if(!role||!snapshot.allowed||value.length>500)return null;
+  const role=roleFor(route);if(!role||providerWorkspaceRoute(route)||!snapshot.allowed||value.length>500)return null;
   const v=obj(JSON.parse(value));const id=v.id;if(typeof id!=="string"||!uuid.test(id))return null;
   const row=snapshot.rows.find(x=>x.id===id);if(!row)return null;const [type,status]=row.category.split(":");if(type!==role)return null;
   if(v.kind==="transition"&&!route.endsWith("/validations")&&Object.keys(v).sort().join(",")==="id,kind,status"&&typeof v.status==="string"&&transitions[status]?.includes(v.status))return {method:"PATCH" as const,id,status:v.status,body:{assignmentId:id,status:v.status}};
@@ -52,5 +57,66 @@ export async function sendProviderAction(req:NonNullable<ReturnType<typeof provi
  }
  const r=await fetch("/api/mobility/partner/assignments",{headers,cache:"no-store"});if(!r.ok)return {ok:false,uncertain:true};
  const data=obj(await r.json());const ok=Array.isArray(data.assignments)&&data.assignments.some(v=>{const a=obj(v);return a.id===req.id&&a.status===req.status;});
+ return {ok,uncertain:!ok};
+}
+
+async function fetchProviderWorkspace(route:string,opts:RequestInit,role:string,provider:Record<string,unknown>){
+ const rows:ProviderRow[]=[];let truncated=false;
+ const add=(id:string,category:string,title:string,detail:string,href:string|null=null)=>{
+  if(!id||!title||rows.some(x=>x.id===id)||rows.length>=100){truncated=true;return;}
+  rows.push({id,category,title:clean(title,300),detail:clean(detail,1000),href,memberCount:null,postCount:null});
+ };
+ const summary=clean(provider.displayName,300)||"Mobility Partner";
+ let heading="";
+ if(route===prefix+"dashboard"){
+  heading="Espace prestataire Mobility";
+  add("profile","PROFILE",clean(provider.legalName,300)||summary,[clean(provider.city,120),"KYC : vérifié","Compte actif"].join(" · "));
+  const r=await fetch("/api/mobility/partner/services",opts);if(!r.ok)throw Error("services");
+  const services=obj(await r.json()).services;if(!Array.isArray(services))throw Error("schema");
+  add("services","METRIC","Services enregistrés",String(services.length));
+  const paths=role==="FINANCE"?["dossiers","financements","rapports"]:role==="HOUSING"?["demandes","logements","rapports"]:["trajets","validations","rapports"];
+  const names:Record<string,string>={dossiers:"Dossiers",financements:"Financements",rapports:"Rapports",demandes:"Demandes",logements:"Logements",trajets:"Trajets",validations:"Validations"};
+  for(const path of paths)add(path,"NAV",names[path],"",prefix+path);
+ }else if(route===prefix+"rapports"){
+  heading="Rapports de service";
+  // The reports API aggregates multiple roles. Restrict this provider view to its own non-revoked assignments.
+  const a=await fetch("/api/mobility/partner/assignments",opts);if(!a.ok)throw Error("assignments");
+  const assignments=obj(await a.json()).assignments;if(!Array.isArray(assignments))throw Error("schema");
+  const ids=new Set(assignments.map(obj).filter(x=>!["DECLINED","CANCELLED"].includes(String(x.status))&&relation(x.MobilityProviderService).serviceType===(role==="FINANCE"?"FINANCING":role)).map(x=>x.mobilityRequestId));
+  if(ids.size){
+   const r=await fetch("/api/mobility/partner/reports?format=json",opts);if(!r.ok)throw Error("reports");
+   const data=obj(await r.json()).rows;if(!Array.isArray(data))throw Error("schema");
+   for(const v of data){const x=obj(v);if(typeof x.id!=="string"||!uuid.test(x.id)||!ids.has(x.id))continue;
+    add(x.id,"REPORT",clean(x.departCity,120)+" → "+clean(x.arriveeCity,120),["Coût : "+(x.costTotal==null?"—":String(x.costTotal)+" XAF"),"Éligibilité : "+clean(x.eligibilityStatus,80),"Charge : "+String(x.eligibilityBurdenPercent??"—")+" %","Statut : "+clean(x.status,80)].join(" · "));
+   }
+  }
+ }else{
+  heading=role==="FINANCE"?"Services de financement":"Catalogue logement et hébergement";
+  const r=await fetch("/api/mobility/partner/services",opts);if(!r.ok)throw Error("services");
+  const data=obj(await r.json()).services;if(!Array.isArray(data))throw Error("schema");
+  for(const v of data){const x=obj(v);if(typeof x.id!=="string"||!uuid.test(x.id)||x.serviceType!==(role==="FINANCE"?"FINANCING":role)){truncated=true;continue;}
+   add(x.id,"SERVICE",clean(x.title,300),[clean(x.city,120),clean(x.status,80),x.priceAmount==null?"Sur devis":String(x.priceAmount)+" XAF",clean(x.description,600)].join(" · "));
+  }
+ }
+ return {route,rows,truncated,allowed:true,institutionsUnavailable:false,heading,summary,providerRole:role};
+}
+export function providerServiceDraft(route:string,value:string){
+ try{if(!["logements","financements"].some(k=>route===prefix+k)||value.length>5000)return null;
+  const v=obj(JSON.parse(value));if(Object.keys(v).sort().join(",")!=="city,description,priceAmount,title")return null;
+  if(typeof v.title!=="string"||!v.title.trim()||v.title.length>180||typeof v.city!=="string"||!v.city.trim()||v.city.length>120||typeof v.description!=="string"||v.description.length>2000)return null;
+  if(v.priceAmount!==null&&(typeof v.priceAmount!=="number"||!Number.isFinite(v.priceAmount)||v.priceAmount<0||v.priceAmount>Number.MAX_SAFE_INTEGER))return null;
+  return {title:v.title.trim(),city:v.city.trim(),description:v.description.trim(),priceAmount:v.priceAmount,currency:"XAF"};
+ }catch{return null;}
+}
+export async function publishProviderService(route:string,draft:NonNullable<ReturnType<typeof providerServiceDraft>>,token:string){
+ const role=roleFor(route);if(!role)return {ok:false,uncertain:false};
+ const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
+ const profile=await fetch("/api/mobility/partner/me",{headers,cache:"no-store"});if(!profile.ok)return {ok:false,uncertain:false};
+ const provider=obj(obj(await profile.json()).provider);
+ if(provider.providerType!==role||provider.status!=="ACTIVE"||provider.kycStatus!=="VERIFIED")return {ok:false,uncertain:false};
+ const r=await fetch("/api/mobility/partner/services",{method:"POST",headers,cache:"no-store",body:JSON.stringify(draft)});
+ const s=obj(obj(await r.json().catch(()=>null)).service);
+ if(!r.ok)return {ok:false,uncertain:r.status>=500};
+ const ok=typeof s.id==="string"&&uuid.test(s.id)&&s.serviceType===(role==="FINANCE"?"FINANCING":role)&&s.title===draft.title&&s.city===draft.city&&s.status==="ACTIVE";
  return {ok,uncertain:!ok};
 }
