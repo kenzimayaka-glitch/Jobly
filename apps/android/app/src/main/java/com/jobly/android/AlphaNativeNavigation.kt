@@ -44,7 +44,7 @@ internal object AlphaRoutes {
         (tabs[role].orEmpty().filterNot { it in primaryTabs(role) } + supplemental[role].orEmpty()).distinctBy { it.root }
     fun destinations(role:String):List<AlphaTab> = primaryTabs(role)+secondaryTabs(role)
     private val children: Map<String, Map<String, String>> = mapOf(
-        "talent" to mapOf("/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
+        "talent" to mapOf("/communities/[id]" to "/communities", "/events/[id]" to "/events", "/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
         "recruiter" to mapOf("/recruiter/applications360" to "/recruiter/candidatures", "/recruiter/jobs/[id]" to "/recruiter/jobs", "/recruiter/jobs/new" to "/recruiter/jobs", "/recruiter/listings" to "/recruiter/jobs", "/recruiter/talents/profile" to "/recruiter/talents"),
         "partner" to mapOf(),
         "admin" to mapOf("/admin/accounts/[id]" to "/admin/accounts", "/admin/events/payments" to "/admin/finance", "/admin/jobs/reprocess" to "/admin/workspaces", "/admin/mobility" to "/admin/workspaces", "/admin/partners/create" to "/admin/accounts", "/admin/payments/sms" to "/admin/finance", "/admin/promo-codes" to "/admin/finance", "/admin/workspaces/[code]" to "/admin/workspaces")
@@ -94,7 +94,7 @@ internal class AlphaNativeNavigation {
     fun matchesCvOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/talent/cvs"
     fun matchesCareerJourneyOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/career-journey"
     fun matchesCareerProjectionOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeCareerProjectionContract.routes
-    fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeB6CatalogContract.routes
+    fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&NativeB6CatalogContract.acceptsRoute(route)
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
