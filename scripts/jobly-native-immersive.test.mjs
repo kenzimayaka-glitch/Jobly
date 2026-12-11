@@ -200,3 +200,16 @@ test("Original CV viewer revokes stale document visibility on session change",()
  assert.match(p,/jobly:device-session-revoked/);
  assert.match(p,/referrerPolicy="no-referrer"/);
 });
+
+test("Career Journey native projection is owner-bound, factual and does not duplicate the career engine",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx");
+ assert.match(a,/alphaNavigation.matchesCareerJourneyOwner\(owner\)/);
+ assert.match(a,/NativeCareerJourneyContract.parse\(rawSnapshot\)/);
+ assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction"\)/);
+ assert.match(n,/count\("readiness",100\)/);
+ assert.match(p,/data.journey.latestReadiness/);
+ assert.match(p,/session.user.id!==expected/);
+ assert.match(p,/epochRef.current===epoch/);
+ assert.match(p,/if\(saved\)setEvidenceFor\(null\)/);
+ for(const path of ["/career-os","/career-gps","/career-gap","/readiness","/opportunity-radar"])assert.ok(p.includes(path));
+});
