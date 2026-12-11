@@ -66,7 +66,14 @@ function TalentCVWorkspace({owner}:{owner:string}) {
   const alpha=useAndroidAlphaNavigation();
   const [cvs, setCvs] = useState<CV[]>([]);
   const live=useRef(false);
-  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[owner]);
+  const cvHub=useRef<(()=>void)|null>(null);
+  const hubEpoch=useRef(0);
+  useEffect(()=>{
+    live.current=true;
+    const close=()=>{hubEpoch.current++;cvHub.current?.();};
+    window.addEventListener("pagehide",close);
+    return()=>{live.current=false;close();window.removeEventListener("pagehide",close);};
+  },[owner]);
   const [cv, setCv] = useState<CV>({ ...empty, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
   const [file, setFile] = useState("");
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -336,6 +343,30 @@ function TalentCVWorkspace({owner}:{owner:string}) {
     }
   }
 
+  async function openNativeCvHub(){
+    const route="/talent/cvs";
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!alpha||!bridge||!live.current||location.pathname+location.search!==route)return;
+    const attempt=++hubEpoch.current;
+    if(!await getAccessToken()||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route)return;
+    cvHub.current?.();
+    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
+    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(cvHub.current===close)cvHub.current=null;};
+    const receive=async(event:MessageEvent)=>{
+      try{
+        const msg=JSON.parse(String(event.data));
+        if(cvHub.current!==close||msg.nonce!==nonce||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route||msg.value!=="")return;
+        if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+        if(msg.action==="closed"||msg.action==="web"){close();return;}
+        if(!connected||!["cvStudio","cvOriginal"].includes(msg.action))return;
+        if(!await getAccessToken()||cvHub.current!==close||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route)return;
+        close();router.push(msg.action==="cvStudio"?"/cv":"/talent/cvs/original");
+      }catch{if(cvHub.current===close)close();}
+    };
+    cvHub.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
+    try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang:document.documentElement.lang.split("-")[0],snapshot:{}}));}catch{close();}
+  }
+
   function openVersion(version: "jobly" | "ats") {
     setPreviewVersion(version);
     setPreviewOpen(true);
@@ -346,6 +377,7 @@ function TalentCVWorkspace({owner}:{owner:string}) {
     <TalentBackground />
     <div className="relative z-10 print:bg-white">
       <PageHeader label="Mes CV" eyebrow="TALENT" initial="T" onBack={() => router.push(alpha?"/career-os":"/talent/profile")} theme="talent" contextActions={[{id:"preview",label:"Voir le CV",onSelect:()=>setPreviewOpen(true)},{id:"export-ats",label:"Télécharger version ATS",disabled:busy,onSelect:()=>void exportPdf("ATS")},{id:"export-optimized",label:"Télécharger CV optimisé",disabled:busy,onSelect:()=>void exportPdf("OPTIMIZED")}]}/>
+      {alpha&&<button type="button" onClick={()=>void openNativeCvHub()} className="mx-4 mt-3 min-h-12 rounded-xl border border-jobly-blue px-4 text-sm font-bold text-jobly-blue">Ouvrir le menu CV natif</button>}
       <div className="mx-auto max-w-4xl space-y-4 px-5 py-5">
         <section className="rounded-[24px] bg-white p-5 shadow-sm print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3">
