@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import {passUrl} from "@/lib/site";
 import {EVENT_DOMAINS} from "@/lib/events";
 import {MOBILITY_STEPS} from "@/lib/mobility";
+import {CAMEROON_CITIES,type CameroonCityKey} from "@/lib/cities";
 type Row={id:string;category:string;title:string;detail:string;href:null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const clean=(v:unknown,max=1000)=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
@@ -11,11 +12,27 @@ const rows=(v:unknown)=>Array.isArray(v)?v.map(obj):[];
 const finite=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
 const money=(v:unknown,c:unknown)=>{const n=finite(v);return n===null?"—":n.toLocaleString("fr-FR")+" "+clean(c,10);};
 export const mobilityPrefix="/bons-plans/mobility/talent/";
-export const nativeExtraRoute=(route:string)=>route==="/events/create"||["status","programs","pass"].some(x=>route===mobilityPrefix+x);
+export const nativeExtraRoute=(route:string)=>route==="/events/create"||route==="/bons-plans/mobility"||["status","programs","pass","request"].some(x=>route===mobilityPrefix+x);
 export async function fetchNativeExtra(route:string,opts:RequestInit){
  const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[]}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
  const add=(id:string,category:string,title:string,detail:string)=>{if(!idPattern.test(id)||!title||result.rows.some(x=>x.id===id)||result.rows.length>=100){result.truncated=true;return;}result.rows.push({id,category,title:clean(title,300),detail:clean(detail),href:null,memberCount:null,postCount:null});};
  if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparation du brouillon. La publication exige une validation explicite dans le formulaire complet.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,"");return {snapshot:result,requestId:null};}
+ if(route==="/bons-plans/mobility"||route===mobilityPrefix+"request"){
+  const request=route===mobilityPrefix+"request";
+  result.heading=request?"Ma demande Mobility":"Estimer ma mobilité";
+  for(const [id,city] of Object.entries(CAMEROON_CITIES))add(id,"CITY",city.name,"");
+  if(request){
+   const r=await fetch("/api/matches/last-accepted",opts);if(!r.ok)throw Error("offer unavailable");
+   const item=obj(obj(await r.json()).application);
+   if(typeof item.id!=="string"||!idPattern.test(item.id)||!item.recruiterJobId){result.allowed=false;result.summary="Aucune offre recruteur acceptée avec salaire approuvé.";return {snapshot:result,requestId:null};}
+   const job=obj(Array.isArray(item.RecruiterJob)?item.RecruiterJob[0]:item.RecruiterJob);
+   result.summary="Offre recruteur vérifiée. Destination : "+(clean(job.location,120)||"à confirmer")+". Le salaire est déterminé par l'offre, jamais par le Talent.";
+   add(item.id,"OFFER",clean(job.companyName,180)||"Offre recruteur",clean(job.location,120));
+   return {snapshot:result,requestId:null};
+  }
+  result.summary="Simulation indicative : ni éligibilité, ni financement confirmé.";
+  return {snapshot:result,requestId:null};
+ }
  if(route===mobilityPrefix+"pass"){
   result.heading="Mon Mobility Pass";
   const r=await fetch("/api/mobility/pass",opts);if(!r.ok)throw Error("pass");
@@ -75,4 +92,11 @@ export async function sendSocial(req:NonNullable<ReturnType<typeof socialRequest
  const confirmed=req.kind==="comment"?obj(data.comment):req.kind==="report"?obj(data.report):req.kind==="apply"?obj(data.application):null;
  const ok=confirmed?typeof confirmed.id==="string"&&idPattern.test(confirmed.id)&&(req.kind==="comment"?(confirmed.postId===req.id||confirmed.bonPlanId===req.id):req.kind==="apply"?confirmed.programId===req.id&&confirmed.mobilityRequestId===req.requestId&&confirmed.status==="PENDING":confirmed.status==="OPEN"):typeof data.active==="boolean";
  return {ok,uncertain:!ok};
+}
+
+export function validateMobilityDraft(value:string){
+ try{if(value.length>500)return null;const d=obj(JSON.parse(value));if(Object.keys(d).sort().join(",")!=="arrivee,depart,housing")return null;
+  if(typeof d.depart!=="string"||!Object.prototype.hasOwnProperty.call(CAMEROON_CITIES,d.depart)||typeof d.arrivee!=="string"||!Object.prototype.hasOwnProperty.call(CAMEROON_CITIES,d.arrivee)||typeof d.housing!=="string"||!["CHAMBRE","STUDIO","APPART"].includes(d.housing))return null;
+  return {depart:d.depart as CameroonCityKey,arrivee:d.arrivee as CameroonCityKey,housing:d.housing};
+ }catch{return null;}
 }
