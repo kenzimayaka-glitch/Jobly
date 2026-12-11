@@ -942,12 +942,12 @@ class MainActivity : ComponentActivity() {
                         "open" -> {
                             if (nativeLoginChannel != null || nativeRecovery != null || nativeActivation != null || nativeSignupOtp != null || nativeSignupDetails != null || nativeJiaWelcome != null) return
                             nativeLoginChannel = NativeLoginChannel(nonce, url, replyProxy)
-                            nativeLoginState = NativeLoginState(nonce)
+                            nativeLoginState = NativeLoginState(nonce,route=Uri.parse(url).encodedPath.orEmpty())
                             root.visibility = View.INVISIBLE
                             alphaOpening = false
                         }
                         "error" -> if (nativeLoginChannel?.nonce == nonce && nativeLoginState?.busy == true) {
-                            nativeLoginState = NativeLoginState(nonce, error = NativeLoginContract.error(body.optString("message")))
+                            nativeLoginState = nativeLoginState?.copy(busy=false,error=NativeLoginContract.error(body.optString("message")))
                         }
                         "close" -> if (nativeLoginChannel?.nonce == nonce) closeNativeLogin()
                     }

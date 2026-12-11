@@ -386,7 +386,7 @@ test("B6 provider native flow uses verified provider roles and existing assignme
 
 test("B6 provider workspace has exact role navigation, scoped reports and explicit existing service publication",()=>{
  const n=read(k+"NativeB6ProviderActions.kt"),s=read(k+"NativeB6CatalogScreen.kt"),p=read("components/NativeB6CatalogPreview.tsx"),w=read("components/native-b6-provider.ts");
- const detailExpression=s.match(/val detail=([^\n]+)/)?.[1]||"";for(const clause of ["communityDetail(route)","eventDetail(route)","route in NativeB6ProviderContract.routes","route in NativeB6ProviderContract.workspaceRoutes","route in workspaceRoutes"])assert.ok(detailExpression.includes(clause),clause);
+ const detailExpression=s.split("\n").find(line=>line.includes("val detail=")&&line.includes("NativeB6ProviderContract.workspaceRoutes"))||"";for(const clause of ["communityDetail(route)","eventDetail(route)","route in NativeB6ProviderContract.routes","route in NativeB6ProviderContract.workspaceRoutes","route in workspaceRoutes"])assert.ok(detailExpression.includes(clause),clause);
  assert.match(s,/NativeB6ProviderContract.validWorkspace\(route,it,rows\)/);
  assert.match(n,/it.href in workspaceLinks\(role\)/);
  assert.match(w,/!ids.has\(x.id\)/);
@@ -408,4 +408,11 @@ test("B6 workspace uses owner and role bound bridge, exact referral copy and ins
  const route=read("app/api/partner/native-referral/route.ts");
  assert.ok(route.includes('.eq("partnerId",profile.id)'));assert.ok(route.includes('review.data?.status==="SUBMITTED"?"SUBMITTED"'));
  assert.doesNotMatch(route,/payoutPhone|identityFront|documentContent|access_token/);
+});
+
+test("B6 scoped native login keeps server authority and isolated routes",()=>{
+ const n=read(k+"NativeLoginScreen.kt"),h=read("components/useScopedNativeLogin.ts"),p=read("app/partner/login/page.tsx"),i=read("app/institution/login/page.tsx");
+ assert.ok(n.includes('setOf("/partner/login","/institution/login")'));assert.ok(h.includes("location.pathname===route"));assert.ok(h.includes("d.nonce!==n"));
+ assert.ok(p.includes('provider?.status!=="ACTIVE"'));assert.ok(p.includes('provider?.kycStatus!=="VERIFIED"'));assert.ok(p.includes('useScopedNativeLogin("/partner/login",authenticate)'));
+ assert.ok(i.includes('useScopedNativeLogin("/institution/login",authenticate)'));assert.ok(i.includes("/api/institution/overview"));assert.ok(i.includes("/api/institution/auth/login"));
 });

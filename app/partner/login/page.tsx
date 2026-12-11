@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import {useScopedNativeLogin} from "@/components/useScopedNativeLogin";
+import { useState,useRef } from "react";
 import { useRouter } from "next/navigation";
 import { loginWithUsernamePassword } from "../../../lib/auth";
 import { getSupabaseClient } from "../../../lib/supabase";
@@ -11,29 +12,36 @@ export default function PartnerLogin() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function enter() {
-    if (!username || !password) return;
+  const inFlight=useRef(false);
+  async function authenticate(id:string,secret:string) {
+    if(inFlight.current)throw Error("Connexion indisponible. Réessayez.");
+    if(!id||!secret)throw Error("Connexion impossible. Réessayez.");
+    inFlight.current=true;
     setBusy(true);
     setMessage("");
     try {
-      await loginWithUsernamePassword(username, password);
+      await loginWithUsernamePassword(id, secret);
       const s = await getSupabaseClient().auth.getSession();
       const token = s.data.session?.access_token;
       if (!token) throw new Error("Session non créée.");
       const r = await fetch("/api/mobility/partner/me", { headers: { Authorization: `Bearer ${token}` } });
       const body = await r.json().catch(() => ({}));
-      if (!r.ok || !body.partner?.code) {
+      const provider=body.provider;
+      if (!r.ok || provider?.status!=="ACTIVE" || provider?.kycStatus!=="VERIFIED" || !["FINANCE","HOUSING","TRANSPORT"].includes(provider?.providerType)) {
         await getSupabaseClient().auth.signOut();
-        throw new Error("Ce compte n'est pas enregistré comme partenaire Mobility.");
+        throw new Error("Ce compte n’est pas un prestataire Mobility actif et vérifié.");
       }
-      localStorage.setItem("jobly-mobility-partner-type", body.partner.type || "FINANCE");
+      localStorage.setItem("jobly-mobility-partner-type", provider.providerType);
       router.push("/bons-plans/mobility/partner/dashboard");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Connexion impossible.");
+      throw e;
     } finally {
-      setBusy(false);
+      inFlight.current=false;setBusy(false);
     }
   }
+  const native=useScopedNativeLogin("/partner/login",authenticate);
+  function enter(){void authenticate(username,password).catch(()=>{});}
 
   return (
     <main className="grid min-h-[100dvh] place-items-center bg-white px-5">
@@ -45,6 +53,7 @@ export default function PartnerLogin() {
         <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mot de passe" autoComplete="current-password" className="mt-3 w-full rounded-2xl border p-3"/>
         {message && <p className="mt-3 text-sm font-bold text-red-600">{message}</p>}
         <button disabled={busy} onClick={enter} className="mt-5 w-full rounded-full bg-[#FFE135] px-5 py-3 font-black disabled:opacity-50">{busy ? "Connexion…" : "Entrer"}</button>
+        {native.available&&<button type="button" disabled={busy} onClick={native.open} className="mt-3 w-full min-h-12 rounded-xl border">Connexion Android native</button>}
         {process.env.NEXT_PUBLIC_JOBLY_MANAGED_ACTIVATION_ENABLED==="true"&&<a href="/auth/activation" className="mt-4 block text-center text-sm text-blue-700 underline">Première connexion</a>}
         <a href="/?screen=forgot" className="mt-3 block text-center text-sm text-blue-700 underline">Mot de passe oublié</a>
       </div>

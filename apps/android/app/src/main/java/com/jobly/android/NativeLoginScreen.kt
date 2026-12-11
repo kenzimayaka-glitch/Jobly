@@ -20,8 +20,8 @@ internal object NativeLoginContract {
         val expected = Uri.parse(origin)
         return uri.scheme == "https" && expected.scheme == "https" &&
             uri.encodedAuthority == expected.encodedAuthority && uri.userInfo == null &&
-            (uri.encodedPath.isNullOrEmpty() || uri.encodedPath == "/") &&
-            (uri.encodedQuery == null || uri.encodedQuery == "screen=login") &&
+            ((uri.encodedPath.isNullOrEmpty() || uri.encodedPath == "/") && (uri.encodedQuery == null || uri.encodedQuery == "screen=login") ||
+             uri.encodedPath in setOf("/partner/login","/institution/login") && uri.encodedQuery == null) &&
             uri.encodedFragment == null
     }
     fun validIdentifier(value: String) = value.trim().length in 1..40
@@ -29,12 +29,12 @@ internal object NativeLoginContract {
     fun error(value: String) = when (value) {
         "Identifiant incorrect.", "Mot de passe incorrect.", "Activation requise.",
         "Username ou mot de passe incorrect.", "Trop de tentatives. Patientez quelques instants puis réessayez.",
-        "Connexion indisponible. Réessayez." -> value
+        "Connexion indisponible. Réessayez.", "Une habilitation institutionnelle active est requise.", "Ce compte n’est pas un prestataire Mobility actif et vérifié." -> value
         else -> "Connexion impossible. Réessayez."
     }
 }
 
-internal data class NativeLoginState(val nonce: String, val busy: Boolean = false, val error: String? = null)
+internal data class NativeLoginState(val nonce: String, val busy: Boolean = false, val error: String? = null, val route:String = "/")
 
 @Composable
 internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
@@ -52,7 +52,7 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
             NativeAuthHero(motion, compact = compact)
             Column(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Connexion", style = MaterialTheme.typography.headlineSmall)
+                Text(when(state.route){"/partner/login"->"Connexion partenaire Mobility";"/institution/login"->"Connexion institutionnelle";else->"Connexion"}, style = MaterialTheme.typography.headlineSmall)
                 OutlinedTextField(identifier, { identifier = it.take(80) }, Modifier.fillMaxWidth(),
                     enabled = !state.busy, label = { Text("Identifiant") }, singleLine = true)
                 OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(),
@@ -62,7 +62,7 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     trailingIcon = { TextButton(onClick = { reveal = !reveal }, enabled = !state.busy) {
                         Text(if (reveal) "Masquer" else "Afficher")
                     } })
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if(state.route=="/" || state.route.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(keepSession, { keepSession = it }, enabled = !state.busy)
                     Text("Rester connecté")
                 }

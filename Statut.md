@@ -1,3 +1,10 @@
+# 11/12/2026 — B6 passe 9 : connexions natives et correction contrat B8
+- Reprise 6f8e5fbf, v1.6. 770b5b20 B6/B7/Web SUCCESS ; APK et instrumentation 48725545284 SUCCESS, privacy FAILURE. B8 48725705481 4/5, job 149782569026 : assertion choisissait val detail de ligne au lieu du booléen détail de route. Sélecteur corrigé, cinq conditions conservées, aucun test supprimé.
+- Connexions /partner/login et /institution/login raccordées au pont natif existant exact HTTPS/sans query/fragment, nonce, single-flight, pas de secret persistant. Même fonction authenticate Web/native. Partner corrige incohérence body.partner.code vs réponse canonique body.provider : exige ACTIVE + VERIFIED + type connu, conformément au layout. Institution conserve IAM v2/legacy et contrôle habilitation serveur. Tests statiques et instrumentés ajoutés. Aucune production ni authentification réelle. Registre 30/33 B6 et 49/117 global construits partiellement. Recettes CI à vérifier au SHA exact.
+- Reste onboarding/KYC BA et paiement Events, et parité des routes partielles.
+
+---
+
 # 11/12/2026 — B8 correction assertion de non-régression B6
 - B8 48725348203 4/5, job 149781394844 : test provider workspace exige préfixe exact val detail=communityDetail(route), alors que la condition workspaceRoutes a été ajoutée en tête. Remplacement par contrôle de présence dans la même expression des clauses Community, Event, prestataires et nouveaux workspaces ; exigences conservées et renforcées, aucune modification fonctionnelle du parseur.
 - B6 48725348083 SUCCESS et B7 48725348268 SUCCESS sur 0b0500c1 ; Web 48725348282 CANCELLED, Android encore en cours au dernier relevé. Relancer les contrats B8 et Android via push du test ; ne pas déclarer vert sans nouvelle preuve. Pas de changement PROD.
