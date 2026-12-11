@@ -9,6 +9,7 @@ import TalentBackground from "../../../components/TalentBackground";
 import { PremiumDiamond } from "../../../components/ui/PremiumDiamond";
 import JoblyToast from "../../../components/JoblyToast";
 import {useAndroidAlphaNavigation} from "../../../components/useAndroidAlphaNavigation";
+import {createCvImportTransfer} from "../../../components/native-android-cv-import";
 
 type CV = {
   id: string; name: string; source: string; fullName: string; headline: string; email: string; phone: string;
@@ -83,6 +84,8 @@ function TalentCVWorkspace({owner}:{owner:string}) {
   const [messageKind, setMessageKind] = useState<"info" | "error" | "success">("info");
   const [templateId, setTemplateId] = useState("classic");
   const [busy, setBusy] = useState(false);
+  const [nativeImportReady,setNativeImportReady]=useState(false);
+  useEffect(()=>{if(alpha&&nativeImportReady&&!busy){setNativeImportReady(false);void openNativeCvHub();}},[alpha,nativeImportReady,busy]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(""), 5000);
@@ -214,6 +217,9 @@ function TalentCVWorkspace({owner}:{owner:string}) {
   async function importPdf(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
+    await importPdfFile(f);
+  }
+  async function importPdfFile(f:File,native=false){
     setFile(f.name); setBusy(true); notify("J’IA lit ton CV et prépare les champs…");
     try {
       const form = new FormData(); form.append("file", f);
@@ -240,6 +246,17 @@ function TalentCVWorkspace({owner}:{owner:string}) {
       setExtracted(data.cv);
       setOriginalMeta({ pages: data.pages });
       setOriginalFile(f);
+      if(native){
+        const extractedCv=data.cv;
+        if(!extractedCv||typeof extractedCv!=="object"||Array.isArray(extractedCv))throw Error("Extraction non confirmée.");
+        const limits={fullName:200,headline:250,email:254,phone:40,summary:5000,skills:5000,experience:12000,education:8000} as const;
+        const changes:Partial<CV>={};
+        for(const key of Object.keys(limits) as (keyof typeof limits)[]){
+          const v=key==="skills"&&Array.isArray(extractedCv.skills)?extractedCv.skills.filter((x:unknown)=>typeof x==="string").join(", "):extractedCv[key];
+          if(typeof v==="string"&&v.trim()&&v.length<=limits[key]&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(v))changes[key]=v;
+        }
+        setCv(old=>({...old,...changes,source:"CV original importé : "+(data.fileName||f.name)}));setNativeImportReady(true);
+      }
       setFile(data.fileName || f.name); notify(`CV importé en prévisualisation. Clique sur « Extraire les données », vérifie les champs, puis « Enregistrer » pour conserver le CV. ${data.credits ?? 0} crédit(s) IA utilisé(s).`, "success");
     } catch (err) { notify(err instanceof Error ? err.message : "Import impossible.", "error"); }
     finally { setBusy(false); }
@@ -354,15 +371,23 @@ function TalentCVWorkspace({owner}:{owner:string}) {
     const keys=Object.keys(limits) as (keyof typeof limits)[];
     const validDraft=(v:unknown):v is Record<keyof typeof limits,string>=>!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).sort().join(",")===keys.slice().sort().join(",")&&keys.every(key=>{const value=(v as Record<string,unknown>)[key];return typeof value==="string"&&value.length<=limits[key]&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(value);});
     const draft=Object.fromEntries(keys.map(key=>[key,cv[key]]));if(!validDraft(draft)){notify("CV trop volumineux pour cet éditeur. Utilise l’éditeur complet.","error");return;}
-    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false,handling=false;
-    const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(cvHub.current===close)cvHub.current=null;};
+    const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false,handling=false;const transfer=createCvImportTransfer();const expiry=Date.now()+120000;const expiryTimer=window.setTimeout(()=>transfer.clear(),120000);
+    const close=()=>{transfer.clear();window.clearTimeout(expiryTimer);window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(cvHub.current===close)cvHub.current=null;};
     const receive=async(event:MessageEvent)=>{
       try{
         const msg=JSON.parse(String(event.data));
         if(cvHub.current!==close||msg.nonce!==nonce||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route||typeof msg.value!=="string")return;
         if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
         if(msg.action==="closed"||msg.action==="web"){close();return;}
-        if(!connected||handling||!["cvStudio","cvOriginal","cvEditSave","cvEditPreview"].includes(msg.action))return;
+        if(!connected||handling)return;
+        if(["cvImportBegin","cvImportChunk","cvImportSubmit"].includes(msg.action)){
+          if(Date.now()>expiry||!navigator.onLine)return;
+          let file:File|null=null;try{file=transfer.receive(msg.action,msg.value);}catch{close();notify("Transfert PDF incomplet. Vérifiez avant de réessayer.","error");return;}
+          if(!file)return;handling=true;
+          if(!await getAccessToken()||cvHub.current!==close||!live.current||hubEpoch.current!==attempt||location.pathname+location.search!==route||Date.now()>expiry){close();return;}
+          close();await importPdfFile(file,true);return;
+        }
+        if(!["cvStudio","cvOriginal","cvEditSave","cvEditPreview"].includes(msg.action))return;
         const editing=msg.action==="cvEditSave"||msg.action==="cvEditPreview";let changed:unknown=null;
         if(editing){if(msg.value.length>120000)return;try{changed=JSON.parse(msg.value);}catch{return;}if(!validDraft(changed))return;}else if(msg.value!=="")return;
         handling=true;

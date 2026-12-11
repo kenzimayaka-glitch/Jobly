@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : import PDF du CV et retour à l'éditeur Compose
+
+- Base 44d7914cec839dbc404ba92e602e87b74f22e645. /talent/cvs : sélection Android OpenDocument PDF, limite 3 Mio (serveur conserve Free 1 Mio/autres 3 Mio), confirmation explicite de l'extraction et de l'usage éventuel de crédits J'IA, transfert borné 24 Kio en mémoire et contrôle signature PDF, ordre, ID, taille, nonce et propriétaire.
+- Réutilisation de la fonction d'import existante et de /api/talent/cv/import via le pont Android. Les huit champs extraits conformes sont proposés dans l'éditeur Compose sans enregistrer automatiquement. Le PDF original reste en mémoire de session et l'enregistrement existant exige une confirmation distincte. Aucun crédit consommé ni fichier réel envoyé durant le développement. Point d'entrée partagé adapté pour Android ; parcours navigateur existant conservé.
+- Tests instrumentés et test exécutable de transfert ajoutés. Restent génération officielle/ATS native et paiement associé, persistance complète du CV, champs supplémentaires, vérification hébergée et appareil, gestion d'incertitude réseau du fournisseur IA. Aucune promotion de route. CI Mobility 48857992538 Android, 48857992535 B6 et 48857992595 B8 lancées au relevé. Nouveau candidat à qualifier. 20 intégrales à qualifier, 32 partielles, 65 fallback. Android uniquement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : adaptation de l'inscription prestataire Mobility
 
 - Base 9ed3fc097f9a27b51e2d1592bdc54c96522f2ff5. Ouverture Android réservée à l'inscription/suivi du dashboard Mobility, distincte du rôle opérationnel : rôle local mobility-onboarding à destination unique, aucune attribution de rôle serveur ni accès aux dossiers/services. Point d'entrée partagé adapté uniquement sous détection Android Alpha ; rendu navigateur/PWA inchangé.

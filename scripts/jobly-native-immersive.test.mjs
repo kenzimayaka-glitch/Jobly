@@ -607,3 +607,16 @@ test("Native event registration opens only the exact safe HTTPS destination",()=
  const n=read(k+"NativeEventRegistrationCard.kt"),b=read("components/NativeB6CatalogPreview.tsx"),a=read(k+"MainActivity.kt"),c=read(k+"NativeB6CatalogScreen.kt");
  assert.match(n,/u.scheme=="https"/);assert.match(n,/u.userInfo==null/);assert.match(c,/data.eventRegistrationUrl==value/);assert.match(b,/u.protocol==="https:"/);assert.match(a,/if\(action=="eventRegistrationOpen"\)/);assert.match(a,/openInChrome\(value\)/);
 });
+
+
+test("Native CV import transfer rejects incomplete and non-PDF payloads",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm"),{File}=await import("node:buffer");
+ const module={exports:{}},source=stripTypeScriptTypes(read("components/native-android-cv-import.ts")).replace(/\bexport\s+(?=function\s)/g,"");
+ runInNewContext(source+"\nmodule.exports={createCvImportTransfer};",{module,File,Uint8Array,atob});
+ const t=module.exports.createCvImportTransfer(),id="00000000-0000-4000-8000-000000000001",begin={id,mime:"application/pdf",size:5},chunk={id,index:0,data:Buffer.from("%PDF-").toString("base64")},send=(a,v)=>t.receive(a,JSON.stringify(v));
+ assert.throws(()=>send("cvImportBegin",{...begin,size:3145729}));
+ send("cvImportBegin",begin);assert.throws(()=>send("cvImportSubmit",{id}));
+ send("cvImportBegin",begin);assert.throws(()=>send("cvImportChunk",{...chunk,index:1}));
+ send("cvImportBegin",begin);send("cvImportChunk",{...chunk,data:Buffer.from("abcde").toString("base64")});assert.throws(()=>send("cvImportSubmit",{id}));
+ send("cvImportBegin",begin);send("cvImportChunk",chunk);assert.equal(await send("cvImportSubmit",{id}).text(),"%PDF-");
+});

@@ -237,6 +237,7 @@ internal object NativeCvHubContract {
     }.getOrNull()
     fun valid(snapshot:org.json.JSONObject)=snapshot.length()==0||snapshot.keys().asSequence().toSet()==setOf("draft")&&snapshot.optJSONObject("draft")?.let{draft(it)!=null}==true
     fun permits(action:String,value:String,current:Map<String,String>?):Boolean=when(action){
+        "cvImportBegin","cvImportChunk","cvImportSubmit"->current!=null&&NativeCvImportContract.valid(action,value)
         "cvEditSave","cvEditPreview"->current!=null&&value.length<=120000&&runCatching{draft(org.json.JSONObject(value))!=null}.getOrDefault(false)
         else->action in actions&&value.isEmpty()
     }
@@ -253,6 +254,7 @@ internal object NativeCvHubContract {
     LazyColumn(modifier.fillMaxSize().testTag("native-cv-hub").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("CV et documents","CV and documents"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
         if(draft!=null){
+            item{NativeCvImportCard(lang,onEdit)}
             items(NativeCvHubContract.limits.keys.toList(),key={it}){key->OutlinedTextField(edited[key].orEmpty(),{edited[key]=it.take(NativeCvHubContract.limits.getValue(key));confirm=false},label={Text(labels.getValue(key))},modifier=Modifier.fillMaxWidth().testTag("native-cv-field-"+key),singleLine=key in setOf("fullName","headline","email","phone"),minLines=if(key in setOf("summary","skills","experience","education"))3 else 1)}
             item{Text(label("Les champs édités restent dans cette session. Le profil et les compétences sont synchronisés à l’enregistrement.","Edited fields stay in this session. Profile and skills are synchronized when saved."));Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(confirm,{confirm=it});Text(label("Je confirme les modifications.","I confirm the changes."))};Button(onClick={send("cvEditSave")},enabled=confirm,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-save")){Text(label("Enregistrer","Save"))};OutlinedButton(onClick={localPreview=NativeCvHubContract.draft(org.json.JSONObject(edited.toMap()))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-local-preview")){Text(label("Aperçu natif du brouillon","Native draft preview"))};OutlinedButton(onClick={send("cvEditPreview")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Voir le CV officiel","Preview official CV"))}}
         }

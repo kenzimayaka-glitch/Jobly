@@ -1238,6 +1238,7 @@ class MainActivity : ComponentActivity() {
         if(nativeCvHub){
             if(ch.url!=webView.url||!alphaNavigation.matchesCvOwner(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
             if(!NativeCvHubContract.permits(action,value,nativeCvDraft))return
+            if(action in setOf("cvImportBegin","cvImportChunk","cvImportSubmit")){runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())}.onFailure{clearNativeJobs()};return}
             clearNativeJobs(false);runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())};return
         }
         if(nativeTimeline!=null){
