@@ -701,3 +701,11 @@ test("Wave 1 Journey reads recorded evidence and scenarios, automatic owner hand
  assert.match(m,/NativeCareerJourneyContract.permitsAction\(journey,action\)/);
  assert.match(p,/window.addEventListener\("online",online\)/);
 });
+
+test("Wave 1 native Journey success requires fresh canonical readback for every mutation",()=>{
+ const p=read("app/career-journey/page.tsx");
+ assert.match(p,/const readback=await load\(\)/);
+ assert.match(p,/row.id===body.requestId&&row.missionId===body.missionId/);
+ assert.match(p,/if\(!exact\)throw Error\("Lecture de confirmation non concordante."\)/);
+ assert.match(p,/previewSeq.current\+\+;preview.current\?\.\(\)/);
+});

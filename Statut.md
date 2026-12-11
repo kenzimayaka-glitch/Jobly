@@ -52,6 +52,13 @@
 
 ---
 
+# 11/12/2026 — Vague 1 : contre-audit de confirmation des mutations Career
+
+- Base 66967c6a1ef1ee081a1dacc75cbc658003c9a745. Correction causale : une réponse POST positive ne suffit plus à déclarer une action Journey confirmée. Lecture GET fraîche, rapprochement par ID et attributs métier pour objectifs, missions, déclarations, revues et préférences ; recommandations rapprochées par ID. Un résultat incomplet ou discordant conserve le verrou d'incertitude. Invalidation des tentatives asynchrones obsolètes. Priorités Gap numérotées sans altérer les libellés accessibles existants.
+- Tests de contrat complémentaires ; nouvelle qualification nécessaire sur le SHA corrigé. Campagnes du candidat précédent 48889854268 Android et 48889854213 B8 lancées. Vague 1 non close avant résultats exacts et preuves complètes ; aucune promotion ni passage à la vague 2.
+
+---
+
 # 11/12/2026 — Vague 1 Career : constructions Android et première contre-recette
 
 - Base 5f9a87255e34acae049e13c7b9c82846275dcdc8. Cinq routes exclusivement : /career-gps, /career-gap, /readiness, /opportunity-radar, /career-journey. Dernier candidat 1646353b : 160/160 instrumentation, BULKS 20 et 32 SUCCESS.

@@ -44,7 +44,7 @@ export default function CareerJourneyPage() {
       const res=await fetch("/api/career-journey",{headers,cache:"no-store"});
       const json=await res.json();
       if(!res.ok||json.ok!==true)throw Error(json.message||"Impossible de charger Career Journey.");
-      await authHeaders(expected);if(active())setData(json);
+      await authHeaders(expected);if(active()){setData(json);return json;}
     }catch(e){if(active()){setData(null);setMessage(e instanceof Error?e.message:"Impossible de charger Career Journey.");}}
     finally{if(active())setLoading(false);}
   },[authHeaders]);
@@ -75,8 +75,25 @@ export default function CareerJourneyPage() {
       const json=await res.json();
       if(!res.ok||json.ok!==true){rejected=[400,401,403,404,409,422,429].includes(res.status);throw Error(json.message||"Action impossible.");}
       await authHeaders(expected);if(!active())return false;
-      if(recover){recoveryRef.current=null;setRecovery(null);}
-      await load();if(!active())return false;
+      const readback=await load();if(!active())return false;
+      if(recover){
+        const byId=(rows:unknown,row: any)=>Array.isArray(rows)&&typeof row?.id==="string"?rows.find((v:any)=>v.id===row.id):null;
+        let exact=false;
+        if(readback?.ok===true){
+          switch(body.action){
+            case "CREATE_GOAL":{const row=byId(readback.goals,json.goal);exact=!!row&&row.title===body.title;break;}
+            case "CREATE_MISSION":{const row=byId(readback.missions,json.mission);exact=!!row&&row.title===body.title&&row.objective===body.objective;break;}
+            case "UPDATE_MISSION":{const row=byId(readback.missions,json.mission);exact=!!row&&row.id===body.missionId&&row.status===json.mission.status;break;}
+            case "ADD_EVIDENCE":{const row=byId(readback.evidence,json.evidence);exact=!!row&&row.id===body.requestId&&row.missionId===body.missionId&&row.title===body.title&&row.verified===false;break;}
+            case "CREATE_REVIEW":exact=!!byId(readback.reviews,json.review);break;
+            case "REVIEW_FREQUENCY":exact=readback.journey?.reviewFrequency===body.reviewFrequency;break;
+            case "REASSESS":case "RECOMMEND":exact=!!readback.journey&&Array.isArray(json.recommendations)&&Array.isArray(readback.recommendations)&&json.recommendations.every((row:any)=>typeof row?.id==="string"&&!!byId(readback.recommendations,row));break;
+            default:exact=typeof body.consentFollowUp==="boolean"&&readback.journey?.consentFollowUp===body.consentFollowUp;
+          }
+        }
+        if(!exact)throw Error("Lecture de confirmation non concordante.");
+        recoveryRef.current=null;setRecovery(null);
+      }
       setMessage("Action confirmée par le serveur.");return true;
     }catch(e){if(active()){
       if(recover){const uncertain=dispatched&&!rejected;setRecovery({owner:expected,payload:body,state:uncertain?"uncertain":"rejected"});}
@@ -170,7 +187,7 @@ export default function CareerJourneyPage() {
     if(!nativeReady||!owner||!navigator.onLine)return;
     const key=owner+":"+lang+":"+(busy||loading?"loading":recovery?"recovery":"ready") + ":"+loadSeq.current;
     const timer=window.setTimeout(()=>{if(autoOpened.current===key||preview.current)return;autoOpened.current=key;void openNativeJourney();},150);
-    return()=>{window.clearTimeout(timer);preview.current?.();};
+    return()=>{window.clearTimeout(timer);previewSeq.current++;preview.current?.();};
   },[nativeReady,owner,lang,loading,busy,data,recovery]);
 
   function recoveryPanel(){

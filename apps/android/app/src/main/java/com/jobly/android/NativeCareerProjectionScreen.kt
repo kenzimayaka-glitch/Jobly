@@ -114,7 +114,8 @@ internal object NativeCareerProjectionContract {
                 item{Text(when(data.kind){"gps"->label("Feuille de route","Roadmap");"gap"->label("Priorités","Priorities");else->label("Dimensions de préparation","Readiness dimensions")},Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
                 if(data.rows.isEmpty())item{Text(label("Aucun élément à afficher","No items to display"))}
                 items(data.rows.withIndex().toList()){indexed->val row=indexed.value;AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(if(data.kind=="gps"&&row.step!=null)label("Étape ","Step ")+row.step+" · "+row.title else if(data.kind=="gap") (indexed.index+1).toString()+" · "+row.title else row.title,style=MaterialTheme.typography.titleMedium)
+                    if(data.kind=="gap")Text(label("Priorité ","Priority ")+(indexed.index+1),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
+                    Text(if(data.kind=="gps"&&row.step!=null)label("Étape ","Step ")+row.step+" · "+row.title else row.title,style=MaterialTheme.typography.titleMedium)
                     row.detail?.let{Text(it)}
                     if(data.kind=="gps")Text(when(row.done){true->label("Terminée","Completed");false->label("À réaliser","Pending");null->label("État inconnu","Unknown status")})
                     if(data.kind=="readiness"){
