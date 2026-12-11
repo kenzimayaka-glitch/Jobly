@@ -185,14 +185,17 @@ export async function POST(request: NextRequest) {
         occurredAt: body.occurredAt ?? null,
         source: typeof body.source === "string" ? body.source.trim().slice(0, 500) : null,
       };
-      const verified = body.verified === true;
+      // Authenticated ownership does not confer evidence-verifier or storage-authority privileges.
+      if (body.verified === true || (body.provenance != null && body.provenance !== "DECLARED") || (body.storageUrl != null && body.storageUrl !== "")) {
+        return NextResponse.json({ message: "Une preuve déclarée ne peut pas être auto-vérifiée ni référencer un fichier non autorisé." }, { status: 400 });
+      }
       const { data, error } = await ctx.supabase.from("CareerEvidence").insert({
         id: crypto.randomUUID(), userId: ctx.user.id, missionId,
-        type, provenance: body.provenance && ["DECLARED","DOCUMENTED","AI_EVALUATED","CONVERGENT"].includes(body.provenance) ? body.provenance : "DECLARED",
+        type, provenance: "DECLARED",
         title, description: typeof body.description === "string" ? body.description.trim() : null,
         sourceUrl: typeof body.sourceUrl === "string" ? body.sourceUrl.trim() : null,
-        storageUrl: typeof body.storageUrl === "string" ? body.storageUrl.trim() : null,
-        verified, acceptedByUser: body.acceptedByUser !== false, metadata,
+        storageUrl: null,
+        verified: false, acceptedByUser: body.acceptedByUser !== false, metadata,
       }).select("*").single();
       if (error) throw new Error(error.message);
       return NextResponse.json({ ok: true, evidence: data }, { status: 201 });
