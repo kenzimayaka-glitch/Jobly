@@ -1,3 +1,11 @@
+# 11/12/2026 — Relevé final CI B6 / B8
+
+- B6 SHA e9d93262d0898633b75b210f9d5b0c58edacfa4c, [run 48689116442](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48689116442) : 3/3 jobs SUCCESS, Mobility 149659607011, Events 149659607342, Community/Bons Plans/Campus 149659607474. Contrats existants et nouvelles assertions statiques exécutés ; ni parité native, ni E2E hébergé exhaustif.
+- B8 run 48688961465 : 4/5 SUCCESS (typecheck désormais vert, offline, native-contracts et dependency-audit verts), security/auth FAILURE précédemment détaillé. Réserve transverse maintenue.
+- B6 : VERT sur la campagne de contrats ci-dessus, JAUNE global. Le mandat de fermeture intégrale n'est pas satisfait : migration native et qualification individuelle des 33 routes restent ouvertes. Aucun changement production.
+
+---
+
 # 11/12/2026 — BULK B6 transversal : audit des 33 routes, corrections Web/API et qualification dédiée
 
 - Mandat de fermeture B6 intégrale. Rôles : Principal Multi-Ecosystem Architect, Android Native Architect, Mobility/Financial Security Architect, SDET contradictoire. Base a7abdfc005d349bcb52d0957175992ca4fa998d5. Inventaire des 33 pages B6 et de leurs composants/actions existants réalisé (source ciblée, pas revue exhaustive des 217 handlers API ni test positif de chaque action). 33/33 routes restent classées WEB_FALLBACK_NOT_MIGRATED dans le registre, y compris les préexistants hybrides. Ne pas présenter cet inventaire comme parité Compose. Registre enrichi commit 0b2f026af4f06caa8dea320c2c6b2542fb3ec7c5.
