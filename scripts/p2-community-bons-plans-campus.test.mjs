@@ -198,3 +198,11 @@ test("B6 Partner referral projection is owner-bound and does not provision profi
   assert.doesNotMatch(route,/ensureUser|ensurePartner|\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
   assert.ok(route.includes('return reply({route:"/partner/referral",code,link})'));
 });
+
+test("Campus pagination applies category before slicing, bounds pages and preserves default contract",async()=>{
+ const {parseCampusPage,sliceCampus}=await import("../lib/campus-page.ts");
+ assert.equal(parseCampusPage("0","ALL"),null);assert.equal(parseCampusPage("10000","ALL"),null);assert.equal(parseCampusPage("1","ADMIN"),null);
+ const items=Array.from({length:125},(_,i)=>({id:i,category:i%2===0?"INTERNSHIP":"ALTERNANCE"}));
+ const first=sliceCampus(items,parseCampusPage("1","INTERNSHIP")),second=sliceCampus(items,parseCampusPage("2","INTERNSHIP"));
+ assert.equal(first.total,63);assert.equal(first.items.length,50);assert.equal(first.hasNext,true);assert.equal(second.items.length,13);assert.equal(second.hasNext,false);assert.equal(second.hasPrevious,true);assert.ok(first.items.every(x=>!second.items.some(y=>y.id===x.id)));
+});

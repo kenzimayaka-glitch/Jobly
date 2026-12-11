@@ -426,3 +426,8 @@ test("B6 institution native selection revalidates exact server scope; share is e
  const w=read("components/native-b6-workspaces.ts"),p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),a=read(k+"MainActivity.kt");
  assert.ok(w.includes('"INSTITUTION_SELECT"'));assert.ok(p.includes('fetchWorkspaceCatalog("/institution"'));assert.ok(p.includes('onInstitutionSelect?.(selected)'));assert.ok(n.includes('it.id=="institution-"+value'));assert.ok(n.includes('onAction("institutionLogout","")'));assert.ok(a.includes('if(action=="shareReferral")'));assert.ok(a.includes('Intent.createChooser(Intent(Intent.ACTION_SEND)'));
 });
+
+test("B6 campus native pagination rechecks owner and restricts adjacent navigation",()=>{
+ const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt");
+ assert.ok(w.includes('msg.action==="campusPage"'));assert.ok(w.includes("void open(next)"));assert.ok(n.includes("campusPageAction"));assert.ok(n.includes("current.hasNext"));
+});

@@ -388,7 +388,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/campus/opportunities and /api/campus/institutions, authenticated; jobs/CV/community handoff.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog with search/category, opportunities and institutions, CV/community/jobs and exact source-bound detail; full Web view retained for missing parity. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
+      "proof": "B6 pass 11: category-before-pagination server contract; native adjacent page and category navigation via session-bound bridge; default legacy 100 unchanged, recruiter cap 500 remains, native institution directory and search still bounded; qualification pending."
     },
     {
       "route": "/candidatures/gmail",
@@ -1346,7 +1346,7 @@
     {
       "route": "/api/campus/opportunities",
       "source": "app/api/campus/opportunities/route.ts",
-      "blob": "3bf6aab3fabbce46ce437cefb16213c860dbce58"
+      "blob": "4f29e2a7033fb1746a0a9864cb00aeb666b850cd"
     },
     {
       "route": "/api/career-brain",

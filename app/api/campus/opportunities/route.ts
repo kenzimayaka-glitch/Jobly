@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, getAuthUser } from "@/lib/server-auth";
+import {parseCampusPage,sliceCampus} from "@/lib/campus-page";
 import { resolveEffectivePublicationDate } from "@/supabase/functions/_shared/job-freshness";
 
 export const runtime = "nodejs";
@@ -22,6 +23,9 @@ export async function GET(request: NextRequest) {
   const auth = await getAuthUser(request);
   if (!auth) return NextResponse.json({ error: "Session requise." }, { status: 401 });
 
+  const paged=request.nextUrl.searchParams.has("page")||request.nextUrl.searchParams.has("category");
+  const paging=parseCampusPage(request.nextUrl.searchParams.get("page"),request.nextUrl.searchParams.get("category"));
+  if(!paging)return NextResponse.json({error:"Pagination invalide."},{status:400});
   const db = adminClient();
   const jobs: any[] = [];
 
@@ -30,7 +34,7 @@ export async function GET(request: NextRequest) {
       .from("Job")
       .select("*")
       .eq("isActive", true)
-      .order("createdAt", { ascending: false })
+      .order("createdAt", { ascending: false }).order("id",{ascending:true})
       .range(from, from + 499);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     const batch = data || [];
@@ -139,14 +143,16 @@ export async function GET(request: NextRequest) {
       href: `/jobs/${encodeURIComponent(job.id)}?source=recruiter`,
     }));
 
-  const items = [...discovery, ...recruiter]
-    .sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime())
-    .slice(0, 100);
+  const ordered = [...discovery, ...recruiter]
+    .sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime() || (a.source+":"+a.id).localeCompare(b.source+":"+b.id));
+  const page=paged?sliceCampus(ordered,paging):null;
+  const items=page?page.items:ordered.slice(0,100);
 
   return NextResponse.json({
     items,
     count: items.length,
-    totalAvailable: discovery.length + recruiter.length,
+    totalAvailable: page?page.total:ordered.length,
+    ...(page?{pagination:{page:page.page,category:page.category,hasPrevious:page.hasPrevious,hasNext:page.hasNext}}:{}),
     generatedAt: now,
     source: "Jobly active opportunity feed",
   });

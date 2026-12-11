@@ -16,8 +16,11 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeB6Row(val id:String,val category:String,val title:String,val detail:String,val href:String?,val memberCount:Int?,val postCount:Int?,val reacted:Boolean?=null,val saved:Boolean?=null)
-internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null)
+internal data class NativeB6Catalog(val route:String,val rows:List<NativeB6Row>,val truncated:Boolean,val allowed:Boolean,val institutionsUnavailable:Boolean,val heading:String?=null,val summary:String?=null,val membership:String?=null,val hasMedia:Boolean=false,val hasRegistration:Boolean=false,val qr:List<String>?=null,val providerRole:String?=null,val campusPage:NativeCampusPage?=null)
+internal data class NativeCampusPage(val page:Int,val category:String,val hasPrevious:Boolean,val hasNext:Boolean)
 internal object NativeB6CatalogContract {
+    val campusCategories=setOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB")
+    fun campusPageAction(data:NativeB6Catalog,value:String):Boolean{val current=data.campusPage?:return false;val parts=value.split(":");if(data.route!="/campus"||!data.allowed||parts.size!=2||!Regex("[1-9][0-9]{0,3}").matches(parts[0])||parts[1] !in campusCategories)return false;val page=parts[0].toInt();return if(parts[1]!=current.category)page==1 else (page==current.page+1&&current.hasNext)||(page==current.page-1&&current.hasPrevious)}
     val routes=setOf("/campus","/communities","/events","/bons-plans")
     fun communityDetail(route:String)=Regex("^/communities/[A-Za-z0-9_-]{1,140}$").matches(route)
     fun eventDetail(route:String)=route!="/events/create"&&Regex("^/events/[A-Za-z0-9_-]{1,140}$").matches(route)
@@ -32,7 +35,7 @@ internal object NativeB6CatalogContract {
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
         require(acceptsRoute(route) && o.getString("route")==route)
-        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole")})
+        require(o.keys().asSequence().all{it in setOf("route","rows","truncated","allowed","institutionsUnavailable","heading","summary","membership","hasMedia","hasRegistration","qr","providerRole","campusPage")})
         fun txt(obj:JSONObject,k:String,max:Int):String {val v=obj.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun count(obj:JSONObject,k:String):Int? {val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt()>=0);return v.toInt()}
         fun bool(k:String):Boolean {val v=o.get(k);require(v is Boolean);return v}
@@ -86,9 +89,11 @@ internal object NativeB6CatalogContract {
         val hasMedia=if(eventDetail(route))bool("hasMedia")else false
         val hasRegistration=if(eventDetail(route))bool("hasRegistration")else false
         val qr=if(o.has("qr")){require(route.endsWith("/talent/pass")&&allowed);val arr=o.getJSONArray("qr");val n=arr.length();require(n in 21..177&&(n-21)%4==0);(0 until n).map{arr.getString(it).also{line->require(line.length==n&&line.all{ch->ch=='0'||ch=='1'})}}}else null
-        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole)
+        val campusPage=if(o.has("campusPage")){require(route=="/campus"&&allowed);val p=o.getJSONObject("campusPage");require(p.keys().asSequence().toSet()==setOf("page","category","hasPrevious","hasNext"));val page=p.get("page");val category=p.getString("category");val prev=p.get("hasPrevious");val next=p.get("hasNext");require(page is Number&&page.toDouble()==page.toInt().toDouble()&&page.toInt() in 1..9999&&category in campusCategories&&prev is Boolean&&next is Boolean&&prev==(page.toInt()>1));require(rows.all{it.category=="INSTITUTION"||category=="ALL"||it.category==category});NativeCampusPage(page.toInt(),category,prev,next)}else null
+        NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole,campusPage)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "campusPage"->campusPageAction(data,value)
         "institutionSelect"->data.route=="/institution"&&data.allowed&&value.matches(Regex("[A-Za-z0-9_-]{1,140}"))&&data.rows.any{it.category=="INSTITUTION_SELECT"&&it.id=="institution-"+value}
         "institutionLogout"->data.route=="/institution"&&data.allowed&&value.isEmpty()&&data.rows.any{it.category=="SIGNOUT"}
         "shareReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
@@ -128,8 +133,8 @@ internal object NativeB6CatalogContract {
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     var query by remember(data){mutableStateOf("")}
-    var category by remember(data){mutableStateOf("ALL")}
-    val categories=listOf("ALL")+data.rows.map{it.category}.distinct().sorted()
+    var category by remember(data){mutableStateOf(data.campusPage?.category?:"ALL")}
+    val categories=if(data.campusPage!=null)listOf("ALL","INTERNSHIP","ALTERNANCE","STUDENT_JOB","INSTITUTION") else listOf("ALL")+data.rows.map{it.category}.distinct().sorted()
     fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
     val eventDetail=NativeB6CatalogContract.eventDetail(data.route)
@@ -148,7 +153,7 @@ internal object NativeB6CatalogContract {
                 if(data.route in NativeB6ProviderContract.serviceRoles)item{NativeB6ProviderServiceForm(data,lang,onAction)}
                 if(mobilityForm)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
-                if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={category=c},label={Text(categoryLabel(c))})}
+                if(!detail)items(categories){c->FilterChip(selected=category==c,onClick={val page=data.campusPage;if(page!=null&&c!="INSTITUTION"&&c!=page.category)onAction("campusPage","1:"+c)else category=c},label={Text(categoryLabel(c))})}
                 if((data.route=="/communities"||communityDetail)&&!data.allowed)item{Text(label("Abonnement actif requis pour accéder aux communautés.","An active subscription is required to access communities."));Button(onClick={onAction("subscribe","")}){Text(label("Abonnement","Subscription"))}}
                 if(communityDetail&&data.allowed)item{
                     when(data.membership){
@@ -178,7 +183,8 @@ internal object NativeB6CatalogContract {
                 if(data.rows.any{it.category=="PAYOUT_EDIT"})item{NativeB6PayoutForm(lang,onAction)}
                 if(data.rows.any{it.category=="BA_DRAFT"})item{NativeB6BaDraft(lang,onAction)}
                 if(data.rows.any{it.category=="PAYMENT_DRAFT"})item{NativeB6PaymentDraft(lang,onAction)}
-                if(data.truncated)item{Text(label("Résultats partiels. Consultez la vue complète.","Partial results. See full view."))}
+                data.campusPage?.let{p->item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){OutlinedButton(enabled=p.hasPrevious,onClick={onAction("campusPage","${p.page-1}:${p.category}")}){Text(label("Précédent","Previous"))};Text(label("Page ","Page ")+p.page);OutlinedButton(enabled=p.hasNext&&p.page<9999,onClick={onAction("campusPage","${p.page+1}:${p.category}")}){Text(label("Suivant","Next"))}}}}
+                if(data.truncated&&data.campusPage?.hasNext!=true)item{Text(label("Résultats partiels. Consultez la vue complète.","Partial results. See full view."))}
                 if(data.route=="/campus"){item{OutlinedButton(onClick={onAction("cv","")}){Text(label("Mes CV","My CVs"))}};item{OutlinedButton(onClick={onAction("community","")}){Text(label("Communautés","Communities"))}};item{OutlinedButton(onClick={onAction("jobs","")}){Text(label("Toutes les offres","All jobs"))}}}
                 if(data.route=="/events")item{OutlinedButton(onClick={onAction("createEvent","")}){Text(label("Créer un événement","Create an event"))}}
                 if(data.route=="/bons-plans"){item{OutlinedButton(onClick={onAction("campus","")}){Text("Campus")}};item{OutlinedButton(onClick={onAction("community","")}){Text("Community")}};item{OutlinedButton(onClick={onAction("mobility","")}){Text("Mobility")}};item{OutlinedButton(onClick={onAction("events","")}){Text("Events")}}}

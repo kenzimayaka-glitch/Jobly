@@ -33,10 +33,12 @@ export function verifyImmersivePreview(env){
   const publishable=env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"";
   if(!publishable.startsWith("sb_publishable_")&&!jwtBound(publishable,"anon"))issues.push("publishable-key-format-or-ref");
   if(env.NEXT_PUBLIC_SUPABASE_ANON_KEY&&!env.NEXT_PUBLIC_SUPABASE_ANON_KEY.startsWith("sb_publishable_")&&!jwtBound(env.NEXT_PUBLIC_SUPABASE_ANON_KEY,"anon"))issues.push("anon-key-format-or-ref");
-  const server=env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY||"";
+  const serverKeys=[env.SUPABASE_SECRET_KEY,env.SUPABASE_SERVICE_ROLE_KEY].filter(Boolean);
+  const server=serverKeys[0]||"";
   // Opaque keys cannot be proven by offline decoding: the scoped Vercel mapping
   // must be independently reviewed before the attestation is set.
-  if(!server.startsWith("sb_secret_")&&!jwtBound(server,"service_role"))issues.push("server-key-format-or-ref");
+  if(!server||serverKeys.some(k=>!k.startsWith("sb_secret_")&&!jwtBound(k,"service_role")))issues.push("server-key-format-or-ref");
+  if(new Set(serverKeys).size>1)issues.push("conflicting-server-keys");
   if(!dbBound(env.DATABASE_URL))issues.push("e2e-database-url");
   if(!dbBound(env.DIRECT_URL))issues.push("e2e-direct-url");
   return {required:true,issues};
