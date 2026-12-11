@@ -255,9 +255,27 @@ test("Career Journey management actions are confirmed, bounded and routed to can
  assert.match(a,/NativeCareerJourneyContract.permits\(journey,value\)/);
  assert.match(p,/missionRows.some/);
  assert.match(p,/expectedStatus:raw.expectedStatus/);
- assert.match(p,/close\(\);await post\(payload\)/);
+ assert.match(p,/close\(\);await post\(payload,true\)/);
  assert.match(api,/expectedStatus: body.expectedStatus/);
  assert.match(engine,/patch.expectedStatus !== undefined && patch.expectedStatus !== mission.status/);
  assert.match(engine,/Object.prototype.hasOwnProperty.call\(transitions,action\)/);
  assert.match(engine,/eq\("status", mission.status\)/);
+});
+
+test("Native field declarations are explicit, unverified, owner-scoped and replay-safe",()=>{
+ const n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx"),api=read("app/api/career-journey/route.ts");
+ assert.match(n,/data.missionRows.any\{it.id==o.getString\("missionId"\)\}/);
+ assert.match(n,/Personal, unverified declaration. No file attached./);
+ assert.match(n,/toDoubleOrNull\(\)\?\.takeIf\{it.isFinite\(\)/);
+ assert.match(p,/requestId:crypto.randomUUID\(\)/);
+ assert.match(p,/acceptedByUser:true/);
+ assert.match(p,/recoveryRef.current&&recoveryRef.current!==body/);
+ assert.match(p,/recoveryRef.current=null;setRecovery\(null\)/);
+ assert.match(p,/Renvoyer la même déclaration/);
+ assert.match(api,/id:body.requestId,userId:ctx.user.id/);
+ assert.match(api,/type:"DECLARATION",provenance:"DECLARED"/);
+ assert.match(api,/verified:false,acceptedByUser:true/);
+ assert.match(api,/eq\("id",row.id\).eq\("userId",ctx.user.id\)/);
+ assert.match(api,/saved.error\?\.code==="23505"/);
+ assert.match(api,/same\(replay.data\)/);
 });
