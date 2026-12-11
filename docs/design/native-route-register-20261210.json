@@ -18,8 +18,8 @@
       "blob": "631de8dd2145c4137d3c1d4880d39c5af0d05540",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Session email vérifié; POST /api/admin/bootstrap; atomicité identité maître à qualifier; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; bootstrap à qualifier"
     },
     {
       "route": "/admin/accounts/[id]",
@@ -27,8 +27,8 @@
       "blob": "5d14518517c85224e71bd8b43f794ee4c6e23074",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; GET /api/admin/accounts/:id; isolation compte et deep link; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/accounts",
@@ -36,8 +36,8 @@
       "blob": "578ebaf712adffb51eac7055bfb5b666b46b6355",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/accounts; création et opérations de comptes; droits et erreurs; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/analytics",
@@ -45,8 +45,8 @@
       "blob": "95f9d14a2c2f8c3dfd9a292f745224b8e2d48232",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/analytics, reports, reports/share, refresh, export, decisions; accès, révocation et exports; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/community",
@@ -54,8 +54,8 @@
       "blob": "0030d555f3aea5c972ecee33e3828382ddaacaab",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/moderation/community; PATCH; décisions de modération; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/events/payments",
@@ -63,8 +63,8 @@
       "blob": "13293a30292765189af106cbf4c8829196824a6f",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/events/manual-payments; POST décision; anti-doublon financier; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/finance",
@@ -72,8 +72,8 @@
       "blob": "5c74df07b299460e1b87693f8aecb6442e8e6c46",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; GET /api/admin/finance/overview; indicateurs et confidentialité; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/jia/chat",
@@ -81,8 +81,8 @@
       "blob": "0ceaa652ea7ade3b1bf7a155cc21ce369a995d59",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; GET/POST /api/admin/jia/chat; isolation conversations et consentement; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/jia",
@@ -90,8 +90,8 @@
       "blob": "37708d7b5e7a4d32493457d24e9519cc35ff3798",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/jia/ceo, intelligence; indicateurs réels; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/jobs/reprocess",
@@ -99,8 +99,8 @@
       "blob": "f9e253b877b731ebdcbffb3cd2ac181400a8e961",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/jobs/ingest/sources; POST; relance contrôlée; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/mobility",
@@ -108,8 +108,8 @@
       "blob": "a248dd05169b835d510e0bfbb6187382a651f45e",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/mobility/admin/providers, programs, funding/pending, providers/document, providers/verify, programs/verify, generate-pass, funding/verify; /api/mobility/partner/validate; droits et financement; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin",
@@ -117,8 +117,8 @@
       "blob": "3f180a017960cb0afbea8054dc669645cef7c2e6",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; navigation, /api/me, /api/admin/workspaces, accounts, context; revalidation shell; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/partners/create",
@@ -126,8 +126,8 @@
       "blob": "20b09a57e21f3a041ee4d3b61d9e14dc31041d7b",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; POST /api/admin/partners/create; création et isolation; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/payments/sms",
@@ -135,8 +135,8 @@
       "blob": "81181fb929e3a2dd6f908dc7df71e63f646ef9f0",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/payments/sms/devices, config, /api/me; appairage, suppression et confidentialité; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/promo-codes",
@@ -144,8 +144,8 @@
       "blob": "8d3a6c2bfff7fb3640598a71d141ce5b232edb33",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/promo-codes GET/POST/PATCH; attribution et révocation; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/support",
@@ -153,8 +153,8 @@
       "blob": "07372e1bd65b6a829c59e99ca2a0605067b25f99",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/support/tickets, :id, :id/messages; notes internes, affectation, statut; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/workspaces/[code]",
@@ -162,8 +162,8 @@
       "blob": "f47bff4518ebbb82da49b27573f884fa2e8ff46e",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/workspaces, /api/bon-plans/moderation, /api/bon-plans/:id; permissions contexte; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/admin/workspaces",
@@ -171,8 +171,8 @@
       "blob": "6693043a252ba43ab9c40b602fdbbe8685b0e18d",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "ADMIN; /api/admin/workspaces; gestion des espaces; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; shell partagé corrigé 29c944ff; Compose métier non qualifié"
     },
     {
       "route": "/ai/application",
@@ -523,7 +523,7 @@
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Public landing shared with applications; discovery copy and CTA back to root, no API; Android public page routed only on exact trusted origin.",
-      "proof": "NativePublicPages.kt and app/decouvrir-jobly/page.tsx source review; exact visual/copy and device parity pending"
+      "proof": "NativePublicPages.kt and app/decouvrir-jobly/page.tsx source review; exact visual/copy and device parity pending; campagne B3.1/B7.2 48591250421 3/3 SUCCESS historique, parité page/visuel/juridique non attestée"
     },
     {
       "route": "/download",
@@ -532,7 +532,7 @@
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "public; Web/PWA install prompt and root navigation; installed Android APK displays already-installed state and opens root; no API",
-      "proof": "NativePublicPages.kt, NativePublicPagesTest.kt, Web install unchanged; CI pending"
+      "proof": "NativePublicPages.kt, NativePublicPagesTest.kt, Web install unchanged; CI pending; campagne B3.1/B7.2 48591250421 3/3 SUCCESS historique, parité page/visuel/juridique non attestée"
     },
     {
       "route": "/ecosystem",
@@ -676,7 +676,7 @@
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Public legal document, nine sections, date, return root; no API; existing legal contact reservation preserved; offline asset policy to qualify.",
-      "proof": "NativePublicPages.kt, app/legal/privacy/page.tsx, legal parity assertions; legal/commercial validation pending"
+      "proof": "NativePublicPages.kt, app/legal/privacy/page.tsx, legal parity assertions; legal/commercial validation pending; campagne B3.1/B7.2 48591250421 3/3 SUCCESS historique, parité page/visuel/juridique non attestée"
     },
     {
       "route": "/legal/terms",
@@ -685,7 +685,7 @@
       "bulk": "B7",
       "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Public legal document, nine sections, date, return root; no API; existing legal contact reservation preserved; offline asset policy to qualify.",
-      "proof": "NativePublicPages.kt, app/legal/terms/page.tsx, legal parity assertions; legal/commercial validation pending"
+      "proof": "NativePublicPages.kt, app/legal/terms/page.tsx, legal parity assertions; legal/commercial validation pending; campagne B3.1/B7.2 48591250421 3/3 SUCCESS historique, parité page/visuel/juridique non attestée"
     },
     {
       "route": "/market-intelligence",
@@ -846,8 +846,8 @@
       "blob": "d05a27a7ee10dd1465bfcec39c25d4bdb085c171",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Lien public à capacité; loadPublicOfficialListing; RPC recrutement, consentement et révocation; document non indexé; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; en-têtes 605ecf06; RPC et consentement à qualifier"
     },
     {
       "route": "/readiness",
@@ -1008,8 +1008,8 @@
       "blob": "7babc3a2982d31154b7d2d7b227c895b8d0f76d6",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Lien à capacité; GET /api/shared/analytics/:token; expiration/révocation; pas de stockage hors ligne; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; cycle de vie 9482ce97; en-têtes 605ecf06"
     },
     {
       "route": "/support",
@@ -1017,8 +1017,8 @@
       "blob": "8422ec418793d7727f4d75605aaaf122e81d3c78",
       "bulk": "B7",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
-      "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "roleApiActions": "Session propriétaire; GET/POST /api/support/tickets, POST :id/messages; notes internes exclues; session fraîche; inventaire source 11/12/2026, pas qualification serveur individuelle",
+      "proof": "Audit page source B7; cloisonnement 4e12e9a1"
     },
     {
       "route": "/talent/cvs/original",
