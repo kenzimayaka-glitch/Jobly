@@ -3,6 +3,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -82,5 +84,26 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-application-timeline").performScrollToIndex(6)
         compose.onNodeWithTag("native-timeline-full").performClick()
         compose.runOnIdle{assertTrue(opened)}
+    }
+
+    @Test fun privateEditorRequiresExplicitConsentAndRejectsInvalidContent(){
+        val row=JSONObject().put("id","app-1").put("title","Fixture").put("company","Fixture").put("status","USER_REVIEW").put("channel","EMAIL").put("hasLetter",true).put("hasCv",true).put("hasRecipient",true)
+        val payload=JSONObject().put("review",row).put("letter","Fixture letter").put("cv","Fixture CV").put("recipient","fixture@example.invalid").put("subject","Fixture subject").put("eligible",true)
+        val data=requireNotNull(NativeApplicationEditorContract.parse(payload))
+        assertTrue(NativeApplicationEditorContract.canConfirm(data,data.letter))
+        assertFalse(NativeApplicationEditorContract.canConfirm(data," "))
+        assertFalse(NativeApplicationEditorContract.canConfirm(data.copy(eligible=false),data.letter))
+        assertNull(NativeApplicationEditorContract.parse(JSONObject(payload.toString()).put("token","not allowed")))
+        assertNull(NativeApplicationEditorContract.parse(JSONObject(payload.toString()).put("letter","x".repeat(30001))))
+        var action:String?=null
+        var value:String?=null
+        compose.setContent{AlphaDesignTheme("light"){NativeApplicationEditorScreen(data,"fr",{a,v->action=a;value=v})}}
+        compose.onNodeWithTag("native-review-editor").performScrollToIndex(5)
+        compose.onNodeWithTag("native-review-confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("native-review-editor").performScrollToIndex(4)
+        compose.onNodeWithTag("native-review-consent").performClick()
+        compose.onNodeWithTag("native-review-editor").performScrollToIndex(5)
+        compose.onNodeWithTag("native-review-confirm").assertIsEnabled().performClick()
+        compose.runOnIdle{assertEquals("reviewConfirm",action);assertEquals("Fixture letter",value)}
     }
 }
