@@ -86,7 +86,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft}:{route:Route;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -137,7 +137,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      const draft=validateMobilityDraft(msg.value);if(!draft||!onMobilityDraft||!snapshot.allowed||snapshot.rows.filter(row=>row.category==="OFFER").length!==1)return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
-     close();onMobilityDraft(draft);return;
+     const applicationId=snapshot.rows.find(row=>row.category==="OFFER")!.id;
+     close();onMobilityDraft(draft,applicationId);return;
     }
     if(msg.action==="eventDraft"&&route==="/events/create"&&typeof msg.value==="string"){
      const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft||!snapshot.rows.some(row=>row.category==="DOMAIN"&&row.id===draft.domain))return;
