@@ -38,7 +38,10 @@ test("service worker never caches API/auth data or private page HTML as the home
   const sw = await read("public/sw.js");
   assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
   assert.match(sw, /url\.pathname\.startsWith\("\/auth\/"\)/);
-  assert.match(sw, /url\.pathname === "\/" && response\.ok/);
+  assert.match(sw, /precachePublic\(cache,path\)/);
+  assert.match(sw, /credentials:"omit"/);
+  assert.match(sw, /!response\.redirected/);
+  assert.match(sw, /response\.url === expectedUrl/);
   assert.match(sw, /Response\.redirect\(new URL\("\/offline"/);
   assert.match(sw, /precacheOfflineWorkspace/);
   assert.doesNotMatch(sw, /cache\.put\("\/", copy\);\s*\}\s*return response;\s*\}\)\s*\.catch/);
@@ -144,4 +147,26 @@ test("LOT-15 reconnect revalidates freshness before preparing applications", asy
   offer = { ...offer, createdAt: "2026-10-20T00:00:00Z" };
   result = await submit({ recruiterJobId: "job" });
   assert.equal(result.applied.length, 1); assert.equal(writes, 2);
+});
+
+
+test("B8 cache admission runs real service worker functions against redirects, private and wildcard Vary", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const origin = "https://jobly.test";
+  const ctx = {self:{location:{origin},addEventListener(){}}, URL};
+  runInNewContext(await read("public/sw.js"),ctx);
+  const expected=origin+"/offline";
+  const response=(headers={},overrides={})=>({ok:true,type:"basic",url:expected,redirected:false,headers:new Headers(headers),...overrides});
+  assert.equal(ctx.cacheable(response(),expected),true);
+  for(const r of [response({"Vary":"*"}),response({"Vary":"Cookie"}),response({"Vary":"Authorization"}),response({"Cache-Control":"private"}),response({"Cache-Control":"no-store"}),response({"Set-Cookie":"synthetic"}),response({}, {redirected:true}),response({}, {url:origin+"/dashboard"}),response({}, {type:"opaque"}),response({}, {ok:false})]) assert.equal(ctx.cacheable(r,expected),false);
+  for(const path of ["/api/profile","/auth/callback","/dashboard","/private-cv.pdf","/_next/static/x.js?token=synthetic"]) assert.equal(ctx.publicAsset(new URL(path,origin)),false);
+});
+
+test("B8 offline CV guard checks owner, expiry and session after asynchronous read",async()=>{
+  const page=await read("app/offline/page.tsx");
+  const start=page.indexOf("const pdf = await getOfflineDocument(snapshot.userId);");
+  const end=page.indexOf("URL.createObjectURL(pdf)",start);
+  assert.ok(start>=0 && end>start);
+  const guard=page.slice(start,end);
+  for(const invariant of ["getSession()","g !== generation.current","owner.current !== authUserId","session?.user.id !== authUserId","Date.parse(snapshot.expiresAt) <= Date.now()"]) assert.ok(guard.includes(invariant),invariant);
 });
