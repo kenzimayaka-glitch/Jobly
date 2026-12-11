@@ -38,7 +38,9 @@ internal object NativeB6CatalogContract {
     val institutionRoutes=setOf("/institution","/institution/mobility")
     val workspaceRoutes=partnerRoutes+institutionRoutes
     fun acceptsRoute(route:String)=paymentRoute(route)||route in workspaceRoutes||route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
-    fun completeB6Route(route:String)=route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
+    // State-machine coverage only; the route register separately tracks full Compose construction.
+    private val b6ResidualStateRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility")
+    fun completeB6Route(route:String)=route in b6ResidualStateRoutes||route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
@@ -151,7 +153,7 @@ internal object NativeB6CatalogContract {
         "institutionLogout"->data.route=="/institution"&&data.allowed&&value.isEmpty()&&data.rows.any{it.category=="SIGNOUT"}
         "providerNavigate"->data.allowed&&completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&value!=data.route&&(value=="/bons-plans/mobility/partner/dashboard"||value in NativeB6ProviderContract.workspaceLinks(data.providerRole?:NativeB6ProviderContract.routes[data.route]?:NativeB6ProviderContract.serviceRoles[data.route]?:""))
         "referralNavigate"->data.allowed&&data.route=="/partner/referral"&&value in setOf("/partner/profile","/partner/payment","/partner/settings")
-        "providerBack"->completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&value.isEmpty()
+        "providerBack"->completeB6Route(data.route)&&data.route.startsWith("/bons-plans/mobility/partner/")&&!data.route.endsWith("/dashboard")&&value.isEmpty()
         "providerPage"->data.allowed&&data.providerPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
         "catalogRefresh"->acceptsRoute(data.route)&&!data.route.endsWith("/talent/pass")&&value.isEmpty()
         "passRefresh"->data.route=="/bons-plans/mobility/talent/pass"&&data.passState!=null&&value.isEmpty()
@@ -159,12 +161,12 @@ internal object NativeB6CatalogContract {
         "shareReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "commissionPage"->data.route=="/partner/payment"&&data.allowed&&data.commissionPage?.let{p->value.toIntOrNull()?.let{n->value==n.toString()&&((n==p.page-1&&p.hasPrevious)||(n==p.page+1&&p.hasNext))}==true}==true
         "payoutSave"->!data.providerWriteLocked&&data.route in setOf("/partner/profile","/partner/payment")&&data.allowed&&data.rows.any{it.category=="PAYOUT_EDIT"}&&NativeB6ResidualContract.payout(value)
-        "baDraft"->baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
+        "baDraft"->!data.providerWriteLocked&&baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
         "paymentDraft"->paymentRoute(data.route)&&data.allowed&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativeB6ResidualContract.payment(value)
         "copyReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "providerPublish"->!data.providerWriteLocked&&NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->!data.providerWriteLocked&&NativeB6ProviderContract.permits(data,value)
-        "mobilityDraft"->NativeB6MobilityFormContract.valid(data,value)
+        "mobilityDraft"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
         "social"->!data.providerWriteLocked&&NativeB6SocialContract.permits(data,value)
         "eventDraft"->data.route=="/events/create"&&data.allowed&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
