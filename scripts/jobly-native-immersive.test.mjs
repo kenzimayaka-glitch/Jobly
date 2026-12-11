@@ -205,7 +205,7 @@ test("Career Journey native projection is owner-bound, factual and does not dupl
  const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx");
  assert.match(a,/alphaNavigation.matchesCareerJourneyOwner\(owner\)/);
  assert.match(a,/NativeCareerJourneyContract.parse\(rawSnapshot\)/);
- assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial"\)/);
+ assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial","recommendationRows","reviewRows","reviewFrequency","canPeriodicReview"\)/);
  assert.match(n,/count\("readiness",100\)/);
  assert.match(p,/data.journey.latestReadiness/);
  assert.match(p,/session.user.id!==expected/);
@@ -278,4 +278,19 @@ test("Native field declarations are explicit, unverified, owner-scoped and repla
  assert.match(api,/eq\("id",row.id\).eq\("userId",ctx.user.id\)/);
  assert.match(api,/saved.error\?\.code==="23505"/);
  assert.match(api,/same\(replay.data\)/);
+});
+
+test("Native Journey recommendations and periodic reviews use recorded data and enforce plan and consent",()=>{
+ const n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx"),api=read("app/api/career-journey/route.ts");
+ assert.match(n,/rows\("recommendationRows"\).also\{require\(it.size<=10\)\}/);
+ assert.match(n,/rows\("reviewRows"\).also\{require\(it.size<=5\)\}/);
+ assert.match(n,/"CREATE_REVIEW"->o.length\(\)==1&&data.canPeriodicReview==true&&data.followUp==true/);
+ assert.match(p,/sourceRecommendations=Array.isArray\(data.recommendations\)/);
+ assert.match(p,/sourceReviews=Array.isArray\(data.reviews\)/);
+ assert.match(p,/canPeriodicReview===true&&snapshot.followUp===true/);
+ assert.match(p,/action:"CREATE_REVIEW",expectedFrequency:reviewFrequency/);
+ assert.match(api,/if\(!rights.canPeriodicReview\)/);
+ assert.match(api,/eq\("consentFollowUp",true\).eq\("reviewFrequency",body.expectedFrequency\)/);
+ assert.match(api,/ctx.journey.reviewFrequency!==body.expectedFrequency/);
+ assert.match(api,/enforceCareerReviewLimit\(request, ctx.supabase, ctx.user.id\)/);
 });
