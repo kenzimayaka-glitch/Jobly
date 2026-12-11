@@ -1186,3 +1186,16 @@ html[data-theme="dark"] .alpha-candidate-link{color:var(--alpha-primary,#ADC6FF)
 .jobly-identity-stage.is-cutout .jobly-identity-portrait{translate:0 calc(var(--identity-depth) * -.46)}
 .jobly-identity-stage.is-cutout .jobly-identity-orbit{translate:0 calc(var(--identity-depth) * -.50)}
 @media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){.jobly-identity-stage.is-cutout>*{translate:none!important}}
+
+/* B8: keyboard-visible, two-tone focus ring across themes; no layout shift. */
+:where(a[href], button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid #0066ff !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+@media (forced-colors: active) {
+  :where(a[href], button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}
