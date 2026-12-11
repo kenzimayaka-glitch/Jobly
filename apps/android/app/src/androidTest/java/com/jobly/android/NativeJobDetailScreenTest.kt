@@ -121,4 +121,27 @@ class NativeJobDetailScreenTest {
         assertFalse(NativeApplicationTimelineContract.permits(sent.copy(statusSource=null),"timelineDecision","OFFER"))
         assertFalse(NativeApplicationTimelineContract.permits(sent.copy(status="OFFER"),"timelineDecision","REJECTED"))
     }
+
+    @Test fun careerJourneyUsesRecordedValuesAndRejectsPrivatePayload(){
+        val row=JSONObject().put("readiness",65).put("gaps",3).put("missions",2).put("goals",1).put("followUp",false).put("nextAction","Fixture priority")
+        val data=requireNotNull(NativeCareerJourneyContract.parse(row))
+        assertEquals(65,data.readiness)
+        assertEquals(false,data.followUp)
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("readiness",101)))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("readiness",12.5)))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("evidence",JSONArray())))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject(row.toString()).put("token","not allowed")))
+        assertNull(NativeCareerJourneyContract.parse(JSONObject())?.readiness)
+        val nav=AlphaNativeNavigation()
+        assertTrue(nav.sync("owner-1","talent","/career-journey","fr"))
+        assertTrue(nav.matchesCareerJourneyOwner("owner-1"))
+        assertFalse(nav.matchesCareerJourneyOwner("owner-2"))
+        nav.reset();assertFalse(nav.matchesCareerJourneyOwner("owner-1"))
+        var action:String?=null
+        compose.setContent{AlphaDesignTheme("light"){NativeCareerJourneyScreen(data,"fr",{action=it})}}
+        compose.onNodeWithText("65 %").assertIsDisplayed()
+        compose.onNodeWithTag("native-career-journey").performScrollToIndex(3)
+        compose.onNodeWithTag("native-career-full").performClick()
+        compose.runOnIdle{assertEquals("web",action)}
+    }
 }
