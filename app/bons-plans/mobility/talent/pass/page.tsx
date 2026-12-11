@@ -1,4 +1,5 @@
 "use client";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import {useEffect,useState} from "react";
 import QRCode from "qrcode";
 import {passUrl} from "@/lib/site";
@@ -33,5 +34,5 @@ export default function PassPage(){
   void load();
   return()=>{active=false;++generation;sub.data.subscription.unsubscribe();window.removeEventListener("focus",refresh);window.removeEventListener("online",refresh);window.removeEventListener("offline",offline);document.removeEventListener("visibilitychange",refresh);};
  },[]);
- return <section className="min-h-[100dvh] bg-transparent px-5 py-8"><div className="mx-auto max-w-sm"><span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">MON PASS</span>{!pass?<div className="mt-7 talent-card rounded-[24px] border bg-white p-8 text-center shadow-sm"><h1 className="text-xl font-black">Pass verrouillé</h1><p role="status" className="mt-2 text-sm text-slate-500">{message}</p></div>:<div className="mt-7 talent-card rounded-[28px] border bg-white p-6 text-center shadow-sm"><p className="text-xs font-black text-slate-500">JOBLY MOBILITY PASS</p><h1 className="mt-2 break-all text-xl font-black">{pass.passCode}</h1>{src&&pass.passUsages>0&&<img src={src} alt="QR Pass Jobly Mobility" className="mx-auto mt-5 rounded-2xl"/>}<div className="mt-4 rounded-2xl bg-[#FFF8D9] p-3 text-sm font-black">{pass.passUsages} usage(s) disponible(s)</div></div>}</div></section>;
+ return <section className="min-h-[100dvh] bg-transparent px-5 py-8"><div className="mx-auto max-w-sm"><NativeB6CatalogPreview route="/bons-plans/mobility/talent/pass"/><span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">MON PASS</span>{!pass?<div className="mt-7 talent-card rounded-[24px] border bg-white p-8 text-center shadow-sm"><h1 className="text-xl font-black">Pass verrouillé</h1><p role="status" className="mt-2 text-sm text-slate-500">{message}</p></div>:<div className="mt-7 talent-card rounded-[28px] border bg-white p-6 text-center shadow-sm"><p className="text-xs font-black text-slate-500">JOBLY MOBILITY PASS</p><h1 className="mt-2 break-all text-xl font-black">{pass.passCode}</h1>{src&&pass.passUsages>0&&<img src={src} alt="QR Pass Jobly Mobility" className="mx-auto mt-5 rounded-2xl"/>}<div className="mt-4 rounded-2xl bg-[#FFF8D9] p-3 text-sm font-black">{pass.passUsages} usage(s) disponible(s)</div></div>}</div></section>;
 }
