@@ -8,6 +8,19 @@ export async function GET(req: NextRequest) {
     const db = adminClient();
     await ensureUser(db, auth);
     const now = new Date();
+    const nativeRaw=req.nextUrl.searchParams.get("nativePage");
+    if(nativeRaw!==null){
+      if(!/^[1-9][0-9]{0,4}$/.test(nativeRaw))return NextResponse.json({message:"Page invalide."},{status:400});
+      const page=Number(nativeRaw),size=50,instant=now.toISOString();
+      const {data,error,count}=await db.from("MobilityProgram").select("id,institutionId,code,name,description,capacity,budgetTotal,currency,eligibilityRule,fundingModel,startsAt,endsAt,commitmentVerifiedAt",{count:"exact"})
+        .eq("status","ACTIVE").not("commitmentVerifiedAt","is",null).eq("currency","XAF").gt("budgetTotal",0)
+        .not("code","ilike","%DEMO%").not("name","ilike","%DEMO%")
+        .or("startsAt.is.null,startsAt.lte."+instant).or("endsAt.is.null,endsAt.gte."+instant)
+        .order("createdAt",{ascending:false}).order("id",{ascending:false}).range((page-1)*size,page*size-1);
+      if(error)throw Error("PROGRAM_PAGE");
+      if(typeof count!=="number"||!Number.isSafeInteger(count)||count<0||page>Math.max(1,Math.ceil(count/size)))return NextResponse.json({message:"Page indisponible."},{status:404,headers:{"Cache-Control":"private, no-store"}});
+      return NextResponse.json({programs:data||[],pagination:{page,hasPrevious:page>1,hasNext:page*size<count}},{headers:{"Cache-Control":"private, no-store"}});
+    }
     const { data, error } = await db.from("MobilityProgram")
       .select("id,institutionId,code,name,description,capacity,budgetTotal,currency,eligibilityRule,fundingModel,startsAt,endsAt,commitmentVerifiedAt")
       .eq("status", "ACTIVE")

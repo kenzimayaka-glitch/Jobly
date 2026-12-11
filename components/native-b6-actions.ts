@@ -13,8 +13,8 @@ const finite=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Numbe
 const money=(v:unknown,c:unknown)=>{const n=finite(v);return n===null?"—":n.toLocaleString("fr-FR")+" "+clean(c,10);};
 export const mobilityPrefix="/bons-plans/mobility/talent/";
 export const nativeExtraRoute=(route:string)=>route==="/events/create"||route==="/bons-plans/mobility"||["status","programs","pass","request"].some(x=>route===mobilityPrefix+x);
-export async function fetchNativeExtra(route:string,opts:RequestInit){
- const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[];passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
+export async function fetchNativeExtra(route:string,opts:RequestInit,page?:number){
+ const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[];passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean}}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
  const add=(id:string,category:string,title:string,detail:string)=>{if(!idPattern.test(id)||!title||result.rows.some(x=>x.id===id)||result.rows.length>=100){result.truncated=true;return;}result.rows.push({id,category,title:clean(title,300),detail:clean(detail),href:null,memberCount:null,postCount:null});};
  if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparation du brouillon. La publication exige une validation explicite dans le formulaire complet.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,"");return {snapshot:result,requestId:null};}
  if(route==="/bons-plans/mobility"||route===mobilityPrefix+"request"){
@@ -56,10 +56,13 @@ export async function fetchNativeExtra(route:string,opts:RequestInit){
  const eligible=request.eligibilityStatus==="ELIGIBLE"&&Number(request.eligibilityThresholdPercent)===50&&request.recruiterGuaranteed===true&&!!request.recruiterGuaranteeId;
  result.summary=[clean(request.departCity,120)+" → "+clean(request.arriveeCity,120),"Éligibilité : "+clean(request.eligibilityStatus,80),"Garantie recruteur : "+(request.recruiterGuaranteed===true?"acceptée":"en attente"),"Charge / seuil : "+(finite(request.eligibilityBurdenPercent)??"—")+" % / "+(finite(request.eligibilityThresholdPercent)??"—")+" %"].join(" · ");
  if(route.endsWith("/programs")){
-  const p=await fetch("/api/mobility/programs",opts);if(!p.ok)throw Error("programs unavailable");
-  for(const v of rows(obj(await p.json()).programs)){
+  const p=await fetch("/api/mobility/programs"+(page===undefined?"":"?nativePage="+page),opts);if(!p.ok)throw Error("programs unavailable");
+  const payload=obj(await p.json());if(!Array.isArray(payload.programs))throw Error("programs schema");
+  if(page!==undefined){const meta=obj(payload.pagination);if(meta.page!==page||typeof meta.hasPrevious!=="boolean"||typeof meta.hasNext!=="boolean"||meta.hasPrevious!==(page>1)||payload.programs.length>50)throw Error("program page");result.providerPage={page,hasPrevious:meta.hasPrevious,hasNext:meta.hasNext};}
+  result.summary+=" · Seuls les programmes à engagement vérifié sont affichés. "+(eligible?"Candidature possible.":"Éligibilité et garantie recruteur requises.");
+  for(const v of rows(payload.programs)){
    const id=clean(v.id,140);const existing=rows(body.programApplications).find(a=>a.programId===id);
-   add(id,existing?"APPLIED":eligible?"AVAILABLE":"LOCKED",clean(v.name,300),[clean(v.description,600),money(v.budgetTotal,v.currency),existing?"Candidature : "+clean(existing.status,80):"Le dépôt ne vaut pas approbation."].join(" · "));
+   add(id,existing?"APPLIED":eligible?"AVAILABLE":"LOCKED",clean(v.name,300),[clean(v.code,60),"Engagement vérifié",clean(v.description,600),"Budget : "+money(v.budgetTotal,v.currency),"Capacité : "+(finite(v.capacity)??"—"),existing?"Candidature : "+clean(existing.status,80):"Le dépôt ne vaut pas approbation."].join(" · "));
   }
  }else{
   const step=finite(request.currentStep);
