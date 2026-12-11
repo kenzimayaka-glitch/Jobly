@@ -17,7 +17,9 @@ type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean};referralKyc?:string;passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;actionNotice?:string;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean};providerWriteLocked?:boolean;loadFailure?:boolean;loading?:boolean};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
-const completeB6Route=(route:string)=>route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
+// State-machine coverage only; does not certify complete Compose parity in the route registry.
+const b6ResidualStateRoutes=new Set(["/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility"]);
+const completeB6Route=(route:string)=>b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
 const records=(value:unknown):Record<string,unknown>[]=>Array.isArray(value)?value.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)):[];
@@ -185,7 +187,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(route==="/partner/payment"&&msg.action==="commissionPage"&&snapshot.commissionPage){
      const page=typeof msg.value==="string"&&/^[1-9][0-9]?$/.test(msg.value)?Number(msg.value):0;const p=snapshot.commissionPage;
      if(inFlight.current||!((page===p.page-1&&p.hasPrevious)||(page===p.page+1&&p.hasNext)))return;
-     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,page);}finally{inFlight.current=false;}return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,page,undefined,true,owner,1,providerWriteLocked);}finally{inFlight.current=false;}return;
     }
     if(msg.action==="providerPage"&&(providerRoute(route)||route===mobilityPrefix+"programs")&&snapshot.providerPage){
      const current=snapshot.providerPage;const next=typeof msg.value==="string"&&/^[1-9][0-9]{0,4}$/.test(msg.value)?Number(msg.value):0;
@@ -227,9 +229,9 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      inFlight.current=true;
      try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
       close();setBusy(true);setError("");setNotice("");const result=await saveNativePayout(d,fresh.access_token);if(!active())return;
-      if(result.ok){const confirmed=(await getSupabaseClient().auth.getSession()).data.session;if(!active()||confirmed?.user.id!==owner)return;onPayoutSaved?.(d);const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true,owner);}else if(result.uncertain){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);}}else {const refused=en?"Update refused. No transfer performed.":"Modification refusée. Aucun transfert effectué.";setError(refused);inFlight.current=false;void open(campusRequest,undefined,paymentPage,refused,true,owner);}
+      if(result.ok){const confirmed=(await getSupabaseClient().auth.getSession()).data.session;if(!active()||confirmed?.user.id!==owner)return;onPayoutSaved?.(d);const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true,owner);}else if(result.uncertain){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"||route==="/partner/payment"){inFlight.current=false;void open(campusRequest,undefined,paymentPage,message,true,owner,1,true);}}else {const refused=en?"Update refused. No transfer performed.":"Modification refusée. Aucun transfert effectué.";setError(refused);inFlight.current=false;void open(campusRequest,undefined,paymentPage,refused,true,owner);}
       onCommunityChanged?.();
-     }catch{if(active()){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"){inFlight.current=false;void open(campusRequest,undefined,1,message,true,owner,1,true);}}}
+     }catch{if(active()){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"||route==="/partner/payment"){inFlight.current=false;void open(campusRequest,undefined,paymentPage,message,true,owner,1,true);}}}
      finally{inFlight.current=false;if(active())setBusy(false);}
      return;
     }
@@ -276,7 +278,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      return;
     }
     if(msg.action==="mobilityDraft"&&route===mobilityPrefix+"request"&&typeof msg.value==="string"){
-     const draft=validateMobilityDraft(msg.value);if(!draft||!onMobilityDraft||!snapshot.allowed||snapshot.rows.filter(row=>row.category==="OFFER").length!==1)return;
+     const draft=validateMobilityDraft(msg.value);if(!draft||!onMobilityDraft||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||snapshot.rows.filter(row=>row.category==="OFFER").length!==1)return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      const applicationId=snapshot.rows.find(row=>row.category==="OFFER")!.id;
