@@ -46,4 +46,31 @@ class NativeB6CatalogTest {
         compose.onNodeWithText("View").performClick()
         compose.runOnIdle{assertEquals("/jobs/one?source=recruiter",target)}
     }
+    @Test fun eventAndBonsPlansActionsRemainRouteBound(){
+        val e=payload().put("route","/events")
+        val row=e.getJSONArray("rows").getJSONObject(0)
+        row.put("id","one").put("category","FEATURED").put("href","/events/one")
+        val event=requireNotNull(NativeB6CatalogContract.parse(e,"/events"))
+        assertTrue(NativeB6CatalogContract.permits(event,"navigate","/events/one"))
+        assertTrue(NativeB6CatalogContract.permits(event,"createEvent",""))
+        assertFalse(NativeB6CatalogContract.permits(event,"navigate","/events/other"))
+        assertFalse(NativeB6CatalogContract.permits(event,"mobility",""))
+        e.put("route","/bons-plans");row.put("href",JSONObject.NULL)
+        val plans=requireNotNull(NativeB6CatalogContract.parse(e,"/bons-plans"))
+        assertTrue(NativeB6CatalogContract.permits(plans,"mobility",""))
+        assertFalse(NativeB6CatalogContract.permits(plans,"createEvent",""))
+    }
+    @Test fun publicPassRequiresExactCodeAndPositiveIntegerUsage(){
+        val code="JOBLY-MOB-"+"a".repeat(32)
+        val wrong="JOBLY-MOB-"+"b".repeat(32)
+        val response=JSONObject().put("pass",JSONObject().put("passCode",code).put("status","VALID").put("passUsages",2))
+        assertEquals(code,NativePublicPassContract.code("/pass/"+code))
+        assertNull(NativePublicPassContract.code("/pass/"+code+"?other=1"))
+        assertEquals(PublicPassResult.Valid(2),NativePublicPassContract.parse(response.toString(),code))
+        assertEquals(PublicPassResult.Invalid,NativePublicPassContract.parse(response.toString(),wrong))
+        response.getJSONObject("pass").put("passUsages",0)
+        assertEquals(PublicPassResult.Invalid,NativePublicPassContract.parse(response.toString(),code))
+        response.getJSONObject("pass").put("passUsages",1.5)
+        assertEquals(PublicPassResult.Invalid,NativePublicPassContract.parse(response.toString(),code))
+    }
 }
