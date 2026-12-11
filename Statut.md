@@ -24,6 +24,35 @@
 
 ---
 
+# 11/12/2026 — BULK PASS 01 Android : construction et correction groupées
+
+- Mandat : poursuivre exclusivement Android Kotlin/Compose, sans chantier Web/PWA. Base 60236b41, lot de code 2e90f96c73382550b0f6b44cd612a80d401cc040 (12 fichiers atomiques). Aucune page Web/PWA, aucun handler API, aucune production ou IAM modifiés.
+- Fonctionnalités natives ajoutées : CV brouillon édité → aperçu natif sécurisé → export PDF local paginé via CreateDocument choisi explicitement ; contrat des huit champs bornés conservé, distinct de la génération officielle et ATS. Panier d'offres : accès natif direct, filtre, signalement des lignes manquantes ; pas de remplacement de la revue métier complète. Accueil Talent : nav flottante rétractable au scroll, désactivation de la rétractation sous exploration tactile ou motion réduit. Catalogues Campus/Community/Events/Bons Plans : filtre horizontal et état conservé tant que la composition reste montée ; ne pas prétendre une conservation au-delà de la fermeture d'un pont. Mobility : zoom/pan/recentrage d'un tracé en coordonnées réelles à vol d'oiseau, pas de cartographie routière. Écosystème : désactivation des cartes après sélection. Démo Android : CV fictif éditable, aucune donnée réelle. Nouveaux tests Android sur champs CV et panier.
+- Corrections CI : assertion Mobility historique exigeant localStorage remplacée par preuve du rapprochement serveur et absence de stockage, deux tests exécutables utilisent le strip TypeScript natif Node 22 plutôt que dépendance absente, reprise Gradle uniquement si HTTP 429. Preuves sur 2e90f96c : privacy 159/159 SUCCESS (48818090541, job 150099160803), B8 8/8 SUCCESS (48818091319). Compilation APK normale étape signature réussie et téléversement provenance en cours au relevé. Instrumentation 150099161265 FAILURE : action émulateur interprète chaque ligne séparément, boucle inline cassée (expecting done), pas d'échec applicatif démontré ; correction par extraction du script Bash apps/android/scripts/connected-instrumentation.sh, validation bash -n, appel unique. Nouvelle campagne à relever. Démo 48818090748 en compilation au relevé. Ne pas promouvoir sur seule compilation.
+- Registre : 20/117 intégralement codées en attente de qualification ; 32 partielles ; 65 fallback ; 218 handlers. 9 routes bénéficient d'avancées explicites, aucune promotion. L'objectif de PASS 01 (52/117) n'est pas atteint.
+
+## Reste à construire pour la fermeture des 32 routes de la PASS 01
+
+| Famille | Routes encore partielles | Verrous concrets |
+|---|---|---|
+| B2 identité (1) | / | parcours connexion/inscription/OTP/identité/consentements complet, transport natif authentifié, photo d'invitation, E2E |
+| B4 Talent (2) | /dashboard ; /ecosystem | droits/session, choix et transitions de rôle, actions secondaires, transport et preuves sur appareil |
+| B4 offres (2) | /jobs ; /jobs/[id] | catalogue exhaustif, pagination et actions favorites/panier/candidature/détail sur backend autoritatif, médias, abandon des vues de secours |
+| B4 candidatures/CV (3) | /applications/review/[id] ; /candidatures ; /talent/cvs | cycle complet de préparation/envoi/confirmation, erreurs/concurrence, pièces jointes/import CV, CV officiel/ATS et droits, listes intégrales |
+| B4 Career (5) | /career-gap ; /career-gps ; /career-journey ; /opportunity-radar ; /readiness | complétude des projections/CTA/recommandations, pièces jointes, cycle chargement/erreur/expiration, mutations et données autoritatives, transport et preuves |
+| B6 Mobility (4) | /bons-plans/mobility ; /bons-plans/mobility/partner/dashboard ; /bons-plans/mobility/talent/request ; /bons-plans/mobility/talent/status | carte routière, dossier exact et lecture confirmée, qualification des estimations/éligibilité, onboarding prestataire + KYC fichiers, parcours et preuves |
+| B6 bons plans/campus (2) | /bons-plans ; /campus | parcours de proposition/partage/commentaires, pagination/annuaire, parcours complets et états |
+| B6 communautés (2) | /communities ; /communities/[id] | pagination, médias, membres, publications/commentaires/actions autoritatives, accès et états |
+| B6 événements (4) | /events ; /events/[id] ; /events/create ; /events/payment/[paymentId] | médias natifs, inscription, formulaire complet (dates/sous-domaines/droits/consentements), import et upload explicites, paiement justificatif/confirmation Finance, rapprochement serveur et états |
+| B6 Institution (2) | /institution ; /institution/mobility | sélection de rôle et actions métier, programmes/financements/affectations, parcours et preuves |
+| B6 Partner (5) | /partner ; /partner/payment ; /partner/settings ; /partner/kyc ; /partner/onboarding | notifications/J’IA/abonnement, ledger/payout, consentements, permissions GPS et documents recto-verso, soumission/accord et états, pas d'approbation fictive |
+
+Vérifier la totalité des cas d'usage par rapport aux référentiels existants avant toute promotion. Les écrans partiels dépendent encore pour beaucoup du pont authentifié WebView ; l'IAM web reste aujourd'hui l'autorité de session. Ne pas exporter de secret ni contourner l'autorisation pour accélérer : prochain lot de construction prioritaire = transport et navigation Android autoritatifs, sélecteur/transport sécurisé de pièces, puis raccordement des actions métiers restantes, sans refonte Web/PWA. Ne pas supprimer les secours avant la complétude native démontrée. Les exigences H (transitions partagées, véritable flou, animations au scroll, morphing confirmé), J’IA Ultra et tests physiques restent ouvertes.
+
+Preuves : https://github.com/kenzimayaka-glitch/Jobly/commit/2e90f96c73382550b0f6b44cd612a80d401cc040 ; https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48818090541 ; https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48818091319 ; https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48818090748.
+
+---
+
 # 11/12/2026 — APK autonome de test du design Compose (mandat explicite)
 
 Variante `designDemo` isolée, applicationId `com.jobly.android.designdemo` (installation à côté de JOBLY), signature debug, Android 24+. Galerie dédiée de 22 entrées réutilisant les vrais composants Compose Talent/Bento, connexion, accueil J’IA, choix d’espace, offres, détails, revue, timeline, CV, Career et catalogues B6, thèmes FR/EN, états chargement/erreur. Données fictives exclusivement dans src/designDemo, mutations simulées en mémoire ; pas de compte, de serveur, de WebView, de SMS, GPS ou paiement. Portrait d'illustration existant non détouré, donc parallaxe du portrait détouré non attestée dans cette démo. Retrait des permissions sensibles et du launcher/receiver métier par manifest overlay ; CI dédiée vérifie signature/identité/permissions et lance la galerie hors connexion sur émulateur. Ne pas confondre démo et recette métier ou promotion de route ; code normal et prompt maître inchangés. APK et installation à attester sur le SHA réel, aucun déploiement ou changement IAM.
