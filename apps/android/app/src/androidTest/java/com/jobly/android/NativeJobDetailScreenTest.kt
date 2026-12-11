@@ -3,6 +3,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
@@ -60,6 +61,26 @@ class NativeJobDetailScreenTest {
         compose.setContent{AlphaDesignTheme("light"){NativeApplicationReviewScreen(data,"fr",{opened=true})}}
         compose.onNodeWithText("À relire avant envoi").assertIsDisplayed()
         compose.onNodeWithTag("native-review-full").performClick()
+        compose.runOnIdle{assertTrue(opened)}
+    }
+
+    @Test fun timelineShowsOnlyRecordedMilestonesAndSeparatesScheduledInterview(){
+        val row=JSONObject().put("id","app-1").put("title","Fixture tracking").put("status","INTERVIEW").put("createdAt","2026-12-01T10:00:00.000Z").put("submittedAt","2026-12-02T10:00:00.000Z").put("interviewAt","2026-12-20T10:00:00.000Z")
+        val data=requireNotNull(NativeApplicationTimelineContract.parse(row))
+        assertEquals(listOf("created","submitted"),NativeApplicationTimelineContract.milestones(data).map{it.first})
+        assertNull(NativeApplicationTimelineContract.parse(JSONObject(row.toString()).put("viewedAt","2026-02-30T10:00:00.000Z")))
+        assertNull(NativeApplicationTimelineContract.parse(JSONObject(row.toString()).put("proofUrl","https://private.invalid")))
+        val nav=AlphaNativeNavigation()
+        assertTrue(nav.sync("owner-1","talent","/candidatures","fr"))
+        assertTrue(nav.matchesTimelineOwner("owner-1"))
+        assertFalse(nav.matchesTimelineOwner("owner-2"))
+        nav.reset();assertFalse(nav.matchesTimelineOwner("owner-1"))
+        var opened=false
+        compose.setContent{AlphaDesignTheme("light"){NativeApplicationTimelineScreen(data,"fr",{opened=true})}}
+        compose.onNodeWithText("Jalons enregistrés").assertExists()
+        compose.onNodeWithText("Consultée").assertDoesNotExist()
+        compose.onNodeWithTag("native-application-timeline").performScrollToIndex(5)
+        compose.onNodeWithTag("native-timeline-full").performClick()
         compose.runOnIdle{assertTrue(opened)}
     }
 }
