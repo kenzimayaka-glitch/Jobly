@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
       const missionId = typeof body.missionId === "string" ? body.missionId : "";
       if (!missionId) return NextResponse.json({ message: "missionId requis." }, { status: 400 });
       const result = await updateMission(ctx.supabase, ctx.user.id, missionId, body.missionAction, {
-        progress: body.progress, note: body.note, response: body.response, dueAt: body.dueAt, followUpAt: body.followUpAt,
+        progress: body.progress, note: body.note, response: body.response, dueAt: body.dueAt, followUpAt: body.followUpAt, expectedStatus: body.expectedStatus,
       });
       return NextResponse.json({ ok: true, mission: result });
     }
