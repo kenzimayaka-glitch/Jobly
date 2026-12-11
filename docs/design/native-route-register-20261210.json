@@ -215,9 +215,9 @@
       "source": "app/applications/review/[id]/page.tsx",
       "blob": "799ad11984dd5a47edc1c8818cec845116aa3dc9",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.6: Editeur et revue natifs; contre-recette restante. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/auth/activation",
@@ -404,9 +404,9 @@
       "source": "app/candidatures/page.tsx",
       "blob": "53de1fdb4a029a59324abe7bbf7de7aeb503b1c5",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "Authenticated GET /api/applications and per-ID mutation, existing filtering and refresh, /jobs entry; preserve owner restrictions, statuses and error handling. Source-level contract only.",
-      "proof": "Source review: app/candidatures/page.tsx and shared component where applicable; API server-side contracts and hosted/native E2E still pending."
+      "proof": "B4.7: Chronologie et actions de suivi; concurrence et E2E restants. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48681258506 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/career-brain",
@@ -422,27 +422,27 @@
       "source": "app/career-gap/page.tsx",
       "blob": "53c262afa8207385942ba6cb928584e395868d3f",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/career-gps",
       "source": "app/career-gps/page.tsx",
       "blob": "7303f803ec52788b8b254e0f9902599b8df53d16",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/career-journey",
       "source": "app/career-journey/page.tsx",
       "blob": "ffb39798f8a8e108283ea5486e1a22ce2a8930be",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.9/B4.12–14: Projection, objectifs/missions, déclarations, recommandations/revues; pièces jointes, DB et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48685885099 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/career-os",
@@ -746,9 +746,9 @@
       "source": "app/opportunity-radar/page.tsx",
       "blob": "8093d95c0dd5cd8d483f7b509e234ed70a879e1c",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.11: Radar opt-in et ouverture offre; E2E Radar→détail ouvert. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683984817 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/",
@@ -854,9 +854,9 @@
       "source": "app/readiness/page.tsx",
       "blob": "506fa5ee76f7acb3e43c735a2bfefc6a19b21d23",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/recruiter/applications360",
@@ -1034,9 +1034,9 @@
       "source": "app/talent/cvs/page.tsx",
       "blob": "574b2d654e4abb1d58eb17ea695701df83650e82",
       "bulk": "B4",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": null
+      "proof": "B4.8: Menu natif opt-in; import/édition/export/stockage restent Web ou à qualifier. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48682152563 (preuve technique de sous-lot, pas de parité individuelle)."
     },
     {
       "route": "/talent/profile",
@@ -2186,5 +2186,20 @@
     "authHero": "DEBUG_VISUAL_LAB_CODED_PENDING_QUALIFICATION",
     "missingInvitationPhoto": true,
     "authBusinessRoutes": "WEB_FALLBACK_NOT_MIGRATED"
+  },
+  "b9Reconciliation": {
+    "date": "2026-12-11",
+    "basis": "Statut.md B4.6–B4.14; inventaire initial conservé, statuts conservateurs",
+    "qualification": "Aucune promotion à QUALIFIED; vérifier chaque contrat route/rôle/plateforme et SHA exact.",
+    "updatedRoutes": [
+      "/applications/review/[id]",
+      "/candidatures",
+      "/career-gap",
+      "/career-gps",
+      "/career-journey",
+      "/opportunity-radar",
+      "/readiness",
+      "/talent/cvs"
+    ]
   }
 }
