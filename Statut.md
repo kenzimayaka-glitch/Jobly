@@ -1,3 +1,12 @@
+# 11/12/2026 — Mandat impératif : verrou de non-dérapage JOBLY 360° (v1.6)
+
+- Décision explicite du propriétaire : limiter intégralement l'exécution au prompt maître jusqu'à livraison à 100 %. Addendum v1.6 inscrit au référentiel officiel, commit 61a47649 : docs/design/JOBLY-PROMPT-MAITRE-IMMERSIVE-360-20261210.md.
+- Exécution exclusivement B0–B9 et addenda validés ; aucun chantier, fonctionnalité, refonte ou optimisation non rattaché à une exigence résiduelle du prompt. Les travaux parallèles internes et corrections causales de sécurité/parité nécessaires demeurent autorisés. Aucun élargissement, aucune modification d'une décision validée sans mandat explicite du propriétaire.
+- Gate de chaque passe : section/addendum et lot, exigence, route/contrat, réserve attestée, delta minimal, test et preuve au SHA, contrôle contradictoire de conformité, mise à jour de continuité. Reprendre les acquis, ne pas refaire les travaux qualifiés. Ne pas assimiler aperçu/compilation/couverture à parité native intégrale. Aucun passage au vert sans preuve, aucune déviation silencieuse.
+- Point de reprise technique inchangé : entrée précédente B6 passe 4 et B8 ; contrôler les campagnes déjà engagées, puis poursuivre exclusivement les exigences résiduelles du référentiel, dans ses dépendances. Le verrou reste actif jusqu'à 100 % de livraison prouvée selon J, zéro P0/P1 et bilan contradictoire. Les blocages externes restent déclarés ; aucun travail hors mandat pour les contourner. Aucune modification produit, production, paiement, IAM, données ou migration SQL dans cette passe de gouvernance. Contrôle de périmètre : conforme ; qualification produit : inchangée.
+
+---
+
 # 11/12/2026 — Reprise stricte du prompt maître JOBLY 360°, B6 passe 4 et contrôle B8
 
 - Référentiel relu : docs/design/JOBLY-PROMPT-MAITRE-IMMERSIVE-360-20261210.md, v1.4 + addenda impératifs v1.1/v1.2/v1.5 ; aucune modification du prompt. Conserver portrait détouré à droite, silhouette inchangée, parallaxe modérée, rotation J’IA, design system et navigation native, 117 pages / 217 API et 174 recettes historiques. Reprise ciblée B6 depuis 912a4d8, avec contrôle B8. Pas de certification indépendante ni de preuve physique/hébergée nouvelle.
