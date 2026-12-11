@@ -404,6 +404,8 @@ const CHILDREN: Partial<Record<AlphaRole,Record<string,string>>> = {
     "/communities/[id]": "/communities",
     "/events/[id]": "/events",
     "/events/create": "/events",
+    "/bons-plans/mobility": "/bons-plans",
+    "/bons-plans/mobility/talent/request": "/bons-plans",
     "/bons-plans/mobility/talent/status": "/bons-plans",
     "/bons-plans/mobility/talent/programs": "/bons-plans",
     "/bons-plans/mobility/talent/pass": "/bons-plans",
