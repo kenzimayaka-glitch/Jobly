@@ -59,12 +59,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const displayLanguage=displayOverride??lang;
   const setDisplayLanguage=useCallback((next:CoreLanguage)=>{if(!isCoreLanguage(next))return;setDisplayOverride(next);try{window.localStorage.setItem("jobly-display-language",next);if(next==="fr"||next==="en"){window.localStorage.setItem(LANG_STORAGE_KEY,next);window.dispatchEvent(new Event(LANG_EVENT));}}catch{};if(next==="fr"||next==="en")setLangState(next);},[]);
   useEffect(()=>{const sync=()=>{try{const saved=window.localStorage.getItem("jobly-display-language");setDisplayOverride(isCoreLanguage(saved)?saved:null);}catch{}};sync();window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);},[]);
-  useEffect(()=>{document.documentElement.setAttribute("lang",displayLanguage);},[displayLanguage,lang]);
+  useEffect(()=>{document.documentElement.setAttribute("lang",displayLanguage);document.documentElement.setAttribute("data-lang",lang);},[displayLanguage,lang]);
 
   const apply = useCallback((next: Lang) => {
     setLangState(next);
-    document.documentElement.lang = next;
-    document.documentElement.setAttribute("data-lang", next);
+    // The single effect above owns document language; do not overwrite the display override here.
   }, []);
 
   useEffect(() => {
