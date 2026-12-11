@@ -311,7 +311,7 @@ test("B6 catalogs use owner-bound route and nonce, fresh canonical GET and no to
 });
 
 
-test("B6 native Events and Bons Plans remain read-only and the public Pass checks the canonical endpoint without caching",()=>{
+test("B6 Events catalog remains read-only and public Pass checks canonical endpoint without caching",()=>{
  const w=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),p=read(k+"NativePublicPassScreen.kt");
  for(const term of ['"/events"','"/bons-plans"','"/api/events"','"/api/bon-plans?limit=50"','standaloneReady'])assert.ok(w.includes(term),term);
  assert.match(n,/href=="\/events\/"\+id/);
@@ -339,4 +339,25 @@ test("B6 native detail only allows exact Event and Community routes and explicit
  assert.match(read("app/communities/[id]/page.tsx"),/onCommunityChanged=\{\(\)=>setReloadVersion/);
  assert.match(read("app/events/[id]/page.tsx"),/NativeB6CatalogPreview route=/);
  assert.match(read(k+"AlphaNativeNavigation.kt"),/NativeB6CatalogContract.acceptsRoute\(route\)/);
+});
+
+test("B6 third wave confines native social mutations to known rows, and event draft never submits",()=>{
+ const n=read(k+"NativeB6Actions.kt"),w=read("components/native-b6-actions.ts"),p=read("components/NativeB6CatalogPreview.tsx");
+ for(const term of ['row.category=="POST"','data.membership=="MEMBER"','row.category=="AVAILABLE"','data.rows.firstOrNull','Confirmer le signalement','Confirmer le commentaire'])assert.ok(n.includes(term),term);
+ for(const term of ['"/api/mobility/program-applications"','"/api/community/"','"/api/bon-plans/"','base+"/reactions"','base+"/comments"','base+"/report"','base+"/interactions"','confirmed.mobilityRequestId===req.requestId','confirmed.status==="PENDING"'])assert.ok(w.includes(term),term);
+ assert.match(p,/socialRequest\(route,msg.value,snapshot,mobilityRequestId\)/);
+ assert.match(p,/sendSocial\(req,fresh.access_token\)/);
+ assert.match(p,/close\(\);onEventDraft\(draft\);return;/);
+ assert.match(read("app/events/create/page.tsx"),/rightsAccepted:false,safetyAccepted:false/);
+ assert.doesNotMatch(w,/fetch\("\/api\/events"|method:"PATCH"/);
+ assert.equal((w.match(/method:"POST"/g)||[]).length,1);
+});
+test("B6 Mobility native views use owner-checked GET and an expiring QR from canonical passUrl",()=>{
+ const w=read("components/native-b6-actions.ts"),p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt");
+ for(const term of ['"/api/mobility/request?requestId="','request.id!==requestId','"/api/mobility/programs"','"/api/mobility/pass"','QRCode.create(passUrl(p.passCode)','p.passUsages>0','request.recruiterGuaranteed===true','Number(request.eligibilityThresholdPercent)===50'])assert.ok(w.includes(term),term);
+ assert.match(p,/route===mobilityPrefix\+"pass"\?30000:120000/);
+ assert.match(n,/route.endsWith\("\/talent\/pass"\)&&allowed/);
+ assert.match(n,/NativeB6Qr\(it\)/);
+ for(const sub of ["status","programs","pass"])assert.ok(read("app/bons-plans/mobility/talent/"+sub+"/page.tsx").includes('NativeB6CatalogPreview route="/bons-plans/mobility/talent/'+sub+'"'));
+ assert.doesNotMatch(w,/localStorage.setItem|sessionStorage|\/api\/mobility\/partner\/validate/);
 });
