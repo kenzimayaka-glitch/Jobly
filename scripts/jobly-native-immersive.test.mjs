@@ -558,3 +558,25 @@ test("Android payment file transport rejects wrong order, wrong ID, oversize and
  assert.equal(proof.file.type,"application/pdf");assert.equal(await proof.file.text(),"%PDF-");assert.equal(proof.draft.reference,draft.reference);
  assert.throws(()=>send("paymentProofSubmit",{id}));
 });
+
+
+test("Android BA transfer requires both ordered documents, valid consent and location",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm"),{File}=await import("node:buffer");
+ const module={exports:{}};
+ const source=stripTypeScriptTypes(read("components/native-android-ba-proof.ts")).replace(/\bexport\s+(?=(?:async\s+)?function\s)/g,"");
+ assert.doesNotMatch(source,/^\s*(?:import|export)\s/m);
+ runInNewContext(source+"\nmodule.exports={createBaProofTransfer,submitAndroidBaProof};",{module,File,Uint8Array,atob});
+ const id="00000000-0000-4000-8000-000000000001",consents=JSON.stringify({programme:true,privacy:true,security:true,antiFraud:true});
+ const begin={id,frontMime:"image/jpeg",frontSize:3,backMime:"application/pdf",backSize:5,lat:4,lng:9,consents};
+ const front={id,side:"front",index:0,data:Buffer.from([255,216,255]).toString("base64")},back={id,side:"back",index:0,data:Buffer.from("%PDF-").toString("base64")};
+ const transfer=module.exports.createBaProofTransfer(),send=(action,v)=>transfer.receive(action,JSON.stringify(v));
+ for(const bad of [{...begin,lat:91},{...begin,backSize:10485761},{...begin,backMime:"image/gif"},{...begin,consents:JSON.stringify({programme:true,privacy:false,security:true,antiFraud:true})}])assert.throws(()=>send("baProofBegin",bad));
+ send("baProofBegin",begin);assert.throws(()=>send("baProofChunk",back));
+ send("baProofBegin",begin);send("baProofChunk",front);assert.throws(()=>send("baProofSubmit",{id}));
+ send("baProofBegin",begin);assert.throws(()=>send("baProofChunk",{...front,index:1}));
+ send("baProofBegin",begin);assert.throws(()=>send("baProofChunk",{...front,id:"00000000-0000-4000-8000-000000000002"}));
+ send("baProofBegin",begin);send("baProofChunk",front);send("baProofChunk",back);const result=send("baProofSubmit",{id});
+ assert.equal(result.front.type,"image/jpeg");assert.equal(await result.back.text(),"%PDF-");assert.equal(result.lat,4);assert.equal(result.lng,9);
+ assert.throws(()=>send("baProofSubmit",{id}));
+ send("baProofBegin",begin);transfer.clear();assert.throws(()=>send("baProofChunk",front));
+});

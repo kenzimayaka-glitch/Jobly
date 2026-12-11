@@ -80,7 +80,7 @@ private suspend fun freshBaLocation(context:Context):Location? {
                     if(continuation.isActive)continuation.resume(location.takeIf{age in 0L..60000000000L&&it.latitude.isFinite()&&it.longitude.isFinite()})
                 }
                 override fun onProviderEnabled(provider:String){}
-                override fun onProviderDisabled(provider:String){if(continuation.isActive)continuation.resume(null)}
+                override fun onProviderDisabled(provider:String){runCatching{manager.removeUpdates(this)};if(continuation.isActive)continuation.resume(null)}
                 @Deprecated("Legacy listener callback")
                 override fun onStatusChanged(provider:String?,status:Int,extras:Bundle?){}
             }
@@ -155,7 +155,7 @@ private suspend fun freshBaLocation(context:Context):Location? {
                 Text(l("Transmettre les deux pièces, votre position et vos consentements à JOBLY ? Une validation humaine reste nécessaire.","Send both documents, location and consents to JOBLY? Human review remains required."))
                 AlphaImmersiveButton(onClick={
                     val f=front;val b=back;val loc=location
-                    if(ready&&f!=null&&b!=null&&loc!=null){
+                    if(!sent&&ready&&f!=null&&b!=null&&loc!=null){
                         sent=true;scope.launch{
                             try{
                                 val age=SystemClock.elapsedRealtimeNanos()-loc.elapsedRealtimeNanos

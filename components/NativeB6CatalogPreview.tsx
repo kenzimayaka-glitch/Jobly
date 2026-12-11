@@ -178,7 +178,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const expiresAt=started+(route===mobilityPrefix+"pass"?30000:120000);if(expiresAt<=Date.now())throw Error("expired");
    window.clearTimeout(timer);
    const receiptTransfer=createPaymentProofTransfer(),baTransfer=createBaProofTransfer();
-   const close=()=>{receiptTransfer.clear();baTransfer.clear();window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
+   const baExpiryTimer=baRoute(route)?window.setTimeout(()=>baTransfer.clear(),Math.max(0,expiresAt-Date.now())):undefined;
+   const close=()=>{receiptTransfer.clear();baTransfer.clear();window.clearTimeout(baExpiryTimer);window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(closeRef.current===close)closeRef.current=null;};
    const receive=async(event:MessageEvent)=>{try{
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
