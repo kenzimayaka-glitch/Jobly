@@ -4,7 +4,7 @@ import { requirePremium, authUser, adminClient, ensureUser } from "../../../../l
 import { CAMEROON_CITIES, calculateMobilityCosts, type CameroonCityKey } from "../../../../lib/gps";
 import { calculateMobilityEligibility } from "../../../../lib/mobilityEligibility";
 
-const ACCEPTED_OFFER_STATUSES = new Set(["ACCEPTED", "ACCEPTED_BY_TALENT", "APPROVED", "VALIDATED"]);
+import { readAcceptedMobilityOffer } from "../../../../lib/mobilityOffer";
 
 export async function GET(req: NextRequest) {
   try {
@@ -72,14 +72,8 @@ export async function POST(req: NextRequest) {
     if (applicationError) throw new Error("APPLICATION_LOOKUP_FAILED: " + applicationError.message);
     if (!application) return NextResponse.json({ message: "Candidature introuvable pour ce Talent." }, { status: 404 });
 
-    const { data: offers, error: offerError } = await gate.sb.from("RecruitmentOffer")
-      .select("id,applicationId,status,salaryProposed,salaryCurrency,serviceDate,recruitmentId")
-      .eq("applicationId", application.id)
-      .order("createdAt", { ascending: false })
-      .limit(10);
-    if (offerError) throw new Error("RECRUITER_OFFER_LOOKUP_FAILED: " + offerError.message);
-    const offer = (offers || []).find((item: any) => ACCEPTED_OFFER_STATUSES.has(String(item.status || "").toUpperCase()));
-    if (!offer || !Number.isFinite(Number(offer.salaryProposed)) || Number(offer.salaryProposed) <= 0) {
+    const offer = await readAcceptedMobilityOffer(gate.sb, application.id);
+    if (!offer) {
       return NextResponse.json({
         message: "Aucune offre recruteur acceptée avec salaire approuvé n'est rattachée à cette candidature. Mobility ne peut pas utiliser un salaire saisi par le Talent.",
       }, { status: 422 });
