@@ -345,11 +345,11 @@
     {
       "route": "/bons-plans/mobility/talent/pass",
       "source": "app/bons-plans/mobility/talent/pass/page.tsx",
-      "blob": "e3523333adcc773c1c81d3478003be03f8630e1c",
+      "blob": "1fa76f4b3c4d00c7b1a8b2518a81ee75e445b98e",
       "bulk": "B6",
-      "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Owner-authenticated /api/mobility/pass, QR; no client grant.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.; 11 Dec bulk: dedicated Compose four-state secure Pass view, explicit owner-revalidated refresh, exact code and QR only for READY; instrumentation and hosted proof pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner GET of pass, format and usage validation, QR generated from canonical passUrl with existing qrcode library and drawn in Compose; secure dialog expires after 30 seconds. No offline entitlement. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.; 11 Dec bulk: dedicated Compose four-state secure Pass view, explicit owner-revalidated refresh, exact code and QR only for READY; instrumentation and hosted proof pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; native core fully coded: locked/available/exhausted/error states, code and QR, explicit refresh on stale state with owner revalidation, lifecycle clearing, Web fallback independent expiry. Source completion only; compilation, interaction/hosted/physical qualification pending; no claim of release.",
       "baselineBlob": "25c131d84e87ef65e410eae58c6a782064cfb3e3"
     },
     {
@@ -2256,11 +2256,11 @@
     ]
   },
   "sourceSnapshot": {
-    "commit": "f6cd7239c028553a14f29ed2a5a6ca0761c3b33c",
-    "tree": "85e7e1280dee1525308b57d6527b3cff4a66af6a",
+    "commit": "cb96c9130898b404c74fe2232dd24b4da4566c52",
+    "tree": "159136c286cc473f5e6d71816396802f27d57ffb",
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Exact CV page hash reconciled; qualification pending."
+    "qualification": "Exact pass page hash reconciled; construction classification only."
   }
 }

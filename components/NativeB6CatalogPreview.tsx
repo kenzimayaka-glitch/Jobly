@@ -143,7 +143,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     const msg=JSON.parse(String(event.data));if(closeRef.current!==close||!active()||msg.nonce!==nonce)return;
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
-    if(!connected||expiresAt<=Date.now())return;
+    if(!connected)return;
+    if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value===""))return;
     if(msg.action==="commentsOpen"||msg.action==="commentsBack"){
      if(inFlight.current||typeof msg.value!=="string"||!(msg.action==="commentsOpen"?commentThreadEndpoint(route,msg.value,snapshot):msg.value===""&&snapshot.commentThread))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,msg.action==="commentsOpen"?msg.value:undefined);}finally{inFlight.current=false;}return;
@@ -169,13 +170,13 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      if(inFlight.current||!((page===p.page-1&&p.hasPrevious)||(page===p.page+1&&p.hasNext)))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,page);}finally{inFlight.current=false;}return;
     }
-    if(msg.action==="catalogRefresh"&&msg.value===""&&route!==mobilityPrefix+"pass"){
+    if(msg.action==="catalogRefresh"&&msg.value===""&&route!==mobilityPrefix+"pass"&&route!=="/partner/referral"){
      if(inFlight.current||uncertain.current)return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,thread,paymentPage,undefined,true,owner);}finally{inFlight.current=false;}return;
     }
     if(msg.action==="passRefresh"&&route===mobilityPrefix+"pass"&&msg.value===""){
      if(inFlight.current)return;
-     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);}finally{inFlight.current=false;}return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,1,undefined,true,owner);}finally{inFlight.current=false;}return;
     }
     if(msg.action==="referralBack"&&route==="/partner/referral"&&msg.value===""){
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();router.push("/partner");return;

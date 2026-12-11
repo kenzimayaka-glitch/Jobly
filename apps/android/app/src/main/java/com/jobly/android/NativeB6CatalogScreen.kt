@@ -186,11 +186,12 @@ internal object NativeB6CatalogContract {
                             "READY"->{Text(data.passCode.orEmpty(),style=MaterialTheme.typography.titleLarge);data.qr?.let{NativeB6Qr(it)};Text((data.passUsages?:0).toString()+" "+label("usage(s) disponible(s)","use(s) remaining"));Text(label("Présentez ce QR au prestataire. Vérification en ligne requise.","Present this QR to your provider. Online verification required."))}
                             "EXHAUSTED"->Text(label("Pass épuisé — aucun usage disponible.","Pass exhausted — no uses remaining."))
                             "LOCKED"->Text(label("Pass verrouillé. Il sera généré après vérification du financement.","Pass locked. It will be generated after funding verification."))
+                            "STALE"->Text(label("Vérification expirée. Actualisez le pass.","Verification expired. Refresh the pass."))
                             else->Text(label("Impossible de vérifier votre pass.","Unable to verify your pass."))
                         }
                     }}}
                     item{Button(onClick={onAction("passRefresh","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-pass-refresh")){Text(label("Actualiser le pass","Refresh pass"))}}
-                    item{OutlinedButton(onClick={onAction("mobilityStatus","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Suivi de ma mobilité","Mobility status"))}}
+                    item{OutlinedButton(onClick={onAction("mobilityStatus","")},enabled=data.passState!="STALE",modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Suivi de ma mobilité","Mobility status"))}}
                     item{TextButton(onClick={onAction("web","")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Autres options","Other options"))}}
                 }
             }
