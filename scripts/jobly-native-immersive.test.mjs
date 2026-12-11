@@ -361,3 +361,14 @@ test("B6 Mobility native views use owner-checked GET and an expiring QR from can
  for(const sub of ["status","programs","pass"])assert.ok(read("app/bons-plans/mobility/talent/"+sub+"/page.tsx").includes('NativeB6CatalogPreview route="/bons-plans/mobility/talent/'+sub+'"'));
  assert.doesNotMatch(w,/localStorage.setItem|sessionStorage|\/api\/mobility\/partner\/validate/);
 });
+
+test("B6 Mobility estimate and request preserve canonical pricing, verified offer and no native submission",()=>{
+ const n=read(k+"NativeB6MobilityForm.kt"),p=read("components/NativeB6CatalogPreview.tsx"),w=read("components/native-b6-actions.ts"),request=read("app/bons-plans/mobility/talent/request/page.tsx");
+ for(const term of ['appendPath("estimate")','conn.instanceFollowRedirects=false','conn.useCaches=false','conn.requestMethod="GET"','parseEstimate(body)','data.rows.count{it.category=="OFFER"}==1'])assert.ok(n.includes(term),term);
+ assert.match(w,/fetch\("\/api\/matches\/last-accepted",opts\)/);
+ assert.match(p,/close\(\);onMobilityDraft\(draft,applicationId\);return;/);
+ assert.match(request,/application\?\.id!==applicationId/);
+ assert.match(request,/JSON.stringify\(\{id:payload.request.id\}\)/);
+ assert.doesNotMatch(n,/Authorization|requestMethod="POST"|SharedPreferences/);
+ assert.match(read("app/bons-plans/mobility/page.tsx"),/NativeB6CatalogPreview route="\/bons-plans\/mobility"/);
+});
