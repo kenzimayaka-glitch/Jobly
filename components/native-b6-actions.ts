@@ -51,7 +51,7 @@ export async function fetchNativeExtra(route:string,opts:RequestInit){
 export function validateEventDraft(value:string){
  try{if(value.length>24000)return null;const d=obj(JSON.parse(value));if(Object.keys(d).some(k=>!["domain","title","description","mode","city","organizerName","registrationUrl"].includes(k)))return null;
   if(typeof d.domain!=="string"||!EVENT_DOMAINS.some(x=>x.value===d.domain)||typeof d.title!=="string"||d.title.trim().length<4||d.title.length>180||typeof d.description!=="string"||d.description.trim().length<20||d.description.length>12000||!["PHYSICAL","ONLINE","HYBRID"].includes(String(d.mode)))return null;
-  for(const [k,max] of [["city",120],["organizerName",180],["registrationUrl",2000]] as const)if(typeof d[k]!=="string"||d[k].length>max)return null;
+  for(const [k,max] of [["city",120],["organizerName",180],["registrationUrl",2000]] as const){const field=d[k];if(typeof field!=="string"||field.length>max)return null;}
   return {domain:d.domain,title:d.title,description:d.description,mode:d.mode,city:d.city,organizerName:d.organizerName,registrationUrl:d.registrationUrl};
  }catch{return null;}
 }
@@ -64,7 +64,7 @@ export function socialRequest(route:string,value:string,snapshot:{allowed:boolea
   if(!base)return null;
   if(kind==="react"&&member&&typeof row.reacted==="boolean"&&!a.content&&!a.reason)return {url:base+"/reactions",body:null,kind,id};
   if((kind==="like"||kind==="save")&&deal&&typeof (kind==="like"?row.reacted:row.saved)==="boolean"&&!a.content&&!a.reason)return {url:base+"/interactions",body:{type:kind==="like"?"LIKE":"SAVE"},kind,id};
-  if(kind==="comment"&&typeof a.content==="string"&&a.content.trim()&&a.content.length<=1000&&!a.reason)return {url:base+"/comments",body:{content:a.content.trim()},kind,id};
+  if(kind==="comment"&&typeof a.content==="string"&&a.content.trim()&&a.content.length<=1000&&!/[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(a.content)&&!a.reason)return {url:base+"/comments",body:{content:a.content.trim()},kind,id};
   if(kind==="report"&&member&&typeof a.reason==="string"&&["HARASSMENT","HATE","SPAM","SCAM","MISINFORMATION","ILLEGAL","PRIVACY","OTHER"].includes(a.reason)&&!a.content)return {url:base+"/report",body:{reason:a.reason},kind,id};
   return null;
  }catch{return null;}
