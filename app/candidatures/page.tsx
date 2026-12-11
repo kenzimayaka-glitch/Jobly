@@ -141,7 +141,16 @@ export default function CandidaturesPage() {
     const snapshot={id:app.id,title:clean(app.job?.title||"Offre",240),company:app.job?.companyName?clean(app.job.companyName,180):null,status:app.status,createdAt:date(app.createdAt),submittedAt:date(app.submittedAt),viewedAt:date(app.viewedAt),interviewAt:date(app.interviewAt)};
     let timer:number|undefined;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;timelinePreview.current=null;};
-    const receive=(event:MessageEvent)=>{try{const msg=JSON.parse(String(event.data));if(msg.nonce!==nonce)return;if(msg.action==="ready")window.clearTimeout(timer);else if(msg.action==="web"||msg.action==="closed")close();}catch{close();}};
+    let connected=false;
+    const receive=async(event:MessageEvent)=>{try{
+      const msg=JSON.parse(String(event.data));if(timelinePreview.current!==close||msg.nonce!==nonce||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||location.pathname+location.search!==route)return;
+      if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
+      if(msg.action==="web"||msg.action==="closed"){close();return;}
+      if(!connected||msg.action!=="timelineReview"||msg.value!==app.id||!["PREPARED","USER_REVIEW"].includes(app.status))return;
+      const fresh=await getSupabaseClient().auth.getSession();
+      if(timelinePreview.current!==close||sessionEpoch.current!==epoch||previewEpoch.current!==attempt||fresh.data.session?.user.id!==owner||ownerRef.current!==owner||location.pathname+location.search!==route)return;
+      close();router.push("/applications/review/"+encodeURIComponent(app.id));
+    }catch{if(timelinePreview.current===close)close();}};
     timelinePreview.current=close;bridge.onmessage=receive;timer=window.setTimeout(close,3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,snapshot}));}catch{close();}
   }
