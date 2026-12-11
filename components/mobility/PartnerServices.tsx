@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {usePathname} from "next/navigation";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type Service = { id: string; title: string; serviceType: string; city: string; priceAmount: number | null; currency: string; status: string };
 
 export default function PartnerServices({ title = "Catalogue de services" }: { title?: string }) {
+  const pathname=usePathname();
   const [services, setServices] = useState<Service[]>([]);
   const [providerType, setProviderType] = useState("");
   const [message, setMessage] = useState("Vérification du prestataire…");
@@ -64,6 +67,7 @@ export default function PartnerServices({ title = "Catalogue de services" }: { t
       <div className="mx-auto max-w-4xl">
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">MOBILITY PARTNER · {providerType || "SERVICE"}</span>
         <h1 className="mt-4 text-3xl font-black">{title}</h1>
+        {(pathname==="/bons-plans/mobility/partner/logements"||pathname==="/bons-plans/mobility/partner/financements")&&<NativeB6CatalogPreview route={pathname} onCommunityChanged={()=>void load().catch(()=>{setServices([]);setMessage("Actualisation impossible.");})}/>}
         {message && <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">{message}</p>}
         <section className="mt-6 rounded-[24px] border p-5">
           <h2 className="text-lg font-black">Publier un service</h2>
