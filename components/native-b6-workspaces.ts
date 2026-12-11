@@ -6,16 +6,17 @@ export const workspaceRoute=(route:string):route is WorkspaceRoute=>[...partnerR
 const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
 const clean=(x:unknown,max:number)=>typeof x==="string"?x.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:null;postCount:null};
-export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestInit,lang:string,institutionId?:string){
+export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestInit,lang:string,institutionId?:string,paymentPage=1,payoutNotice?:string){
  const en=lang==="en",label=(fr:string,eng:string)=>en?eng:fr;
  const rows:Row[]=[];
+ let payoutDetails:{provider:string|null;phone:string|null}|undefined,commissionPage:{page:number;hasPrevious:boolean;hasNext:boolean}|undefined;
  const add=(id:string,title:string,detail:string,href:string|null=null,category="INFO")=>rows.push({id,title,detail,href,category,memberCount:null,postCount:null});
  const read=async(url:string)=>{const r=await fetch(url,{...opts,redirect:"error"});if(!r.ok)throw Error("workspace");return obj(await r.json());};
  const nav=(id:string,fr:string,eng:string,href:string)=>add(id,label(fr,eng),"",href,"NAV");
  const number=(id:string,fr:string,eng:string,x:unknown,suffix="")=>{if(typeof x!=="number"||!Number.isFinite(x)||x<0)throw Error("metric");add(id,label(fr,eng),String(x)+suffix);};
  let heading="",summary="";
  if(route.startsWith("/partner")){
-  const payload=await read("/api/partner/native-referral"+(route==="/partner/referral"?"":"?view="+encodeURIComponent(route)));
+  const payload=await read("/api/partner/native-referral"+(route==="/partner/referral"?"":"?view="+encodeURIComponent(route)+(route==="/partner/payment"?"&page="+paymentPage:"")));
   if(payload.route!==route)throw Error("route");
   if(route==="/partner/referral"){
    const code=payload.code,link=payload.link;
@@ -30,8 +31,23 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    if(route==="/partner"||route==="/partner/payment"){
     const totals=obj(payload.totals);number("payable","À payer","Payable",totals.payable," XAF");number("paid","Déjà payé","Paid",totals.paid," XAF");number("pending","En attente","Pending",totals.pending," XAF");
    }
-   if(route==="/partner/profile"||route==="/partner/payment")add("payout-edit",label("Modifier mes coordonnées de paiement","Edit payout details"),"",null,"PAYOUT_EDIT");
-   summary=label("Les autres opérations restent dans le parcours complet.","Other operations remain in the full workspace.");
+   if(route==="/partner/profile"||route==="/partner/payment"){
+    const d=obj(payload.payoutDetails);
+    if(![null,"MTN_MOMO","ORANGE_MONEY"].includes(d.provider as string|null)||!(d.phone===null||typeof d.phone==="string"&&d.phone.length<=30&&!/[^+0-9 -]/.test(d.phone)))throw Error("payout");
+    payoutDetails={provider:d.provider as string|null,phone:d.phone as string|null};
+    if(route==="/partner/profile"){if(!(payload.code===null||typeof payload.code==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(payload.code)))throw Error("code");add("referral-code",label("Code de parrainage","Referral code"),typeof payload.code==="string"?payload.code:label("Indisponible","Unavailable"));}
+    add("payout-edit",label("Modifier mes coordonnées de paiement","Edit payout details"),"",null,"PAYOUT_EDIT");
+    if(payoutNotice)add("payout-result",label("Coordonnées de paiement","Payout details"),payoutNotice);
+   }
+   if(route==="/partner/payment"){
+    if(payload.page!==paymentPage||typeof payload.hasPrevious!=="boolean"||typeof payload.hasNext!=="boolean"||payload.hasPrevious!==(paymentPage>1)||!Array.isArray(payload.history)||payload.history.length>50)throw Error("history");
+    commissionPage={page:paymentPage,hasPrevious:payload.hasPrevious,hasNext:payload.hasNext};
+    const seen=new Set<string>();
+    for(const entry of payload.history){const c=obj(entry);if(typeof c.id!=="string"||!/^[A-Za-z0-9_-]{1,140}$/.test(c.id)||seen.has(c.id)||typeof c.amount!=="number"||!Number.isFinite(c.amount)||c.amount<0||c.currency!=="XAF"||typeof c.createdAt!=="string"||!Number.isFinite(Date.parse(c.createdAt))||typeof c.status!=="string"||!/^[A-Z_]{1,40}$/.test(c.status)||!clean(c.event,300))throw Error("history");
+     seen.add(c.id);add("commission-"+c.id,clean(c.event,300),new Date(c.createdAt).toISOString().slice(0,10)+" · "+c.status+" · "+String(c.amount)+" XAF",null,"COMMISSION");}
+    if(!payload.history.length)add("commission-empty",label("Historique","History"),label("Aucune commission enregistrée.","No recorded commissions."));
+   }
+   summary=route==="/partner/profile"||route==="/partner/payment"?label("La modification des coordonnées ne déclenche aucun transfert.","Changing payout details does not initiate a transfer."):label("Les autres opérations restent dans le parcours complet.","Other operations remain in the full workspace.");
    for(const [id,fr,eng,href] of [["home","Accueil","Home","/partner"],["ref","Parrainage","Referrals","/partner/referral"],["pay","Paiements","Payments","/partner/payment"],["profile","Profil","Profile","/partner/profile"],["settings","Paramètres","Settings","/partner/settings"],["kyc-link","Vérification KYC","KYC verification","/partner/kyc"]])if(href!==route)nav(id,fr,eng,href);
   }
  }else{
@@ -56,7 +72,7 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
    summary+=label(" · Instruction et financement dans le parcours complet."," · Case review and funding in the full workspace.");
   }
  }
- return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary};
+ return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary,...(payoutDetails?{payoutDetails}:{}),...(commissionPage?{commissionPage}:{})};
 }
 
 export function parsePayoutDraft(raw:string){

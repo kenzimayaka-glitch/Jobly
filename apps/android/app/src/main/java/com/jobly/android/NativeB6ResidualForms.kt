@@ -42,13 +42,13 @@ internal object NativeB6ResidualContract {
  }
 }
 
-@Composable internal fun NativeB6PayoutForm(lang:String,onAction:(String,String)->Unit){
+@Composable internal fun NativeB6PayoutForm(lang:String,onAction:(String,String)->Unit,details:NativePayoutDetails?=null){
  val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
- var provider by remember{mutableStateOf("MTN_MOMO")};var phone by remember{mutableStateOf("")};var confirm by remember{mutableStateOf(false)}
+ var provider by remember(details){mutableStateOf(details?.provider.orEmpty())};var phone by remember(details){mutableStateOf(details?.phone.orEmpty())};var confirm by remember(details){mutableStateOf(false)}
  val raw=JSONObject().put("phone",phone.trim()).put("provider",provider).toString()
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text(l("Coordonnées de paiement","Payout details"),style=MaterialTheme.typography.titleLarge)
-  listOf("MTN_MOMO","ORANGE_MONEY").forEach{p->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(provider==p,{provider=p;confirm=false});Text(if(p=="MTN_MOMO")"MTN MoMo" else "Orange Money")}}
+  listOf("MTN_MOMO","ORANGE_MONEY").forEach{p->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(provider==p,{if(provider!=p){provider=p;phone="";confirm=false}});Text(if(p=="MTN_MOMO")"MTN MoMo" else "Orange Money")}}
   OutlinedTextField(phone,{phone=it.take(30);confirm=false},label={Text(l("Numéro de paiement","Payout phone"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
   if(confirm){Text(l("Confirmez la modification des coordonnées. Aucun paiement ne sera exécuté.","Confirm the change of details. No payment will be executed."));Button(enabled=NativeB6ResidualContract.payout(raw),onClick={onAction("payoutSave",raw);phone="";confirm=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Confirmer","Confirm"))};TextButton(onClick={confirm=false}){Text(l("Annuler","Cancel"))}}
   else OutlinedButton(enabled=NativeB6ResidualContract.payout(raw),onClick={confirm=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Enregistrer","Save"))}

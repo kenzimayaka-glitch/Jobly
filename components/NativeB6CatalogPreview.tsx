@@ -15,7 +15,7 @@ import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
-type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>};
+type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string;campusPage?:{page:number;category:string;hasPrevious:boolean;hasNext:boolean};commentThread?:Awaited<ReturnType<typeof fetchCommentThread>>;payoutDetails?:{provider:string|null;phone:string|null};commissionPage?:{page:number;hasPrevious:boolean;hasNext:boolean}};
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
@@ -106,8 +106,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
   window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
   return()=>{clear();sub.data.subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
  },[route,institutionId]);
- async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string){
-  if(busy||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
+ async function open(campusRequest:CampusPageRequest={page:1,category:"ALL"},thread?:string,paymentPage=1,payoutNotice?:string,refresh=false){
+  if((busy&&!refresh)||inFlight.current||uncertain.current||closeRef.current||!navigator.onLine||(needsShell&&!standaloneReady))return;
   const bridge=(window as unknown as {joblyNativeJobs?:Bridge}).joblyNativeJobs;if(!bridge||location.pathname!==route||location.search||location.hash)return;
   setBusy(true);setError("");const ticket=++epoch.current;const ctrl=new AbortController();abortRef.current=ctrl;
   const active=()=>epoch.current===ticket&&!ctrl.signal.aborted&&navigator.onLine&&location.pathname===route&&!location.search&&!location.hash;
@@ -120,7 +120,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
    if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
-   else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId),route};}
+   else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId,paymentPage,payoutNotice),route};}
    else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts),route};}
    else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
@@ -163,12 +163,17 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      }catch{if(active()){close();setError(en?"Action unavailable.":"Action indisponible.");}}finally{inFlight.current=false;}
      return;
     }
+    if(route==="/partner/payment"&&msg.action==="commissionPage"&&snapshot.commissionPage){
+     const page=typeof msg.value==="string"&&/^[1-9][0-9]?$/.test(msg.value)?Number(msg.value):0;const p=snapshot.commissionPage;
+     if(inFlight.current||!((page===p.page-1&&p.hasPrevious)||(page===p.page+1&&p.hasNext)))return;
+     inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,page);}finally{inFlight.current=false;}return;
+    }
     if(msg.action==="payoutSave"&&(route==="/partner/profile"||route==="/partner/payment")){
      const d=typeof msg.value==="string"?parsePayoutDraft(msg.value):null;if(!d||!snapshot.allowed||!snapshot.rows.some(r=>r.category==="PAYOUT_EDIT")||inFlight.current||uncertain.current)return;
      inFlight.current=true;
      try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
       close();setBusy(true);setError("");setNotice("");const result=await saveNativePayout(d,fresh.access_token);if(!active())return;
-      if(result.ok)setNotice(en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.");else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else setError(en?"Update refused.":"Modification refusée.");
+      if(result.ok){const success=en?"Payment details saved. No transfer performed.":"Coordonnées enregistrées. Aucun transfert effectué.";setNotice(success);inFlight.current=false;void open(campusRequest,undefined,paymentPage,success,true);}else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}else setError(en?"Update refused.":"Modification refusée.");
       onCommunityChanged?.();
      }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.");}}
      finally{inFlight.current=false;if(active())setBusy(false);}

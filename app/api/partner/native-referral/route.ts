@@ -33,8 +33,18 @@ export async function GET(request:NextRequest){
     return reply({route:view,kyc,termsVersion:"BA-2026.09",canSubmit:!["SUBMITTED","VERIFIED"].includes(kyc)});
    }
    const payout=["ORANGE_MONEY","MTN_MOMO"].includes(profile.payoutProvider)?profile.payoutProvider:null;
-   if(view==="/partner/profile"||view==="/partner/settings")return reply({route:view,kyc,payout});
-   const commissions=await db.from("Commission").select("status,amount,currency",{count:"exact"}).eq("partnerId",profile.id).limit(1001);
+   if(view==="/partner/settings")return reply({route:view,kyc,payout});
+   let payoutDetails:{provider:string|null;phone:string|null}|undefined;
+   if(view==="/partner/profile"||view==="/partner/payment"){
+    const details=await db.from("Partner").select("payoutProvider,payoutPhone").eq("id",profile.id).eq("userId",actor.data.id).maybeSingle();
+    if(details.error||!details.data)throw Error("PAYOUT_LOOKUP");
+    const provider=typeof details.data.payoutProvider==="string"&&["ORANGE_MONEY","MTN_MOMO"].includes(details.data.payoutProvider)?details.data.payoutProvider:null;
+    const phone=typeof details.data.payoutPhone==="string"?details.data.payoutPhone:null;
+    if(phone!==null&&(phone.length>30||/[^+0-9 -]/.test(phone)))throw Error("PAYOUT_FORMAT");
+    payoutDetails={provider,phone};
+   }
+   if(view==="/partner/profile")return reply({route:view,kyc,payout,payoutDetails,code:typeof code==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(code)?code:null});
+   const commissions=await db.from("Commission").select("id,event,createdAt,status,amount,currency",{count:"exact"}).eq("partnerId",profile.id).order("createdAt",{ascending:false}).order("id",{ascending:false}).limit(1001);
    if(commissions.error||!Array.isArray(commissions.data)||commissions.data.length>1000||commissions.count!==commissions.data.length)throw Error("COMMISSION_LOOKUP");
    const totals={payable:0,paid:0,pending:0};
    for(const c of commissions.data){
@@ -44,6 +54,17 @@ export async function GET(request:NextRequest){
     else totals.pending+=c.amount;
    }
    if(Object.values(totals).some(v=>!Number.isFinite(v)||v>Number.MAX_SAFE_INTEGER))throw Error("COMMISSION_TOTAL");
+   if(view==="/partner/payment"){
+    const rawPage=request.nextUrl.searchParams.get("page")??"1";
+    if(!/^[1-9][0-9]?$/.test(rawPage)||Number(rawPage)>20)return reply({message:"Page invalide."},400);
+    const page=Number(rawPage),size=50,total=commissions.data.length;
+    if(page>Math.max(1,Math.ceil(total/size)))return reply({message:"Page indisponible."},404);
+    const history=commissions.data.slice((page-1)*size,page*size).map(c=>{
+     if(typeof c.id!=="string"||!/^[A-Za-z0-9_-]{1,140}$/.test(c.id)||typeof c.event!=="string"||typeof c.createdAt!=="string"||!Number.isFinite(Date.parse(c.createdAt))||typeof c.status!=="string"||!/^[A-Z_]{1,40}$/.test(c.status))throw Error("COMMISSION_HISTORY");
+     return {id:c.id,event:c.event,createdAt:c.createdAt,status:c.status,amount:c.amount,currency:c.currency};
+    });
+    return reply({route:view,kyc,payout,totals,payoutDetails,history,page,hasPrevious:page>1,hasNext:page*size<total});
+   }
    return reply({route:view,kyc,payout,totals});
   }
   if(typeof code!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(code))throw Error("REFERRAL_CODE");

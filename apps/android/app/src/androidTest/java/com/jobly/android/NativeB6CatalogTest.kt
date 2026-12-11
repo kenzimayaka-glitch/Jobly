@@ -142,6 +142,18 @@ class NativeB6CatalogTest {
         assertFalse(NativeB6CatalogContract.permits(data.copy(allowed=false),"providerAction",consume.toString()))
         assertFalse(NativeB6CatalogContract.permits(data,"providerAction",consume.put("id","foreign").toString()))
     }
+    @Test fun payoutProjectionAndCommissionPagingRejectOtherRoutes(){
+        val row=JSONObject().put("id","payout-edit").put("category","PAYOUT_EDIT").put("title","Edit").put("detail","").put("href",JSONObject.NULL).put("memberCount",JSONObject.NULL).put("postCount",JSONObject.NULL)
+        val d=JSONObject().put("provider","ORANGE_MONEY").put("phone","+237600000000")
+        val p=JSONObject().put("route","/partner/payment").put("rows",JSONArray().put(row)).put("truncated",false).put("allowed",true).put("institutionsUnavailable",false).put("heading","Payments").put("summary","").put("payoutDetails",d).put("commissionPage",JSONObject().put("page",1).put("hasPrevious",false).put("hasNext",true))
+        val data=requireNotNull(NativeB6CatalogContract.parse(p,"/partner/payment"))
+        assertEquals("ORANGE_MONEY",data.payoutDetails?.provider)
+        assertTrue(NativeB6CatalogContract.permits(data,"commissionPage","2"))
+        assertFalse(NativeB6CatalogContract.permits(data,"commissionPage","3"))
+        assertFalse(NativeB6CatalogContract.permits(data.copy(route="/partner/profile"),"commissionPage","2"))
+        d.put("provider","OTHER");assertNull(NativeB6CatalogContract.parse(p,"/partner/payment"))
+        d.put("provider","ORANGE_MONEY");p.put("route","/partner/settings");assertNull(NativeB6CatalogContract.parse(p,"/partner/settings"))
+    }
     @Test fun providerSnapshotParsesRealAssignmentAndRejectsForeignRoleNavigation(){
         val prefix="/bons-plans/mobility/partner/"
         val id="00000000-0000-0000-0000-000000000001"

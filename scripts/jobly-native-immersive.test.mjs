@@ -407,7 +407,7 @@ test("B6 workspace uses owner and role bound bridge, exact referral copy and ins
  assert.ok(read("components/InstitutionNativeOverview.tsx").includes("institutionId={data.institution.id}"));
  const route=read("app/api/partner/native-referral/route.ts");
  assert.ok(route.includes('.eq("partnerId",profile.id)'));assert.ok(route.includes('review.data?.status==="SUBMITTED"?"SUBMITTED"'));
- assert.doesNotMatch(route,/payoutPhone|identityFront|documentContent|access_token/);
+ assert.doesNotMatch(route,/identityFront|documentContent|access_token/);assert.ok(route.includes('if(view==="/partner/profile"||view==="/partner/payment"){'));assert.ok(route.includes('.select("payoutProvider,payoutPhone").eq("id",profile.id).eq("userId",actor.data.id)'));
 });
 
 test("B6 scoped native login keeps server authority and isolated routes",()=>{
@@ -455,3 +455,6 @@ test("Scoped login native-by-default preserves both conditional links and canoni
 
 
 test("Native identity routes open by default with bilingual UI and feature gate",()=>{const a=read("app/auth/activation/page.tsx"),r=read("app/auth/recovery/page.tsx"),n=read(k+"NativeActivationScreen.kt"),s=read(k+"NativeRecoveryScreen.kt"),m=read(k+"MainActivity.kt");for(const f of [a,r]){assert.ok(f.includes("nativeOpened.current"));assert.ok(f.includes('localStorage.getItem("jobly-lang")'));}for(const f of [n,s]){assert.ok(f.includes("NativeIdentityLanguageControl(language,changeLanguage,!busy)"));assert.ok(f.includes("if (busy || !presentation.enabled) return"));}assert.ok(s.includes("onLegacyRecovery"));assert.ok(s.includes("VisualTransformation.None"));assert.ok(m.includes("NativeIdentityPresentation.parse(message.data)"));});
+
+
+test("B6 payout prefill and paginated commission history remain scoped and read only",()=>{const a=read("app/api/partner/native-referral/route.ts"),w=read("components/native-b6-workspaces.ts"),p=read("components/NativeB6CatalogPreview.tsx"),n=read(k+"NativeB6CatalogScreen.kt"),f=read(k+"NativeB6ResidualForms.kt");assert.ok(a.includes('.eq("partnerId",profile.id)'));assert.ok(a.includes('commissions.data.slice((page-1)*size,page*size)'));assert.ok(a.includes('if(view==="/partner/settings")return reply({route:view,kyc,payout})'));assert.ok(w.includes("payload.history.length>50"));assert.ok(p.includes('void open(campusRequest,undefined,paymentPage,success,true)'));assert.ok(n.includes('"commissionPage"->data.route=="/partner/payment"'));assert.ok(f.includes('details?.phone.orEmpty()'));assert.ok(f.includes('details?.provider.orEmpty()'));});
