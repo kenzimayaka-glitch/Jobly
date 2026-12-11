@@ -353,3 +353,21 @@ test("B6 native provider dispatch preserves verified roles, exact assignment and
  kyc="PENDING";await assert.rejects(()=>api.fetchProviderCatalog(prefix+"validations",{}));
  assert.ok(calls.every(x=>x.url==="/api/mobility/partner/me"||x.url==="/api/mobility/partner/assignments"));
 });
+
+test("B6 provider workspace reports exclude other-role dossiers and service draft cannot select provider authority",async()=>{
+ const src=readFileSync(new URL("../components/native-b6-provider.ts",import.meta.url),"utf8");
+ const ts=(await import("typescript")).default;const {runInNewContext}=await import("node:vm");
+ const module={exports:{}};const id="00000000-0000-0000-0000-000000000001",foreign="00000000-0000-0000-0000-000000000002";
+ const fetch=async(url)=>({ok:true,json:async()=>url.endsWith("/me")?{provider:{providerType:"HOUSING",status:"ACTIVE",kycStatus:"VERIFIED",displayName:"Provider"}}:url.endsWith("/assignments")?{assignments:[{mobilityRequestId:id,status:"IN_PROGRESS",MobilityProviderService:{serviceType:"HOUSING"}}]}:url.includes("/reports")?{rows:[{id,departCity:"A",arriveeCity:"B"},{id:foreign,departCity:"C",arriveeCity:"D"}]}:{services:[]}});
+ runInNewContext(ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch});
+ const api=module.exports,prefix="/bons-plans/mobility/partner/";
+ const result=await api.fetchProviderCatalog(prefix+"rapports",{});
+ assert.equal(result.rows.length,1);assert.equal(result.rows[0].id,id);
+ const dash=await api.fetchProviderCatalog(prefix+"dashboard",{});
+ assert.ok(dash.rows.some(x=>x.href===prefix+"logements"));assert.ok(!dash.rows.some(x=>x.href===prefix+"financements"));
+ const draft={title:"Room",city:"Douala",description:"",priceAmount:null};
+ assert.equal(api.providerServiceDraft(prefix+"logements",JSON.stringify(draft)).currency,"XAF");
+ assert.equal(api.providerServiceDraft(prefix+"rapports",JSON.stringify(draft)),null);
+ assert.equal(api.providerServiceDraft(prefix+"logements",JSON.stringify({...draft,providerType:"FINANCE"})),null);
+ assert.equal(api.providerServiceDraft(prefix+"logements",JSON.stringify({...draft,priceAmount:-1})),null);
+});
