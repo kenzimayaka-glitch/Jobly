@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export default function PartnerMobilityReports() {
@@ -32,6 +33,7 @@ export default function PartnerMobilityReports() {
       <div className="mx-auto max-w-5xl">
         <span className="rounded-full bg-[#FFF5CC] px-3 py-1 text-xs font-black text-[#8A6500]">MOBILITY PARTNER</span>
         <h1 className="mt-4 text-3xl font-black">Rapports de service</h1>
+        <NativeB6CatalogPreview route="/bons-plans/mobility/partner/rapports"/>
         {message && <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">{message}</p>}
         <div className="mt-6 overflow-x-auto rounded-[24px] border">
           <table className="w-full text-left text-sm">
