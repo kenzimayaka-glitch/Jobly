@@ -139,3 +139,25 @@ test("Native tracking is owner bound, date based and read only",()=>{
  assert.match(p,/submittedAt:date\(app.submittedAt\)/);
  assert.match(p,/apps.some\(a=>a.id===app.id\)/);
 });
+
+test("Private native editor is opt-in and secure, and uses existing explicit Web submission",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/applications/review/[id]/page.tsx");
+ assert.match(n,/securePolicy=SecureFlagPolicy.SecureOn/);
+ assert.match(n,/checked&&NativeApplicationEditorContract.canConfirm/);
+ assert.match(n,/privateText\("letter",30000\)/);
+ assert.match(a,/body.optString\("mode"\)=="editor"/);
+ assert.match(a,/"reviewConfirm"->editor!=null&&NativeApplicationEditorContract.canConfirm/);
+ assert.match(a,/nativeEditor=null/);
+ assert.match(p,/openPreview\("editor"\)/);
+ assert.match(p,/mode!=="editor"\|\|!connected/);
+ assert.match(p,/fresh.data.session\?\.user.id!==owner/);
+ assert.match(p,/await confirm\(edited\)/);
+ assert.match(p,/body:JSON.stringify\(\{letterText:edited\}\)/);
+});
+test("Timeline review shortcut is limited to the exact selected prepared application",()=>{
+ const a=read(k+"MainActivity.kt"),p=read("app/candidatures/page.tsx");
+ assert.match(a,/action=="timelineReview"&&row.status in setOf\("PREPARED","USER_REVIEW"\)/);
+ assert.match(p,/msg.value!==app.id/);
+ assert.match(p,/fresh.data.session\?\.user.id!==owner/);
+ assert.match(p,/router.push\("\/applications\/review\/"\+encodeURIComponent\(app.id\)\)/);
+});
