@@ -21,7 +21,7 @@ internal object NativeApplicationCatalogContract{
         require(o.keys().asSequence().toSet()==setOf("kind","rows","sent","seen","interviews","truncated","notice"))
         require(o.get("kind")=="catalog")
         val a=o.getJSONArray("rows");require(a.length()<=500)
-        val rows=(0 until a.length()).map{requireNotNull(NativeApplicationTimelineContract.parse(a.getJSONObject(it))).also{row->require(row.status in statuses&&row.catalog==null)}}
+        val rows=(0 until a.length()).map{val row=a.getJSONObject(it);require(!row.has("kind"));requireNotNull(NativeApplicationTimelineContract.parse(row)).also{parsed->require(parsed.status in statuses&&parsed.catalog==null)}}
         require(rows.map{it.id}.distinct().size==rows.size)
         fun count(k:String):Int{val v=o.get(k);require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..1000000);return v.toInt()}
         val notice=o.opt("notice").let{if(it==null||it==JSONObject.NULL)null else (it as String).also{v->require(v.length<=400&&v.none{ch->ch.isISOControl()})}}
@@ -44,7 +44,7 @@ internal object NativeApplicationCatalogContract{
     val visible=data.rows.filter{NativeApplicationCatalogContract.matches(it,filter,query)}
     fun dispatch(a:String,v:String=""){if(NativeApplicationCatalogContract.permits(data,a,v))onAction(a,v)}
     val narrow=LocalConfiguration.current.screenWidthDp<360||LocalConfiguration.current.fontScale>=1.5f
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal=alphaContentGutter()).testTag("native-application-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=alphaContentGutter()).testTag("native-application-catalog"),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{AlphaImmersiveHeading(l("Mes candidatures","My applications"),l("Suivez vos démarches et vos prochaines étapes.","Track applications and your next steps."))}
         item{
             val stats=listOf(l("Envoyées","Submitted") to data.sent,l("Vues","Viewed") to data.seen,l("Entretiens","Interviews") to data.interviews)
@@ -52,7 +52,7 @@ internal object NativeApplicationCatalogContract{
             else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){stats.forEach{(name,num)->AlphaImmersiveCard(Modifier.weight(1f)){Column(Modifier.padding(12.dp)){Text(num.toString(),style=MaterialTheme.typography.headlineSmall);Text(name,style=MaterialTheme.typography.labelMedium)}}}}
         }
         item{data.notice?.let{Text(it)};OutlinedTextField(query,{query=it.take(200)},label={Text(l("Rechercher une candidature","Search applications"))},modifier=Modifier.fillMaxWidth(),singleLine=true)}
-        item{LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){items(listOf("all" to l("Toutes","All"),"progress" to l("En cours","In progress"),"interview" to l("Entretiens","Interviews"),"result" to l("Résultats","Results"))){(key,title)->FilterChip(selected=filter==key,onClick={filter=key},label={Text(title)},modifier=Modifier.heightIn(min=48.dp).testTag("native-application-filter-"+key))}}}
+        item{LazyRow(modifier=Modifier.testTag("native-application-filters"),horizontalArrangement=Arrangement.spacedBy(8.dp)){items(listOf("all" to l("Toutes","All"),"progress" to l("En cours","In progress"),"interview" to l("Entretiens","Interviews"),"result" to l("Résultats","Results"))){(key,title)->FilterChip(selected=filter==key,onClick={filter=key},label={Text(title)},modifier=Modifier.heightIn(min=48.dp).testTag("native-application-filter-"+key))}}}
         item{Text(l("Candidatures","Applications")+" · "+visible.size,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
         if(visible.isEmpty())item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(if(data.rows.isEmpty())l("Aucune candidature pour l'instant","No applications yet")else l("Aucun résultat","No results"));if(data.rows.isEmpty())AlphaImmersiveButton(onClick={dispatch("timelineJobs")},modifier=Modifier.fillMaxWidth()){Text(l("Voir les offres","Browse jobs"))}else TextButton(onClick={query="";filter="all"}){Text(l("Effacer les filtres","Clear filters"))}}}}
         items(visible,key={it.id}){row->AlphaImmersiveCard(onClick={dispatch("timelineSelect",row.id)},modifier=Modifier.fillMaxWidth().testTag("native-application-row-"+row.id)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){

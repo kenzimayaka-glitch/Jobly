@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 : qualification 52 routes et catalogue candidatures
+
+- Dernier point de reprise : b11a6120ae754a99f72833c027ac0f147ba4135c et correctif de confidentialité/catalogue suivant. 20 routes intégrales à qualifier, 32 partielles, 65 hors périmètre. Matrice individuelle des 52 admissions native maintenue, pas de promotion automatique.
+- Candidatures : catalogue Compose, compteurs, recherche, filtres, navigation par ID exact, retour chronologie, lecture serveur, verrou d'incertitude. Limite de 500 lignes reçues et signalement de troncature ; pagination et état d'erreur natif restent ouverts. Fenêtre privée SecureOn, refus de catalogue imbriqué.
+- Preuves : Android 48861803829 SUCCESS, B8 48862584858 SUCCESS, Android 48862589746 compilation/confidentialité SUCCESS, instrumentation en cours au relevé. Nouvelles recettes déclenchées par commit. Continuité détaillée dans docs/design/NATIVE-IMMERSIVE-CONTINUITY.md. Pas de déploiement, pas de données réelles modifiées.
+
+---
+
 # 11/12/2026 — PASS 01, reprise ciblée : priorité stricte aux 32 routes partielles
 
 - Décision propriétaire : finir les 32 routes partielles avant toute migration des 65 autres. Android natif exclusivement ; ne pas créer une nouvelle démo comme substitut métier. Point de départ 2687105a : B7 SUCCESS, B8 8/8 SUCCESS, Android 3/3 SUCCESS (48818901112), démo précédente 48818090748 SUCCESS.

@@ -24,6 +24,14 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : contre-audit du catalogue des candidatures
+
+- Base b11a6120ae754a99f72833c027ac0f147ba4135c. Sécurisation de la chronologie et du catalogue en fenêtre Compose SecureOn, respect des insets Android, rejet des catalogues imbriqués avant parsing, test de navigation des filtres avec défilement natif explicite. Aucune modification des droits métier ni des API. 
+- Campagne 48861803829 : Android 3/3 SUCCESS (correction activation et accès rapides validés). 48862589746 : compilation et confidentialité SUCCESS, instrumentation en cours. Candidat catalogue b11a6120 : Android 48863454861, B8 48863454792, B7 48863454783 lancés. Nouveau candidat à qualifier ; réserve de pagination/exhaustivité serveur et chargement/erreur du catalogue maintenue. 
+- Les 52 routes sont le périmètre, non une livraison 52/52. 20 intégrales à qualifier, 32 partielles. Aucune promotion sans preuve fonctionnelle, visuelle, métier et qualification au SHA exact. Statut.md synchronisé. Android uniquement.
+
+---
+
 # 11/12/2026 — PASS 01 Android : catalogue natif des candidatures et clôture multidisciplinaire
 
 - Base 651ef5dbe608f67b4a894ffeca50e572bc26cf7a. Mandat propriétaire : exécuter en une passe les 52 routes au vert, sans afficher le prompt d'exécution. Audit suivant les fonctions d'architecture Compose/Nav3, UX information, accessibilité, expert Talent/Career, sécurité et QA contradictoire, avec priorité à la réutilisation. Le prompt maître demeure seul référentiel ; aucun élargissement Web/PWA.

@@ -3,6 +3,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -22,12 +24,15 @@ class NativeApplicationCatalogTest{
   assertFalse(NativeApplicationCatalogContract.matches(data.rows.single(),"result",""))
   val duplicate=payload();duplicate.getJSONArray("rows").put(duplicate.getJSONArray("rows").getJSONObject(0))
   assertNull(NativeApplicationCatalogContract.parse(duplicate))
+  assertNull(NativeApplicationCatalogContract.parse(payload().put("rows",JSONArray().put(payload()))))
   assertNull(NativeApplicationCatalogContract.parse(payload().put("token","fixture")))
   assertNotNull(NativeApplicationTimelineContract.parse(payload())?.catalog)
  }
  @Test fun catalogUsesNativeFilter(){
   val data=requireNotNull(NativeApplicationCatalogContract.parse(payload()))
   compose.setContent{AlphaDesignTheme("light"){NativeApplicationCatalogScreen(data,"en"){_,_->}}}
+  compose.onNodeWithTag("native-application-catalog").performScrollToNode(hasTestTag("native-application-filters"))
+  compose.onNodeWithTag("native-application-filters").performScrollToNode(hasTestTag("native-application-filter-result"))
   compose.onNodeWithTag("native-application-filter-result").performClick()
   compose.onNodeWithTag("native-application-row-fixture-1").assertDoesNotExist()
  }
