@@ -185,7 +185,8 @@ function JobDetailInner() {
   },[params.id,source,detailRoute]);
   const activeMatch=detailMatch?.route===detailRoute&&(!alpha||detailMatch.owner===favorites.owner)?detailMatch.value:null;
   const detailBridge=useRef<{close:()=>void}|null>(null);
-  useEffect(()=>{const close=()=>detailBridge.current?.close();window.addEventListener("jobly:device-session-revoked",close);return()=>{close();window.removeEventListener("jobly:device-session-revoked",close);};},[detailRoute,favorites.owner,activeMatch?.expiresAt]);
+  const detailGeneration=useRef(0);
+  useEffect(()=>{const close=()=>{detailGeneration.current++;detailBridge.current?.close();};window.addEventListener("jobly:device-session-revoked",close);return()=>{close();window.removeEventListener("jobly:device-session-revoked",close);};},[detailRoute,favorites.owner,activeMatch?.expiresAt]);
 
   useEffect(() => {
     setLoading(true);setJob(null);setError("");
@@ -365,17 +366,19 @@ function JobDetailInner() {
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
     const owner=favorites.owner;const route="/jobs/"+params.id+"?source="+source;
     if(!bridge||!owner||!alpha||!["discovery","recruiter"].includes(source??"")||!/^[A-Za-z0-9_-]{1,160}$/.test(params.id)||window.location.pathname+window.location.search!==route||String(job?.id)!==params.id)return;
+    const generation=++detailGeneration.current;
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
-    if(session?.data.session?.user.id!==owner||window.location.pathname+window.location.search!==route)return;
+    if(generation!==detailGeneration.current||session?.data.session?.user.id!==owner||window.location.pathname+window.location.search!==route)return;
     detailBridge.current?.close();
     const nonce=crypto.randomUUID();const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\\x00-\\x1f\\x7f-\\x9f]/g," ").trim().slice(0,max):null;
     const pct=(v:unknown)=>{const n=detailPercent(v);return n===null?null:Math.round(n);};
     const match=activeMatch&&activeMatch.expiresAt>Date.now()?activeMatch:null;
     const snapshot={offer:{id:params.id,source,title:clean(displayTitle,240),company:clean(company,180),location:clean(normalizedLocationLabel,180),contract:clean(contract,80),remote:clean(remote,80),match:pct(match?.score),expired:deadlineExpired},companyDescription:clean(job?.company?.description,1600),facts:headerFacts.map(x=>clean(x.value,240)??"").filter(Boolean),sections:displaySections.slice(0,18).map(s=>({key:s.key,title:clean(s.title,180),kind:s.kind,items:s.items.slice(0,12).map(x=>clean(x,1600)??"").filter(Boolean)})),criteria:(match?.criteria??[]).map(x=>({id:clean(x.id,100),title:clean(x.label,180),status:x.status,score:pct(x.score),required:x.required})),confidence:pct(match?.confidence),deadline:clean(deadline,120),truncated:displaySections.some(s=>s.items.length>12||s.items.some(x=>x.length>1600))||String(job?.company?.description??"").length>1600};
     const send=(type:string)=>bridge.postMessage(JSON.stringify({type,nonce,owner,lang:document.documentElement.lang.split("-")[0]||"fr",...(type==="open"?{snapshot,expiresAt:match?.expiresAt??0}:{})}));
-    const close=()=>{try{send("close");}catch{} if(bridge.onmessage===receive)bridge.onmessage=null;detailBridge.current=null;};
-    const receive=(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce)return;if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");}}catch{close();}};
-    detailBridge.current={close};bridge.onmessage=receive;try{send("open");}catch{close();}
+    let timer:number|undefined;
+    const close=()=>{window.clearTimeout(timer);try{send("close");}catch{} if(bridge.onmessage===receive)bridge.onmessage=null;detailBridge.current=null;};
+    const receive=(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce)return;if(reply.action==="ready")window.clearTimeout(timer);if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");}}catch{close();}};
+    detailBridge.current={close};bridge.onmessage=receive;timer=window.setTimeout(close,3000);try{send("open");}catch{close();}
   }
 
   const applicationMode = emailChannel ? "Candidature par e-mail" : phoneChannel ? "Candidature par téléphone / WhatsApp" : applicationLink ? "Candidature sur la plateforme externe du recruteur" : sourceLink ? "Candidature à poursuivre sur le site du promoteur" : null;
