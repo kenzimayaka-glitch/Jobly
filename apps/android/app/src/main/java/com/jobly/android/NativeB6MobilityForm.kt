@@ -1,0 +1,81 @@
+package com.jobly.android
+
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+
+internal object NativeB6MobilityFormContract {
+    val housing=setOf("CHAMBRE","STUDIO","APPART")
+    fun valid(data:NativeB6Catalog,value:String):Boolean=runCatching{
+        require(data.route=="/bons-plans/mobility/talent/request"&&data.allowed&&data.rows.count{it.category=="OFFER"}==1&&value.length<=500)
+        val o=JSONObject(value);require(o.keys().asSequence().toSet()==setOf("depart","arrivee","housing"))
+        val cities=data.rows.filter{it.category=="CITY"}.map{it.id}
+        o.getString("depart") in cities&&o.getString("arrivee") in cities&&o.getString("housing") in housing
+    }.getOrDefault(false)
+    val metricKeys=listOf("distanceKm","transportCost","housingCost","movingCost","total","monthly","mobilityFit")
+    fun parseEstimate(body:String):Map<String,Long>?=runCatching{
+        val o=JSONObject(body)
+        metricKeys.associateWith{k->val n=o.get(k);require(n is Number&&n.toDouble().isFinite()&&n.toDouble()==n.toLong().toDouble()&&n.toLong()>=0);n.toLong()}
+    }.getOrNull()
+    suspend fun estimate(depart:String,arrivee:String,housing:String,salary:Long):Map<String,Long>?=withContext(Dispatchers.IO){
+        val base=Uri.parse(BuildConfig.JOBLY_BASE_URL.trimEnd('/'))
+        if(base.scheme!="https"||base.host.isNullOrBlank()||base.userInfo!=null||base.encodedQuery!=null||base.encodedFragment!=null||salary !in 0L..9007199254740991L)return@withContext null
+        val endpoint=base.buildUpon().appendPath("api").appendPath("mobility").appendPath("estimate").appendQueryParameter("depart",depart).appendQueryParameter("arrivee",arrivee).appendQueryParameter("type",housing).appendQueryParameter("salary",salary.toString()).build()
+        val conn=runCatching{URL(endpoint.toString()).openConnection() as HttpsURLConnection}.getOrNull()?:return@withContext null
+        try{
+            conn.instanceFollowRedirects=false;conn.useCaches=false;conn.connectTimeout=8000;conn.readTimeout=8000;conn.requestMethod="GET"
+            conn.setRequestProperty("Cache-Control","no-store");conn.setRequestProperty("Accept","application/json")
+            if(conn.responseCode!=200)return@withContext null
+            val body=conn.inputStream.use{stream->val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(1024);while(true){val count=stream.read(buffer);if(count<0)break;if(out.size()+count>8192)return@withContext null;out.write(buffer,0,count)};out.toString("UTF-8")}
+            parseEstimate(body)
+        }catch(_:Exception){null}finally{conn.disconnect()}
+    }
+}
+@Composable internal fun NativeB6MobilityForm(data:NativeB6Catalog,lang:String,onAction:(String,String)->Unit){
+    val en=lang=="en";fun l(fr:String,english:String)=if(en)english else fr
+    val isRequest=data.route.endsWith("/talent/request")
+    val cities=data.rows.filter{it.category=="CITY"}
+    var depart by remember(data){mutableStateOf(cities.firstOrNull{it.id=="YAOUNDE"}?.id.orEmpty())}
+    var arrivee by remember(data){mutableStateOf(cities.firstOrNull{it.title.equals(data.rows.firstOrNull{r->r.category=="OFFER"}?.detail,true)}?.id?:cities.firstOrNull{it.id=="DOUALA"}?.id.orEmpty())}
+    var housing by remember(data){mutableStateOf("CHAMBRE")}
+    var salary by remember(data){mutableStateOf("500000")}
+    var calculate by remember(data){mutableIntStateOf(0)}
+    var result by remember(data){mutableStateOf<Map<String,Long>?>(null)}
+    var busy by remember(data){mutableStateOf(false)}
+    var failed by remember(data){mutableStateOf(false)}
+    val salaryValue=salary.toLongOrNull()
+    LaunchedEffect(depart,arrivee,housing,salary,calculate){
+        result=null;failed=false;busy=false
+        if(!isRequest&&calculate>0&&salaryValue!=null&&salaryValue in 0L..9007199254740991L&&cities.any{it.id==depart}&&cities.any{it.id==arrivee}){
+            busy=true
+            val loaded=NativeB6MobilityFormContract.estimate(depart,arrivee,housing,salaryValue)
+            result=loaded;failed=loaded==null;busy=false
+        }
+    }
+    if(isRequest&&!data.allowed){Text(l("Aucune offre admissible pour le moment.","No eligible offer at present."));return}
+    Text(l("Départ","Departure"));cities.forEach{city->FilterChip(selected=depart==city.id,onClick={depart=city.id},label={Text(city.title)})}
+    Text(l("Destination","Destination"));cities.forEach{city->FilterChip(selected=arrivee==city.id,onClick={arrivee=city.id},label={Text(city.title)})}
+    Text(l("Logement","Housing"));NativeB6MobilityFormContract.housing.sorted().forEach{kind->FilterChip(selected=housing==kind,onClick={housing=kind},label={Text(when(kind){"CHAMBRE"->l("Chambre","Room");"STUDIO"->"Studio";else->l("Appartement","Apartment")})})}
+    if(isRequest){
+        val value=JSONObject().put("depart",depart).put("arrivee",arrivee).put("housing",housing).toString()
+        Text(l("Vérifiez la carte puis confirmez l'ouverture du dossier dans le parcours complet. Aucun dossier n'est créé ici.","Review the map and confirm the request in the full flow. No request is created here."))
+        Button(onClick={onAction("mobilityDraft",value)},enabled=NativeB6MobilityFormContract.valid(data,value)){Text(l("Vérifier le trajet","Review journey"))}
+    }else{
+        OutlinedTextField(value=salary,onValueChange={salary=it.filter(Char::isDigit).take(16)},label={Text(l("Salaire mensuel indicatif (FCFA)","Indicative monthly salary (XAF)"))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+        Button(onClick={calculate++},enabled=!busy&&salaryValue!=null&&salaryValue in 0L..9007199254740991L){Text(l("Calculer","Calculate"))}
+        if(busy)CircularProgressIndicator()
+        if(failed)Text(l("Estimation indisponible. Vérifiez votre connexion.","Estimate unavailable. Check your connection."))
+        result?.let{r->listOf("distanceKm" to l("Distance (km)","Distance (km)"),"transportCost" to l("Transport (FCFA)","Transport (XAF)"),"housingCost" to l("Logement mensuel (FCFA)","Monthly housing (XAF)"),"movingCost" to l("Installation (FCFA)","Moving (XAF)"),"total" to l("Budget initial (FCFA)","Initial budget (XAF)"),"monthly" to l("Mensualité indicative (FCFA)","Indicative installment (XAF)"),"mobilityFit" to "Mobility Fit (%)").forEach{(key,label)->Text(label+" : "+r.getValue(key))}}
+        Text(l("Simulation uniquement. Aucun droit au financement n'est accordé.","Simulation only. No funding eligibility is granted."))
+    }
+}
