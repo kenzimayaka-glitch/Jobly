@@ -14,7 +14,13 @@ const onboarding = read("app/onboarding/page.tsx");
 test("existing username/password authentication is not blocked by new-password strength rules", () => {
   const loginImplementation = auth.slice(auth.indexOf("export async function loginWithUsernamePassword"), auth.indexOf("export async function completeSignupProfile"));
   assert.doesNotMatch(loginImplementation, /validatePassword/);
-  assert.match(home, /if \(!password\) return setMessage/);
+  const loginHandler = home.slice(home.indexOf("  async function login(input?:"), home.indexOf("  // Android opts in explicitly"));
+  assert.ok(loginHandler.length > 0);
+  assert.match(loginHandler, /const secret = input\?\.secret \?\? password/);
+  assert.match(loginHandler, /if \(!secret\) return report/);
+  assert.match(loginHandler, /await loginWithUsernamePassword\(id, secret\)/);
+  assert.doesNotMatch(loginHandler, /validatePassword|passwordStrength|secret\.length/);
+  assert.ok(loginHandler.indexOf("if (!secret)") < loginHandler.indexOf("await loginWithUsernamePassword"));
 });
 
 test("username login errors are visible on the login screen exactly once", () => {
