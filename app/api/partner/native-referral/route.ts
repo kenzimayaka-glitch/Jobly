@@ -30,8 +30,8 @@ export async function GET(request:NextRequest){
    const kyc=review.data?.status==="SUBMITTED"?"SUBMITTED":typeof profile.kycStatus==="string"?profile.kycStatus:"UNAVAILABLE";
    const payout=["ORANGE_MONEY","MTN_MOMO"].includes(profile.payoutProvider)?profile.payoutProvider:null;
    if(view==="/partner/profile"||view==="/partner/settings")return reply({route:view,kyc,payout});
-   const commissions=await db.from("Commission").select("status,amount,currency").eq("partnerId",profile.id).limit(1001);
-   if(commissions.error||!Array.isArray(commissions.data)||commissions.data.length>1000)throw Error("COMMISSION_LOOKUP");
+   const commissions=await db.from("Commission").select("status,amount,currency",{count:"exact"}).eq("partnerId",profile.id).limit(1001);
+   if(commissions.error||!Array.isArray(commissions.data)||commissions.data.length>1000||commissions.count!==commissions.data.length)throw Error("COMMISSION_LOOKUP");
    const totals={payable:0,paid:0,pending:0};
    for(const c of commissions.data){
     if(c.currency!=="XAF"||typeof c.amount!=="number"||!Number.isFinite(c.amount)||c.amount<0)throw Error("COMMISSION_AMOUNT");
