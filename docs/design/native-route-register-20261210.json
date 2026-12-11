@@ -265,7 +265,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "Estimate GET /api/mobility/estimate; map/cities; Talent journey and existing links.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native Compose estimator, canonical public HTTPS GET, validated scenario and real returned metrics; no eligibility claim; map remains Web. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native Compose estimator, canonical public HTTPS GET, validated scenario and real returned metrics; no eligibility claim; map remains Web. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : PASS 01 : aperçu géographique Compose utilisant les coordonnées du référentiel villes, segment à vol d'oiseau ; carte interactive, E2E et parité à compléter.",
       "baselineBlob": "281ff1b61f0b21315066a16c86857780a4edf369"
     },
     {
@@ -365,11 +365,11 @@
     {
       "route": "/bons-plans/mobility/talent/request",
       "source": "app/bons-plans/mobility/talent/request/page.tsx",
-      "blob": "60cff7f9476bafe7839706ff9fb02d1dda690c22",
+      "blob": "d2f5139d155ca86884b609d86eaf3a3dfa13ab34",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_MOBILITY_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/matches/last-accepted, /api/mobility/request; existing request submission.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native request draft, verified accepted recruiter offer from shared server predicate, cities/housing, identity-bound handoff to existing map and final confirmation; no native POST or automatic request creation. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 master prompt continuation: Native request draft, verified accepted recruiter offer from shared server predicate, cities/housing, identity-bound handoff to existing map and final confirmation; no native POST or automatic request creation. NativeB6MobilityForm.kt / NativeB6CatalogPreview.tsx / native-b6-actions.ts. Final Android run 48721046333 pending. No full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : PASS 01 : confirmation explicite, POST canonique avec identifiant stable, vérification offre/session et GET propriétaire avec coûts/décision, tentative incertaine conservée sans renvoi automatique, garde Web. Tracé natif à vol d'oiseau ; carte interactive, transaction SQL et qualification restent ouverts.",
       "baselineBlob": "03f52669b8fe16b6a1382c0f964b926cafc8607a"
     },
     {
@@ -379,7 +379,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_THIRD_WAVE_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/mobility/request; existing status and map.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner-scoped request lookup using legacy ID only as untrusted hint; eligibility, recruiter guarantee, steps and repayment summary; map and full schedule remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026 third wave: Native owner-scoped request lookup using legacy ID only as untrusted hint; eligibility, recruiter guarantee, steps and repayment summary; map and full schedule remain Web. Source NativeB6Actions.kt, native-b6-actions.ts and NativeB6CatalogPreview.tsx, tests 39ba5c3b/0ff5e558. Android 48695094426 pending; not full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : PASS 01 : projection de deux points GPS du dossier propriétaire et tracé à vol d'oiseau en Compose, sans localisation en direct ; carte interactive et qualification restant.",
       "baselineBlob": "a15a0e797f81213da5b95fac10fd9df1516d24b8"
     },
     {
@@ -437,7 +437,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier.; 11/12/2026 : PASS 01 : ouverture Compose automatique après handshake de navigation existant, avec garde route/owner, ouverture manuelle préservée ; cycle erreur, parité visuelle et preuves interactives restant."
     },
     {
       "route": "/career-gps",
@@ -446,7 +446,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier.; 11/12/2026 : PASS 01 : ouverture Compose automatique après handshake de navigation existant, avec garde route/owner, ouverture manuelle préservée ; cycle erreur, parité visuelle et preuves interactives restant."
     },
     {
       "route": "/career-journey",
@@ -775,7 +775,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.11: Radar opt-in et ouverture offre; E2E Radar→détail ouvert. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683984817 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
+      "proof": "B4.11: Radar opt-in et ouverture offre; E2E Radar→détail ouvert. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683984817 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier.; 11/12/2026 : PASS 01 : ouverture Compose automatique après handshake de navigation existant, avec garde route/owner, ouverture manuelle préservée ; cycle erreur, parité visuelle et preuves interactives restant."
     },
     {
       "route": "/",
@@ -861,7 +861,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "AccountSettings ecosystem PARTNER; existing settings actions, no new grants.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : PASS 01 : actions thème, langue FR/EN, changement de mot de passe et déconnexion confirmée en Compose avec réutilisation des contrôles de compte existants. Notifications, J’IA, abonnement, intégration et qualification restant.",
       "baselineBlob": "fc5d643d2cddbcaba492bde5b576e32ea4a0b8f6"
     },
     {
@@ -890,7 +890,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier.; 11/12/2026 : PASS 01 : ouverture Compose automatique après handshake de navigation existant, avec garde route/owner, ouverture manuelle préservée ; cycle erreur, parité visuelle et preuves interactives restant."
     },
     {
       "route": "/recruiter/applications360",
@@ -1877,7 +1877,7 @@
     {
       "route": "/api/mobility/request",
       "source": "app/api/mobility/request/route.ts",
-      "blob": "db5f6c508741941188c0659060d09f50c4d5f0b8",
+      "blob": "e26158530cf8520f43d411a99f2a4f41ac0c2721",
       "baselineBlob": "addff40e484d0ee4d9f3daee1c35590d4a0ce1a1"
     },
     {
@@ -2261,6 +2261,6 @@
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise."
+    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude."
   }
 }
