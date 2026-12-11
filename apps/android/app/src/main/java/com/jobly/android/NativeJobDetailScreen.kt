@@ -244,3 +244,39 @@ internal object NativeCvHubContract {
         }}}
     }
 }
+
+/** Owner-bound Career Journey summary: projection of the existing server response, no new scoring. */
+internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val missions:Int?,val goals:Int?,val followUp:Boolean?,val nextAction:String?)
+internal object NativeCareerJourneyContract {
+    val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar")
+    fun parse(o:org.json.JSONObject):NativeCareerJourneyData?=runCatching{
+        require(o.keys().asSequence().all{it in setOf("readiness","gaps","missions","goals","followUp","nextAction")})
+        fun count(key:String,max:Int):Int?{val v=o.opt(key);if(v==null||v==org.json.JSONObject.NULL)return null;require(v is Number&&v.toDouble()==v.toInt().toDouble()&&v.toInt() in 0..max);return v.toInt()}
+        val follow=o.opt("followUp");require(follow==null||follow==org.json.JSONObject.NULL||follow is Boolean)
+        val next=o.opt("nextAction");require(next==null||next==org.json.JSONObject.NULL||next is String&&next.length<=1000&&next.none{it.isISOControl()})
+        NativeCareerJourneyData(count("readiness",100),count("gaps",10000),count("missions",10000),count("goals",10000),follow as? Boolean,next as? String)
+    }.getOrNull()
+}
+@Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit){
+    val en=lang=="en"
+    fun label(fr:String,english:String)=if(en)english else fr
+    Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
+            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-journey").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+                item{Text("Career Journey 360°",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Votre progression enregistrée","Your recorded progress"))}
+                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
+                    Text(data.readiness?.let{"$it %"}?:"—",style=MaterialTheme.typography.headlineLarge)
+                    data.readiness?.let{LinearProgressIndicator(progress={it/100f},modifier=Modifier.fillMaxWidth())}
+                    Text(label("Écarts","Gaps")+" : "+(data.gaps?.toString()?:"—"))
+                    Text(label("Missions","Missions")+" : "+(data.missions?.toString()?:"—"))
+                    Text(label("Objectifs","Goals")+" : "+(data.goals?.toString()?:"—"))
+                    Text(label("Suivi","Follow-up")+" : "+when(data.followUp){true->label("Activé","Enabled");false->label("Désactivé","Disabled");null->"—"})
+                }}}
+                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"))}}}
+                item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-full")){Text(label("Ouvrir le parcours complet","Open full journey"))}}
+                items(listOf("careerOs" to "Career OS","careerGps" to "Career GPS","careerGap" to "Career Gap","careerReadiness" to "Career Readiness","careerRadar" to "Opportunity Radar"),key={it.first}){(action,title)->OutlinedButton(onClick={onAction(action)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(title)}}
+            }
+        }
+    }
+}
