@@ -10,5 +10,5 @@ internal object NativeB6DeviceInputs {
         val path=exact(url,origin)?.encodedPath?:return null
         return if(path in ba)baMime else if(Regex("^/events/payment/[A-Za-z0-9_-]{1,140}$").matches(path))eventMime else null
     }
-    fun mimeTypes(raw:Array<String>?):List<String>=(raw?.toList()?:emptyList()).flatMap{it.split(",",";")}.map{it.trim().lowercase()}.filter{it.matches(Regex("^[a-z0-9.+*-]+/[a-z0-9.+*-]+$"))&&it.length<=80}.distinct().take(20)
+    fun mimeTypes(raw:Array<String>?):List<String> = (raw?.toList()?:emptyList()).flatMap{it.split(",",";")}.map{it.trim().lowercase()}.filter{it.matches(Regex("^[a-z0-9.+*-]+/[a-z0-9.+*-]+$"))&&it.length<=80}.distinct().take(20)
 }
