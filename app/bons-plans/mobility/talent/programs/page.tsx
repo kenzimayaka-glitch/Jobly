@@ -44,7 +44,7 @@ export default function MobilityProgramsPage() {
     if (!requestResponse.ok) throw new Error(requestPayload.message || "Dossier Mobility indisponible.");
     if (!programResponse.ok) throw new Error(programPayload.message || "Programmes indisponibles.");
     setRequest(requestPayload.request);
-    localStorage.setItem("jobly-mobility-request", JSON.stringify(requestPayload.request));
+    localStorage.setItem("jobly-mobility-request", JSON.stringify({id:requestPayload.request.id}));
     setPrograms(programPayload.programs || []);
     setApplications(requestPayload.programApplications || []);
     setMessage("");
