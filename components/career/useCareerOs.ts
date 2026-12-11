@@ -80,6 +80,11 @@ export type FeedJob = {
   remoteMode: string | null;
   company: { name: string; logoUrl: string | null } | null;
   matchPercent: number;
+  matchBreakdown?: unknown;
+  deadlineExpired?: boolean;
+  platformExpired?: boolean;
+  expirationAt?: string|null;
+  deadline?: string|null;
 };
 
 /** Échantillon des offres du flux (mêmes données que /jobs) pour Radar et Marché. */
@@ -89,22 +94,42 @@ export function useJobsSample(limit = 40) {
   const [totalActive, setTotalActive] = useState(0);
   const [status, setStatus] = useState<LoadStatus>("loading");
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const { data: { session } } = await getSupabaseClient().auth.getSession();
-      if (!session) { router.replace("/"); return; }
-      const res = await fetch(`/api/jobs?limit=${limit}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!res.ok) { setStatus("error"); return; }
-      const body = await res.json();
-      setJobs(Array.isArray(body.jobs) ? body.jobs : []);
-      setTotalActive(Number(body.totalActive ?? body.count ?? 0));
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, [router, limit]);
-
-  useEffect(() => { void load(); }, [load]);
-  return { jobs, totalActive, status, reload: load };
+  const [owner,setOwner]=useState<string|null>(null);
+  const [receivedAt,setReceivedAt]=useState<number|null>(null);
+  const ownerRef=useRef<string|null>(null);
+  const generation=useRef(0);
+  const seq=useRef(0);
+  const revoked=useRef(false);
+  const load=useCallback(async()=>{
+    if(revoked.current)return;
+    const epoch=generation.current;const request=++seq.current;
+    const active=()=>generation.current===epoch&&seq.current===request;
+    setStatus("loading");setJobs([]);setTotalActive(0);setReceivedAt(null);
+    try{
+      const client=getSupabaseClient();
+      const {data:{session}}=await client.auth.getSession();
+      if(!active())return;
+      if(!session||(ownerRef.current&&ownerRef.current!==session.user.id)){setOwner(null);ownerRef.current=null;setStatus("error");router.replace("/");return;}
+      const expected=session.user.id;ownerRef.current=expected;setOwner(expected);
+      const requestedAt=Date.now();
+      const res=await fetch("/api/jobs?limit="+encodeURIComponent(String(limit)),{cache:"no-store",headers:{Authorization:"Bearer "+session.access_token}});
+      if(!res.ok)throw Error("load");
+      const body=await res.json();
+      const fresh=await client.auth.getSession();
+      if(!active())return;
+      if(fresh.data.session?.user.id!==expected||ownerRef.current!==expected){setOwner(null);ownerRef.current=null;setStatus("error");return;}
+      setJobs(Array.isArray(body.jobs)?body.jobs:[]);
+      setTotalActive(Number(body.totalAvailable??body.totalActive??body.count??0));
+      setReceivedAt(requestedAt);setStatus("ready");
+    }catch{if(active()){setJobs([]);setTotalActive(0);setReceivedAt(null);setStatus("error");}}
+  },[router,limit]);
+  useEffect(()=>{
+    const client=getSupabaseClient();let live=true;
+    const clear=()=>{if(!live)return;revoked.current=true;generation.current++;seq.current++;ownerRef.current=null;setOwner(null);setJobs([]);setTotalActive(0);setReceivedAt(null);setStatus("error");router.replace("/");};
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
+    window.addEventListener("jobly:device-session-revoked",clear);
+    void load();
+    return()=>{live=false;generation.current++;seq.current++;ownerRef.current=null;subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
+  },[load,router]);
+  return {jobs,totalActive,status,reload:load,owner,receivedAt};
 }
