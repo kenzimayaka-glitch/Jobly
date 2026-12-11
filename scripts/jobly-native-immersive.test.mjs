@@ -541,3 +541,20 @@ test("Mobility session memory isolates account changes and recovers only via own
 test("Pass 1 native CV draft preview/export is explicit and local, not official document or network",()=>{const n=read(k+"NativeCvLocalPreview.kt"),hub=read(k+"NativeJobDetailScreen.kt");assert.match(n,/ActivityResultContracts.CreateDocument\("application\/pdf"\)/);assert.match(n,/NativeCvHubContract.draft/);assert.match(n,/SecureFlagPolicy.SecureOn/);assert.match(n,/require\(uri.scheme=="content"\)/);assert.doesNotMatch(n,/HttpURLConnection|SharedPreferences|WebView|fetch\(/);assert.match(hub,/native-cv-local-preview/);assert.match(hub,/send\("cvEditSave"\)/);assert.match(hub,/send\("cvEditPreview"\)/);});
 
 test("Android event receipt is collected natively, scoped to exact payment, and read back before success",()=>{const n=read(k+"NativePaymentProof.kt"),c=read(k+"NativeB6CatalogScreen.kt"),a=read(k+"MainActivity.kt"),b=read("components/NativeB6CatalogPreview.tsx"),w=read("components/native-android-payment-proof.ts");assert.match(n,/ActivityResultContracts.OpenDocument/);assert.match(n,/MAX_BYTES=10\*1024\*1024/);assert.match(c,/paymentRoute\(data.route\)&&data.allowed&&!data.providerWriteLocked/);assert.match(a,/ch.reply.postMessage/);assert.match(b,/expiresAt>Date.now\(\)/);assert.match(w,/initial.canSubmit!==true/);assert.match(w,/submission.proofPath!==path/);assert.match(w,/submission.transactionReference!==body.transactionReference/);assert.match(w,/s.offset!==s.bytes.length/);assert.doesNotMatch(w,/localStorage|sessionStorage/);});
+
+test("Android payment file transport rejects wrong order, wrong ID, oversize and incomplete data; returns the exact received file",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm"),{File}=await import("node:buffer");
+ const module={exports:{}},draft={method:"MTN_MOMO",reference:"TEST-0001",notes:"fixture"};
+ const source=stripTypeScriptTypes(read("components/native-android-payment-proof.ts")).replace(/^import[^\n]+\n/m,"").replace(/\bexport\s+(?=(?:async\s+)?function\s)/g,"");
+ assert.doesNotMatch(source,/^\s*(?:import|export)\s/m);
+ runInNewContext(source+"\nmodule.exports={createPaymentProofTransfer,submitAndroidPaymentProof};",{module,File,Uint8Array,atob,parsePaymentDraft:JSON.parse,paymentRoute:r=>/^\/events\/payment\/[A-Za-z0-9_-]+$/.test(r)});
+ const id="00000000-0000-4000-8000-000000000001",begin={id,mime:"application/pdf",size:5,draft:JSON.stringify(draft)},chunk={id,index:0,data:Buffer.from("%PDF-").toString("base64")};
+ const transfer=module.exports.createPaymentProofTransfer(),send=(action,v)=>transfer.receive(action,JSON.stringify(v));
+ assert.throws(()=>send("paymentProofBegin",{...begin,size:10*1024*1024+1}));
+ send("paymentProofBegin",begin);assert.throws(()=>send("paymentProofSubmit",{id}));
+ send("paymentProofBegin",begin);assert.throws(()=>send("paymentProofChunk",{...chunk,index:1}));
+ send("paymentProofBegin",begin);assert.throws(()=>send("paymentProofChunk",{...chunk,id:"00000000-0000-4000-8000-000000000002"}));
+ send("paymentProofBegin",begin);send("paymentProofChunk",chunk);const proof=send("paymentProofSubmit",{id});
+ assert.equal(proof.file.type,"application/pdf");assert.equal(await proof.file.text(),"%PDF-");assert.equal(proof.draft.reference,draft.reference);
+ assert.throws(()=>send("paymentProofSubmit",{id}));
+});

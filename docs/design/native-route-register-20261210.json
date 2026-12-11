@@ -598,7 +598,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_RESIDUAL_FORM_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST manual payment route and POST proof upload; owner/pending/review, no client payment confirmation.",
-      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 native authorized summary and validated draft form; canonical Web file/GPS/final submission retained; not full parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; PASS 01 : parcours natif de sélection du reçu, confirmation, transfert borné en mémoire, soumission et rapprochement Finance exact, écran de statut et retour événement. Code 88aef289 et lot complémentaire. Qualification interactive réelle, stockage et transport hébergé à démontrer ; aucune promotion anticipée.",
       "baselineBlob": "bf082903777c8b9bc7572a26e2e9c703bfc727f7"
     },
     {
@@ -2261,6 +2261,6 @@
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer."
+    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié."
   }
 }

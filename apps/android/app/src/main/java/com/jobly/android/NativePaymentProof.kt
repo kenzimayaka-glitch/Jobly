@@ -6,6 +6,14 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -104,5 +112,42 @@ internal object NativePaymentProofContract {
             TextButton(onClick={confirm=false}){Text(l("Annuler","Cancel"))}
         }else if(!sending)AlphaImmersiveButton(onClick={confirm=true},enabled=selected!=null&&!reading&&NativeB6ResidualContract.payment(draft),modifier=Modifier.fillMaxWidth()){Text(l("Vérifier et transmettre","Review and submit"))}
         if(sending){CircularProgressIndicator();Text(l("Vérification serveur en cours. Ne renvoyez pas le reçu.","Server verification in progress. Do not resend."))}
+    }
+}
+
+@Composable internal fun NativeEventPaymentScreen(data:NativeB6Catalog,lang:String,onAction:(String,String)->Unit){
+    val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
+    var busy by remember(data.route){mutableStateOf(false)}
+    val back={onAction("paymentBack","")}
+    Dialog(onDismissRequest={if(!busy)back()},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    TextButton(onClick=back,enabled=!busy){Text(l("Retour aux événements","Back to events"))}
+                    TextButton(onClick={onAction("catalogRefresh","")},enabled=!busy&&!data.loading){Text(l("Actualiser","Refresh"))}
+                }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                    AlphaImmersiveHeading(data.heading?:l("Confirmer votre paiement","Confirm your payment"),data.summary)
+                    data.actionNotice?.let{Text(it,Modifier.semantics{liveRegion=LiveRegionMode.Polite})}
+                    if(data.loading){repeat(3){AlphaSkeletonCard()}}
+                    else if(data.loadFailure){Text(l("Impossible de vérifier ce paiement.","Unable to verify this payment."));if(data.providerWriteLocked)Text(l("Vérification requise avant un nouvel envoi.","Verification required before resubmission."))}
+                    else{
+                        data.rows.filter{it.category=="INFO"}.forEach{row->
+                            AlphaImmersiveCard(Modifier.fillMaxWidth(),featured=row.id=="amount"){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Text(row.title,style=MaterialTheme.typography.labelLarge)
+                                Text(row.detail,style=if(row.id=="amount")MaterialTheme.typography.headlineMedium else MaterialTheme.typography.bodyLarge)
+                            }}
+                        }
+                        if(data.providerWriteLocked)Text(l("Actions verrouillées. Vérifiez le statut auprès de JOBLY avant toute nouvelle soumission.","Actions locked. Verify the status with JOBLY before another submission."))
+                        if(data.allowed&&!data.providerWriteLocked&&data.rows.any{it.category=="PAYMENT_DRAFT"})AlphaImmersiveCard(Modifier.fillMaxWidth()){
+                            Column(Modifier.padding(16.dp)){NativeB6PaymentDraft(lang,onAction){busy=it}}
+                        }
+                        data.rows.singleOrNull{it.category=="PAYMENT_EVENT"}?.let{row->
+                            AlphaImmersiveButton(onClick={onAction("paymentOpenEvent",row.detail)},enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payment-open-event")){Text(l("Voir l’événement","View event"))}
+                        }
+                    }
+                }
+            }
+        }
     }
 }

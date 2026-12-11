@@ -134,7 +134,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    let loadingSent=false;
    if(completeB6Route(route)){
     const loadingClose=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner,nonce}));}catch{}if(bridge.onmessage===loadingReceive)bridge.onmessage=null;if(closeRef.current===loadingClose)closeRef.current=null;ctrl.abort();};
-    const loadingReceive=(event:MessageEvent)=>{try{const msg=JSON.parse(String(event.data));if(msg.nonce!==nonce||!active()||closeRef.current!==loadingClose)return;if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;}else if(msg.action==="closed"||msg.action==="web"){loadingClose();setBusy(false);}}catch{loadingClose();}};
+    const loadingReceive=(event:MessageEvent)=>{try{const msg=JSON.parse(String(event.data));if(msg.nonce!==nonce||!active()||closeRef.current!==loadingClose)return;if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;}else if(msg.action==="paymentBack"&&paymentRoute(route)&&msg.value===""){loadingClose();setBusy(false);router.push("/events");}else if(msg.action==="closed"||msg.action==="web"){loadingClose();setBusy(false);}}catch{loadingClose();}};
     closeRef.current=loadingClose;bridge.onmessage=loadingReceive;
     timer=window.setTimeout(()=>{if(closeRef.current!==loadingClose||connected)return;loadingClose();if(handshakeRetries.current<2&&!uncertain.current){handshakeRetries.current++;autoOpened.current=null;setRetrySerial(v=>v+1);}else setError(en?"Native view unavailable. Use the full view.":"Vue native indisponible. Utilisez la vue complète.");setBusy(false);},3000);
     try{bridge.postMessage(JSON.stringify({type:"open",owner,nonce,lang,expiresAt:started+120000,snapshot:{route,rows:[],truncated:false,allowed:false,institutionsUnavailable:false,heading:en?"Loading":"Chargement",summary:"",loading:true}}));loadingSent=true;}catch{loadingClose();return;}
@@ -183,6 +183,11 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);handshakeRetries.current=0;return;}
     if(msg.action==="web"||msg.action==="closed"){close();if(msg.action==="closed"&&completeB6Route(route)&&!uncertain.current)autoOpened.current=null;return;}
     if(!connected||!navigator.onLine)return;
+    if(paymentRoute(route)&&msg.action==="paymentBack"&&msg.value===""&&!inFlight.current){
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner){close();return;}
+     close();router.push("/events");return;
+    }
     if(expiresAt<=Date.now()&&!(route===mobilityPrefix+"pass"&&msg.action==="passRefresh"&&msg.value==="")&&!(completeB6Route(route)&&msg.action==="catalogRefresh"&&msg.value===""))return;
     if(msg.action==="commentsOpen"||msg.action==="commentsBack"){
      if(inFlight.current||typeof msg.value!=="string"||!(msg.action==="commentsOpen"?commentThreadEndpoint(route,msg.value,snapshot):msg.value===""&&snapshot.commentThread))return;
@@ -270,6 +275,11 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      }catch{if(active()){const message=en?"Result uncertain. Reload and verify.":"Résultat incertain. Rechargez et vérifiez.";uncertain.current=true;setError(message);if(route==="/partner/profile"||route==="/partner/payment"){inFlight.current=false;void open(campusRequest,undefined,paymentPage,message,true,owner,1,true);}}}
      finally{inFlight.current=false;if(active())setBusy(false);}
      return;
+    }
+    if(paymentRoute(route)&&msg.action==="paymentOpenEvent"&&typeof msg.value==="string"&&idPattern.test(msg.value)&&snapshot.allowed&&snapshot.rows.some(r=>r.category==="PAYMENT_EVENT"&&r.detail===msg.value)&&!inFlight.current){
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+     close();router.push("/events/"+msg.value);return;
     }
     if(paymentRoute(route)&&["paymentProofBegin","paymentProofChunk","paymentProofSubmit"].includes(msg.action)){
      if(typeof msg.value!=="string"||!snapshot.allowed||snapshot.providerWriteLocked||inFlight.current||uncertain.current||!snapshot.rows.some(r=>r.category==="PAYMENT_DRAFT"))return;

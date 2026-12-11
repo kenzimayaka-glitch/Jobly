@@ -43,6 +43,7 @@ export async function fetchResidualCatalog(route:string,opts:RequestInit,lang:st
   if(clean(sub.transactionReference,120))add("receipt-reference",l("Référence transmise","Submitted reference"),clean(sub.transactionReference,120));
   if(clean(sub.reviewNote,1000))add("finance-note",l("Note Finance","Finance note"),clean(sub.reviewNote,1000));
   if(d.canSubmit&&p.status==="PENDING"&&(!d.submission||sub.status==="REJECTED"))add("payment-draft",l("Préparer le justificatif","Prepare payment proof"),"","PAYMENT_DRAFT");
+  else if(sub.status==="APPROVED"&&typeof event.id==="string"&&/^[A-Za-z0-9_-]{1,140}$/.test(event.id))add("event-approved",l("Voir l’événement","View event"),event.id,"PAYMENT_EVENT");
   summary=l("Le justificatif et la confirmation finale sont requis. Aucun transfert ni publication automatique.","Proof and final confirmation are required. No automatic transfer or publication.");
  }else throw Error("route");
  return {route,rows,truncated:false,allowed:true,institutionsUnavailable:false,heading,summary};

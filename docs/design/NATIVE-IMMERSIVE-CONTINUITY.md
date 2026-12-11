@@ -24,6 +24,16 @@
 
 ---
 
+# 11/12/2026 — PASS 01, reprise ciblée : priorité stricte aux 32 routes partielles
+
+- Décision propriétaire : finir les 32 routes partielles avant toute migration des 65 autres. Android natif exclusivement ; ne pas créer une nouvelle démo comme substitut métier. Point de départ 2687105a : B7 SUCCESS, B8 8/8 SUCCESS, Android 3/3 SUCCESS (48818901112), démo précédente 48818090748 SUCCESS.
+- Construction effective sur /events/payment/[paymentId] : 88aef289425880b303c1b2013382f2712086790e et lot complémentaire. Formulaire Compose complet de référence/méthode/note, sélection réelle Android OpenDocument, contrôle de type et limite 10 Mo, confirmation explicite, transfert en mémoire par fragments 24 Kio sur le pont de session existant (sans cache ni token Android), bornes/ordre/ID/nonce/propriétaire/route/expiration, POST vers les deux API existantes et GET de rapprochement exact (paiement, référence, chemin du reçu, méthode, statut). Aucune confirmation anticipée ; état incertain verrouillé, actualisation autoritative. Écran natif dédié scrollable, montant, instructions, référence, statut Finance et note, retour catalogue et accès événement approuvé. Aucun paiement réel exécuté. Les deux fichiers d'adaptation du pont Android en TypeScript ont été modifiés exclusivement pour Android ; aucun écran Web/PWA ni API métier modifié. Le pont IAM WebView reste utilisé pour le transport, pas d'IAM Android indépendant ni de preuve réseau hébergée sur ce SHA.
+- Recettes : assertions de garde, tests exécutables d'assemblage des fragments (hors ordre/ID invalide/sur-taille/incomplet), instrumentation Compose (droit de soumission et navigation approuvée). Les contrôles statiques de 88aef289 étaient réussis au relevé, compilation et instrumentation à attester pour la révision finale. Une campagne Web peut se déclencher automatiquement par le chemin des adaptateurs ; aucune mission Web volontaire. Aucun déploiement, changement IAM, donnée réelle ou publication.
+- Limites : le flux de pièces doit être qualifié en émulateur/appareil et sur environnement de recette autorisé, y compris révocation/expiration pendant upload et coupure, charge maximale, rapprochement après perte réseau. L'upload peut laisser un objet orphelin si la soumission suivante échoue (contrat serveur existant), aucune garantie transactionnelle ajoutée. Ne pas déclarer route intégrale ni promotion tant que la validation n'est pas établie. Les 32 routes partielles, dont ce parcours désormais davantage construit, restent au registre (20 intégrales à qualifier, 32 partielles, 65 fallback).
+- Prochaines familles exclusivement dans les 32 : réutiliser la transmission bornée pour KYC recto-verso et GPS, inscription prestataire, création événement (dates/droits/médias), CV officiel/import, puis actions Career, offres/candidatures, institution, paramètres et accueil. Préserver la matrice précédente des 32 routes et les exigences du prompt maître. Pas de reprise des 65 avant fermeture.
+
+---
+
 # 11/12/2026 — BULK PASS 01 Android : construction et correction groupées
 
 - Mandat : poursuivre exclusivement Android Kotlin/Compose, sans chantier Web/PWA. Base 60236b41, lot de code 2e90f96c73382550b0f6b44cd612a80d401cc040 (12 fichiers atomiques). Aucune page Web/PWA, aucun handler API, aucune production ou IAM modifiés.
