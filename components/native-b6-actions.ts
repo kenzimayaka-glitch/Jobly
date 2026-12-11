@@ -17,7 +17,7 @@ export const nativeExtraRoute=(route:string)=>route==="/events/create"||route===
 export async function fetchNativeExtra(route:string,opts:RequestInit,page?:number,owner?:string){
  const result:{route:string;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading:string;summary:string;qr?:string[];passState?:"LOCKED"|"READY"|"EXHAUSTED"|"UNAVAILABLE";passCode?:string;passUsages?:number;providerPage?:{page:number;hasPrevious:boolean;hasNext:boolean}}={route,rows:[],truncated:false,allowed:true,institutionsUnavailable:false,heading:"",summary:""};
  const add=(id:string,category:string,title:string,detail:string)=>{if(!idPattern.test(id)||!title||result.rows.some(x=>x.id===id)||result.rows.length>=100){result.truncated=true;return;}result.rows.push({id,category,title:clean(title,300),detail:clean(detail),href:null,memberCount:null,postCount:null});};
- if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparation du brouillon. La publication exige une validation explicite dans le formulaire complet.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,"");return {snapshot:result,requestId:null};}
+ if(route==="/events/create"){result.heading="Créer un événement";result.summary="Préparez votre événement et confirmez sa création. Le tarif et les droits sont vérifiés par JOBLY.";for(const d of EVENT_DOMAINS)add(d.value,"DOMAIN",d.label,JSON.stringify(d.subs));return {snapshot:result,requestId:null};}
  if(route==="/bons-plans/mobility"||route===mobilityPrefix+"request"){
   const request=route===mobilityPrefix+"request";
   result.heading=request?"Ma demande Mobility":"Estimer ma mobilité";

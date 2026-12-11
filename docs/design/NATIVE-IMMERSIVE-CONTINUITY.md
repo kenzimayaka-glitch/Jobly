@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : création Event et orientation vers le parcours paiement
+
+- Base d5c0938b84e0643ea4b56abe1b531df6874d9ae0. /events/create : formulaire Compose natif avec domaines et sous-domaines provenant du référentiel EVENT_DOMAINS, dates locales converties en UTC, durée 1–90 jours, mode, ville/lieu, code pays, organisateur, mode et URL d'inscription, URL média facultative, droits et règles de publication. Estimation tarifaire standard selon les paliers existants, prix final et gratuité décidés par le serveur.
+- Confirmation explicite avant POST /api/events, contrôle route/propriétaire/nonce/session, relecture GET de l'événement publié ou du paiement manuel associé, navigation vers l'événement ou /events/payment/[id] uniquement si résultat confirmé. Aucun transfert d'argent automatique. Résultat incertain verrouillé dans la session ; l'API ne fournit pas d'idempotence de création et une reprise après fermeture doit être qualifiée. Aucun événement ni paiement réel créé lors du développement.
+- Tests instrumentés ajoutés (dates, tarifs, domaine, consentement et verrou). Import de fichier local/vidéo à raccorder, sélection calendrier améliorée et audience à compléter ; durée de session 120 s et qualification serveur/appareil restent ouvertes. Mobility dashboard : ouverture native actuelle limitée au profil ACTIVE/VERIFIED, inscription nécessite adaptation Android du point d'entrée et contrat spécifique ; non modifié dans ce lot.
+- B8 du candidat précédent d5c0938b (48856091652) réussi, campagne Android 48856091506 en cours au relevé. Nouveau candidat à qualifier. Registre inchangé : 20 intégrales à qualifier, 32 partielles, 65 fallback. Aucun écran Web/PWA ni API métier modifié ; uniquement Kotlin et adaptateurs Android.
+
+---
+
 # 11/12/2026 — PASS 01 Android : consultation de l'accord BA et sortie native du parcours
 
 - Base 42bbba810b717dcb8a10bd2791fa682a07c82fef. Ajout de la lecture authentifiée du document d'accord déjà enregistré par GET /api/partner/ba-onboarding, uniquement après statut KYC soumis/vérifié du parcours BA. Projection limitée aux ID/version/texte/statut ; concordance avec agreementId du Partner, accord ACCEPTED et type BRAND_AMBASSADOR_FREELANCE. Document intégral (limite 16 000 caractères, refus plutôt que troncature), sans cache ni export automatique. En cas d'indisponibilité, invitation à actualiser, aucune validation supposée.

@@ -18,6 +18,7 @@ import {workspaceRoute,fetchWorkspaceCatalog,parsePayoutDraft,saveNativePayout,t
 import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft,type NativeBaAgreement} from "./native-b6-residual";
 import {createPaymentProofTransfer,submitAndroidPaymentProof} from "./native-android-payment-proof";
 import {createBaProofTransfer,submitAndroidBaProof} from "./native-android-ba-proof";
+import {parseAndroidEvent,createAndroidEvent} from "./native-android-event-create";
 type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
@@ -26,7 +27,7 @@ const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 // State-machine coverage only; does not certify complete Compose parity in the route registry.
 const b6ResidualStateRoutes=new Set(["/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility"]);
 const b6NextReadRoutes=new Set(["/campus","/communities","/events","/institution"]);
-const completeB6Route=(route:string)=>paymentRoute(route)||b6NextReadRoutes.has(route)||b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
+const completeB6Route=(route:string)=>route==="/events/create"||paymentRoute(route)||b6NextReadRoutes.has(route)||b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
 const records=(value:unknown):Record<string,unknown>[]=>Array.isArray(value)?value.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)):[];
@@ -400,6 +401,23 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
      const applicationId=snapshot.rows.find(row=>row.category==="OFFER")!.id;
      close();onMobilityDraft(draft,applicationId);return;
+    }
+    if(msg.action==="eventCreateSubmit"&&route==="/events/create"&&typeof msg.value==="string"){
+     if(inFlight.current||uncertain.current||snapshot.providerWriteLocked||!snapshot.allowed)return;
+     const draft=parseAndroidEvent(msg.value);if(!draft||!snapshot.rows.some(r=>r.category==="DOMAIN"&&r.id===draft.domain))return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      const current=async()=>closeRef.current===close&&active()&&expiresAt>Date.now()&&(await getSupabaseClient().auth.getSession()).data.session?.user.id===owner;
+      if(!fresh||fresh.user.id!==owner||!await current()){close();return;}
+      const result=await createAndroidEvent(draft,fresh.access_token,current,ctrl.signal);
+      if(!active()||closeRef.current!==close)return;
+      if(result.state==="confirmed"){close();router.push(result.target);return;}
+      if(result.state==="uncertain")uncertain.current=true;
+      const notice=result.state==="uncertain"?(en?"Creation uncertain. Verify before attempting again.":"Création incertaine. Vérifiez avant toute nouvelle tentative."):(en?"Creation refused. Review your details.":"Création refusée. Vérifiez vos informations.");
+      close();inFlight.current=false;void open(campusRequest,undefined,1,notice,true,owner,1,result.state==="uncertain");
+     }catch{if(active()&&closeRef.current===close){uncertain.current=true;close();inFlight.current=false;void open(campusRequest,undefined,1,en?"Creation uncertain. Verify before retrying.":"Création incertaine. Vérifiez avant de réessayer.",true,owner,1,true);}}finally{inFlight.current=false;}
+     return;
     }
     if(msg.action==="eventDraft"&&route==="/events/create"&&typeof msg.value==="string"){
      const draft=validateEventDraft(msg.value);if(!draft||!onEventDraft||!snapshot.rows.some(row=>row.category==="DOMAIN"&&row.id===draft.domain))return;

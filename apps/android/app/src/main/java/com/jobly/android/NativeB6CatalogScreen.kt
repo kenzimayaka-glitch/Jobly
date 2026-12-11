@@ -45,7 +45,7 @@ internal object NativeB6CatalogContract {
     // State-machine coverage only; the route register separately tracks full Compose construction.
     private val b6ResidualStateRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility")
     private val b6NextReadRoutes=setOf("/campus","/communities","/events","/institution")
-    fun completeB6Route(route:String)=paymentRoute(route)||route in b6NextReadRoutes||route in b6ResidualStateRoutes||route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
+    fun completeB6Route(route:String)=route=="/events/create"||paymentRoute(route)||route in b6NextReadRoutes||route in b6ResidualStateRoutes||route in setOf("/partner/profile","/partner/referral","/bons-plans/mobility/talent/programs")||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.serviceRoles||route=="/bons-plans/mobility/partner/rapports"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
@@ -194,6 +194,7 @@ internal object NativeB6CatalogContract {
         "mobilityDraft"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
         "mobilitySubmit"->!data.providerWriteLocked&&NativeB6MobilityFormContract.valid(data,value)
         "social"->!data.providerWriteLocked&&NativeB6SocialContract.permits(data,value)
+        "eventCreateSubmit"->NativeEventCreateContract.valid(data,value)
         "eventDraft"->data.route=="/events/create"&&data.allowed&&!data.providerWriteLocked&&NativeB6EventDraft.valid(value)&&data.rows.any{it.category=="DOMAIN"&&it.id==runCatching{JSONObject(value).getString("domain")}.getOrNull()}
         "mobilityStatus","mobilityPrograms","mobilityPass","mobilityRequest"->data.route in mobilityRoutes&&value.isEmpty()
         "web"->value.isEmpty()
@@ -294,7 +295,7 @@ internal object NativeB6CatalogContract {
                 if(data.route in NativeB6ProviderContract.serviceRoles&&!data.providerWriteLocked)item{NativeB6ProviderServiceForm(data,lang,onAction)}
                 if(mobilityForm&&!data.providerWriteLocked)item{NativeB6MobilityForm(data,lang,onAction)}
                 if(data.route.endsWith("/talent/status")){val from=data.rows.firstOrNull{it.id=="route-depart"};val to=data.rows.firstOrNull{it.id=="route-arrivee"};if(from!=null&&to!=null)item{NativeMobilityRouteDiagram(from,to,lang)}}
-                if(data.route=="/events/create")item{NativeB6EventDraftForm(data,onAction,lang)}
+                if(data.route=="/events/create")item{NativeEventCreateForm(data,lang,onAction)}
                 if(!detail)item{LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=2.dp)){
                     items(categories,key={it}){c->FilterChip(selected=category==c,onClick={val page=data.campusPage;if(page!=null&&c!="INSTITUTION"&&c!=page.category)onAction("campusPage","1:"+c)else category=c},label={Text(categoryLabel(c))},modifier=Modifier.heightIn(min=48.dp))}
                 }}
