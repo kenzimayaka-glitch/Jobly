@@ -205,7 +205,7 @@ test("Career Journey native projection is owner-bound, factual and does not dupl
  const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx");
  assert.match(a,/alphaNavigation.matchesCareerJourneyOwner\(owner\)/);
  assert.match(a,/NativeCareerJourneyContract.parse\(rawSnapshot\)/);
- assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction"\)/);
+ assert.match(n,/it in setOf\("readiness","gaps","missions","goals","followUp","nextAction","missionRows","goalRows","partial"\)/);
  assert.match(n,/count\("readiness",100\)/);
  assert.match(p,/data.journey.latestReadiness/);
  assert.match(p,/session.user.id!==expected/);
@@ -246,4 +246,18 @@ test("Radar uses owner-bound sampled offers with evaluated scores and exact expi
  assert.match(p,/requestNativeDetail\(expected,target\)/);
  assert.match(h,/setReceivedAt\(requestedAt\)/);
  assert.match(h,/cache:"no-store"/);
+});
+
+test("Career Journey management actions are confirmed, bounded and routed to canonical server transitions",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/career-journey/page.tsx"),api=read("app/api/career-journey/route.ts"),engine=read("lib/careerJourney.ts");
+ assert.match(n,/NativeCareerJourneyContract.permits\(data,o.toString\(\)\)/);
+ assert.match(n,/a.length\(\)<=20/);
+ assert.match(a,/NativeCareerJourneyContract.permits\(journey,value\)/);
+ assert.match(p,/missionRows.some/);
+ assert.match(p,/expectedStatus:raw.expectedStatus/);
+ assert.match(p,/close\(\);await post\(payload\)/);
+ assert.match(api,/expectedStatus: body.expectedStatus/);
+ assert.match(engine,/patch.expectedStatus !== undefined && patch.expectedStatus !== mission.status/);
+ assert.match(engine,/Object.prototype.hasOwnProperty.call\(transitions,action\)/);
+ assert.match(engine,/eq\("status", mission.status\)/);
 });
