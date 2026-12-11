@@ -65,9 +65,21 @@ export async function fetchNativeExtra(route:string,opts:RequestInit,page?:numbe
    add(id,existing?"APPLIED":eligible?"AVAILABLE":"LOCKED",clean(v.name,300),[clean(v.code,60),"Engagement vérifié",clean(v.description,600),"Budget : "+money(v.budgetTotal,v.currency),"Capacité : "+(finite(v.capacity)??"—"),existing?"Candidature : "+clean(existing.status,80):"Le dépôt ne vaut pas approbation."].join(" · "));
   }
  }else{
+  const reason=clean(request.eligibilityReason,700);if(reason)result.summary+=" · "+reason;
   const step=finite(request.currentStep);
   for(const [i,s] of MOBILITY_STEPS.entries())add("step-"+i,step!==null&&i+1<=step?"DONE":"STEP",String(s),"");
-  for(const p of rows(body.repaymentPlans))add("plan-"+clean(p.id,120),"REPAYMENT","Avance remboursable",money(p.totalAmount,p.currency)+" · "+clean(p.status,80)+" · Solde : "+(finite(p.totalAmount)!==null&&finite(p.paidAmount)!==null?money(Math.max(0,Number(p.totalAmount)-Number(p.paidAmount)),p.currency):"—"));
+  if(!Array.isArray(body.repaymentPlans))throw Error("repayment schema");
+  for(const p of rows(body.repaymentPlans)){
+   const id=clean(p.id,100),total=finite(p.totalAmount),paid=finite(p.paidAmount),amount=finite(p.installmentAmount),count=finite(p.installmentCount),currency=clean(p.currency,3);
+   if(!idPattern.test(id)||total===null||paid===null||amount===null||count===null||!Number.isSafeInteger(count)||count<1||count>120||total<0||paid<0||amount<0||!Number.isSafeInteger(Math.round(total*100))||!/^[A-Z]{3}$/.test(currency)||amount*(count-1)>total)throw Error("repayment schema");
+   const last=total-amount*(count-1);
+   add("plan-"+id,"REPAYMENT","Avance remboursable",[money(total,currency),count+" mois",clean(p.status,80),"Solde vérifié : "+money(Math.max(0,total-paid),currency),p.startAt?"Début : "+clean(p.startAt,100):"Dates contractuelles à confirmer"].join(" · "));
+   // Group installments to avoid silently truncating a long detail string.
+   for(let start=0;start<count;start+=12){
+    const installments=Array.from({length:Math.min(12,count-start)},(_,j)=>{const i=start+j;return "M"+(i+1)+" : "+money(i===count-1?last:amount,currency);});
+    add("plan-"+id+"-m"+(start+1),"REPAYMENT","Échéancier",installments.join(" · "));
+   }
+  }
  }
  return {snapshot:result,requestId};
 }
