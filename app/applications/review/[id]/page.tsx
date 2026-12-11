@@ -54,7 +54,7 @@ export default function ApplicationReviewPage() {
     return()=>{generation.current++;controller.abort();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);};
   }, [params.id]);
 
-  const ready=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible."&&letter.trim()&&letter.length<=30000);
+  const ready=!!(data&&owner&&data.application.id===params.id&&["PREPARED","USER_REVIEW"].includes(data.application.status)&&data.channel==="EMAIL"&&data.recipient&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipient)&&data.application.tailoredCvText?.trim()&&data.application.tailoredCvText.trim()!=="CV non disponible."&&letter.trim()&&letter.length<=30000);
   async function confirm() {
     if (!ready||!data||!owner||inFlight.current||result) return;
     inFlight.current=true;const epoch=generation.current;setSending(true);setError("");
