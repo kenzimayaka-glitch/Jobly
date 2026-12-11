@@ -19,7 +19,8 @@ type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;instituti
 const idPattern=/^[A-Za-z0-9_-]{1,140}$/;
 // State-machine coverage only; does not certify complete Compose parity in the route registry.
 const b6ResidualStateRoutes=new Set(["/bons-plans/mobility","/bons-plans/mobility/partner/dashboard","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/partner/settings","/partner","/partner/payment","/partner/kyc","/partner/onboarding","/institution/mobility"]);
-const completeB6Route=(route:string)=>b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
+const b6NextReadRoutes=new Set(["/campus","/communities","/events","/institution"]);
+const completeB6Route=(route:string)=>b6NextReadRoutes.has(route)||b6ResidualStateRoutes.has(route)||route==="/partner/profile"||route==="/partner/referral"||route===mobilityPrefix+"programs"||providerRoute(route)&&!route.endsWith("/dashboard");
 const clean=(value:unknown,max:number)=>typeof value==="string"?value.replace(/[\x00-\x1f\x7f-\x9f]/g," ").trim().slice(0,max):"";
 const count=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<=2147483647?value:null;
 const records=(value:unknown):Record<string,unknown>[]=>Array.isArray(value)?value.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)):[];
@@ -77,7 +78,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
   try{const x=await fetch(url+"/ecosystem",opts);if(x.ok){const d=asRecord(await x.json());if(d.eventId===detail.id)for(const item of records(asRecord(d.ecosystem).consumers)){const id=clean(item.key,100);if(!idPattern.test(id)){truncated=true;continue;}add({id:"eco-"+id,category:"ECOSYSTEM",title:id,detail:clean(item.reason,1000),href:null,memberCount:null,postCount:null});}}else truncated=true;}catch{truncated=true;}
   return {...base,truncated:truncated||(typeof item.description==="string"&&item.description.length>4000),heading:clean(item.title,300),summary:clean(item.description,4000),hasMedia:typeof item.mediaUrl==="string"&&!!item.mediaUrl,hasRegistration:typeof item.registrationUrl==="string"&&!!item.registrationUrl};
  }
- const r=await fetch("/api/community",opts);if(!r.ok)throw Error("community unavailable");
+ const r=await fetch("/api/community?id="+encodeURIComponent(detail.id),opts);if(!r.ok)throw Error("community unavailable");
  const data=asRecord(await r.json()),item=records(data.communities).find(x=>x.id===detail.id);
  if(!item||!clean(item.name,300))throw Error("community missing");
  const allowed=asRecord(data.access).allowed===true;
@@ -185,7 +186,7 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
      return;
     }
     if(route==="/partner/payment"&&msg.action==="commissionPage"&&snapshot.commissionPage){
-     const page=typeof msg.value==="string"&&/^[1-9][0-9]?$/.test(msg.value)?Number(msg.value):0;const p=snapshot.commissionPage;
+     const page=typeof msg.value==="string"&&/^[1-9][0-9]{0,2}$/.test(msg.value)&&Number(msg.value)<=400?Number(msg.value):0;const p=snapshot.commissionPage;
      if(inFlight.current||!((page===p.page-1&&p.hasPrevious)||(page===p.page+1&&p.hasNext)))return;
      inFlight.current=true;try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}close();inFlight.current=false;void open(campusRequest,undefined,page,undefined,true,owner,1,providerWriteLocked);}finally{inFlight.current=false;}return;
     }
