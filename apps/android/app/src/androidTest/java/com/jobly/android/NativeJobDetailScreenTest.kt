@@ -44,4 +44,22 @@ class NativeJobDetailScreenTest {
         compose.onNodeWithTag("native-job-detail-full").performClick()
         compose.runOnIdle{assertTrue(opened)}
     }
+
+    @Test fun reviewOverviewNeverSubmitsAndRejectsPrivatePayload(){
+        val row=JSONObject().put("id","app-1").put("title","Ingénieur").put("company","Fixture").put("status","USER_REVIEW").put("channel","EMAIL").put("hasLetter",true).put("hasCv",false).put("hasRecipient",true)
+        val data=requireNotNull(NativeApplicationReviewContract.parse(row))
+        assertNull(NativeApplicationReviewContract.parse(JSONObject(row.toString()).put("letterText","private")))
+        assertNull(NativeApplicationReviewContract.parse(JSONObject(row.toString()).put("id","../admin")))
+        val nav=AlphaNativeNavigation()
+        val route="/applications/review/app-1"
+        assertTrue(nav.sync("owner-1","talent",route,"fr"))
+        assertTrue(nav.matchesReviewOwner("owner-1",route))
+        assertFalse(nav.matchesReviewOwner("owner-2",route))
+        assertFalse(nav.matchesReviewOwner("owner-1","/applications/review/app-2"))
+        var opened=false
+        compose.setContent{AlphaDesignTheme("light"){NativeApplicationReviewScreen(data,"fr",{opened=true})}}
+        compose.onNodeWithText("À relire avant envoi").assertIsDisplayed()
+        compose.onNodeWithTag("native-review-full").performClick()
+        compose.runOnIdle{assertTrue(opened)}
+    }
 }
