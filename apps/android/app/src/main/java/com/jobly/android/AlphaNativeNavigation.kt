@@ -94,6 +94,7 @@ internal class AlphaNativeNavigation {
     fun matchesCvOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/talent/cvs"
     fun matchesCareerJourneyOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/career-journey"
     fun matchesCareerProjectionOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeCareerProjectionContract.routes
+    fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeB6CatalogContract.routes
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
