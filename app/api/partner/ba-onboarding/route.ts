@@ -15,9 +15,10 @@ function buildAgreement(input: { name: string; username: string | null; email: s
 
 async function ensurePrivateBucket(supabase: ReturnType<typeof adminClient>) {
   const { data } = await supabase.storage.getBucket(BUCKET);
+  if(data?.public)throw Error("Coffre KYC non privé.");
   if (!data) {
     const { error } = await supabase.storage.createBucket(BUCKET, { public: false, fileSizeLimit: 10 * 1024 * 1024, allowedMimeTypes: ["image/jpeg", "image/png", "application/pdf"] });
-    if (error && !error.message.toLowerCase().includes("already exists")) throw new Error(error.message);
+    if (error) throw new Error(error.message);
   }
 }
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
     const identityBack = form.get("identityBack");
     if (!(identityFront instanceof File) || !(identityBack instanceof File)) return NextResponse.json({ message: "Les deux faces du document d'identité sont requises." }, { status: 400 });
     if (!locationConsent || !consentProgramme || !consentPrivacy || !consentSecurity || !consentAntiFraud) return NextResponse.json({ message: "Tous les consentements obligatoires doivent être acceptés." }, { status: 400 });
-    if (!locationText || !Number.isFinite(locationLat) || !Number.isFinite(locationLng)) return NextResponse.json({ message: "La localisation est requise pour le programme BA." }, { status: 400 });
+    if (!locationText || !form.has("locationLat") || !form.has("locationLng") || !Number.isFinite(locationLat) || !Number.isFinite(locationLng) || Math.abs(locationLat)>90 || Math.abs(locationLng)>180) return NextResponse.json({ message: "La localisation est requise pour le programme BA." }, { status: 400 });
     const allowed = ["image/jpeg", "image/png", "application/pdf"];
     if (identityFront.size > 10 * 1024 * 1024 || identityBack.size > 10 * 1024 * 1024 || !allowed.includes(identityFront.type) || !allowed.includes(identityBack.type)) return NextResponse.json({ message: "Document d'identité non accepté : JPEG, PNG ou PDF, 10 Mo maximum par fichier." }, { status: 400 });
 
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
     const { data: agreement, error: agreementError } = await supabase.from("PartnerAgreement").insert({ partnerId: partner.id, version: TERMS_VERSION, agreementType: "BRAND_AMBASSADOR_FREELANCE", partnerName, partnerUsername: user.username, partnerEmail: user.email, partnerPhone: user.phone, adminSignerName: signerName, adminSignerRole: signerRole, documentContent, acceptedAt: now, status: "ACCEPTED" }).select("id,version,agreementType,partnerName,partnerUsername,adminSignerName,adminSignerRole,documentContent,acceptedAt,status,createdAt").single();
     if (agreementError) throw new Error(agreementError.message);
 
-    const { data: updatedPartner, error: updateError } = await supabase.from("Partner").update({ kycStatus: "VERIFIED", kycCompletedAt: now, agreementId: agreement.id, locationText, locationLat, locationLng, locationConsent: true, locationUpdatedAt: now }).eq("id", partner.id).select("*").single();
+    const { data: updatedPartner, error: updateError } = await supabase.from("Partner").update({ kycStatus: "PENDING", kycCompletedAt: null, agreementId: agreement.id, locationText, locationLat, locationLng, locationConsent: true, locationUpdatedAt: now }).eq("id", partner.id).select("*").single();
     if (updateError) throw new Error(updateError.message);
 
     return NextResponse.json({ partner: updatedPartner, kyc: { status: "SUBMITTED", termsVersion: TERMS_VERSION }, agreement }, { status: 201 });

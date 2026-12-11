@@ -21,13 +21,17 @@ export async function GET(request:NextRequest){
   const code=partner.data.referralCode;
   const view=request.nextUrl.searchParams.get("view");
   if(view!==null){
-   if(!["/partner","/partner/payment","/partner/profile","/partner/settings"].includes(view))return reply({message:"Vue invalide."},400);
-   const owned=await db.from("Partner").select("id,kycStatus,payoutProvider").eq("userId",actor.data.id).maybeSingle();
+   if(!["/partner","/partner/payment","/partner/profile","/partner/settings","/partner/onboarding","/partner/kyc"].includes(view))return reply({message:"Vue invalide."},400);
+   const owned=await db.from("Partner").select("id,kycStatus,payoutProvider,partnerType").eq("userId",actor.data.id).maybeSingle();
    if(owned.error||!owned.data)throw Error("PARTNER_LOOKUP");
    const profile=owned.data;
    const review=await db.from("PartnerKyc").select("status").eq("partnerId",profile.id).maybeSingle();
    if(review.error)throw Error("KYC_LOOKUP");
    const kyc=review.data?.status==="SUBMITTED"?"SUBMITTED":typeof profile.kycStatus==="string"?profile.kycStatus:"UNAVAILABLE";
+   if(view==="/partner/onboarding"||view==="/partner/kyc"){
+    if(profile.partnerType&&profile.partnerType!=="BRAND_AMBASSADOR")return reply({message:"Parcours réservé aux Brand Ambassadors."},403);
+    return reply({route:view,kyc,termsVersion:"BA-2026.09",canSubmit:!["SUBMITTED","VERIFIED"].includes(kyc)});
+   }
    const payout=["ORANGE_MONEY","MTN_MOMO"].includes(profile.payoutProvider)?profile.payoutProvider:null;
    if(view==="/partner/profile"||view==="/partner/settings")return reply({route:view,kyc,payout});
    const commissions=await db.from("Commission").select("status,amount,currency",{count:"exact"}).eq("partnerId",profile.id).limit(1001);

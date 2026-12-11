@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import { useEffect, useState,useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getSupabaseClient } from "../../../../lib/supabase";
 
@@ -23,6 +24,7 @@ export default function EventManualPaymentPage(){
   const [notes,setNotes]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [busy,setBusy]=useState(false);
+  const submitting=useRef(false);
   const [message,setMessage]=useState("Chargement…");
 
   async function load(){
@@ -40,8 +42,9 @@ export default function EventManualPaymentPage(){
 
   async function submit(e:React.FormEvent){
     e.preventDefault();
+    if(submitting.current||!data?.canSubmit)return;
     if(!file){setMessage("Ajoutez le reçu de paiement.");return;}
-    setBusy(true);setMessage("");
+    submitting.current=true;setBusy(true);setMessage("");
     try{
       const form=new FormData();form.append("file",file);
       const upload=await fetch("/api/events/payments/proof",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});
@@ -58,7 +61,7 @@ export default function EventManualPaymentPage(){
       setMessage(result.message||"Justificatif transmis à Jobly Finance.");
     }catch(error){
       setMessage(error instanceof Error?error.message:"Transmission impossible.");
-    }finally{setBusy(false);}
+    }finally{submitting.current=false;setBusy(false);}
   }
 
   return <main className="min-h-screen bg-[#F5F7FB] px-4 py-8 text-[#17212B]">
@@ -67,6 +70,7 @@ export default function EventManualPaymentPage(){
       <h1 className="mt-4 text-3xl font-black">Confirmer votre paiement</h1>
       {message&&<p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">{message}</p>}
       {data&&<div className="mt-6 space-y-4">
+        <NativeB6CatalogPreview route={`/events/payment/${paymentId}`} onPaymentDraft={d=>{setMethod(d.method);setReference(d.reference);setNotes(d.notes);}}/>
         <section className="rounded-3xl border bg-white p-5 shadow-sm">
           <p className="text-xs font-bold uppercase text-[#667085]">{data.purpose==="PUBLICATION"?"Publication d’événement":"Mise en avant · Grand rendez-vous"}</p>
           <h2 className="mt-2 text-xl font-black">{data.event.title}</h2>
@@ -84,7 +88,7 @@ export default function EventManualPaymentPage(){
           <p className="mt-1 text-sm text-[#667085]">Référence transfert : {data.submission.transactionReference}</p>
           {data.submission.reviewNote&&<p className="mt-2 text-sm text-red-700">Motif : {data.submission.reviewNote}</p>}
           {data.submission.status==="APPROVED"&&<button onClick={()=>router.push("/events/"+data.event.id)} className="mt-4 rounded-full bg-[#22448B] px-5 py-3 text-xs font-black text-white">Voir l’événement</button>}
-        </section>:data.canSubmit?<><section className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"><b>Un justificatif précédent a été rejeté.</b> {data.submission?.reviewNote||"Vérifiez la référence ou le reçu puis transmettez une nouvelle preuve."}</section><form onSubmit={submit} className="space-y-4 rounded-3xl border bg-white p-5 shadow-sm">
+        </section>:data.canSubmit?<>{data.submission?.status==="REJECTED"&&<section className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900"><b>Un justificatif précédent a été rejeté.</b> {data.submission?.reviewNote||"Vérifiez la référence ou le reçu puis transmettez une nouvelle preuve."}</section>}<form onSubmit={submit} className="space-y-4 rounded-3xl border bg-white p-5 shadow-sm">
           <h2 className="font-black">Déposer le justificatif</h2>
           <label className="block text-xs font-bold">Moyen de paiement
             <select value={method} onChange={e=>setMethod(e.target.value)} className="mt-2 w-full rounded-xl border p-3 text-sm">

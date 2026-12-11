@@ -22,10 +22,12 @@ internal object NativeB6CatalogContract {
     fun communityDetail(route:String)=Regex("^/communities/[A-Za-z0-9_-]{1,140}$").matches(route)
     fun eventDetail(route:String)=route!="/events/create"&&Regex("^/events/[A-Za-z0-9_-]{1,140}$").matches(route)
     val mobilityRoutes=setOf("/bons-plans/mobility","/bons-plans/mobility/talent/request","/bons-plans/mobility/talent/status","/bons-plans/mobility/talent/programs","/bons-plans/mobility/talent/pass")
-    val partnerRoutes=setOf("/partner","/partner/referral","/partner/payment","/partner/profile","/partner/settings")
+    val partnerRoutes=setOf("/partner","/partner/referral","/partner/payment","/partner/profile","/partner/settings","/partner/onboarding","/partner/kyc")
+    fun baRoute(route:String)=route in setOf("/partner/onboarding","/partner/kyc")
+    fun paymentRoute(route:String)=Regex("^/events/payment/[A-Za-z0-9_-]{1,140}$").matches(route)
     val institutionRoutes=setOf("/institution","/institution/mobility")
     val workspaceRoutes=partnerRoutes+institutionRoutes
-    fun acceptsRoute(route:String)=route in workspaceRoutes||route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
+    fun acceptsRoute(route:String)=paymentRoute(route)||route in workspaceRoutes||route in routes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
     private val idPattern=Regex("[A-Za-z0-9_-]{1,160}")
     private val jobsPattern=Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$")
     fun parse(o:JSONObject,route:String):NativeB6Catalog?=runCatching{
@@ -55,13 +57,15 @@ internal object NativeB6CatalogContract {
             val reacted=flag("reacted");val saved=flag("saved");require(reacted==null||communityDetail(route)||route=="/bons-plans");require(saved==null||route=="/bons-plans")
             NativeB6Row(id,category,title,detail,href,count(row,"memberCount"),count(row,"postCount"),reacted,saved)
         }
-        val detail=route in workspaceRoutes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
+        val detail=paymentRoute(route)||route in workspaceRoutes||communityDetail(route)||eventDetail(route)||route in mobilityRoutes||route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes||route=="/events/create"
         val allowed=bool("allowed")
         val heading=if(detail)txt(o,"heading",300).also{require(it.isNotBlank())}else null
         val summary=if(detail)txt(o,"summary",4000)else null
         val membership=if(communityDetail(route))txt(o,"membership",20).also{require(it in setOf("MEMBER","NONE","BANNED","LOCKED","UNAVAILABLE"));require((it=="LOCKED")==!allowed);require(it=="MEMBER"||rows.isEmpty())}else null
-        if(route in workspaceRoutes){
-            require(allowed&&rows.all{it.memberCount==null&&it.postCount==null&&it.category in setOf("INFO","NAV","REFERRAL")})
+        if(route in workspaceRoutes||paymentRoute(route)){
+            val special=if(baRoute(route))setOf("BA_DRAFT") else if(paymentRoute(route))setOf("PAYMENT_DRAFT") else emptySet()
+            require(allowed&&rows.all{it.memberCount==null&&it.postCount==null&&it.category in (setOf("INFO","NAV","REFERRAL")+special)})
+            if(baRoute(route)||paymentRoute(route))require(rows.all{it.href==null&&it.category!="NAV"}&&rows.count{it.category in special}<=1)
             if(route=="/partner/referral"){val row=rows.single();require(row.category=="REFERRAL"&&row.id=="referral"&&NativePartnerReferralContract.parse(JSONObject().put("route",route).put("code",row.title).put("link",row.detail),route)!=null)}
             else require(rows.none{it.category=="REFERRAL"})
         }
@@ -83,6 +87,8 @@ internal object NativeB6CatalogContract {
         NativeB6Catalog(route,rows,bool("truncated"),allowed,bool("institutionsUnavailable"),heading,summary,membership,hasMedia,hasRegistration,qr,providerRole)
     }.getOrNull()
     fun permits(data:NativeB6Catalog,action:String,value:String):Boolean=when(action){
+        "baDraft"->baRoute(data.route)&&data.allowed&&data.rows.any{it.category=="BA_DRAFT"}&&NativeB6ResidualContract.ba(value)
+        "paymentDraft"->paymentRoute(data.route)&&data.allowed&&data.rows.any{it.category=="PAYMENT_DRAFT"}&&NativeB6ResidualContract.payment(value)
         "copyReferral"->data.route=="/partner/referral"&&data.allowed&&data.rows.singleOrNull()?.detail==value
         "providerPublish"->NativeB6ProviderContract.serviceDraft(data,value)
         "providerAction"->NativeB6ProviderContract.permits(data,value)
@@ -121,7 +127,7 @@ internal object NativeB6CatalogContract {
     fun categoryLabel(c:String)=when(c){"ALL"->label("Tous","All");"INTERNSHIP"->label("Stages","Internships");"ALTERNANCE"->label("Alternance","Apprenticeships");"STUDENT_JOB"->label("Jobs étudiants","Student jobs");"INSTITUTION"->label("Institutions","Institutions");else->c}
     val communityDetail=NativeB6CatalogContract.communityDetail(data.route)
     val eventDetail=NativeB6CatalogContract.eventDetail(data.route)
-    val detail=data.route in NativeB6CatalogContract.workspaceRoutes||communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route in NativeB6ProviderContract.routes||data.route in NativeB6ProviderContract.workspaceRoutes||data.route=="/events/create"
+    val detail=NativeB6CatalogContract.paymentRoute(data.route)||data.route in NativeB6CatalogContract.workspaceRoutes||communityDetail||eventDetail||data.route in NativeB6CatalogContract.mobilityRoutes||data.route in NativeB6ProviderContract.routes||data.route in NativeB6ProviderContract.workspaceRoutes||data.route=="/events/create"
     var draft by remember(data){mutableStateOf("")}
     var confirm by remember(data){mutableStateOf(false)}
     val mobilityForm=data.route=="/bons-plans/mobility"||data.route.endsWith("/talent/request")
@@ -161,6 +167,8 @@ internal object NativeB6CatalogContract {
                     if(data.route.endsWith("/talent/programs")&&row.category=="AVAILABLE"){var confirmApply by remember(row.id){mutableStateOf(false)};if(confirmApply){Text(label("La candidature ne vaut pas accord de financement.","Applying does not approve funding."));Button(onClick={onAction("social",JSONObject().put("id",row.id).put("kind","apply").toString())}){Text(label("Confirmer la candidature","Confirm application"))};TextButton(onClick={confirmApply=false}){Text(label("Annuler","Cancel"))}}else OutlinedButton(onClick={confirmApply=true}){Text(label("Candidater","Apply"))}}
                     if(row.href!=null&&data.allowed)Button(onClick={onAction("navigate",row.href)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Consulter","View"))}
                 }}}
+                if(data.rows.any{it.category=="BA_DRAFT"})item{NativeB6BaDraft(lang,onAction)}
+                if(data.rows.any{it.category=="PAYMENT_DRAFT"})item{NativeB6PaymentDraft(lang,onAction)}
                 if(data.truncated)item{Text(label("Résultats partiels. Consultez la vue complète.","Partial results. See full view."))}
                 if(data.route=="/campus"){item{OutlinedButton(onClick={onAction("cv","")}){Text(label("Mes CV","My CVs"))}};item{OutlinedButton(onClick={onAction("community","")}){Text(label("Communautés","Communities"))}};item{OutlinedButton(onClick={onAction("jobs","")}){Text(label("Toutes les offres","All jobs"))}}}
                 if(data.route=="/events")item{OutlinedButton(onClick={onAction("createEvent","")}){Text(label("Créer un événement","Create an event"))}}

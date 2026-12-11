@@ -402,6 +402,7 @@ const CHILDREN: Partial<Record<AlphaRole,Record<string,string>>> = {
   },
   "talent": {
     "/communities/[id]": "/communities",
+    "/events/payment/[paymentId]": "/events",
     "/events/[id]": "/events",
     "/events/create": "/events",
     "/bons-plans/mobility": "/bons-plans",
@@ -523,5 +524,6 @@ export function alphaPrimary(role:AlphaRole):AlphaItem[]{
 }
 export function alphaNativeActive(role:AlphaNativeRole,route:string):string|null{
   if(role==="mobility-FINANCE"||role==="mobility-HOUSING"||role==="mobility-TRANSPORT")return ALPHA_MOBILITY_NATIVE[role].find(t=>t.href===alphaPath(route))?.href??null;
+  if(role==="partner"&&alphaPath(route)==="/partner/onboarding")return "/partner/kyc";
   return alphaActive(role,route)??ALPHA_NATIVE_SECONDARY[role]?.find(item=>item.href===alphaPath(route))?.href??null;
 }

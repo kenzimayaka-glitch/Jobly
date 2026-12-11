@@ -9,7 +9,8 @@ import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
 import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction,providerServiceDraft,publishProviderService} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
 import {workspaceRoute,fetchWorkspaceCatalog,type WorkspaceRoute} from "./native-b6-workspaces";
-type Route=WorkspaceRoute|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
+import {baRoute,paymentRoute,fetchResidualCatalog,parseBaDraft,parsePaymentDraft} from "./native-b6-residual";
+type Route=WorkspaceRoute|"/partner/onboarding"|"/partner/kyc"|`/events/payment/${string}`|`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[];providerRole?:string};
@@ -88,15 +89,15 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId}:{route:Route;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft}:{route:Route;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const inFlight=useRef(false),uncertain=useRef(false);
  const detail=detailRoute(route);
  const en=lang==="en";
- const needsShell=route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
- const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,"talent",route,lang);
+ const needsShell=baRoute(route)||paymentRoute(route)||route==="/events"||route==="/bons-plans"||!!detail||nativeExtraRoute(route);
+ const standaloneReady=useNativeAlphaTabs(alpha&&needsShell,baRoute(route)?"partner":"talent",route,lang);
  useEffect(()=>{
   const clear=()=>{epoch.current++;ownerRef.current=null;abortRef.current?.abort();abortRef.current=null;closeRef.current?.();setBusy(false);};
   const sub=getSupabaseClient().auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||(ownerRef.current&&session?.user.id!==ownerRef.current))clear();});
@@ -116,7 +117,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const started=Date.now();
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
-   if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId),route};}
+   if(baRoute(route)||paymentRoute(route)){snapshot={...await fetchResidualCatalog(route,opts,lang),route};}
+   else if(workspaceRoute(route)){snapshot={...await fetchWorkspaceCatalog(route,opts,lang,institutionId),route};}
    else if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts),route};}
    else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
@@ -137,6 +139,14 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if((msg.action==="baDraft"&&baRoute(route))||(msg.action==="paymentDraft"&&paymentRoute(route))){
+     if(typeof msg.value!=="string"||!snapshot.allowed||!snapshot.rows.some(r=>r.category===(msg.action==="baDraft"?"BA_DRAFT":"PAYMENT_DRAFT")))return;
+     const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+     if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+     if(msg.action==="baDraft"){const d=parseBaDraft(msg.value);if(!d||!onBaDraft)return;close();onBaDraft(d);}
+     else {const d=parsePaymentDraft(msg.value);if(!d||!onPaymentDraft)return;close();onPaymentDraft(d);}
+     return;
+    }
     if(msg.action==="providerPublish"&&providerRoute(route)&&typeof msg.value==="string"){
      const draft=providerServiceDraft(route,msg.value);if(!draft||!snapshot.allowed||inFlight.current||uncertain.current)return;
      inFlight.current=true;

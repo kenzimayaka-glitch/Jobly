@@ -411,3 +411,17 @@ test("B6 Partner and Institution native projection journeys execute with control
  const mobility=await fetchWorkspaceCatalog("/institution/mobility",opts,"fr");
  assert.equal(mobility.rows.find(x=>x.id==="programs").detail,"2");assert.ok(!JSON.stringify(mobility).includes("allocationId"));
 });
+
+test("B6 BA and event payment native forms validate drafts and scope with executable fixtures",async()=>{
+ const ts=(await import("typescript")).default,{runInNewContext}=await import("node:vm"),{readFileSync}=await import("node:fs");
+ const module={exports:{}};let data={},ok=true;const fetch=async()=>({ok,json:async()=>data});
+ runInNewContext(ts.transpileModule(readFileSync("components/native-b6-residual.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,fetch});
+ const {parseBaDraft,parsePaymentDraft,fetchResidualCatalog}=module.exports;
+ assert.ok(parseBaDraft(JSON.stringify({programme:true,privacy:true,security:true,antiFraud:true})));assert.equal(parseBaDraft(JSON.stringify({programme:true,privacy:true,security:true,antiFraud:false})),null);
+ assert.ok(parsePaymentDraft(JSON.stringify({method:"MTN_MOMO",reference:"TEST123",notes:""})));assert.equal(parsePaymentDraft(JSON.stringify({method:"OTHER",reference:"x",notes:""})),null);assert.equal(parsePaymentDraft(JSON.stringify({method:"OTHER",reference:"TEST",notes:"",approved:true})),null);
+ data={route:"/partner/kyc",kyc:"SUBMITTED",termsVersion:"BA-2026.09",canSubmit:false};let k=await fetchResidualCatalog("/partner/kyc",{},"fr");assert.ok(k.rows.every(x=>x.category!=="BA_DRAFT"));
+ await assert.rejects(fetchResidualCatalog("/partner/onboarding",{},"fr"),/scope/);
+ data={route:"/partner/onboarding",kyc:"PENDING",termsVersion:"BA-2026.09",canSubmit:true};k=await fetchResidualCatalog("/partner/onboarding",{},"fr");assert.ok(k.rows.some(x=>x.category==="BA_DRAFT"));
+ const route="/events/payment/pay-fixture";data={payment:{id:"pay-fixture",amount:1000,currency:"XAF",status:"PENDING"},event:{title:"Fixture"},purpose:"PUBLICATION",instructions:"Fixture",submission:null,canSubmit:true};let p=await fetchResidualCatalog(route,{},"en");assert.ok(p.rows.some(x=>x.category==="PAYMENT_DRAFT"));data.submission={status:"APPROVED",proofPath:"PRIVATE_FIXTURE"};p=await fetchResidualCatalog(route,{},"fr");assert.ok(p.rows.every(x=>x.category!=="PAYMENT_DRAFT"));assert.ok(!JSON.stringify(p).includes("PRIVATE_FIXTURE"));
+ await assert.rejects(fetchResidualCatalog("/events/payment/other",{},"fr"),/payment/);ok=false;await assert.rejects(fetchResidualCatalog(route,{},"fr"),/residual/);
+});

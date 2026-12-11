@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import NativeB6CatalogPreview from "@/components/NativeB6CatalogPreview";
+import { useRouter,usePathname } from "next/navigation";
 import { getSupabaseClient } from "../../../lib/supabase";
 
 export default function BrandAmbassadorOnboardingPage() {
   const router = useRouter();
+  const path=usePathname();
+  const nativeRoute=path==="/partner/kyc"?"/partner/kyc":"/partner/onboarding";
   const [token, setToken] = useState<string | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationText, setLocationText] = useState("");
@@ -73,6 +76,7 @@ export default function BrandAmbassadorOnboardingPage() {
           <h1 className="mt-2 text-2xl font-black">Devenir Brand Ambassador</h1>
           <p className="mt-2 text-sm text-slate-500">Votre compte Jobly existe déjà. Nous ajoutons uniquement les informations nécessaires à votre statut de BA.</p>
 
+          {!agreement&&token&&<NativeB6CatalogPreview route={nativeRoute} onBaDraft={d=>setConsents(v=>({...v,...d}))}/>}
           {error && <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
 
           <section className="mt-6 rounded-2xl border p-4">
