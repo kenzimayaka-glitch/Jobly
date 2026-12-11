@@ -92,6 +92,7 @@ internal class AlphaNativeNavigation {
     fun matchesReviewOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&Regex("^/applications/review/[A-Za-z0-9_-]{1,160}$").matches(route)
     fun matchesTimelineOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/candidatures"
     fun matchesCvOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/talent/cvs"
+    fun matchesCareerJourneyOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/career-journey"
     fun hide() { state = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
