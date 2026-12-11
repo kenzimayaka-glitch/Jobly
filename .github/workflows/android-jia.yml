@@ -180,3 +180,12 @@ jobs:
             apps/android/app/build/reports/androidTests/connected/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload Career wave visual fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-career-wave-visual-evidence
+          path: ${{ runner.temp }}/jobly-career-visual/
+          if-no-files-found: warn
+          retention-days: 14

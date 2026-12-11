@@ -52,6 +52,14 @@
 
 ---
 
+# 11/12/2026 — Vague 1 : qualification métier et visuelle par écran
+
+- Candidat applicatif c826e2e73e765e2141d92a68782a4bad4be8559e : Android 48890167568 SUCCESS 3/3, 161/161 tests instrumentés (aucun ignoré/échec), B7 48890167615 SUCCESS, B8 48890167733 SUCCESS 8/8, compilation du pont 48890167626 SUCCESS. APK 16576955720 ; rapports 16577840560.
+- Nouvelle recette NativeCareerWaveQualificationTest : cinq scénarios nominatifs, GPS étapes/actualisation, Gap priorités/navigation, Readiness ouverture des preuves, Radar sélection exacte/expiration, Journey preuves/scénarios et confirmation explicite de création d'objectif fictif. Douze captures PNG attendues : cinq pages FR clair et EN sombre texte 150%, deux détails. Les captures sont réalisées exclusivement dans une activité de test isolée avec les mêmes composables de contenu et des fixtures synthétiques ; fenêtres réelles et dialogues privés restent SecureOn. Aucun compte ni donnée réelle utilisé. Les captures sont collectées avant arrêt de l'émulateur, artefact et provenance SHA. Aucun contournement de sécurité en production.
+- Qualification exacte de ce nouveau code de test requise (une compilation nécessaire), pas de relance manuelle redondante. Les captures doivent être effectivement inspectées ; elles ne constituent ni une recette physique, ni une preuve hébergée de mutation réelle, ni une validation des parcours de secours. Vague 1 OUVERTE ; 20 intégrales à qualifier, 32 partielles. Ne pas déclarer le vert intégral ni entamer vague 2.
+
+---
+
 # 11/12/2026 — Vague 1 : correction du verrou de type Journey
 
 - Recettes du premier candidat 66967c6a : B7 48889854269 SUCCESS ; compilation isolée 48889854210 et B8 48889854213 FAIL sur TS2349 dans le pont Android de Journey (appel redondant après garde preview.current). Suppression de cet appel impossible ; conservation du garde single-flight et des contrôles owner/nonce/epoch.

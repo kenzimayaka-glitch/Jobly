@@ -72,6 +72,11 @@ internal object NativeCareerProjectionContract {
     }.getOrNull()
 }
 @Composable internal fun NativeCareerProjectionScreen(data:NativeCareerProjection,lang:String,onAction:(String)->Unit,onOffer:(String)->Unit={}){
+    NativeCareerProjectionContent(data,lang,onAction,onOffer){dismiss,content->
+        Dialog(onDismissRequest=dismiss,properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false),content=content)
+    }
+}
+@Composable internal fun NativeCareerProjectionContent(data:NativeCareerProjection,lang:String,onAction:(String)->Unit,onOffer:(String)->Unit,container:@Composable (onDismiss:()->Unit,content:@Composable ()->Unit)->Unit){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun score(value:Double?)=value?.let{java.text.NumberFormat.getNumberInstance(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(it)+" %"}?:"—"
@@ -81,7 +86,7 @@ internal object NativeCareerProjectionContract {
     if(data.screenState!="ready"){
         NativeCareerStatusScreen(title,data.screenState,lang,onAction);return
     }
-    Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+    container({onAction("web")}){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{AlphaImmersiveHeading(title,label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={onAction("careerJourney")},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Journey 360°")};OutlinedButton(onClick={onAction("refresh")},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text(label("Actualiser","Refresh"))}}}

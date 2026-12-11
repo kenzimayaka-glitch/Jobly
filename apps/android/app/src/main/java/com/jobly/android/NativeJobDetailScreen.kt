@@ -355,6 +355,11 @@ internal object NativeCareerJourneyContract {
     }.getOrDefault(false)
 }
 @Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit={}){
+    NativeCareerJourneyContent(data,lang,onAction,onMutation){dismiss,content->
+        Dialog(onDismissRequest=dismiss,properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false),content=content)
+    }
+}
+@Composable internal fun NativeCareerJourneyContent(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit,container:@Composable (onDismiss:()->Unit,content:@Composable ()->Unit)->Unit){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     if(data.screenState!="ready"){NativeJourneyRecoveryScreen(data,lang,onAction);return}
@@ -368,7 +373,7 @@ internal object NativeCareerJourneyContract {
     var unit by remember { mutableStateOf("") }
     fun prepare(o:org.json.JSONObject){pending=o}
     fun actionLabel(action:String)=when(action){"ACCEPT"->label("Accepter","Accept");"REFUSE"->label("Refuser","Refuse");"DEFER"->label("Reporter","Defer");"COMPLETE"->label("Terminer","Complete");"ABANDON"->label("Abandonner","Abandon");else->action}
-    Dialog(onDismissRequest={if(pending!=null)pending=null else if(form!=null)form=null else onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+    container({if(pending!=null)pending=null else if(form!=null)form=null else onAction("web")}){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().testTag("native-career-journey").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text("Career Journey 360°",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Votre progression enregistrée","Your recorded progress"))}
