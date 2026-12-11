@@ -21,7 +21,7 @@ internal object NativeB6ProviderContract {
         else->rows.all{it.category=="SERVICE"&&uuid.matches(it.id)&&it.href==null}
     }
     fun serviceDraft(data:NativeB6Catalog,value:String):Boolean=runCatching{
-        require(data.allowed&&data.route in serviceRoles&&value.length<=5000&&data.providerRole==serviceRoles[data.route])
+        require(data.allowed&&!data.providerWriteLocked&&data.route in serviceRoles&&value.length<=5000&&data.providerRole==serviceRoles[data.route])
         val o=JSONObject(value);require(o.keys().asSequence().toSet()==setOf("city","description","priceAmount","title"))
         fun field(k:String,max:Int,required:Boolean):Boolean{val v=o.get(k);return v is String&&v.length<=max&&(!required||v.isNotBlank())}
         val p=o.get("priceAmount");field("title",180,true)&&field("city",120,true)&&field("description",2000,false)&&(p==JSONObject.NULL||p is Number&&p.toDouble().isFinite()&&p.toDouble() in 0.0..9007199254740991.0)
@@ -36,7 +36,7 @@ internal object NativeB6ProviderContract {
         return uuid.matches(row.id)&&parts.size==2&&parts[0]==role&&parts[1] in statuses&&(!route.endsWith("/validations")||parts[1]=="IN_PROGRESS")
     }
     fun permits(data:NativeB6Catalog,value:String):Boolean=runCatching{
-        require(data.allowed&&data.route in routes&&value.length<=500)
+        require(data.allowed&&!data.providerWriteLocked&&data.route in routes&&value.length<=500)
         val o=JSONObject(value);val row=data.rows.firstOrNull{it.id==o.getString("id")}?:return false
         require(validRow(data.route,row))
         val (type,status)=row.category.split(":")
