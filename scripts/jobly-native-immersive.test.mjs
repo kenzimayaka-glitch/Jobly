@@ -108,3 +108,22 @@ test("Application review remains explicit and distinguishes pending proof from c
  assert.match(p,/disabled=\{!ready\|\|sending\}/);
  assert.match(p,/onClick=\{\(\) => void confirm\(\)\}/);
 });
+
+test("Application native preview contains readiness flags only and exact owner route",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/applications/review/[id]/page.tsx");
+ assert.match(a,/alphaNavigation.matchesReviewOwner\(owner,route\)/);
+ assert.match(a,/NativeApplicationReviewContract.route\(reviewSnapshot.id\)!=route/);
+ assert.match(n,/it in setOf\("id","title","company","status","channel","hasLetter","hasCv","hasRecipient"\)/);
+ assert.match(p,/hasLetter:!!letter.trim\(\)/);
+ assert.match(p,/preview.current\?\.\(\);generation.current\+\+/);
+ assert.match(n,/This preview never submits/);
+});
+test("Application timeline records actual dates and excludes preparation from sent counts",()=>{
+ const a=read("app/api/applications/route.ts"),p=read("app/candidatures/page.tsx");
+ assert.match(a,/submittedAt:app.submittedAt\?\?null/);
+ assert.match(a,/envoyees:results.filter\(a=>Boolean\(a.submittedAt\)/);
+ assert.match(p,/date\(app.submittedAt\)/);
+ assert.match(p,/date\(app.viewedAt\)/);
+ assert.match(p,/Missing dates are not inferred/);
+ assert.match(p,/sessionEpoch.current!==epoch/);
+});
