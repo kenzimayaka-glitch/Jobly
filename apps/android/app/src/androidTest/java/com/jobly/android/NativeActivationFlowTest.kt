@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +32,8 @@ class NativeActivationFlowTest {
                     }
                     ActivationAction.SETUP -> {
                         assertEquals(setOf("identifier", "password", "confirmation"), body.keys().asSequence().toSet())
+                        assertEquals("testpass123",body.getString("password"))
+                        assertEquals("testpass123",body.getString("confirmation"))
                         NativeRecoveryReply(200, JSONObject().put("configured", true).put("emailVerificationRequired", true).put("identifier", "JB-TEST"))
                     }
                     ActivationAction.REQUEST_EMAIL -> NativeRecoveryReply(200, JSONObject().put("message", "accepted"))
@@ -46,8 +49,8 @@ class NativeActivationFlowTest {
         compose.onNodeWithText("Code temporaire (6 chiffres)").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
         compose.onNodeWithText("Activez votre accès").assertExists()
-        compose.onNode(hasText("Nouveau mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
-        compose.onNode(hasText("Confirmer le mot de passe") and hasSetTextAction()).performScrollTo().performTextReplacement("testpass123")
+        compose.onNodeWithTag("activation-new-password").performScrollTo().performClick().performTextReplacement("testpass123")
+        compose.onNodeWithTag("activation-confirm-password").performScrollTo().performClick().performTextReplacement("testpass123")
         compose.onNodeWithText("Configurer mon compte").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Confirmez votre e-mail", substring = false)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Confirmez votre e-mail").assertExists()
