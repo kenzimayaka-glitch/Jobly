@@ -18,15 +18,21 @@ import org.json.JSONObject
 
 internal data class NativeCareerRow(val title:String,val detail:String?,val score:Double?,val done:Boolean?,val step:Int?=null,val evidence:List<String> = emptyList())
 internal data class NativeRadarOffer(val id:String,val source:String,val title:String,val company:String?,val location:String?,val contract:String?,val remote:String?,val score:Double?,val expiresAt:Long?){val route:String get()="/jobs/"+id+"?source="+source}
-internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean,val radarOffers:List<NativeRadarOffer> = emptyList(),val goals:List<String> = emptyList(),val city:String?=null,val sampleSize:Int?=null)
+internal data class NativeCareerProjection(val kind:String,val readiness:Double?,val currentLevel:Int?,val targetLevel:Int?,val gapCount:Int?,val nextAction:String?,val rows:List<NativeCareerRow>,val truncated:Boolean,val radarOffers:List<NativeRadarOffer> = emptyList(),val goals:List<String> = emptyList(),val city:String?=null,val sampleSize:Int?=null,val screenState:String="ready")
 internal object NativeCareerProjectionContract {
     val routes=mapOf("/career-gps" to "gps","/career-gap" to "gap","/readiness" to "readiness","/opportunity-radar" to "radar")
+    fun empty(kind:String,state:String)=NativeCareerProjection(kind,null,null,null,null,null,emptyList(),false,screenState=state)
     fun isAvailable(offer:NativeRadarOffer,now:Long)=offer.expiresAt==null||offer.expiresAt>now
     val ctaActions=setOf("primaryCta","secondaryCta","refresh")
     val destinations=mapOf("careerOs" to "/career-os","careerJourney" to "/career-journey","careerGps" to "/career-gps","careerGap" to "/career-gap","careerReadiness" to "/readiness","careerRadar" to "/opportunity-radar")
     fun parse(o:JSONObject,route:String):NativeCareerProjection?=runCatching{
-        require(o.keys().asSequence().all{it in setOf("kind","readiness","currentLevel","targetLevel","gapCount","nextAction","rows","truncated","offers","goals","city","sampleSize")})
+        require(o.keys().asSequence().all{it in setOf("state","kind","readiness","currentLevel","targetLevel","gapCount","nextAction","rows","truncated","offers","goals","city","sampleSize")})
         val kind=routes[route]?:error("route");require(o.getString("kind")==kind)
+        if(o.has("state")){
+            require(o.keys().asSequence().toSet()==setOf("kind","state"))
+            val state=o.get("state") as String;require(state in setOf("loading","error"))
+            return@runCatching empty(kind,state)
+        }
         fun text(obj:JSONObject,k:String,max:Int):String?{val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
         fun number(obj:JSONObject,k:String,max:Int):Double?{val v=obj.opt(k);if(v==null||v==JSONObject.NULL)return null;require(v is Number&&v.toDouble().isFinite()&&v.toDouble() in 0.0..max.toDouble());return v.toDouble()}
         fun int(k:String,max:Int)=number(o,k,max)?.also{require(it==it.toInt().toDouble())}?.toInt()
@@ -72,6 +78,9 @@ internal object NativeCareerProjectionContract {
     var now by remember(data){mutableLongStateOf(System.currentTimeMillis())}
     LaunchedEffect(data){if(data.kind=="radar"){while(data.radarOffers.any{it.expiresAt!=null&&it.expiresAt>now}){delay(1000);now=System.currentTimeMillis()}}}
     val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";"radar"->"Opportunity Radar";else->"Career Readiness"}
+    if(data.screenState!="ready"){
+        NativeCareerStatusScreen(title,data.screenState,lang,onAction);return
+    }
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){

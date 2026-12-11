@@ -24,6 +24,15 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : états natifs des quatre parcours Career
+
+- Base 6735aedb13b1060238a1629caee8d7448b5a95b7. B8 48861803794 SUCCESS ; Android 48861803829 en cours au relevé ; candidat Career 2e59e8c3 Android 48860642140 SUCCESS et B8 48860641873 SUCCESS.
+- /career-gps, /career-gap, /readiness, /opportunity-radar : nouvel écran Compose autonome pour chargement, indisponibilité et expiration, squelette borné, indication accessible TalkBack, bouton reprise de lecture, aucune donnée personnelle dans ces états. Ouverture sur handshake propriétaire même avant la disponibilité du résultat, transition à la réponse réelle via changement de snapshot, contrôle de nonce/route/session maintenu. Les snapshots Career expirent après 120 s au plus, données effacées et état d'actualisation affiché ; seules les actions retour/actualisation sont admises hors état prêt. Les autres écrans et API restent inchangés, adaptation du pont Android uniquement.
+- Tests instrumentés pour quatre routes et états sans données, contrôle d'interdiction des champs et actions, test de contrat. Nouvelle recette CI à exécuter sur ce SHA. Le mode hors ligne continue à fermer les données privées ; véritable reprise native hors connexion, preuves hébergées et suppression complète des destinations Web de secours restent ouvertes.
+- Registre inchangé : 20 intégrales à qualifier, 32 partielles, 65 fallback. Aucun statut promu, aucun déploiement. Priorités suivantes : catalogue candidatures, Career Journey, export officiel CV et refonte UX des autres familles.
+
+---
+
 # 11/12/2026 — PASS 01 Android : mandat de refonte UX native et accès rapides
 
 - Base 2e59e8c37258f8c42fdadf2b424aaaaef5b60be0. Mandat explicite : terminer les 32 pages partielles en reconstruisant l'expérience Android (pas une copie du Web). Organisation métier par cartes/sections, 4 onglets principaux par rôle, tiroir pour destinations secondaires, menu contextuel, actions prioritaires immédiatement accessibles, zones tactiles 48dp min, grands caractères/RTL/TalkBack/réduction mouvement, thème blanc/jaune canari/bleu, portrait Talent et J’IA selon prompt maître. La complétude requiert les actions métier, chargement/erreur/empty, parité, et preuves ; aucun statut promu par simple présence Compose.

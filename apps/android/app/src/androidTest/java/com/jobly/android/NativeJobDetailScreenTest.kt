@@ -185,6 +185,23 @@ class NativeJobDetailScreenTest {
         assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gap"))
         nav.reset();assertFalse(nav.matchesCareerProjectionOwner("owner-1","/career-gps"))
     }
+    @Test fun careerStatusNeverCarriesPrivateRowsOrEnablesBusinessActions(){
+        for((route,kind) in NativeCareerProjectionContract.routes){
+            for(state in listOf("loading","error")){
+                val raw=JSONObject().put("kind",kind).put("state",state)
+                val data=requireNotNull(NativeCareerProjectionContract.parse(raw,route))
+                assertEquals(state,data.screenState);assertTrue(data.rows.isEmpty());assertTrue(data.radarOffers.isEmpty());assertNull(data.readiness)
+                assertNull(NativeCareerProjectionContract.parse(JSONObject(raw.toString()).put("rows",JSONArray()),route))
+                assertNull(NativeCareerProjectionContract.parse(JSONObject(raw.toString()).put("state","expired"),route))
+            }
+        }
+        var action=""
+        compose.setContent{AlphaDesignTheme("light"){NativeCareerProjectionScreen(NativeCareerProjectionContract.empty("gps","expired"),"fr",{action=it})}}
+        compose.onNodeWithText("Votre analyse doit être actualisée.").assertIsDisplayed()
+        compose.onNodeWithTag("native-career-retry").performClick()
+        compose.runOnIdle{assertEquals("refresh",action)}
+        compose.onNodeWithTag("native-career-primary").assertDoesNotExist()
+    }
     @Test fun careerEvidenceAndRoadmapStepsAreRouteBound(){
         val gps=JSONObject().put("kind","gps").put("rows",JSONArray().put(JSONObject().put("title","Fixture").put("step",3))).put("truncated",false)
         assertEquals(3,requireNotNull(NativeCareerProjectionContract.parse(gps,"/career-gps")).rows.single().step)

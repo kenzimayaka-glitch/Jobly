@@ -80,6 +80,8 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
   const preview=useRef<(()=>void)|null>(null);
   const attempt=useRef(0);
   const autoOpened=useRef<string|null>(null);
+  const projectionRadar=kind==="radar";
+  const projectionState=career.status==="error"||(projectionRadar&&feed.status==="error")?"error":career.status!=="ready"||!c||(projectionRadar&&(feed.status!=="ready"||feed.owner!==career.owner||feed.receivedAt===null))?"loading":"ready";
   const route=kind==="gps"?"/career-gps":kind==="gap"?"/career-gap":kind==="readiness"?"/readiness":kind==="radar"?"/opportunity-radar":null;
   useEffect(()=>{
     const clear=()=>{attempt.current++;preview.current?.();};
@@ -87,16 +89,17 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||session?.user.id!==career.owner)clear();});
     window.addEventListener("jobly:device-session-revoked",clear);window.addEventListener("pagehide",clear);window.addEventListener("offline",clear);
     return()=>{clear();subscription.unsubscribe();window.removeEventListener("jobly:device-session-revoked",clear);window.removeEventListener("pagehide",clear);window.removeEventListener("offline",clear);};
-  },[career.owner,route,c,lang,feed.owner,feed.jobs,feed.receivedAt]);
+  },[career.owner,route,c,lang,career.status,projectionRadar?feed.owner:null,projectionRadar?feed.jobs:null,projectionRadar?feed.receivedAt:null,projectionRadar?feed.status:null]);
   async function openNativeProjection(){
     const expected=career.owner;
     const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(v:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
     if(preview.current)return;
-    if(!alpha||!route||!c||career.status!=="ready"||!expected||!bridge||!navigator.onLine||location.pathname+location.search!==route||location.hash)return;
+    if(!alpha||!route||!expected||!bridge||!navigator.onLine||location.pathname+location.search!==route||location.hash)return;
     const radar=kind==="radar";
-    if(radar&&(feed.owner!==expected||feed.status!=="ready"||feed.receivedAt===null))return;
-    const expiresAt=radar?(feed.receivedAt??0)+120000:0;
-    if(radar&&expiresAt<=Date.now()){void feed.reload();return;}
+    if(radar&&feed.owner&&feed.owner!==expected)return;
+    const c:Partial<CareerOsData>=career.data??{};
+    const screenState=projectionState==="ready"&&radar&&(feed.receivedAt??0)+120000<=Date.now()?"error":projectionState;
+    const expiresAt=radar&&screenState==="ready"?(feed.receivedAt??0)+120000:Date.now()+120000;
     const seq=++attempt.current;
     const active=()=>attempt.current===seq&&navigator.onLine&&location.pathname+location.search===route&&!location.hash;
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
@@ -115,8 +118,8 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const ranked=validRadar.filter(j=>{const key=j.source+":"+j.id;if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>(evaluated(b)??-1)-(evaluated(a)??-1));
     const offers=ranked.slice(0,4).map(j=>({id:j.id,source:j.source,title:clean(j.title,240),company:clean(j.company?.name,180),location:clean(j.location,180),contract:clean(j.contractType,80),remote:clean(j.remoteMode,80),score:evaluated(j),expiresAt:offerExpiry(j)}));
     const goals=Array.isArray(c.goals)?c.goals.map(g=>clean(g,240)).filter(Boolean).slice(0,20):[];
-    const payload=radar?{kind:"radar",rows:[],truncated:ranked.length>4||validRadar.length!==feed.jobs.length||(Array.isArray(c.goals)&&goals.length!==c.goals.length),offers,goals,city:clean(c.targetCity,180),sampleSize:feed.jobs.length}:snapshot;
-    if(radar&&(feed.jobs.length>40||expiresAt<=Date.now()))return;
+    const payload=screenState!=="ready"?{kind,state:screenState}:radar?{kind:"radar",rows:[],truncated:ranked.length>4||validRadar.length!==feed.jobs.length||(Array.isArray(c.goals)&&goals.length!==c.goals.length),offers,goals,city:clean(c.targetCity,180),sampleSize:feed.jobs.length}:snapshot;
+    if(screenState==="ready"&&radar&&(feed.jobs.length>40||expiresAt<=Date.now()))return;
     const destinations:Record<string,string>={careerOs:"/career-os",careerJourney:"/career-journey",careerGps:"/career-gps",careerGap:"/career-gap",careerReadiness:"/readiness",careerRadar:"/opportunity-radar"};
     const nonce=crypto.randomUUID();let timer:number|undefined;let connected=false;
     const close=()=>{window.clearTimeout(timer);try{bridge.postMessage(JSON.stringify({type:"close",owner:expected,nonce}));}catch{}if(bridge.onmessage===receive)bridge.onmessage=null;if(preview.current===close)preview.current=null;};
@@ -125,7 +128,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
       if(msg.action!=="radarOffer"&&msg.value!=="")return;
       if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(msg.action==="web"||msg.action==="closed"){close();return;}
-      if(connected&&radar&&msg.action==="radarOffer"){
+      if(connected&&screenState==="ready"&&radar&&msg.action==="radarOffer"){
         const chosen=offers.find(o=>"/jobs/"+o.id+"?source="+o.source===msg.value);
         if(!chosen||expiresAt<=Date.now()||(chosen.expiresAt??Infinity)<=Date.now()){close();return;}
         const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected||expiresAt<=Date.now()||(chosen.expiresAt??Infinity)<=Date.now())return;
@@ -136,6 +139,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
         const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
         close();autoOpened.current=null;await Promise.all([career.reload(),...(radar?[feed.reload()]:[])]);return;
       }
+      if(screenState!=="ready"||expiresAt<=Date.now())return;
       const target=msg.action==="primaryCta"?cta.primary:msg.action==="secondaryCta"?cta.secondary:Object.prototype.hasOwnProperty.call(destinations,msg.action)?destinations[msg.action]:null;
       if(!target||target===route)return;
       const fresh=await getSupabaseClient().auth.getSession();if(preview.current!==close||!active()||fresh.data.session?.user.id!==expected)return;
@@ -148,11 +152,11 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
 
   // Wait for the existing BottomNav owner/route handshake before automatic Compose entry.
   useEffect(()=>{
-    if(!alpha||!route||!career.owner||career.status!=="ready"||!c||(kind==="radar"&&(feed.status!=="ready"||feed.owner!==career.owner)))return;
-    const key=route+":"+career.owner;const tryOpen=()=>{if(autoOpened.current===key||!navigator.onLine||document.documentElement.dataset.joblyNativeTabs!=="true"||location.pathname!==route||location.search||location.hash)return;autoOpened.current=key;void openNativeProjection();};
+    if(!alpha||!route||!career.owner||(kind==="radar"&&feed.owner&&feed.owner!==career.owner))return;
+    const key=route+":"+career.owner+":"+projectionState+":"+(kind==="radar"?feed.receivedAt??0:0);const tryOpen=()=>{if(autoOpened.current===key||!navigator.onLine||document.documentElement.dataset.joblyNativeTabs!=="true"||location.pathname!==route||location.search||location.hash)return;autoOpened.current=key;void openNativeProjection();};
     const observer=new MutationObserver(tryOpen);observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-jobly-native-tabs"]});
     const timer=window.setTimeout(tryOpen,150);return()=>{observer.disconnect();window.clearTimeout(timer);};
-  },[alpha,route,career.owner,career.status,c,kind,feed.status,feed.owner,feed.receivedAt,lang]);
+  },[alpha,route,career.owner,career.status,c,kind,projectionState,projectionRadar?feed.status:null,projectionRadar?feed.owner:null,projectionRadar?feed.receivedAt:null,lang]);
   const loading = (needsCareer && career.status === "loading") || (needsJobs && feed.status === "loading");
   const failed = (needsCareer && career.status === "error") || (needsJobs && feed.status === "error");
 

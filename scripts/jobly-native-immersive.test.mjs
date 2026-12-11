@@ -238,7 +238,7 @@ test("Radar uses owner-bound sampled offers with evaluated scores and exact expi
  assert.match(n,/offers.length\(\)<=4/);
  assert.match(n,/seen.add\(source\+":"\+id\)/);
  assert.match(a,/projection.radarOffers.none\{it.route==value/);
- assert.match(a,/projectionSnapshot\?\.kind=="radar"&&expires-System.currentTimeMillis\(\) !in 1L\.\.120000L/);
+ assert.match(a,/projectionSnapshot!=null&&expires-System.currentTimeMillis\(\) !in 1L\.\.120000L/);
  assert.match(p,/feed.owner!==expected/);
  assert.match(p,/feed.receivedAt\?\?0\)\+120000/);
  assert.match(p,/Array.isArray\(j.matchBreakdown\)/);
@@ -672,4 +672,14 @@ test("B6 mobile quick access is a responsive native grid with route-authorized c
  assert.match(n,/NativeB6CatalogContract.permits\(data,action.action,action.value\)/);
  assert.match(c,/NativeB6ShortcutGrid\(data,lang,onAction\)/);
  assert.ok(c.indexOf("NativeB6ShortcutGrid(data,lang,onAction)")<c.indexOf("items(visible,key="));
+});
+
+
+test("Four Android Career views have bounded native loading, error and expiry states without private data",()=>{
+ const p=read("components/career/CareerSurface.tsx"),n=read(k+"NativeCareerProjectionScreen.kt"),m=read(k+"MainActivity.kt"),ui=read(k+"NativeCareerStatusScreen.kt");
+ assert.match(p,/screenState!=="ready"\?\{kind,state:screenState\}/);
+ assert.match(n,/o.keys\(\).asSequence\(\).toSet\(\)==setOf\("kind","state"\)/);
+ assert.match(m,/NativeCareerProjectionContract.empty\(projectionSnapshot.kind,"expired"\)/);
+ assert.match(m,/projection.screenState!="ready"&&\(action !in setOf\("web","refresh"\)/);
+ assert.match(ui,/AlphaSkeletonCard/);assert.match(ui,/native-career-retry/);
 });
