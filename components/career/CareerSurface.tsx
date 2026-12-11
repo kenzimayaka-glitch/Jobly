@@ -101,7 +101,7 @@ export default function CareerSurface({ kind }: { kind: CareerKind }) {
     const active=()=>attempt.current===seq&&navigator.onLine&&location.pathname+location.search===route&&!location.hash;
     const session=await getSupabaseClient().auth.getSession().catch(()=>null);
     if(!active()||session?.data.session?.user.id!==expected)return;
-    preview.current?.();
+    if(preview.current)return;
     const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\u0000-\u001f\u007f-\u009f]/g," ").trim().slice(0,max):null;
     const score=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=100?v:null;
     const level=(v:unknown)=>typeof v==="number"&&Number.isInteger(v)&&v>=0&&v<=100?v:null;

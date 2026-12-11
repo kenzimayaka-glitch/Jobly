@@ -1,3 +1,23 @@
+# Addendum JOBLY Immersive 360° — 11 décembre 2026
+
+Le document historique v2.0 ci-dessous est conservé. Pour les surfaces de la refonte, les décisions du [prompt maître et ses addenda](docs/design/JOBLY-PROMPT-MAITRE-IMMERSIVE-360-20261210.md) prévalent sur les couleurs historiques : blanc #FFFFFF, jaune canari #FFD600, bleu électrique #0066FF, texte #111827 sur jaune, palette secondaire validée, contraste réel. Aucune modification des exigences de portrait, motion ou J'IA Ultra.
+
+## Catalogue d'industrialisation B1 — première implémentation
+
+| Primitive | Réutilisation réelle | État |
+|---|---|---|
+| AlphaDesignTheme / AlphaDesign | thème M3, formes, typographie, préférence motion du shell | étendu, CI à vérifier |
+| AlphaImmersiveHeading | offres, 4 Career, catalogue B6 | codé, à qualifier |
+| AlphaImmersiveCard | offres, Career, détails, candidatures, CV, catalogue B6, aperçu géographique | codé, opaque à contraste contrôlé ; blur réel restant |
+| AlphaImmersiveButton | ouverture offre, CTA Career, consultation B6 | codé, pression 0,97, haptique conditionnelle, cible 48dp ; morphing confirmé non livré |
+| AlphaMetricProgress | Career, détail offre, missions | codé, valeur réelle et sémantique finale |
+| AlphaSkeletonCard | chargement offres/B6 | codé, transition bornée, sans boucle ; shimmer complet restant |
+| alphaContentGutter | listes/détails des familles concernées | codé, espacement adaptatif ; tablette/fold à tester |
+
+Les composants visuels ne manipulent ni API ni données privées. Aucun changement des contrats d'actions. Ce socle n'est pas une certification d'esthétique ni de complétude des routes. Restent notamment le vrai glassmorphism avec fallback, Bento adaptatif avancé, shared elements, morphing sur confirmation serveur, scroll motion natif, rétractation native, photos et Ultra, captures, mesures et accessibilité. Utiliser les primitives existantes et les étendre selon les exigences résiduelles, pas de seconde bibliothèque concurrente.
+
+---
+
 # JOBLY Design System v2.0
 ## Palette & Guidelines - 13 septembre 2026
 

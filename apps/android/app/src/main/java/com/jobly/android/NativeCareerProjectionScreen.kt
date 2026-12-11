@@ -63,43 +63,43 @@ internal object NativeCareerProjectionContract {
     val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";"radar"->"Opportunity Radar";else->"Career Readiness"}
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
-            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
-                item{Text(title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"))}
+            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("native-career-projection").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+                item{AlphaImmersiveHeading(title,label("Analyse enregistrée par JOBLY","Recorded JOBLY assessment"))}
                 if(data.kind=="radar"){
-                    item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         Text(label("Objectifs professionnels","Career goals"),style=MaterialTheme.typography.titleMedium)
                         if(data.goals.isEmpty())Text(label("Aucun objectif affiché","No goal displayed")) else data.goals.forEach{Text(it)}
                         data.city?.let{Text(label("Ville cible","Target city")+" : "+it)}
                         Text(label("Échantillon consulté","Sample reviewed")+" : "+data.sampleSize)
                     }}}
                     if(data.radarOffers.isEmpty())item{Text(label("Aucune offre dans cet aperçu","No offers in this preview"))}
-                    items(data.radarOffers,key={it.source+":"+it.id}){offer->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    items(data.radarOffers,key={it.source+":"+it.id}){offer->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         Text(offer.title,style=MaterialTheme.typography.titleMedium);offer.company?.let{Text(it)}
                         Text(listOfNotNull(offer.location,offer.contract,offer.remote).joinToString(" · "))
                         Text(label("Source","Source")+" : "+if(offer.source=="recruiter")label("Recruteur","Recruiter")else label("Découverte","Discovery"))
                         Text(label("Compatibilité","Match")+" : "+score(offer.score))
-                        Button(onClick={onOffer(offer.route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-radar-offer-"+offer.source+"-"+offer.id)){Text(label("Consulter l’offre","View offer"))}
+                        AlphaImmersiveButton(onClick={onOffer(offer.route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-radar-offer-"+offer.source+"-"+offer.id)){Text(label("Consulter l’offre","View offer"))}
                     }}}
                 }else{
-                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                item{AlphaImmersiveCard(Modifier.fillMaxWidth(),featured=true){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
                     Text(score(data.readiness),style=MaterialTheme.typography.headlineLarge)
                     if(data.kind=="readiness")data.readiness?.let{value->Text(when{value>=75->label("Niveau de préparation élevé","High readiness");value>=45->label("Niveau de préparation intermédiaire","Intermediate readiness");else->label("Préparation à renforcer","Readiness needs improvement")})}
-                    data.readiness?.let{LinearProgressIndicator(progress={it.toFloat()/100f},modifier=Modifier.fillMaxWidth())}
+                    data.readiness?.let{AlphaMetricProgress(it.toFloat()/100f)}
                     if(data.kind!="readiness")Text(label("Écarts","Gaps")+" : "+(data.gapCount?.toString()?:"—"))
                     if(data.kind=="gps"){Text((data.currentLevel?.let{"L$it"}?:"—")+" → "+(data.targetLevel?.let{"L$it"}?:"—"));Text(data.nextAction?:label("Aucune priorité enregistrée","No recorded priority"))}
                 }}}
                 item{Text(when(data.kind){"gps"->label("Feuille de route","Roadmap");"gap"->label("Priorités","Priorities");else->label("Dimensions de préparation","Readiness dimensions")},Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
                 if(data.rows.isEmpty())item{Text(label("Aucun élément à afficher","No items to display"))}
-                items(data.rows){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                items(data.rows){row->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(row.title,style=MaterialTheme.typography.titleMedium)
                     row.detail?.let{Text(it)}
                     if(data.kind=="gps")Text(when(row.done){true->label("Terminée","Completed");false->label("À réaliser","Pending");null->label("État inconnu","Unknown status")})
-                    if(data.kind=="readiness"){Text(score(row.score));row.score?.let{LinearProgressIndicator(progress={it.toFloat()/100f},modifier=Modifier.fillMaxWidth())}}
+                    if(data.kind=="readiness"){Text(score(row.score));row.score?.let{AlphaMetricProgress(it.toFloat()/100f)}}
                 }}}
                 }
                 if(data.truncated)item{Text(label("Liste partielle. Consultez la vue complète.","Partial list. See full view."))}
-                item{Button(onClick={onAction("primaryCta")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-primary")){Text(when(data.kind){"gps"->"Career OS";"gap","readiness"->"Career Brain";else->label("Opportunités","Opportunities")})}}
+                item{AlphaImmersiveButton(onClick={onAction("primaryCta")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-primary")){Text(when(data.kind){"gps"->"Career OS";"gap","readiness"->"Career Brain";else->label("Opportunités","Opportunities")})}}
                 item{OutlinedButton(onClick={onAction("secondaryCta")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-secondary")){Text(when(data.kind){"gps"->label("Mes candidatures","My applications");"readiness"->label("Mes CV","My CVs");else->label("Offres d’emploi","Job offers")})}}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-projection-full")){Text(label("Vue complète","Full view"))}}
                 items(NativeCareerProjectionContract.destinations.entries.filter{NativeCareerProjectionContract.routes[it.value]!=data.kind}.toList(),key={it.key}){entry->

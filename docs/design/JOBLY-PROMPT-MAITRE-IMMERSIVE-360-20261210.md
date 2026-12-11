@@ -1,6 +1,16 @@
 # JOBLY — PROMPT MAÎTRE DE REFONTE IMMERSIVE 360°
 Version 1.4 — 10 décembre 2026 — mandat validé par le propriétaire. Révision d'audit : b8ed3db734fcb46aa52aa00bd543a09ae6c5b260. Ce document est un mandat exécutable par une IA de développement disposant du dépôt et d'un environnement de build, pas une attestation de refonte livrée.
 
+## Addendum d'exécution v1.7 — Industrialisation du rendu et portage massif (11 décembre 2026)
+
+Mandat propriétaire : exécuter le prompt 01 d'industrialisation immersive et actualiser le cahier des charges. Cet addendum précise la méthode B0/B1/G/H/J, sans supprimer, réduire ni remplacer les exigences v1.1–v1.6 ni les choix esthétiques validés. Les règles de non-dérapage v1.6 restent intégralement applicables.
+
+- Le Web est référentiel fonctionnel (117 routes / 218 handlers au dernier registre, à réconcilier) ; le prompt maître est référentiel esthétique et expérientiel ; Compose Material 3 / Navigation 3 stable compatible est le moteur de rendu. Préserver backend, droits, états et actions ; ne pas reproduire l'ancien style Web ni dégrader le portrait/J'IA Ultra. Aucune substitution WebView définitive.
+- B1 : inventaire des primitives existantes avant ajout ; centraliser les tokens, cartes, boutons, indicateurs, formulaires, états, transitions, shell et composants médias selon pertinence. Appliquer aux vrais écrans, pas à un catalogue isolé. Une primitive n'est qualifiée qu'avec preuve d'intégration, accessibilité, performance, rendu et tests. Réduction de motion et données réelles obligatoires ; pas d'animation bloquante, de haptique de succès avant réponse réelle, de glassmorphism simulé présenté comme blur ou de données fictives.
+- B2–B7 : portage par familles en réutilisant les composants validés. BULK unique : PASS 01 cible 52/117 (32 partielles à achever), PASS 02 77/117, PASS 03 102/117, PASS 04 117/117 ; réconcilier la base avant chaque passe. Des routes peuvent partager un écran sans perdre de cas d'usage. B8 et B9 restent transverses ; construction et qualification indépendantes peuvent avancer simultanément selon J.
+- Garde de rendu : exigences D/F/H/I et addendum v1.5 inchangées, notamment profondeur, portrait à droite, parallaxe approuvée, shared elements, animations, navigation adaptative, contraste, clair/sombre, motion réduite, photos authentiques et J'IA Ultra. Pas d'extension arbitraire des effets aux formulaires critiques. Ne pas confondre fondation opaque, prototype, preuve visuelle et qualification finale.
+- Sortie : composants et consommateurs réels, matrice des familles/contraintes, preuves CI au SHA exact, captures réelles anonymisées et mesures sur appareils selon J. Aucun vert anticipé, aucun changement de production, de secrets, de données ou d'IAM. Mettre à jour Statut.md et le registre de continuité à chaque passe.
+
 ## Addendum impératif v1.6 — Verrou de non-dérapage et exclusivité d'exécution (11 décembre 2026)
 
 **Mandat explicite du propriétaire — règle de gouvernance obligatoire jusqu'à livraison intégrale à 100 %.** Le présent prompt maître, ses addenda validés et les exigences métier existantes dont il impose la préservation constituent l'unique périmètre d'exécution autorisé. Cette règle complète les exigences précédentes sans en supprimer, en modifier ni en réduire aucune.

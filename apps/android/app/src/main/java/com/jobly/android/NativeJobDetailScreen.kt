@@ -54,7 +54,7 @@ internal object NativeJobDetailCopy {
 @Composable internal fun NativeJobDetailScreen(data:NativeJobDetailData,lang:String,onFull:()->Unit,onBack:()->Unit,modifier:Modifier=Modifier,onAction:(String)->Unit={}){
     fun label(k:String)=NativeJobDetailCopy.text(k,lang)
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
-        LazyColumn(modifier.fillMaxSize().testTag("native-job-detail").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+        LazyColumn(modifier.fillMaxSize().testTag("native-job-detail").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
             item{
                 OutlinedButton(onClick=onBack,modifier=Modifier.heightIn(min=48.dp)){Text(NativeTalentCopy.text("Emplois",lang))}
                 Text(label("detail"),style=MaterialTheme.typography.labelLarge)
@@ -66,20 +66,20 @@ internal object NativeJobDetailCopy {
                 if(data.canShare)OutlinedButton(onClick={onAction("detailShare")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-share")){Text(label("share"))}
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-full")){Text(label("full"))}
             }
-            if(data.facts.isNotEmpty())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){data.facts.forEach{Text(it)}}}}
-            item{Card(Modifier.fillMaxWidth()){
+            if(data.facts.isNotEmpty())item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){data.facts.forEach{Text(it)}}}}
+            item{AlphaImmersiveCard(Modifier.fillMaxWidth()){
                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("match"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
                     Text(NativeTalentHomeContract.percent(data.offer.match),style=MaterialTheme.typography.headlineLarge)
                     if(data.offer.match==null)Text(label("unknown"))
-                    else LinearProgressIndicator(progress={data.offer.match.coerceIn(0,100)/100f},modifier=Modifier.fillMaxWidth())
+                    else AlphaMetricProgress(data.offer.match.coerceIn(0,100)/100f)
                     data.confidence?.let{Text(label("confidence")+" : "+NativeTalentHomeContract.percent(it))}
                     data.criteria.forEach{criterion->Text(criterion.title,style=MaterialTheme.typography.titleSmall);Text(label(criterion.status)+" · "+NativeTalentHomeContract.percent(criterion.score))}
                 }
             }}
-            if(!data.companyDescription.isNullOrBlank())item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("company"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium);Text(data.companyDescription)}}}
+            if(!data.companyDescription.isNullOrBlank())item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("company"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium);Text(data.companyDescription)}}}
             items(data.sections,key={it.key}){section->
-                Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(section.title,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
                     section.items.forEachIndexed{i,line->Text(when(section.kind){"steps"->"${i+1}. $line";"bullets"->"• $line";else->line})}
                 }}
@@ -110,7 +110,7 @@ internal object NativeApplicationReviewContract {
     LazyColumn(modifier.fillMaxSize().testTag("native-application-review").padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         item{Text(label("Revue de candidature","Application review"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
         item{Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
-        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(when(data.status){"PREPARED","USER_REVIEW"->label("À relire avant envoi","Review before sending");"SUBMITTING"->label("En cours de traitement","Processing");"SUBMITTED"->label("Envoi confirmé","Submission confirmed");else->label("Statut à consulter","Check status")},style=MaterialTheme.typography.titleMedium)
             listOf(label("Lettre","Letter") to data.hasLetter,label("CV","CV") to data.hasCv,label("Destinataire","Recipient") to data.hasRecipient).forEach{(name,present)->Text(name+" · "+if(present)label("Disponible","Available") else label("À vérifier","Check required"))}
         }}}
@@ -170,17 +170,17 @@ internal object NativeApplicationTimelineContract {
             TextButton(onClick={action=null;input="";confirmed=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Annuler","Cancel"))}
         }}
     }
-    LazyColumn(modifier.fillMaxSize().testTag("native-application-timeline").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+    LazyColumn(modifier.fillMaxSize().testTag("native-application-timeline").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("Suivi de candidature","Application tracking"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
-        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Statut actuel enregistré","Current recorded status"),style=MaterialTheme.typography.titleMedium)
             Text(when(data.status){"DISCOVERED"->label("Brouillon","Draft");"PREPARED"->label("Préparée","Prepared");"USER_REVIEW"->label("À relire","To review");"SUBMITTING"->label("En cours d’envoi","Sending");"SUBMITTED"->label("Envoyée","Submitted");"ACKNOWLEDGED"->label("Consultée","Viewed");"INTERVIEW"->label("Entretien","Interview");"OFFER"->label("Acceptée","Accepted");"REJECTED"->label("Refusée","Rejected");else->label("Statut à consulter","Check status")})
         }}}
         item{Text(label("Jalons enregistrés","Recorded milestones"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)}
         if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
-        items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
-        data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
-        if(candidate&&data.status in setOf("DISCOVERED","SUBMITTED","ACKNOWLEDGED","INTERVIEW"))item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        items(events,key={it.first}){event->AlphaImmersiveCard(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
+        data.interviewAt?.let{value->item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
+        if(candidate&&data.status in setOf("DISCOVERED","SUBMITTED","ACKNOWLEDGED","INTERVIEW"))item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(data.status=="DISCOVERED")OutlinedButton(onClick={select("timelineProof")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Joindre une preuve","Attach proof"))}
             if(data.status in setOf("SUBMITTED","ACKNOWLEDGED"))OutlinedButton(onClick={select("timelineInterview")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Déclarer un entretien","Record interview"))}
             if(data.status in setOf("SUBMITTED","ACKNOWLEDGED","INTERVIEW"))OutlinedButton(onClick={select("timelineDecision")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Déclarer un résultat","Record result"))}
@@ -248,23 +248,23 @@ internal object NativeCvHubContract {
     var confirm by remember(draft){mutableStateOf(false)}
     fun send(action:String){val json=org.json.JSONObject(edited.toMap()).toString();if(NativeCvHubContract.permits(action,json,draft))onEdit(action,json)}
     val labels=mapOf("fullName" to label("Nom complet","Full name"),"headline" to label("Titre professionnel","Professional headline"),"email" to "Email","phone" to label("Téléphone","Phone"),"summary" to label("Résumé professionnel","Professional summary"),"skills" to label("Compétences","Skills"),"experience" to label("Expériences professionnelles","Work experience"),"education" to label("Formation / certifications","Education / certifications"))
-    LazyColumn(modifier.fillMaxSize().testTag("native-cv-hub").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+    LazyColumn(modifier.fillMaxSize().testTag("native-cv-hub").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
         item{Text(label("CV et documents","CV and documents"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
         if(draft!=null){
             items(NativeCvHubContract.limits.keys.toList(),key={it}){key->OutlinedTextField(edited[key].orEmpty(),{edited[key]=it.take(NativeCvHubContract.limits.getValue(key));confirm=false},label={Text(labels.getValue(key))},modifier=Modifier.fillMaxWidth().testTag("native-cv-field-"+key),singleLine=key in setOf("fullName","headline","email","phone"),minLines=if(key in setOf("summary","skills","experience","education"))3 else 1)}
             item{Text(label("Les champs édités restent dans cette session. Le profil et les compétences sont synchronisés à l’enregistrement.","Edited fields stay in this session. Profile and skills are synchronized when saved."));Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(confirm,{confirm=it});Text(label("Je confirme les modifications.","I confirm the changes."))};Button(onClick={send("cvEditSave")},enabled=confirm,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-save")){Text(label("Enregistrer","Save"))};OutlinedButton(onClick={send("cvEditPreview")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Voir le CV","Preview CV"))}}
         }
-        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Mon espace CV","My CV workspace"),style=MaterialTheme.typography.titleLarge)
             Text(label("Importer, modifier, prévisualiser et exporter avec les droits de votre compte.","Import, edit, preview and export using your account permissions."))
             Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-workspace")){Text(label("Ouvrir mes CV","Open my CVs"))}
         }}}
-        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Atelier CV","CV studio"),style=MaterialTheme.typography.titleLarge)
             Text(label("Versions professionnelle et ATS.","Professional and ATS versions."))
             OutlinedButton(onClick={onAction("cvStudio")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Ouvrir l’atelier","Open studio"))}
         }}}
-        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(label("Document original","Original document"),style=MaterialTheme.typography.titleLarge)
             Text(label("Consulter le PDF original s’il est disponible.","View the original PDF if available."))
             OutlinedButton(onClick={onAction("cvOriginal")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-cv-original")){Text(label("Consulter le document original","View original document"))}
@@ -353,34 +353,34 @@ internal object NativeCareerJourneyContract {
     fun actionLabel(action:String)=when(action){"ACCEPT"->label("Accepter","Accept");"REFUSE"->label("Refuser","Refuse");"DEFER"->label("Reporter","Defer");"COMPLETE"->label("Terminer","Complete");"ABANDON"->label("Abandonner","Abandon");else->action}
     Dialog(onDismissRequest={if(pending!=null)pending=null else if(form!=null)form=null else onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
-            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().testTag("native-career-journey").padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+            LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().testTag("native-career-journey").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text("Career Journey 360°",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Votre progression enregistrée","Your recorded progress"))}
-                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(label("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
                     Text(data.readiness?.let{"$it %"}?:"—",style=MaterialTheme.typography.headlineLarge)
-                    data.readiness?.let{LinearProgressIndicator(progress={it/100f},modifier=Modifier.fillMaxWidth())}
+                    data.readiness?.let{AlphaMetricProgress(it/100f)}
                     Text(label("Écarts","Gaps")+" : "+(data.gaps?.toString()?:"—"))
                     Text(label("Missions","Missions")+" : "+(data.missions?.toString()?:"—"))
                     Text(label("Objectifs","Goals")+" : "+(data.goals?.toString()?:"—"))
                     Text(label("Suivi","Follow-up")+" : "+when(data.followUp){true->label("Activé","Enabled");false->label("Désactivé","Disabled");null->"—"})
                 }}}
-                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"))}}}
+                item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Prochaine priorité","Next priority"),style=MaterialTheme.typography.titleMedium);Text(data.nextAction?.takeIf{it.isNotBlank()}?:label("Aucune priorité enregistrée","No recorded priority"))}}}
                 item{Button(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-career-full")){Text(label("Ouvrir le parcours complet","Open full journey"))}}
                 item{Text(label("Mes objectifs","My goals"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
-                items(data.goalRows,key={"goal:"+it.id}){goal->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(goal.title,style=MaterialTheme.typography.titleMedium);goal.description?.let{Text(it)}}}}
+                items(data.goalRows,key={"goal:"+it.id}){goal->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(goal.title,style=MaterialTheme.typography.titleMedium);goal.description?.let{Text(it)}}}}
                 item{OutlinedButton(onClick={form="CREATE_GOAL";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-goal")){Text(label("Créer un objectif","Create goal"))}}
                 item{Text(label("Mes missions","My missions"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
-                items(data.missionRows,key={"mission:"+it.id}){mission->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                items(data.missionRows,key={"mission:"+it.id}){mission->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(mission.title,style=MaterialTheme.typography.titleMedium);mission.objective?.let{Text(it)}
                     Text(when(mission.status){"PROPOSED"->label("Proposée","Proposed");"ACCEPTED"->label("Acceptée","Accepted");"IN_PROGRESS"->label("En cours","In progress");"DEFERRED"->label("Reportée","Deferred");"COMPLETED"->label("Terminée","Completed");"ABANDONED"->label("Abandonnée","Abandoned");else->label("Statut inconnu","Unknown status")})
-                    Text(mission.progress?.let{"$it %"}?:"—");mission.progress?.let{LinearProgressIndicator(progress={it/100f},modifier=Modifier.fillMaxWidth())}
+                    Text(mission.progress?.let{"$it %"}?:"—");mission.progress?.let{AlphaMetricProgress(it/100f)}
                     OutlinedButton(onClick={evidenceMission=mission.id;title="";detail="";metric="";metricValue="";unit="";form="ADD_EVIDENCE"},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-evidence-"+mission.id)){Text(label("Déclarer une preuve de terrain","Record field evidence"))}
                     NativeCareerJourneyContract.allowed(mission.status).forEach{action->OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","UPDATE_MISSION").put("missionId",mission.id).put("missionAction",action).put("expectedStatus",mission.status))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-"+action+"-"+mission.id)){Text(actionLabel(action))}}
                 }}}
                 item{OutlinedButton(onClick={form="CREATE_MISSION";title="";detail=""},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-new-mission")){Text(label("Créer une mission","Create mission"))}}
                 item{Text(label("Recommandations professionnelles","Career recommendations"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
                 if(data.recommendationRows.isEmpty())item{Text(label("Aucune recommandation affichée","No recommendations displayed"))}
-                items(data.recommendationRows,key={"recommendation:"+it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                items(data.recommendationRows,key={"recommendation:"+it.id}){row->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(row.title,style=MaterialTheme.typography.titleMedium)
                     row.rationale?.let{Text(it)}
                     row.type?.let{Text(it,style=MaterialTheme.typography.labelMedium)}
@@ -388,7 +388,7 @@ internal object NativeCareerJourneyContract {
                 }}}
                 item{OutlinedButton(onClick={prepare(org.json.JSONObject().put("action","RECOMMEND"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-recommend")){Text(label("Actualiser les recommandations","Refresh recommendations"))}}
                 item{Text(label("Revues périodiques","Periodic reviews"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)}
-                item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                item{AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(label("Fréquence enregistrée","Recorded frequency")+" : "+when(data.reviewFrequency){"WEEKLY"->label("Hebdomadaire","Weekly");"MONTHLY"->label("Mensuelle","Monthly");"OFF"->label("Désactivée","Off");else->"—"})
                     if(data.canPeriodicReview!=true)Text(label("Vérifiez les droits de votre formule dans le parcours complet.","Check your plan permissions in the full journey."))
                     else if(data.followUp!=true)Text(label("Le consentement de suivi est nécessaire.","Follow-up consent is required."))
@@ -397,7 +397,7 @@ internal object NativeCareerJourneyContract {
                         if(data.reviewFrequency in setOf("WEEKLY","MONTHLY"))Button(onClick={prepare(org.json.JSONObject().put("action","CREATE_REVIEW"))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-journey-review")){Text(label("Créer une revue maintenant","Create review now"))}
                     }
                 }}}
-                items(data.reviewRows,key={"review:"+it.id}){row->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                items(data.reviewRows,key={"review:"+it.id}){row->AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     if(row.periodStart!=null&&row.periodEnd!=null)Text(row.periodStart+" — "+row.periodEnd,style=MaterialTheme.typography.labelMedium)
                     Text(row.summary)
                     Text(label("Terminées","Completed")+" : "+(row.completed?.toString()?:"—"))

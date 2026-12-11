@@ -100,7 +100,7 @@ internal object NativeB6MobilityFormContract {
     val a=NativeB6MobilityFormContract.point(from)?:return
     val b=NativeB6MobilityFormContract.point(to)?:return
     val en=lang=="en";val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary
-    Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    AlphaImmersiveCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(if(en)"Geographic overview" else "Aperçu géographique",style=MaterialTheme.typography.titleMedium)
         Text(from.title+" → "+to.title)
         Canvas(Modifier.fillMaxWidth().height(132.dp).semantics{contentDescription=from.title+" — "+to.title}){

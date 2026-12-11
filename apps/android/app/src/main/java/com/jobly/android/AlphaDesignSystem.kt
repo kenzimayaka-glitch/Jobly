@@ -4,6 +4,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -75,7 +77,11 @@ internal fun joblyColorScheme(dark: Boolean): ColorScheme = if (dark) {
         outline = AlphaDesign.Slate, outlineVariant = AlphaDesign.Pearl,
         error = AlphaDesign.Error, onError = Color.White)
 }
-@Composable internal fun AlphaDesignTheme(mode: String, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = joblyColorScheme(alphaDark(mode)),
-        typography = AlphaDesign.typography, shapes = AlphaDesign.shapes, content = content)
+// Reuse the shell's verified OS motion preference; standalone previews default to static.
+internal val LocalAlphaMotion = staticCompositionLocalOf { false }
+@Composable internal fun AlphaDesignTheme(mode: String, motion: Boolean = false, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAlphaMotion provides motion) {
+        MaterialTheme(colorScheme = joblyColorScheme(alphaDark(mode)),
+            typography = AlphaDesign.typography, shapes = AlphaDesign.shapes, content = content)
+    }
 }

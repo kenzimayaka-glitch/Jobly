@@ -74,9 +74,9 @@ internal object NativeJobsCopy {
     val shown=remember(data.offers,query,filter){NativeJobsContract.filter(data.offers.orEmpty(),query,filter)}
     fun label(key:String)=NativeJobsCopy.text(key,lang)
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar")LayoutDirection.Rtl else LayoutDirection.Ltr){
-        LazyColumn(modifier.fillMaxSize().testTag("native-jobs-list").padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
+        LazyColumn(modifier.fillMaxSize().testTag("native-jobs-list").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
             item {
-                Text(label("title"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
+                AlphaImmersiveHeading(label("title"))
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("full"))}
                 if(data.basketCount!=null&&data.basketCount>0)OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("review")+" ("+data.basketCount+")")}
                 Text(NativeTalentHomeContract.count(data.total),style=MaterialTheme.typography.titleLarge)
@@ -91,19 +91,19 @@ internal object NativeJobsCopy {
                     }
                 }
             }
-            if(data.loading)item{LinearProgressIndicator(Modifier.fillMaxWidth());Text(label("loading"))}
+            if(data.loading)item{Text(label("loading"));AlphaSkeletonCard()}
             if(data.error)item{Text(label("error"),color=MaterialTheme.colorScheme.error)}
             if(!data.loading&&!data.error&&data.offers==null)item{Text(label("unknown"))}
             if(!data.loading&&!data.error&&data.offers!=null&&shown.isEmpty())item{Text(label("empty"))}
             items(shown,key={it.source+":"+it.id}){offer->
-                Card(Modifier.fillMaxWidth()){
+                AlphaImmersiveCard(Modifier.fillMaxWidth()){
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Text(offer.title,style=MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(offer.company,offer.location,offer.contract,offer.remote).joinToString(" · ").ifBlank{label("unknown")})
                         Text(NativeTalentHomeContract.percent(offer.match))
                         if(offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
                         offer.applicationStatus?.let{Text(label(it))}
-                        Button(onClick={NativeJobsContract.route(offer)?.let(onOpen)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("open"))}
+                        AlphaImmersiveButton(onClick={NativeJobsContract.route(offer)?.let(onOpen)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("open"))}
                         if(offer.saved!=null)OutlinedButton(onClick={NativeJobsContract.route(offer)?.let{onAction(if(offer.saved)"unsave" else "save",it)}},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label(if(offer.saved)"unsave" else "save"))}
                         if(offer.inBasket!=null&&(offer.inBasket||offer.canBasket))OutlinedButton(onClick={NativeJobsContract.route(offer)?.let{onAction(if(offer.inBasket)"basketRemove" else "basketAdd",it)}},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label(if(offer.inBasket)"remove" else "add"))}
                     }
