@@ -86,3 +86,25 @@ test("Jobs fixture exercises real listener pagination and session reset",()=>{co
 test("Jobs native favorite and basket actions reuse owner scoped Web state without submission",()=>{const w=read("components/JoblyOfferFeed.tsx"),p=read("components/NativeJobsPreview.tsx"),a=read(k+"MainActivity.kt");assert.match(w,/application-basket:"\+owner/);assert.match(w,/applicationStateOwner!==owner/);assert.match(w,/basketOwner===loadedOwner/);assert.match(p,/current.onFavorite\(job,body.action==="save"\)/);assert.match(p,/current.onBasket\(job,body.action==="basketAdd"\)/);assert.match(a,/"basketAdd"->data.offers/);assert.doesNotMatch(p,/\/api\/applications|\/submit|access_token/);});
 
 test("Job detail uses actual owner-bound matching handoff and preserves legacy sections and expiration",()=>{const d=read("app/jobs/[id]/page.tsx"),w=read("components/JoblyOfferFeed.tsx"),h=read("lib/job-detail-match-handoff.ts"),n=read(k+"NativeJobDetailScreen.kt");assert.match(d,/readDetailMatch\(owner,params.id,source\)/);assert.match(d,/matchScore===null\?"—"/);assert.match(d,/job.platformExpired===true/);assert.match(d,/sectionValues\[section\]=mergeSection\(section\)/);assert.match(d,/controller.abort/);assert.match(w,/publishDetailMatches\(loadedOwner,jobs\)/);assert.match(h,/current.owner===owner/);assert.match(h,/Date.now\(\)\+120_000/);assert.doesNotMatch(h,/localStorage|sessionStorage|candidateValue|access_token/);assert.match(n,/NativeJobDetailContract/);assert.doesNotMatch(n,/HttpURLConnection|\/api\/applications|SharedPreferences/);});
+
+test("Native detail navigation consumes one exact owner route intent and keeps full Web fallback",()=>{
+ const h=read("lib/job-detail-match-handoff.ts"),p=read("components/NativeJobsPreview.tsx"),d=read("app/jobs/[id]/page.tsx");
+ assert.match(h,/nativeDetailIntent=null/);
+ assert.match(h,/value.owner===owner&&value.route===route&&value.expires>Date.now\(\)/);
+ assert.match(p,/requestNativeDetail\(ch.owner,body.value\)/);
+ assert.match(d,/consumeNativeDetail\(owner,route\)/);
+ assert.match(d,/jobly:alpha-native-ready/);
+ assert.match(d,/generation!==detailGeneration.current/);
+ assert.match(d,/detailBridge.current\?\.close/);
+});
+test("Application review remains explicit and distinguishes pending proof from confirmed submission",()=>{
+ const p=read("app/applications/review/[id]/page.tsx");
+ assert.match(p,/session\?\.user.id!==owner/);
+ assert.match(p,/body.application\?\.id!==params.id/);
+ assert.match(p,/generation.current!==epoch/);
+ assert.match(p,/inFlight.current/);
+ assert.match(p,/body.submitted!==true/);
+ assert.match(p,/r.status===202\|\|body.pendingProof===true/);
+ assert.match(p,/disabled=\{!ready\|\|sending\}/);
+ assert.match(p,/onClick=\{\(\) => void confirm\(\)\}/);
+});
