@@ -78,7 +78,7 @@ function CommunityDetailContent() {
     async function load() {
       try {
         const headers = await communityAuthHeaders();
-        const response = await fetch("/api/community", { cache: "no-store", headers });
+        const response = await fetch("/api/community?id="+encodeURIComponent(String(params.id)), { cache: "no-store", headers });
         const data = response.ok ? await response.json() : { communities: [], access: { allowed: false, reason: "UNAUTHENTICATED" } };
         if (!active) return;
         setAccess(data.access || { allowed: false, reason: "UNAUTHENTICATED" });
