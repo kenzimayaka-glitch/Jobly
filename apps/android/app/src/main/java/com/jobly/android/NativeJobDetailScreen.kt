@@ -127,7 +127,7 @@ internal object NativeApplicationTimelineContract {
     }.getOrNull()
     fun milestones(data:NativeApplicationTimelineData)=listOf("created" to data.createdAt,"submitted" to data.submittedAt,"viewed" to data.viewedAt).mapNotNull{(key,value)->value?.let{key to parseDate(it)}}.sortedBy{it.second}
 }
-@Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier){
+@Composable internal fun NativeApplicationTimelineScreen(data:NativeApplicationTimelineData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier,onReview:()->Unit={}){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun format(value:java.util.Date)=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT,if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(value)
@@ -142,7 +142,7 @@ internal object NativeApplicationTimelineContract {
         if(events.isEmpty())item{Text(label("Aucune date enregistrée","No recorded dates"))}
         items(events,key={it.first}){event->Card(Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("•",color=MaterialTheme.colorScheme.primary);Column{Text(when(event.first){"created"->label("Créée","Created");"submitted"->label("Envoyée","Submitted");else->label("Consultée","Viewed")},style=MaterialTheme.typography.titleSmall);Text(format(event.second))}}}}
         data.interviewAt?.let{value->item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(label("Entretien planifié","Scheduled interview"),style=MaterialTheme.typography.titleMedium);Text(format(NativeApplicationTimelineContract.parseDate(value)))}}}}
-        item{Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
+        item{if(data.status in setOf("PREPARED","USER_REVIEW"))OutlinedButton(onClick=onReview,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-review")){Text(label("Relire la candidature","Review application"))};Text(label("Les dates manquantes ne sont pas estimées.","Missing dates are not inferred."));Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-timeline-full")){Text(label("Retour au suivi complet","Back to full tracking"))}}
     }
 }
 
@@ -175,9 +175,9 @@ internal object NativeApplicationEditorContract {
                 item{OutlinedTextField(value=letter,onValueChange={if(it.length<=30000){letter=it;checked=false}},modifier=Modifier.fillMaxWidth().testTag("native-review-letter"),label={Text(label("Lettre de candidature","Application letter"))},enabled=editable&&!busy,minLines=5)}
                 item{OutlinedButton(onClick={showCv=!showCv;checked=false},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(showCv)label("Masquer le CV","Hide CV")else label("Relire le CV","Read CV"))}}
                 if(showCv)item{Text(data.cv.ifBlank{label("CV non disponible","CV unavailable")})}
-                item{Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(checked=checked,onCheckedChange={checked=it},enabled=editable&&!busy);Text(label("J’ai relu la lettre, le CV et le destinataire.","I have reviewed the letter, CV and recipient."))}}
+                item{Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(checked=checked,onCheckedChange={checked=it},enabled=editable&&!busy,modifier=Modifier.testTag("native-review-consent"));Text(label("J’ai relu la lettre, le CV et le destinataire.","I have reviewed the letter, CV and recipient."))}}
                 item{Button(onClick={if(checked&&NativeApplicationEditorContract.canConfirm(data,letter)&&!busy){busy=true;onAction("reviewConfirm",letter)}},enabled=checked&&NativeApplicationEditorContract.canConfirm(data,letter)&&!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-review-confirm")){Text(label("Confirmer et envoyer","Confirm and send"))}}
-                item{OutlinedButton(onClick={if(!busy){busy=true;onAction("reviewDraft",letter)}},enabled=editable&&!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Reprendre la lettre dans la revue complète","Continue editing in full review"))}}
+                item{OutlinedButton(onClick={if(!busy){busy=true;onAction("reviewDraft",letter)}},enabled=editable&&!busy&&(letter.isEmpty()||NativeApplicationEditorContract.validLetter(letter)),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Reprendre la lettre dans la revue complète","Continue editing in full review"))}}
                 item{TextButton(onClick={if(!busy)onAction("web","")},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label("Fermer sans conserver les modifications","Close without keeping edits"))}}
             }
         }
