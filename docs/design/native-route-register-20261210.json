@@ -399,7 +399,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/campus/opportunities and /api/campus/institutions, authenticated; jobs/CV/community handoff.",
-      "proof": "B6 pass 11: category-before-pagination server contract; native adjacent page and category navigation via session-bound bridge; default legacy 100 unchanged, recruiter cap 500 remains, native institution directory and search still bounded; qualification pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 pass 11: category-before-pagination server contract; native adjacent page and category navigation via session-bound bridge; default legacy 100 unchanged, recruiter cap 500 remains, native institution directory and search still bounded; qualification pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Cycle natif de chargement/indisponibilité/expiration/refresh raccordé, couverture métier inchangée.",
       "baselineBlob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a"
     },
     {
@@ -437,7 +437,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
     },
     {
       "route": "/career-gps",
@@ -446,7 +446,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
     },
     {
       "route": "/career-journey",
@@ -488,11 +488,11 @@
     {
       "route": "/communities/[id]",
       "source": "app/communities/[id]/page.tsx",
-      "blob": "4528e10327cfd71fa0f31bb44d6173543e8f87e6",
+      "blob": "2053f1e26e0eefd746779f31e2c8a8dc6bbd171a",
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_DETAIL_PENDING_QUALIFICATION",
       "roleApiActions": "GET community/posts, POST membership/posts/reactions/comments/report; access gate and canonical API.",
-      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 pass 11: native comment reader uses canonical authorized parent and minimal projection, existing comment write preserved; bounded 100 and pagination/multimedia/hosted proof pending.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Accès direct par ID actif exact côté Web et natif, indépendant de la première page ; droits inchangés, E2E restant.",
       "baselineBlob": "e202b2dc040ad19e862ae6c5c533d717f4d8c674"
     },
     {
@@ -502,7 +502,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/community, optional session; detail and entitlement navigation.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog search/category, subscription gate, exact detail navigation; membership/posts/comments/report remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog search/category, subscription gate, exact detail navigation; membership/posts/comments/report remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Cycle natif de chargement/indisponibilité/expiration/refresh raccordé, couverture métier inchangée.",
       "baselineBlob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c"
     },
     {
@@ -588,7 +588,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/events; current published window, featured and personalized recommendations.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native published catalog with featured/recommended categories and event detail/create navigation; video/media, detail, payment and creation remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.",
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native published catalog with featured/recommended categories and event detail/create navigation; video/media, detail, payment and creation remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Cycle natif de chargement/indisponibilité/expiration/refresh raccordé, médias et parité catalogue restant.",
       "baselineBlob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3"
     },
     {
@@ -628,7 +628,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "Institution dashboard/intelligence/logout and existing InstitutionNativeOverview; full native parity not proven.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Cycle natif de chargement/indisponibilité/expiration/refresh raccordé, actions et qualification restant."
     },
     {
       "route": "/jia/android-assist",
@@ -775,7 +775,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.11: Radar opt-in et ouverture offre; E2E Radar→détail ouvert. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683984817 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.11: Radar opt-in et ouverture offre; E2E Radar→détail ouvert. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683984817 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
     },
     {
       "route": "/",
@@ -824,7 +824,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace/PartnerDashboard; /api/partner/profile and /commissions; preserve affiliate roles.",
-      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending."
+      "proof": "B6 pass 8: secure native consultation/explicit referral copy, existing Web actions retained; runtime and parity unproven.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Projection commissions par lots, plafond de sécurité 20 000, refus des totaux partiels ; snapshot transactionnel et charge à qualifier."
     },
     {
       "route": "/partner/payment",
@@ -833,7 +833,7 @@
       "bulk": "B6",
       "android": "PARTIAL_NATIVE_B6_WORKSPACE_PENDING_QUALIFICATION",
       "roleApiActions": "PartnerWorkspace paymentOnly + legacy /api/partner/commissions; preserve payable/paid/pending.",
-      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.; 11 Dec bulk: known refused payout update reopens native with canonical read and explicit refusal; unknown outcome still requires reload.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending."
+      "proof": "B6 pass 10: native consultation and explicitly confirmed owner-scoped payout detail update via canonical PUT, no transfer; CI/runtime and other actions pending.; eb10339c: projection owner-bound payout prefill and post-save canonical refresh; payment history by 50, cap 1000 verified rows, no transfer. Native default opening attempted and legacy form synchronized. Pending interactive parity and hosted proof; status conservatively unchanged.; 11 Dec bulk: known refused payout update reopens native with canonical read and explicit refusal; unknown outcome still requires reload.; bulk shared B6 catalog refresh and canonical post-confirmation read where mutations exist, with expected-owner recheck; no automatic write retry; route-specific parity pending.; 11/12/2026 : Pagination native 50 lignes jusqu'à 400 pages, lectures par lots, doublons/compte incohérent refusés ; qualification réelle et agrégation transactionnelle encore ouvertes."
     },
     {
       "route": "/partner/profile",
@@ -890,7 +890,7 @@
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_IMPLEMENTATION_PENDING_PARITY",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
-      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle)."
+      "proof": "B4.10: Projection Compose opt-in; parité complète et hosted ouverts. Relevé Statut.md; CI https://github.com/kenzimayaka-glitch/Jobly/actions/runs/48683422489 (preuve technique de sous-lot, pas de parité individuelle).; 11/12/2026 : Deux CTA métier Compose raccordés à la table CTA existante, contrôle propriétaire/route et fermeture hors ligne ; ouverture et parité intégrale restent à qualifier."
     },
     {
       "route": "/recruiter/applications360",
@@ -1463,7 +1463,7 @@
     {
       "route": "/api/community",
       "source": "app/api/community/route.ts",
-      "blob": "fc2ad0159f78aa780b09c1d83f4300de0c6827c0"
+      "blob": "1752c9ceb7c634e683c44d9d751bbe1e8020c0d3"
     },
     {
       "route": "/api/company-logo/image",
@@ -1933,7 +1933,7 @@
     {
       "route": "/api/partner/native-referral",
       "source": "app/api/partner/native-referral/route.ts",
-      "blob": "bd264e6531b17082e4692f9334e0061bf973b33e"
+      "blob": "ea712560a2b1a2b92ad0b0d03b7de4232e2e2759"
     },
     {
       "route": "/api/partner/profile",
@@ -2261,6 +2261,6 @@
     "verifiedPages": 117,
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
-    "qualification": "Programs API exact source; native error and list state pending qualification."
+    "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise."
   }
 }
