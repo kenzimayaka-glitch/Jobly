@@ -6,8 +6,9 @@ import {useI18n} from "@/lib/i18n";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 
 import {useNativeAlphaTabs} from "@/components/useNativeAlphaTabs";
+import {providerRoute,fetchProviderCatalog,providerAction,sendProviderAction} from "./native-b6-provider";
 import {fetchNativeExtra,nativeExtraRoute,validateEventDraft,socialRequest,sendSocial,mobilityPrefix,validateMobilityDraft} from "./native-b6-actions";
-type Route="/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
+type Route=`/bons-plans/mobility/partner/${string}`|"/bons-plans/mobility"|"/campus"|"/communities"|"/events"|"/bons-plans"|`/communities/${string}`|`/events/${string}`|`/bons-plans/mobility/talent/${string}`;
 type Bridge={postMessage:(message:string)=>void;onmessage:((event:MessageEvent)=>void)|null};
 type Row={id:string;category:string;title:string;detail:string;href:string|null;memberCount:number|null;postCount:number|null;reacted?:boolean;saved?:boolean};
 type Catalog={route:Route;rows:Row[];truncated:boolean;allowed:boolean;institutionsUnavailable:boolean;heading?:string;summary?:string;membership?:"MEMBER"|"NONE"|"BANNED"|"LOCKED"|"UNAVAILABLE";hasMedia?:boolean;hasRegistration?:boolean;qr?:string[]};
@@ -114,7 +115,8 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
    const started=Date.now();
    const endpoint:Record<string,string>={"/campus":"/api/campus/opportunities","/communities":"/api/community","/events":"/api/events","/bons-plans":"/api/bon-plans?limit=50"};
    let snapshot:Catalog;let mobilityRequestId:string|null=null;
-   if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
+   if(providerRoute(route)){snapshot={...await fetchProviderCatalog(route,opts),route};}
+   else if(nativeExtraRoute(route)){const extra=await fetchNativeExtra(route,opts);snapshot={...extra.snapshot,route};mobilityRequestId=extra.requestId;}
    else if(detail){snapshot=await fetchDetail(route,detail,opts);}
    else{
     const url=endpoint[route];if(!url)throw Error("route");
@@ -133,6 +135,23 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(msg.action==="providerAction"&&providerRoute(route)&&typeof msg.value==="string"){
+     const req=providerAction(route,msg.value,snapshot);if(!req||inFlight.current||uncertain.current)return;
+     inFlight.current=true;
+     try{
+      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
+      if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      close();setBusy(true);setNotice("");setError("");
+      const result=await sendProviderAction(req,fresh.access_token);
+      if(!active())return;
+      if(result.ok)setNotice(req.method==="POST"?(en?"Pass usage confirmed.":"Usage du Pass confirmé."):(en?"Assignment updated.":"Affectation mise à jour."));
+      else if(result.uncertain){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");}
+      else setError(en?"Action rejected by Jobly.":"Action refusée par JOBLY.");
+      onCommunityChanged?.();
+     }catch{if(active()){uncertain.current=true;setError(en?"Result uncertain. Reload and verify before retrying.":"Résultat incertain. Rechargez et vérifiez avant de réessayer.");onCommunityChanged?.();}}
+     finally{inFlight.current=false;if(active())setBusy(false);}
+     return;
+    }
     if(msg.action==="mobilityDraft"&&route===mobilityPrefix+"request"&&typeof msg.value==="string"){
      const draft=validateMobilityDraft(msg.value);if(!draft||!onMobilityDraft||!snapshot.allowed||snapshot.rows.filter(row=>row.category==="OFFER").length!==1)return;
      const fresh=(await getSupabaseClient().auth.getSession()).data.session;
