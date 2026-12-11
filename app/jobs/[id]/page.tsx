@@ -22,7 +22,7 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import {useAndroidAlphaNavigation} from "@/components/useAndroidAlphaNavigation";
 import {useAlphaFavorites} from "@/components/useAlphaFavorites";
-import {detailPercent,readDetailMatch,clearDetailMatches,type DetailMatch} from "@/lib/job-detail-match-handoff";
+import {detailPercent,readDetailMatch,clearDetailMatches,consumeNativeDetail,type DetailMatch} from "@/lib/job-detail-match-handoff";
 import TalentBackground from "@/components/TalentBackground";
 import CompanyLogo from "@/components/CompanyLogo";
 import JoblyOfferWatermark from "@/components/JoblyOfferWatermark";
@@ -157,6 +157,19 @@ function MatchModal({ match, onClose }: { match: DetailMatch|null; onClose: () =
   );
 }
 
+// Mount only after the real detail has loaded and the authenticated owner is known.
+function NativeDetailNavigation({owner,route,onOpen}:{owner:string;route:string;onOpen:()=>Promise<void>}){
+ const open=useRef(onOpen);open.current=onOpen;
+ useEffect(()=>{
+   if(!consumeNativeDetail(owner,route))return;
+   let attempted=false;
+   const launch=()=>{if(attempted)return;attempted=true;void open.current().catch(()=>{});};
+   window.addEventListener("jobly:alpha-native-ready",launch);
+   const fallback=window.setTimeout(launch,350);
+   return()=>{window.removeEventListener("jobly:alpha-native-ready",launch);window.clearTimeout(fallback);};
+ },[owner,route]);
+ return null;
+}
 function JobDetailInner() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -417,6 +430,7 @@ function JobDetailInner() {
       <div className="relative z-10">
         <PageHeader label="Détail de l’offre" onBack={() => router.replace("/jobs")} theme="talent" contextActions={[{id:"save",label:saved?"Retirer des favoris":"Ajouter aux favoris",disabled:alpha&&!favorites.ready,onSelect:toggleFavorite},{id:"share",label:"Partager",onSelect:()=>void shareOffer()}]}/>
         <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
+          {alpha&&favorites.owner&&<NativeDetailNavigation owner={favorites.owner} route={"/jobs/"+params.id+"?source="+source} onOpen={openNativeDetail}/>}
           {alpha&&favorites.owner&&<button type="button" onClick={()=>void openNativeDetail()} className="mb-4 min-h-12 w-full rounded-2xl border border-[#DDE6F5] bg-white px-4 py-3 text-sm font-bold">Aperçu natif de l’offre</button>}
           <section className="relative isolate overflow-hidden rounded-[30px] border border-slate-100 bg-white shadow-[0_18px_55px_rgba(23,33,43,0.07)]">
             <JoblyOfferWatermark/>
