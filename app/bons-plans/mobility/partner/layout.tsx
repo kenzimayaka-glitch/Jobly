@@ -24,7 +24,7 @@ export default function PartnerMobilityLayout({ children }: { children: React.Re
       if (!active || !response.ok) return;
       const payload = await response.json();
       const partnerType = payload.provider?.providerType;
-      if (payload.provider?.status === "ACTIVE" && (partnerType === "HOUSING" || partnerType === "TRANSPORT" || partnerType === "FINANCE")) {
+      if (payload.provider?.status === "ACTIVE" && payload.provider?.kycStatus === "VERIFIED" && (partnerType === "HOUSING" || partnerType === "TRANSPORT" || partnerType === "FINANCE")) {
         setType(partnerType);
         setEnabled(true);
       }
