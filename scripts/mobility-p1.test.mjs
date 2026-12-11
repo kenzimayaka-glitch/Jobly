@@ -398,10 +398,10 @@ test("B6 Partner and Institution native projection journeys execute with control
  await assert.rejects(fetchWorkspaceCatalog("/partner/payment",opts,"fr"),/metric/);
  reply({route:"/partner/profile",kyc:"PENDING",payout:null});
  const profile=await fetchWorkspaceCatalog("/partner/profile",opts,"en");assert.ok(profile.rows.every(x=>x.href===null||x.href.startsWith("/partner")));assert.equal(profile.rows.filter(x=>x.category==="PAYOUT_EDIT"&&x.href===null).length,1);
- const inst={institution:{id:"inst-a",name:"Institution fixture"},institutions:[{id:"inst-a"}],kpis:{beneficiaries:12,applications:7,journeys:5,programs:2,communications:1},performance:{currentApplications:3,previousApplications:0}};
+ const inst={institution:{id:"inst-a",name:"Institution fixture"},institutions:[{id:"inst-a",name:"Institution fixture"},{id:"inst-b",name:"Second fixture"}],kpis:{beneficiaries:12,applications:7,journeys:5,programs:2,communications:1},performance:{currentApplications:3,previousApplications:0}};
  reply(inst);
  const overview=await fetchWorkspaceCatalog("/institution",opts,"en","inst-a");
- assert.equal(overview.rows.find(x=>x.id==="beneficiaries").detail,"12");
+ assert.equal(overview.rows.find(x=>x.id==="beneficiaries").detail,"12");assert.equal(overview.rows.find(x=>x.category==="INSTITUTION_SELECT").id,"institution-inst-b");assert.ok(overview.rows.some(x=>x.category==="SIGNOUT"));
  assert.equal(calls[0].url,"/api/institution/overview?institutionId=inst-a");
  assert.ok(overview.rows.every(x=>x.href===null||x.href.startsWith("/institution")));
  await assert.rejects(fetchWorkspaceCatalog("/institution",opts,"en","inst-b"),/scope/);

@@ -1139,6 +1139,9 @@ class MainActivity : ComponentActivity() {
             val catalog=nativeB6Catalog?:return
             if(ch.url!=webView.url||!alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),catalog.route)||!alphaNavigation.matchesB6ProviderSnapshot(catalog)){clearNativeJobs();return}
             if(!NativeB6CatalogContract.permits(catalog,action,value))return
+            if(action=="shareReferral"){
+                runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value),if(nativeJobsLang=="en")"Share my link" else "Partager mon lien"))}.onFailure{Toast.makeText(this,if(nativeJobsLang=="en")"Share unavailable" else "Partage indisponible",Toast.LENGTH_SHORT).show()};return
+            }
             if(action=="copyReferral"){
                 val clipboard=getSystemService(android.content.ClipboardManager::class.java)
                 runCatching{requireNotNull(clipboard).setPrimaryClip(android.content.ClipData.newPlainText("JOBLY",value))}.onSuccess{Toast.makeText(this,if(nativeJobsLang=="en")"Link copied" else "Lien copié",Toast.LENGTH_SHORT).show()}.onFailure{Toast.makeText(this,if(nativeJobsLang=="en")"Copy unavailable" else "Copie indisponible",Toast.LENGTH_SHORT).show()}

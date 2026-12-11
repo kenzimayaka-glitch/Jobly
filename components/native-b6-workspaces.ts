@@ -44,6 +44,10 @@ export async function fetchWorkspaceCatalog(route:WorkspaceRoute,opts:RequestIni
   if(route==="/institution"){
    for(const [key,fr,eng] of [["beneficiaries","Bénéficiaires rattachés","Linked beneficiaries"],["applications","Candidatures","Applications"],["journeys","Parcours","Journeys"],["programs","Programmes Mobility","Mobility programs"],["communications","Communications","Communications"]])number(key,fr,eng,k[key]);
    const perf=obj(data.performance);number("current","Candidatures sur 30 jours","Applications over 30 days",perf.currentApplications);number("previous","Période précédente","Previous period",perf.previousApplications);
+   if(perf.evolutionPercent===null)add("evolution",label("Évolution","Change"),label("Non calculable","Not computable"));else if(typeof perf.evolutionPercent==="number"&&Number.isFinite(perf.evolutionPercent))add("evolution",label("Évolution","Change"),String(perf.evolutionPercent)+" %");
+   const seen=new Set<string>();for(const entry of data.institutions){const i=obj(entry);if(typeof i.id!=="string"||!/^[A-Za-z0-9_-]{1,140}$/.test(i.id)||!clean(i.name,300)||seen.has(i.id)||seen.size>=100)throw Error("scope");seen.add(i.id);if(i.id!==id)add("institution-"+i.id,clean(i.name,300),"",null,"INSTITUTION_SELECT");}
+   add("unavailable",label("Partenariats, projets, rapports et objectifs","Partnerships, projects, reports and targets"),label("Données non disponibles","Data unavailable"));
+   add("signout",label("Se déconnecter","Sign out"),"",null,"SIGNOUT");
    nav("mobility","Ouvrir Mobility","Open Mobility","/institution/mobility");
   }else{
    number("programs","Programmes Mobility","Mobility programs",k.programs);

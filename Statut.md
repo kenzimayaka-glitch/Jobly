@@ -1,3 +1,10 @@
+# 11/12/2026 — B6 passe 10 complément : Institution et partage natif
+- Reprise eba7d2c4, correction marker PAYOUT_EDIT. Fermeture supplémentaire de construction : sélection institution native parmi la liste autorisée, contrôle ID exact et nouvelle lecture serveur avant changement, déconnexion explicite via session-manager existant, évolution des candidatures et indisponibilités visibles ; partage volontaire du lien de parrainage via chooser Android, sans envoi automatique. Tests de scope et actions ajoutés. Pas de preuve hébergée réelle.
+- Recette HTTP isolée active identité v2 pour le gate Institution (sinon 404 par feature flag). La preview Vercel reste bloquée par mapping E2E manquant et protection, aucun contournement. Android CI utilise l'ancienne URL E2E pour le build ; instrumentation synthétique n'est pas qualification APK connecté à la nouvelle preview.
+- B6 33/33 construction, 0/33 parité intégrale attestée. Matrice contradictoire actualisée ; autres écarts (GPS/fichiers natifs, opérations Institution Mobility, écritures restantes, atomicité et revue KYC) maintenus. Relancer campagnes exactes.
+
+---
+
 # 11/12/2026 — B6 contre-épreuve : correction marqueur PAYOUT_EDIT
 - 41b48a23 : B7 48729776394 SUCCESS, B8 48729776448 SUCCESS, Web 48729776445 SUCCESS, B6 48729776430 FAILURE (2/3 jobs). mobility-p1 149795993470 32/33, test de projection Partner : argument category placé dans href, marker non navigable attendu. Correction explicite href=null, category=PAYOUT_EDIT ; test de projection renforcé et parseur/action Android vérifiés par nouvelle recette. Aucune assertion supprimée. Android 48729776438 en cours au relevé. Nouvelle qualification demandée.
 - Recette HTTP isolée 48730018101 en cours sur 0bc597cc ; le nouveau code modifie aussi la projection donc nouvelle campagne Web attendue. Vercel exact SHA toujours non attesté, aucune recette hébergée authentifiée déclarée.

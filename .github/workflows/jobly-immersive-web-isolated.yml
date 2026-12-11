@@ -20,6 +20,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:54399/jobly
       DIRECT_URL: postgresql://postgres:fixture@127.0.0.1:54399/jobly
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED: "true"
     steps:
       - uses: actions/checkout@v4
         with:

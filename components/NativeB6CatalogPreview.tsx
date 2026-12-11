@@ -89,7 +89,7 @@ async function fetchDetail(route:Route,detail:{kind:string;id:string},opts:Reque
  }
  return {...base,truncated,allowed,heading:clean(item.name,300),summary:clean(item.description,4000),membership};
 }
-export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft}:{route:Route;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
+export default function NativeB6CatalogPreview({route,onCommunityChanged,onEventDraft,onMobilityDraft,institutionId,onBaDraft,onPaymentDraft,onInstitutionSelect,onInstitutionLogout}:{route:Route;onInstitutionSelect?:(id:string)=>void;onInstitutionLogout?:()=>Promise<void>;onBaDraft?:(draft:NonNullable<ReturnType<typeof parseBaDraft>>)=>void;onPaymentDraft?:(draft:NonNullable<ReturnType<typeof parsePaymentDraft>>)=>void;institutionId?:string;onCommunityChanged?:()=>void;onEventDraft?:(draft:NonNullable<ReturnType<typeof validateEventDraft>>)=>void;onMobilityDraft?:(draft:NonNullable<ReturnType<typeof validateMobilityDraft>>,applicationId:string)=>void}){
  const alpha=useAndroidAlphaNavigation(),router=useRouter(),{lang}=useI18n();
  const closeRef=useRef<(()=>void)|null>(null),epoch=useRef(0),ownerRef=useRef<string|null>(null),abortRef=useRef<AbortController|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -139,6 +139,17 @@ export default function NativeB6CatalogPreview({route,onCommunityChanged,onEvent
     if(msg.action==="ready"){connected=true;window.clearTimeout(timer);return;}
     if(msg.action==="web"||msg.action==="closed"){close();return;}
     if(!connected||expiresAt<=Date.now())return;
+    if(route==="/institution"&&(msg.action==="institutionSelect"||msg.action==="institutionLogout")){
+     if(inFlight.current||!snapshot.allowed)return;
+     const selection=msg.action==="institutionSelect";const selected=typeof msg.value==="string"?msg.value:"";
+     if(selection?(!onInstitutionSelect||!snapshot.rows.some(r=>r.category==="INSTITUTION_SELECT"&&r.id==="institution-"+selected)):(!onInstitutionLogout||selected!==""||!snapshot.rows.some(r=>r.category==="SIGNOUT")))return;
+     inFlight.current=true;
+     try{const fresh=(await getSupabaseClient().auth.getSession()).data.session;if(closeRef.current!==close||!active()||fresh?.user.id!==owner||expiresAt<=Date.now()){close();return;}
+      if(selection){const check=await fetchWorkspaceCatalog("/institution",{headers:{Authorization:"Bearer "+fresh.access_token},cache:"no-store",signal:ctrl.signal},lang,selected);if(!check.allowed||closeRef.current!==close||!active()||(await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner)return;close();onInstitutionSelect?.(selected);}
+      else{close();await onInstitutionLogout?.();}
+     }catch{if(active()){close();setError(en?"Action unavailable.":"Action indisponible.");}}finally{inFlight.current=false;}
+     return;
+    }
     if(msg.action==="payoutSave"&&(route==="/partner/profile"||route==="/partner/payment")){
      const d=typeof msg.value==="string"?parsePayoutDraft(msg.value):null;if(!d||!snapshot.allowed||!snapshot.rows.some(r=>r.category==="PAYOUT_EDIT")||inFlight.current||uncertain.current)return;
      inFlight.current=true;

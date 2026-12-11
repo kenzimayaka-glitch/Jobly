@@ -29,7 +29,7 @@ internal object NativePartnerReferralContract {
 // A render-only component; the session-bound bridge must supply a fresh projection.
 // No clipboard access, navigation, or mutation occurs automatically.
 @Composable
-internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit){
+internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String,onCopy:(String)->Unit,onWeb:()->Unit,onShare:((String)->Unit)?=null){
     val en=lang=="en"
     Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Text(if(en)"My referral link" else "Mon lien de parrainage",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
@@ -40,6 +40,7 @@ internal fun NativePartnerReferralScreen(data:NativePartnerReferral?,lang:String
             Button(onClick={onCopy(data.link)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                 Text(if(en)"Copy my link" else "Copier mon lien")
             }
+            if(onShare!=null)OutlinedButton(onClick={onShare(data.link)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(en)"Share my link" else "Partager mon lien")}
             Text(if(en)"Commissions depend on eligible paid subscriptions." else "Les commissions dépendent des abonnements payants éligibles.")
         }
         OutlinedButton(onClick=onWeb,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){

@@ -40,14 +40,14 @@ Toutes les lignes restent JAUNE pour parité complète ; qualification Vercel = 
 | /events/payment/[paymentId] | Statut, montant, brouillon; garde session et rejeu Web | Pièce native, envoi, contrôle finance et atomicité serveur | Autre payeur, reçu invalide, preuve déjà soumise |
 | /institution/login | Connexion native via IAM canonique | Recette réelle identité v2/legacy et adhésion | Compte Talent, membership inactive, mauvais secret |
 | /institution/mobility | Synthèse autorisée | Sélection institution, instruction dossiers, affectations, financement, justificatifs | Accès autre institution, auto-approbation interdite |
-| /institution | Synthèse institution sélectionnée | Sélection native, statistiques complètes, déconnexion | ID étranger, données indisponibles |
+| /institution | Synthèse institution sélectionnée | Sélection native et déconnexion construites ensuite ; preuve réelle, statistiques restantes | ID étranger, données indisponibles |
 | /partner/kyc | Alias formulaire, statut et consentements | Capture native recto/verso et GPS, validation humaine réelle | Fichier vide, consentement absent, déjà soumis |
 | /partner/login | Connexion native et contrôle ACTIVE/VERIFIED/type | Recette réelle multi-rôle, refus et session | BA non Mobility, prestataire suspendu, mauvais secret |
 | /partner/onboarding | Consentements, statut et garde session/rejeu | GPS, sélecteur fichiers, transmission native et convention | Révocation, consentement incomplet, doublon concurrent |
 | /partner | Synthèse commissions et navigation | Historique exhaustif, actions, scan Gmail et organisation | Profil absent, agrégats tronqués, rôle cumulé |
 | /partner/payment | Synthèse et édition native des coordonnées | Historique complet et vérification sauvegarde réelle | Opérateur invalide, propriétaire étranger, résultat incertain |
 | /partner/profile | Consultation et édition native des coordonnées | Autres fonctions profil et KYC, preuve de sauvegarde réelle | Numéro invalide, session révoquée, pas de provisionnement |
-| /partner/referral | Copie explicite du lien | Partage natif et parcours attribution réelle | URL non canonique, session expirée, attribution erronée |
+| /partner/referral | Copie explicite du lien | Partage natif construit ensuite ; parcours attribution réelle et preuve appareil | URL non canonique, session expirée, attribution erronée |
 | /partner/settings | Synthèse et accès paramètres | Préférences J’IA, abonnement, sécurité et déconnexion natives | Autre compte, session révoquée, état périmé |
 | /pass/[code] | Compose public, contrat code et état | Recette réelle code valide/expiré, non-divulgation et offline | Code inconnu, replay, données privées |
 
@@ -66,3 +66,5 @@ Le workflow Web isolé est complété par un démarrage réel de l'application c
 ## Critère de fermeture
 
 Aucun vert intégral sans couverture de la matrice, recettes réelles sur preview exacte, preuve Android/native/Web/PWA, revue contradictoire et zéro réserve P0/P1. Priorités suivantes : fichiers et GPS natifs sécurisés, atomicité des soumissions, workflow de revue BA existant à qualifier, opérations Institution, écrans historiques encore incomplets. Ne pas élargir le prompt maître.
+
+Complément passe 10 : sélection institution native sur liste serveur autorisée, nouvelle lecture du scope demandé avant bascule, déconnexion explicite via session-manager existant ; partage du lien par chooser Android. Aucun envoi automatique. Contrats et recettes ajoutés ; pas de preuve réelle Vercel. Le workflow HTTP isolé active explicitement l'identité v2 pour tester le gate institutionnel.
