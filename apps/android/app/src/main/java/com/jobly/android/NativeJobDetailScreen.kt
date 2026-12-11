@@ -77,3 +77,31 @@ internal object NativeJobDetailCopy {
         }
     }
 }
+
+/** Review overview only: letter, CV content, recipient address and final submission remain in Web. */
+internal data class NativeApplicationReviewData(val id:String,val title:String,val company:String?,val status:String,val channel:String,val hasLetter:Boolean,val hasCv:Boolean,val hasRecipient:Boolean)
+internal object NativeApplicationReviewContract {
+    fun route(id:String):String?=if(id.matches(Regex("[A-Za-z0-9_-]{1,160}")))"/applications/review/"+id else null
+    fun parse(o:org.json.JSONObject):NativeApplicationReviewData?=runCatching{
+        require(o.keys().asSequence().all{it in setOf("id","title","company","status","channel","hasLetter","hasCv","hasRecipient")})
+        fun text(k:String,max:Int):String{val v=o.get(k);require(v is String&&v.length<=max&&v.none{it.isISOControl()});return v}
+        fun flag(k:String):Boolean{val v=o.get(k);require(v is Boolean);return v}
+        val id=text("id",160);require(route(id)!=null)
+        val status=text("status",32);require(status.matches(Regex("[A-Z_]{1,32}")))
+        NativeApplicationReviewData(id,text("title",240).also{require(it.isNotBlank())},if(o.isNull("company"))null else text("company",180),status,text("channel",32),flag("hasLetter"),flag("hasCv"),flag("hasRecipient"))
+    }.getOrNull()
+}
+@Composable internal fun NativeApplicationReviewScreen(data:NativeApplicationReviewData,lang:String,onFull:()->Unit,modifier:Modifier=Modifier){
+    val en=lang=="en"
+    fun label(fr:String,english:String)=if(en)english else fr
+    LazyColumn(modifier.fillMaxSize().testTag("native-application-review").padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        item{Text(label("Revue de candidature","Application review"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
+        item{Text(data.title,style=MaterialTheme.typography.titleLarge);data.company?.let{Text(it)}}
+        item{Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(when(data.status){"PREPARED","USER_REVIEW"->label("À relire avant envoi","Review before sending");"SUBMITTING"->label("En cours de traitement","Processing");"SUBMITTED"->label("Envoi confirmé","Submission confirmed");else->label("Statut à consulter","Check status")},style=MaterialTheme.typography.titleMedium)
+            listOf(label("Lettre","Letter") to data.hasLetter,label("CV","CV") to data.hasCv,label("Destinataire","Recipient") to data.hasRecipient).forEach{(name,present)->Text(name+" · "+if(present)label("Disponible","Available") else label("À vérifier","Check required"))}
+        }}}
+        item{Text(label("Relisez les documents et confirmez vous-même dans la revue complète. Aucun envoi depuis cet aperçu.","Read the documents and confirm in the full review. This preview never submits."))}
+        item{Button(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-review-full")){Text(label("Ouvrir la revue complète","Open full review"))}}
+    }
+}
