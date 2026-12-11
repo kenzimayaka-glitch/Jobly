@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -146,6 +147,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val scroll = remember(stage) { ScrollState(0) }
     LaunchedEffect(stage) { focus.clearFocus(force = true) }
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
@@ -172,6 +174,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                 payload.put("action", "verify").put("code", code)
             }
         }
+        focus.clearFocus(force = true); keyboard?.hide()
         busy = true; message = ""
         scope.launch {
             try {
@@ -216,7 +219,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NativeIdentityLanguageControl(language,changeLanguage,!busy)
-                        Text(when(stage) { "setup" -> t("Activez votre accès","Set up your access"); "contact" -> t("Confirmez votre e-mail","Confirm your email"); "done" -> t("Compte activé","Account activated"); else -> t("Première connexion","First sign-in") }, style = MaterialTheme.typography.headlineSmall)
+                        Text(when(stage) { "setup" -> t("Activez votre accès","Set up your access"); "contact" -> t("Confirmez votre e-mail","Confirm your email"); "done" -> t("Compte activé","Account activated"); else -> t("Première connexion","First sign-in") }, modifier=Modifier.testTag("activation-stage-"+stage), style = MaterialTheme.typography.headlineSmall)
                         if(!presentation.enabled) Text(t("Ce parcours n’est pas encore disponible.","This flow is not available yet."))
                         else if (stage != "done") {
                             if (stage == "setup") {
@@ -234,7 +237,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                             } else {
                                 OutlinedTextField(identifier, { identifier = it.take(40); if (stage == "contact") { requested = false; code = "" } }, Modifier.fillMaxWidth(),
                                     enabled = !busy, label = { Text(t("Identifiant","Identifier")) }, singleLine = true)
-                                if (stage == "code" || requested) OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(if (stage == "code") 6 else 10) }, Modifier.fillMaxWidth(),
+                                if (stage == "code" || requested) OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(if (stage == "code") 6 else 10) }, Modifier.fillMaxWidth().testTag("activation-code-"+stage),
                                     enabled = !busy, label = { Text(if (stage == "code") t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                             }
