@@ -377,18 +377,18 @@
       "source": "app/bons-plans/page.tsx",
       "blob": "f4ec33d119d3c425c590d08a5334b50f0ede84c6",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET/POST /api/bon-plans; moderation, interactions and comments; role and ownership test pending.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native published feed/search/category and ecosystem links; proposal, moderation, reactions, comments and sharing remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
     },
     {
       "route": "/campus",
       "source": "app/campus/page.tsx",
       "blob": "bbabcce2ab068b4291f4d59df45ad487a0aaf93a",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/campus/opportunities and /api/campus/institutions, authenticated; jobs/CV/community handoff.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog with search/category, opportunities and institutions, CV/community/jobs and exact source-bound detail; full Web view retained for missing parity. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
     },
     {
       "route": "/candidatures/gmail",
@@ -485,9 +485,9 @@
       "source": "app/communities/page.tsx",
       "blob": "c836fe4603ddebc20c5d586d8f6815f9355bdb8c",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/community, optional session; detail and entitlement navigation.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Existing Web journey retained. 11/12/2026: Native catalog search/category, subscription gate, exact detail navigation; membership/posts/comments/report remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
     },
     {
       "route": "/cv",
@@ -566,9 +566,9 @@
       "source": "app/events/page.tsx",
       "blob": "0462ab42824dfbc9de3aa6570450795ffc9cecf3",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_B6_CATALOG_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/events; current published window, featured and personalized recommendations.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native published catalog with featured/recommended categories and event detail/create navigation; video/media, detail, payment and creation remain Web. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
     },
     {
       "route": "/events/payment/[paymentId]",
@@ -836,9 +836,9 @@
       "source": "app/pass/[code]/page.tsx",
       "blob": "7ece79c43d541933138c92bb1c4b9941d1819fc0",
       "bulk": "B6",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "COMPOSE_CODED_PENDING_QUALIFICATION",
       "roleApiActions": "Public GET /api/pass/[code]; code-bound state, no-store, no-referrer, server readiness gate; no private data projection.",
-      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending."
+      "proof": "B6 source-level route/component inventory 2026-12-11; not full API contract audit or runtime/Compose qualification. Corrective Web/API/shared component commits; exact CI and hosted E2E pending. 11/12/2026: Native verification for strictly formatted public Pass links via canonical HTTPS GET, no cache/redirect, secure dialog, result expiry and foreground revalidation; malformed routes remain Web; hosted exact SHA and emulator pending. NativeB6CatalogScreen.kt, NativeB6CatalogPreview.tsx, NativePublicPassScreen.kt (Pass only), NativeB6CatalogTest.kt. Catalog Web compile run 48690990047 SUCCESS, B6 contracts 48690990013 3/3 SUCCESS. Final Android run 48691359188 pending at checkpoint; no hosted parity."
     },
     {
       "route": "/public/recruitment-listing/[token]",
