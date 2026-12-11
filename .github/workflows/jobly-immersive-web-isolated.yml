@@ -2,7 +2,7 @@ name: JOBLY immersive — isolated Web compilation
 on:
   push:
     branches: ["work/jobly-native-immersive-360-20261210"]
-    paths: ["app/**","components/**","lib/**","scripts/jobly-immersive-preview-gate*.mjs","package.json","pnpm-lock.yaml",".github/workflows/jobly-immersive-web-isolated.yml"]
+    paths: ["app/**","components/**","lib/**","scripts/jobly-immersive-preview-gate*.mjs","scripts/jobly-recruiter-b5-boundaries.test.mjs","package.json","pnpm-lock.yaml",".github/workflows/jobly-immersive-web-isolated.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,6 @@ jobs:
         run: |
           set -euo pipefail
           test -z "${SUPABASE_SECRET_KEY:-}${SUPABASE_SERVICE_ROLE_KEY:-}${VERCEL_TOKEN:-}"
-          node --test scripts/jobly-immersive-preview-gate.test.mjs
+          node --test scripts/jobly-immersive-preview-gate.test.mjs scripts/jobly-recruiter-b5-boundaries.test.mjs
           pnpm typecheck
           pnpm build
