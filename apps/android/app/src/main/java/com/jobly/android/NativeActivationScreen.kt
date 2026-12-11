@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -200,10 +201,10 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                                 OutlinedTextField(identifier.removePrefix("JB-"), { identifier = "JB-" + it.take(37) }, Modifier.fillMaxWidth(),
                                     enabled = !busy, label = { Text("Nouvel identifiant") }, prefix = { Text("JB-") }, singleLine = true)
                                 val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
-                                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), enabled = !busy,
+                                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("activation-new-password"), enabled = !busy,
                                     label = { Text("Nouveau mot de passe") }, visualTransformation = transformation, singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                                OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth(), enabled = !busy,
+                                OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("activation-confirm-password"), enabled = !busy,
                                     label = { Text("Confirmer le mot de passe") }, visualTransformation = transformation, singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                                 TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) "Masquer les mots de passe" else "Afficher les mots de passe") }
