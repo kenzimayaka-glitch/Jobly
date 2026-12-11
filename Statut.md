@@ -1,3 +1,10 @@
+# 11/12/2026 — B6 matrice contradictoire et recette HTTP isolée
+- Matrice détaillée des 33 routes : [B6-QUALIFICATION-CONTRADICTOIRE-20261211.md](docs/design/B6-QUALIFICATION-CONTRADICTOIRE-20261211.md), construction, écart de parité, scénario négatif, preuve requise. 33/33 construction ; 0/33 parité intégrale attestée ; Vercel exact SHA bloqué. Aucun ancien résultat transféré.
+- Nouvelle recette e2e/b6-isolated-http.mjs : démarrage de l'application réellement compilée sur runner, 33 routes, 11 contrôles API anonymes, aucun backend externe ni secret, artefact JSON. Ajout au workflow Web isolé existant pour éviter un build supplémentaire. Ce n'est PAS une recette Vercel ni une preuve de parité native.
+- Campagnes 41b48a23 lancées : Android 48729776438, Web 48729776445, B6 48729776430, B7 48729776394, B8 48729776448 ; toutes en cours au relevé initial. Nouveau SHA documentaire/recette à vérifier. Prochaine reprise : résultats CI, corrections de toute assertion rouge, ouverture preview E2E isolée seulement sur attestation, puis recettes acteurs réels et écarts de parité listés.
+
+---
+
 # 11/12/2026 — B6 passe 10 : contre-audit et correction parité native
 - Base bdb2d780, code 9ef7410c : 5/5 campagnes SUCCESS (B6 48727508647, B7 48727508679, B8 48727508673, Web 48727508624, Android 48727508658). a3da298b également 5/5 SUCCESS. Aucun transfert de résultats au nouveau SHA.
 - Contre-audit Vercel : projet jobly-c0.6.5.1, équipe portfolio-5555 ; aucune preview de la branche immersive ni du SHA 9ef7410c. Preview E2E READY historique da669d21 (e2e/recette), non pertinente pour ce code. Auto-déploiement désactivé dans vercel.json ; protection SSO active. Métadonnées de variables spécifiques à branche : seulement URL et clé publique Supabase ; attestation JOBLY_IMMERSIVE_E2E, clé serveur et DATABASE_URL/DIRECT_URL non attestées. Ne pas désactiver gate ni utiliser production. Recettes hébergées exactes bloquées avant exécution.

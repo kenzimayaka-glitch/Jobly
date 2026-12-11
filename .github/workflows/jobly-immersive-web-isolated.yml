@@ -2,7 +2,7 @@ name: JOBLY immersive — isolated Web compilation
 on:
   push:
     branches: ["work/jobly-native-immersive-360-20261210"]
-    paths: ["app/**","components/**","lib/**","scripts/jobly-immersive-preview-gate*.mjs","scripts/jobly-recruiter-b5-boundaries.test.mjs","package.json","pnpm-lock.yaml",".github/workflows/jobly-immersive-web-isolated.yml"]
+    paths: ["e2e/b6-isolated-http.mjs","app/**","components/**","lib/**","scripts/jobly-immersive-preview-gate*.mjs","scripts/jobly-recruiter-b5-boundaries.test.mjs","package.json","pnpm-lock.yaml",".github/workflows/jobly-immersive-web-isolated.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,3 +39,24 @@ jobs:
           node --test scripts/jobly-immersive-preview-gate.test.mjs scripts/jobly-recruiter-b5-boundaries.test.mjs
           pnpm typecheck
           pnpm build
+      - name: Exercise compiled B6 application without external backend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3217
+        run: |
+          set -euo pipefail
+          pnpm start --hostname 127.0.0.1 --port 3217 > /tmp/jobly-b6-isolated.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/partner/native-referral)" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3217/api/partner/native-referral)" = 401
+          node e2e/b6-isolated-http.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b6-isolated-http-${{ github.sha }}
+          path: artifacts/e2e/b6-isolated-http.json
+          if-no-files-found: warn
+          retention-days: 7
