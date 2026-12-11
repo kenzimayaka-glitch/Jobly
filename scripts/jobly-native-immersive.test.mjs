@@ -179,3 +179,24 @@ test("Native tracking mutations require explicit confirmation, owner and recruit
  assert.match(api,/eq\("updatedAt",existing.updatedAt\)/);
  assert.match(api,/if\(!data\)return conflict\(\)/);
 });
+
+test("CV hub uses empty payload, exact owner and existing document routes",()=>{
+ const a=read(k+"MainActivity.kt"),n=read(k+"NativeJobDetailScreen.kt"),p=read("app/talent/cvs/page.tsx");
+ assert.match(a,/alphaNavigation.matchesCvOwner\(owner\)/);
+ assert.match(a,/NativeCvHubContract.valid\(rawSnapshot\)/);
+ assert.match(n,/snapshot.length\(\)==0/);
+ assert.match(n,/val actions=setOf\("web","cvStudio","cvOriginal"\)/);
+ assert.match(p,/snapshot:\{\}/);
+ assert.match(p,/router.push\(msg.action==="cvStudio"\?"\/cv":"\/talent\/cvs\/original"\)/);
+ assert.match(p,/TalentCVWorkspace key=\{owner\} owner=\{owner\}/);
+ assert.doesNotMatch(p,/localStorage\.(getItem|setItem)/);
+ assert.match(p,/refreshed.data.session\?\.user.id===owner/);
+ assert.match(p,/if \(!included&&!paymentId\)/);
+});
+test("Original CV viewer revokes stale document visibility on session change",()=>{
+ const p=read("app/talent/cvs/original/page.tsx");
+ assert.match(p,/controller.abort\(\);setUrl\(""\)/);
+ assert.match(p,/fresh.data.session\?\.user.id!==owner/);
+ assert.match(p,/jobly:device-session-revoked/);
+ assert.match(p,/referrerPolicy="no-referrer"/);
+});
