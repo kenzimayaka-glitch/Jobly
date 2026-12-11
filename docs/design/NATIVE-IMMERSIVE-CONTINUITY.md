@@ -24,6 +24,13 @@
 
 ---
 
+# 11/12/2026 — PASS 01 Android : détail Event, inscription externe et tests de création
+
+- Base 767777908ab07f977b1cce80c35d278ea4c61cfc. /events/[id] : date de fin ajoutée à la projection existante, lien d'inscription HTTPS issu de l'événement publié, contrôle strict de l'URL côté adaptateur et Kotlin, confirmation du domaine de destination puis ouverture via le navigateur Android existant, aucune transmission de jeton ni prétention d'inscription réalisée. Liens HTTP, authentifiants, port atypique, fragment ou lien non conforme refusés dans le parcours natif. Aucun changement de page Web/PWA.
+- Tests instrumentés de la correspondance exacte route/lien, contrôle HTTPS, refus des liens altérés ; assertions supplémentaires de création Event et inscription. CI du précédent candidat : 48856747328 Android en cours, 48856747304 B8 en file au relevé. Nouveau candidat à qualifier. Média natif, description intégrale au-delà du plafond actuel, inscription interne sans URL et réception métier sur appareil restent à traiter. Aucun statut promu. 20 intégrales à qualifier, 32 partielles, 65 fallback.
+
+---
+
 # 11/12/2026 — PASS 01 Android : création Event et orientation vers le parcours paiement
 
 - Base d5c0938b84e0643ea4b56abe1b531df6874d9ae0. /events/create : formulaire Compose natif avec domaines et sous-domaines provenant du référentiel EVENT_DOMAINS, dates locales converties en UTC, durée 1–90 jours, mode, ville/lieu, code pays, organisateur, mode et URL d'inscription, URL média facultative, droits et règles de publication. Estimation tarifaire standard selon les paliers existants, prix final et gratuité décidés par le serveur.

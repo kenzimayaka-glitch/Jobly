@@ -597,3 +597,13 @@ test("Android BA agreement projection rejects wrong agreement, unsubmitted ident
  const n=read(k+"NativeBaAgreementCard.kt"),b=read("components/NativeB6CatalogPreview.tsx");
  assert.match(n,/Text\(agreement.document/);assert.match(b,/msg.action==="baBack"/);assert.doesNotMatch(n,/SharedPreferences|WebView|Clipboard/);
 });
+
+
+test("Native event creation has explicit consent, bounded domains and confirmation readback",()=>{
+ const n=read(k+"NativeEventCreateForm.kt"),b=read("components/NativeB6CatalogPreview.tsx"),a=read("components/native-android-event-create.ts");
+ assert.match(n,/NativeEventCreateContract.valid\(data,raw\)/);assert.match(n,/onAction\("eventCreateSubmit",raw\)/);assert.match(a,/d.rightsAccepted!==true\|\|d.safetyAccepted!==true/);assert.match(a,/days>EVENT_MAX_DAYS/);assert.match(a,/event.id!==eventId/);assert.match(a,/after\?\.purpose!=="PUBLICATION"/);assert.match(b,/await createAndroidEvent/);
+});
+test("Native event registration opens only the exact safe HTTPS destination",()=>{
+ const n=read(k+"NativeEventRegistrationCard.kt"),b=read("components/NativeB6CatalogPreview.tsx"),a=read(k+"MainActivity.kt"),c=read(k+"NativeB6CatalogScreen.kt");
+ assert.match(n,/u.scheme=="https"/);assert.match(n,/u.userInfo==null/);assert.match(c,/data.eventRegistrationUrl==value/);assert.match(b,/u.protocol==="https:"/);assert.match(a,/if\(action=="eventRegistrationOpen"\)/);assert.match(a,/openInChrome\(value\)/);
+});

@@ -1206,6 +1206,10 @@ class MainActivity : ComponentActivity() {
             if(action in setOf("paymentProofBegin","paymentProofChunk","paymentProofSubmit","baProofBegin","baProofChunk","baProofSubmit")){
                 runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value",value).toString())}.onFailure{clearNativeJobs()};return
             }
+            if(action=="eventRegistrationOpen"){
+                if(NativeEventRegistrationContract.host(value)!=null)openInChrome(value)
+                return
+            }
             if(action=="shareReferral"){
                 runCatching{startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value),if(nativeJobsLang=="en")"Share my link" else "Partager mon lien"))}.onFailure{Toast.makeText(this,if(nativeJobsLang=="en")"Share unavailable" else "Partage indisponible",Toast.LENGTH_SHORT).show()};return
             }
