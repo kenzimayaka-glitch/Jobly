@@ -41,18 +41,32 @@ class NativeCareerWaveQualificationTest {
         assertTrue(bitmap.width>100&&bitmap.height>100)
         val bytes=ByteArrayOutputStream().also{assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it))}.toByteArray()
         assertTrue(bytes.size>1000)
-        val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p /data/local/tmp/jobly-career-visual")).use{it.readBytes()}
         require(name.matches(Regex("[a-z-]+")))
-        val fds=automation.executeShellCommandRw("cat > /data/local/tmp/jobly-career-visual/"+name+".png")
-        ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use{it.write(bytes)}
-        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use{it.readBytes()}
+        val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
+        val dir="/data/local/tmp/jobly-career-visual"
+        val path="$dir/$name.png"
+        fun shell(command:String)=ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command)
+        ).use{it.readBytes().decodeToString().trim()}
+        shell("mkdir -p $dir")
+        // UiAutomation command arguments are not a portable shell redirection context.
+        // dd consumes stdin directly; no 'cat > path', quoting or public app storage.
+        val fds=automation.executeShellCommandRw("dd of=$path")
+        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use{output->
+            ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use{input->input.write(bytes)}
+            output.readBytes()
+        }
+        val expected=java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString(""){"%02x".format(it.toInt() and 0xff)}
+        val actual=shell("sha256sum $path").substringBefore(" ")
+        assertEquals("Fixture PNG transfer integrity: $name",expected,actual)
     }
     private fun twoViews(tag:String,name:String,title:String){
         compose.onNodeWithText(title).assertIsDisplayed()
         capture(tag,name+"-fr-light")
         compose.runOnIdle{dark.value=true}
         compose.onNodeWithText(title).assertIsDisplayed()
+        compose.onNodeWithText(if(name=="journey")"Your recorded progress" else "Recorded JOBLY assessment").assertIsDisplayed()
         capture(tag,name+"-en-dark-large")
         compose.runOnIdle{dark.value=false}
     }

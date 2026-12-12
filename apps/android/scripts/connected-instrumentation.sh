@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 adb devices -l
+# A dedicated emulator only: never accept stale fixture images from another run.
+adb shell rm -rf /data/local/tmp/jobly-career-visual
 trap 'adb logcat -d -t 500 || true' EXIT
 # The emulator action executes its input line by line; keep control flow in this file.
 # Retry dependency throttling only; never retry away an assertion failure.
@@ -23,16 +25,55 @@ done
 # Screenshots contain synthetic data from NativeCareerWaveQualificationTest only.
 visual="${RUNNER_TEMP:-/tmp}/jobly-career-visual"
 mkdir -p "$visual"
-adb pull /data/local/tmp/jobly-career-visual/. "$visual/" || true
-if [ "$rc" -eq 0 ]; then
-  for page in gps gap readiness radar journey; do
-    for view in fr-light en-dark-large; do
-      test -s "$visual/$page-$view.png" || { echo "::error::Missing fixture visual proof: $page-$view"; rc=1; }
-    done
-  done
-  for name in readiness-evidence journey-evidence; do
-    test -s "$visual/$name.png" || { echo "::error::Missing detail proof: $name"; rc=1; }
-  done
-  printf 'commit=%s\nfixture_only=true\nphysical_device=false\nhosted_e2e=false\nvisual_review=PENDING\n' "${GITHUB_SHA:-local}" > "$visual/provenance.txt"
+if ! adb pull /data/local/tmp/jobly-career-visual/. "$visual/"; then
+  echo "::warning::Unable to retrieve Career fixture PNGs"
+  if [ "$rc" -eq 0 ]; then rc=1; fi
 fi
+# Validate PNG structure, CRCs, dimensions and exact expected names. Preserve
+# the original instrumentation failure and any partial evidence for diagnosis.
+if ! python3 - "$visual" <<'PY'
+import pathlib, struct, sys, zlib
+directory = pathlib.Path(sys.argv[1])
+expected = {f"{page}-{view}.png" for page in ("gps","gap","readiness","radar","journey")
+            for view in ("fr-light","en-dark-large")}
+expected.update(("readiness-evidence.png","journey-evidence.png"))
+actual = {p.name for p in directory.glob("*.png")}
+errors = []
+if actual != expected:
+    errors.append(f"Missing: {sorted(expected-actual)}; unexpected: {sorted(actual-expected)}")
+for name in sorted(expected & actual):
+    try:
+        data = (directory/name).read_bytes()
+        assert len(data)>1000 and data[:8]==b"\x89PNG\r\n\x1a\n"
+        cursor=8
+        seen_header=seen_data=seen_end=False
+        while cursor < len(data):
+            length, kind = struct.unpack_from(">I4s",data,cursor)
+            end=cursor+12+length
+            assert end<=len(data)
+            payload=data[cursor+8:cursor+8+length]
+            assert zlib.crc32(kind+payload)&0xffffffff==struct.unpack_from(">I",data,end-4)[0]
+            if kind==b"IHDR":
+                assert cursor==8 and length==13
+                width,height=struct.unpack_from(">II",payload)
+                assert width>100 and height>100
+                seen_header=True
+            elif kind==b"IDAT":
+                seen_data=True
+            elif kind==b"IEND":
+                assert length==0 and end==len(data)
+                seen_end=True
+            cursor=end
+        assert seen_header and seen_data and seen_end
+    except (AssertionError, OSError, struct.error) as exc:
+        errors.append(f"{name}: invalid PNG ({type(exc).__name__})")
+if errors:
+    print("::error::" + "; ".join(errors))
+    sys.exit(1)
+print("12/12 structurally valid fixture PNGs")
+PY
+then
+  if [ "$rc" -eq 0 ]; then rc=1; fi
+fi
+printf 'commit=%s\nfixture_only=true\nphysical_device=false\nhosted_e2e=false\nvisual_review=PENDING\ncampaign_exit=%s\n' "${GITHUB_SHA:-local}" "$rc" > "$visual/provenance.txt"
 exit "$rc"

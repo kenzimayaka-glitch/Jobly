@@ -52,6 +52,14 @@
 
 ---
 
+# 12/12/2026 — Vague 1 : correction de l'export des preuves visuelles Career
+
+- Campagne e8ef51ec / 48891891013 terminée : compilation APK et confidentialité SUCCESS ; instrumentation 161/166 réussis, 5 échecs dans NativeCareerWaveQualificationTest.capture ligne 48, tous IOException EPIPE lors de l'écriture des PNG (rapport XML et logs 150360288449). Aucun des 12 PNG n'a été publié. B8 48891890894 SUCCESS 8/8. Les cinq scénarios métier n'ont donc pas été intégralement qualifiés.
+- Correction ciblée : transfert des captures synthétiques via stdin de dd avec chemin explicite, contrôle SHA-256 sur appareil, assertion supplémentaire des libellés anglais ; suppression préalable des anciennes captures sur l'émulateur de recette, validation des 12 noms et de la structure/CRC/dimensions des PNG côté CI, conservation de la provenance même en échec. Aucun changement applicatif métier, aucune réduction des assertions ni désactivation de SecureOn ; pas de capture authentifiée ni de données personnelles.
+- La nouvelle campagne Android est requise sur le commit de correction ; ne pas attribuer de vert avant résultats, inspection humaine des images et recette métier autoritative. Le décalage du SHA hébergé et les réserves de parité, fallback et appareil physique restent ouverts. Vague 1 OUVERTE ; registre inchangé (20 intégrales à qualifier, 32 partielles, 65 fallback). Pas de vague 2, pas de déploiement Web/PWA.
+
+---
+
 # Vague 1 — contre-audit de provenance métier hébergée
 
 - Candidat de qualification e8ef51eccb72cc7e324ea4e942ea29e1f10a4414 : B8 48891890894 SUCCESS 8/8, confidentialité Android SUCCESS, compilation et instrumentation 48891891013 en cours au relevé. Campagne visuelle avec fixtures : 12 captures attendues, non encore examinées.
