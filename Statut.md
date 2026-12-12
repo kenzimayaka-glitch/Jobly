@@ -52,6 +52,14 @@
 
 ---
 
+# 12/12/2026 — Vague 1 : réserve de sécurité B8 et correction de dépendance partagée
+
+- Sur bdc65914, B8 48919351638 : 7/8 SUCCESS, échec de pnpm audit --prod --audit-level moderate (job 150454340505), alerte HIGH GHSA-2756-j7rr-9464 sur exceljs > unzipper 0.12.4, seuil corrigé >=0.12.5 selon le registre d'audit. L'avis public GitHub affiche encore 0.12.4 comme corrigé ; par prudence, retenir la version 0.12.5 publiée sur npm, sans exception ni baisse du seuil.
+- Correction minimale de l'override existant et des quatre références du lockfile, intégrité SHA-512 vérifiée dans les métadonnées officielles npm https://registry.npmjs.org/unzipper/0.12.5 ; cinq dépendances inchangées et compatibles avec les versions déjà résolues. Pas de mise à niveau générale, pas de changement d'écran Web/PWA, pas de déploiement. Ce correctif partagé est nécessaire au contrôle B8 Android. Installation frozen-lockfile et audit à confirmer par CI, aucune validation locale npm (DNS indisponible).
+- Android 48919351514 : confidentialité SUCCESS, compilation et instrumentation encore en cours au relevé ; ne pas annuler cette campagne utile aux captures. La CI automatique peut également se déclencher sur package.json/lockfile. Vague 1 OUVERTE ; compteur 20/32/65 inchangé, aucune promotion.
+
+---
+
 # 12/12/2026 — Vague 1 : correction de l'export des preuves visuelles Career
 
 - Campagne e8ef51ec / 48891891013 terminée : compilation APK et confidentialité SUCCESS ; instrumentation 161/166 réussis, 5 échecs dans NativeCareerWaveQualificationTest.capture ligne 48, tous IOException EPIPE lors de l'écriture des PNG (rapport XML et logs 150360288449). Aucun des 12 PNG n'a été publié. B8 48891890894 SUCCESS 8/8. Les cinq scénarios métier n'ont donc pas été intégralement qualifiés.
