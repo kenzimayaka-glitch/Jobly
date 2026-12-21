@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.delay
 import androidx.compose.ui.test.performClick
@@ -22,11 +25,19 @@ import org.junit.runner.RunWith
 class NativeRecoveryFlowTest {
     @get:Rule val compose = createComposeRule()
     private fun awaitTag(tag:String) {
-        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1 }
+        try {
+            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1 }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("Recovery stage or control not found: $tag", failure)
+        }
         compose.onNodeWithTag(tag).assertExists()
     }
     private fun awaitText(text:String, substring:Boolean=false) {
-        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithText(text,substring=substring).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithText(text,substring=substring).fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("Recovery message not found: $text", failure)
+        }
         compose.onNodeWithText(text,substring=substring).assertExists()
     }
     private fun submit(stage:String) {
@@ -35,7 +46,8 @@ class NativeRecoveryFlowTest {
     }
     private fun enter(tag:String,value:String) {
         awaitTag(tag)
-        compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
+        compose.onNode(hasTestTag(tag) and hasSetTextAction()).performScrollTo().performClick().performTextReplacement(value)
+        compose.waitForIdle()
     }
     @Test fun passwordRecoveryRequiresVerifiedAndChangedResponses() {
         val actions = mutableListOf<String>()
@@ -50,11 +62,11 @@ class NativeRecoveryFlowTest {
                 delay(150) // Exercise the real asynchronous stage transition, not an immediate fake response.
                 return when(action) {
                     "request" -> NativeRecoveryReply(200, JSONObject().put("message", "accepted"))
-                    "verify" -> { verificationAttempts++
+                    "verify" -> { assertEquals("123456", payload.getString("code")); verificationAttempts++
                         if (verificationAttempts == 1) NativeRecoveryReply(400, JSONObject().put("message", "Code invalide"))
                         else NativeRecoveryReply(200, JSONObject().put("verified", true))
                     }
-                    "reset" -> { resetAttempts++
+                    "reset" -> { assertEquals("testpass123", payload.getString("password")); assertEquals("testpass123", payload.getString("confirmation")); resetAttempts++
                         if (resetAttempts == 1) NativeRecoveryReply(200, JSONObject().put("changed", false))
                         else NativeRecoveryReply(200, JSONObject().put("changed", true).put("revocationConfirmed", false))
                     }
