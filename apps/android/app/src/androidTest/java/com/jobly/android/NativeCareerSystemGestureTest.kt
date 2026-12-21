@@ -53,6 +53,10 @@ class NativeCareerSystemGestureTest {
             }
         }
         compose.onNodeWithText("Accueil Carrière de recette").assertIsDisplayed()
+        compose.waitUntil(5_000) {
+            val focused = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
+            focused == instrumentation.targetContext.packageName && compose.runOnIdle { compose.activity.hasWindowFocus() }
+        }
         val bounds = compose.activity.windowManager.currentWindowMetrics.bounds
         val gesture = EdgeGesture(instrumentation.uiAutomation, bounds.width(), bounds.height())
         val control = compose.activity.onBackInvokedDispatcher
