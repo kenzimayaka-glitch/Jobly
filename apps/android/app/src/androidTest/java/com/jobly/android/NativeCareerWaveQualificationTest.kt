@@ -103,6 +103,27 @@ class NativeCareerWaveQualificationTest {
         compose.onNodeWithText("Trois compétences renseignées").assertIsDisplayed()
         capture("native-career-projection","readiness-evidence")
     }
+    @Test fun readinessEvidenceSurvivesLazyScrollAndCanBeClosed(){
+        val evidence = "Pièce justificative fictive"
+        val rows = listOf(NativeCareerRow("Compétences", null, 68.5, null, evidence=listOf(evidence))) +
+            (1..22).map { NativeCareerRow("Dimension $it", null, null, null) }
+        show(NativeCareerProjection("readiness",68.5,null,null,null,null,rows,false))
+        val open = "Voir les éléments pris en compte"
+        val close = "Masquer les éléments"
+        scroll(open)
+        compose.onNodeWithText(open).performClick()
+        scroll(evidence)
+        compose.onNodeWithText(evidence).assertIsDisplayed()
+        scroll("Dimension 22")
+        compose.onNodeWithText("Dimension 22").assertIsDisplayed()
+        scroll("Compétences")
+        scroll(evidence)
+        compose.onNodeWithText(evidence).assertIsDisplayed()
+        scroll(close)
+        compose.onNodeWithText(close).performClick()
+        scroll(open)
+        compose.onNodeWithText(evidence).assertDoesNotExist()
+    }
     @Test fun radarExactOfferAndExpiry(){
         val active=NativeRadarOffer("fixture-active","recruiter","Ingénieur projet","Entreprise fictive","Douala","CDI","Hybride",82.0,null)
         val expired=NativeRadarOffer("fixture-expired","discovery","Offre clôturée",null,null,null,null,null,1L)

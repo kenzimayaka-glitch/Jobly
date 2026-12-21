@@ -80,6 +80,8 @@ internal object NativeCareerProjectionContract {
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
     fun score(value:Double?)=value?.let{java.text.NumberFormat.getNumberInstance(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(it)+" %"}?:"—"
+    // Keep disclosure across lazy-list disposal, but only for the current projection.
+    val expandedEvidence = remember(data) { mutableStateMapOf<Int, Boolean>() }
     var now by remember(data){mutableLongStateOf(System.currentTimeMillis())}
     LaunchedEffect(data){if(data.kind=="radar"){while(data.radarOffers.any{it.expiresAt!=null&&it.expiresAt>now}){delay(1000);now=System.currentTimeMillis()}}}
     val title=when(data.kind){"gps"->"Career GPS";"gap"->"Career Gap";"radar"->"Opportunity Radar";else->"Career Readiness"}
@@ -126,8 +128,11 @@ internal object NativeCareerProjectionContract {
                     if(data.kind=="readiness"){
                         Text(score(row.score));row.score?.let{AlphaMetricProgress(it.toFloat()/100f)}
                         if(row.evidence.isNotEmpty()){
-                            var expanded by remember(row){mutableStateOf(false)}
-                            OutlinedButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(expanded)label("Masquer les éléments","Hide evidence")else label("Voir les éléments pris en compte","View supporting evidence"))}
+                            val expanded = expandedEvidence[indexed.index] == true
+                            OutlinedButton(onClick={
+                                if (expanded) expandedEvidence.remove(indexed.index)
+                                else expandedEvidence[indexed.index] = true
+                            },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(expanded)label("Masquer les éléments","Hide evidence")else label("Voir les éléments pris en compte","View supporting evidence"))}
                             if(expanded)row.evidence.forEach{Text(it,style=MaterialTheme.typography.bodyMedium)}
                         }
                     }
