@@ -136,4 +136,20 @@ class NativeCareerWaveQualificationTest {
             assertEquals("Objectif fictif",JSONObject(mutation).getString("title"))
         }
     }
+    @Test fun journeyRecoveryNeverDismissesPendingOrRetriesWithoutPermission(){
+        val recovery=NativeCareerJourneyContract.empty("recovery")
+        for(state in listOf(null,"pending")) {
+            val data=recovery.copy(recoveryState=state,canRetryEvidence=true)
+            assertTrue(NativeCareerJourneyContract.permitsAction(data,"refresh"))
+            assertTrue(!NativeCareerJourneyContract.permitsAction(data,"journeyRecoveryDismiss"))
+            assertTrue(!NativeCareerJourneyContract.permitsAction(data,"journeyRecoveryRetry"))
+        }
+        for(state in listOf("rejected","uncertain")) {
+            val data=recovery.copy(recoveryState=state)
+            assertTrue(NativeCareerJourneyContract.permitsAction(data,"journeyRecoveryDismiss"))
+            assertTrue(!NativeCareerJourneyContract.permitsAction(data,"journeyRecoveryRetry"))
+            assertTrue(NativeCareerJourneyContract.permitsAction(data.copy(canRetryEvidence=true),"journeyRecoveryRetry"))
+        }
+    }
+
 }

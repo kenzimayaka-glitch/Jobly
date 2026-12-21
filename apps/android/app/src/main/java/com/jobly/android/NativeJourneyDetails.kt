@@ -50,10 +50,15 @@ internal object NativeJourneyDetailsContract{
     Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             AlphaImmersiveHeading(l("Vérifier votre dernière action","Verify your last action"))
-            Text(l("Le résultat n'est pas confirmé. Aucune opération n'est renvoyée automatiquement.","The result is unconfirmed. No operation is automatically retried."))
+            Text(when(data.recoveryState){
+                "pending"->l("La confirmation est en attente. Actualisez les données avant toute nouvelle action.","Confirmation is pending. Refresh the data before taking another action.")
+                "rejected"->l("Cette action a été refusée. Vérifiez les données avant de réessayer.","This action was rejected. Check the data before retrying.")
+                else->l("Le résultat n’est pas confirmé. Vérifiez les données avant de réessayer.","The result is unconfirmed. Check the data before retrying.")
+            })
+            Text(l("Aucune opération n’est renvoyée automatiquement.","No operation is automatically retried."))
             OutlinedButton(onClick={onAction("refresh")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Actualiser les données","Refresh data"))}
-            if(data.canRetryEvidence)OutlinedButton(onClick={onAction("journeyRecoveryRetry")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Renvoyer la même déclaration","Retry the same declaration"))}
-            if(data.recoveryState!="pending"){
+            if(NativeCareerJourneyContract.permitsAction(data,"journeyRecoveryRetry"))OutlinedButton(onClick={onAction("journeyRecoveryRetry")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Renvoyer la même déclaration","Retry the same declaration"))}
+            if(NativeCareerJourneyContract.canDismissRecovery(data)){
                 Row{Checkbox(confirmed,{confirmed=it});Text(l("J’ai vérifié le résultat.","I have verified the result."))}
                 Button(enabled=confirmed,onClick={onAction("journeyRecoveryDismiss")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Fermer après vérification","Close after verification"))}
             }

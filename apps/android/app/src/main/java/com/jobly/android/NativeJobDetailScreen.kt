@@ -287,7 +287,13 @@ internal data class NativeCareerJourneyData(val readiness:Int?,val gaps:Int?,val
 internal object NativeCareerJourneyContract {
     val actions=setOf("web","careerOs","careerGps","careerGap","careerReadiness","careerRadar","refresh","journeyRecoveryDismiss","journeyRecoveryRetry")
     fun empty(state:String)=NativeCareerJourneyData(null,null,null,null,null,null,screenState=state)
-    fun permitsAction(data:NativeCareerJourneyData,action:String)=when(data.screenState){"ready"->action in actions&&action !in setOf("journeyRecoveryDismiss","journeyRecoveryRetry");"recovery"->action in setOf("web","refresh","journeyRecoveryDismiss")||action=="journeyRecoveryRetry"&&data.canRetryEvidence; "loading"->action=="web";else->action in setOf("web","refresh")}
+    fun canDismissRecovery(data:NativeCareerJourneyData)=data.screenState=="recovery"&&data.recoveryState in setOf("rejected","uncertain")
+    fun permitsAction(data:NativeCareerJourneyData,action:String)=when(data.screenState){"ready"->action in actions&&action !in setOf("journeyRecoveryDismiss","journeyRecoveryRetry");"recovery"->when(action){
+            "web","refresh"->true
+            "journeyRecoveryDismiss"->canDismissRecovery(data)
+            "journeyRecoveryRetry"->canDismissRecovery(data)&&data.canRetryEvidence
+            else->false
+        }; "loading"->action=="web";else->action in setOf("web","refresh")}
     val transitions=mapOf("ACCEPT" to setOf("PROPOSED","DEFERRED"),"REFUSE" to setOf("PROPOSED","DEFERRED"),"DEFER" to setOf("PROPOSED","ACCEPTED","IN_PROGRESS"),"COMPLETE" to setOf("IN_PROGRESS","ACCEPTED"),"ABANDON" to setOf("ACCEPTED","IN_PROGRESS","DEFERRED"))
     fun allowed(status:String)=transitions.filterValues{status in it}.keys
     fun validText(v:String,max:Int)=v.isNotBlank()&&v.length<=max&&v.none{it.isISOControl()&&it!='\n'&&it!='\r'&&it!='\t'}
