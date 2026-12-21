@@ -48,10 +48,10 @@ internal data class NativeLoginState(val nonce: String, val busy: Boolean = fals
 internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
     onSubmit: (String, String, Boolean) -> Unit, onClose: () -> Unit, onScopedAction: (String) -> Unit = {}) {
     // Deliberately not rememberSaveable: no credentials in Bundle or durable storage.
-    var identifier by remember(state.nonce) { mutableStateOf("") }
-    var password by remember(state.nonce) { mutableStateOf("") }
-    var reveal by remember(state.nonce) { mutableStateOf(false) }
-    var keepSession by remember(state.nonce) { mutableStateOf(false) }
+    var identifier by remember(state.nonce, state.route) { mutableStateOf("") }
+    var password by remember(state.nonce, state.route) { mutableStateOf("") }
+    var reveal by remember(state.nonce, state.route) { mutableStateOf(false) }
+    var keepSession by remember(state.nonce, state.route) { mutableStateOf(false) }
     val scoped=state.route in setOf("/partner/login","/institution/login")
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
