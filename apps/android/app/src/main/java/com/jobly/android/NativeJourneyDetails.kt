@@ -8,9 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import org.json.JSONObject
 
 internal data class NativeJourneyEvidence(val id:String,val title:String,val description:String?,val verified:Boolean?,val metric:String?,val value:Double?,val unit:String?)
@@ -43,11 +40,11 @@ internal object NativeJourneyDetailsContract{
         row.metric?.let{Text(it+" : "+(row.value?.let{v->java.text.NumberFormat.getNumberInstance(if(en)java.util.Locale.UK else java.util.Locale.FRANCE).format(v)}?:"—")+" "+row.unit.orEmpty())}
     }}
 }
-@Composable internal fun NativeJourneyRecoveryScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit){
-    if(data.screenState!="recovery"){NativeCareerStatusScreen("Career Journey 360°",data.screenState,lang,onAction);return}
+@Composable internal fun NativeJourneyRecoveryScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onBack:()->Unit={onAction("web")},motion:Boolean=true){
+    if(data.screenState!="recovery"){NativeCareerStatusScreen("Career Journey 360°",data.screenState,lang,onAction,onBack,motion);return}
     val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
     var confirmed by remember{mutableStateOf(false)}
-    Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+    NativeCareerBackWindow(motion,onBack){
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             AlphaImmersiveHeading(l("Vérifier votre dernière action","Verify your last action"))
             Text(when(data.recoveryState){
@@ -62,7 +59,7 @@ internal object NativeJourneyDetailsContract{
                 Row{Checkbox(confirmed,{confirmed=it});Text(l("J’ai vérifié le résultat.","I have verified the result."))}
                 Button(enabled=confirmed,onClick={onAction("journeyRecoveryDismiss")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Fermer après vérification","Close after verification"))}
             }
-            TextButton(onClick={onAction("web")}){Text(l("Retour","Back"))}
+            TextButton(onClick=onBack){Text(l("Retour","Back"))}
         }}
     }
 }

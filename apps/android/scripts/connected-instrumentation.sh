@@ -9,7 +9,7 @@ trap 'adb logcat -d -t 500 || true' EXIT
 log="${RUNNER_TEMP:-/tmp}/jobly-instrumentation.log"
 rc=1
 for attempt in 1 2 3; do
-  if timeout 12m gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:connectedDebugAndroidTest --stacktrace > "$log" 2>&1; then
+  if timeout 12m gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.notClass=com.jobly.android.NativeCareerSystemGestureTest :app:connectedDebugAndroidTest --stacktrace > "$log" 2>&1; then
     cat "$log"
     rc=0
     break
@@ -75,5 +75,45 @@ PY
 then
   if [ "$rc" -eq 0 ]; then rc=1; fi
 fi
+
+# Dedicated offline API 35 lane on the same APKs. Preserve the normal suite above untouched.
+gesture_class=com.jobly.android.NativeCareerSystemGestureTest
+if [ "$rc" -eq 0 ]; then
+  adb shell cmd connectivity airplane-mode enable
+  adb shell svc wifi disable
+  adb shell svc data disable
+  adb shell cmd connectivity airplane-mode | tr -d '\r' | grep -Fxq enabled
+  adb shell cmd overlay enable-exclusive --user 0 --category com.android.internal.systemui.navbar.gestural
+  for attempt in {1..20}; do
+    mode="$(adb shell settings get secure navigation_mode | tr -d '\r')"
+    [ "$mode" = 2 ] && break
+    sleep 1
+  done
+  test "$mode" = 2
+  adb shell settings put global enable_back_animation 1
+  back="$(adb shell settings get global enable_back_animation | tr -d '\r')"
+  test "$back" = 1
+  adb shell settings put global animator_duration_scale 1
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
+  test_apk="$(find apps/android/app/build/outputs/apk/androidTest/debug -maxdepth 1 -name '*.apk' -size +0 -print -quit)"
+  test -n "$test_apk"
+  adb install -r "$test_apk"
+  # Keep Quickstep running; this is a real OS-dispatched gesture.
+  adb shell am force-stop com.jobly.android
+  adb logcat -c
+  if timeout 90s adb shell am instrument -w -r -e class "$gesture_class" \
+      com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$visual/career-system-gesture.log"; then
+    # println in the test process is routed to Android's System.out log, not the shell stream.
+    adb logcat -d -s System.out:I > "$visual/career-system-markers.log"
+    if ! tr -d '\r' < "$visual/career-system-gesture.log" | grep -Fxq 'OK (1 test)' ||
+       ! grep -Fq JOBLY_CAREER_CANCEL_KEEPS_CONTEXT=true "$visual/career-system-markers.log" ||
+       ! grep -Fq JOBLY_CAREER_COMMIT_ONCE=true "$visual/career-system-markers.log"; then rc=1; fi
+  else rc=$?; fi
+  adb logcat -d -s BackNavigationController BackAnimationController EdgeBackGestureHandler WindowOnBackDispatcher \
+    > "$visual/career-system-diagnostics.log" || true
+fi
+
 printf 'commit=%s\nfixture_only=true\nphysical_device=false\nhosted_e2e=false\nvisual_review=PENDING\ncampaign_exit=%s\n' "${GITHUB_SHA:-local}" "$rc" > "$visual/provenance.txt"
 exit "$rc"

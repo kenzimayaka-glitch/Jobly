@@ -11,13 +11,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 
-@Composable internal fun NativeCareerStatusScreen(title:String,state:String,lang:String,onAction:(String)->Unit){
+@Composable internal fun NativeCareerStatusScreen(title:String,state:String,lang:String,onAction:(String)->Unit,onBack:()->Unit={onAction("web")},motion:Boolean=true){
     val en=lang=="en";fun l(fr:String,e:String)=if(en)e else fr
-    Dialog(onDismissRequest={onAction("web")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false)){
+    NativeCareerBackWindow(motion,onBack){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=alphaContentGutter(),vertical=16.dp).testTag("native-career-status"),verticalArrangement=Arrangement.spacedBy(16.dp)){
                 AlphaImmersiveHeading(title)
@@ -27,7 +24,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
                     Text(l("Vos informations précédentes ne sont plus affichées. Actualisez pour récupérer les données actuelles.","Previous information is no longer displayed. Refresh to retrieve current data."))
                     AlphaImmersiveButton(onClick={onAction("refresh")},modifier=Modifier.fillMaxWidth().testTag("native-career-retry")){Text(l("Actualiser","Refresh"))}
                 }
-                TextButton(onClick={onAction("web")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Retour","Back"))}
+                TextButton(onClick=onBack,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(l("Retour","Back"))}
             }
         }
     }

@@ -2,7 +2,11 @@ package com.jobly.android
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -26,8 +30,11 @@ class NativeSignupOtpFlowTest {
             }
         }
         compose.onNodeWithText("Vérifier", substring = false).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Code reçu par e-mail", substring = false).performScrollTo().performTextInput("1234567890")
-        compose.onNodeWithText("Vérifier", substring = false).performScrollTo().performClick()
+        // Select the editable semantics node and set its text without relying on the emulator IME.
+        val codeField = compose.onNode(hasSetTextAction() and hasText("Code reçu par e-mail"))
+        codeField.performScrollTo().performTextReplacement("1234567890")
+        codeField.assertTextContains("1234567890")
+        compose.onNodeWithText("Vérifier", substring = false).performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithText("E-mail vérifié", substring = false).assertDoesNotExist()
         compose.runOnIdle { assertEquals("1234567890", submitted); assertFalse(continued); state.value = state.value.copy(busy = false, message = "Code incorrect ou expiré.") }
         compose.onNodeWithText("Code incorrect ou expiré.").assertExists()
