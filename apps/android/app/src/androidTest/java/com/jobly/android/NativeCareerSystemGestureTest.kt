@@ -57,6 +57,7 @@ class NativeCareerSystemGestureTest {
             val focused = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
             focused == instrumentation.targetContext.packageName && compose.runOnIdle { compose.activity.hasWindowFocus() }
         }
+        val activityWindowId = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow).windowId
         val bounds = compose.activity.windowManager.currentWindowMetrics.bounds
         val gesture = EdgeGesture(instrumentation.uiAutomation, bounds.width(), bounds.height())
         val control = compose.activity.onBackInvokedDispatcher
@@ -88,8 +89,11 @@ class NativeCareerSystemGestureTest {
         val window = compose.onNodeWithTag("career-back-window", useUnmergedTree = true)
         val title = compose.onNodeWithText("Career Readiness")
         title.assertIsDisplayed()
-        compose.waitUntil(5000) { instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString() ==
-            instrumentation.targetContext.packageName }
+        compose.waitUntil(5_000) {
+            val active = instrumentation.uiAutomation.rootInActiveWindow
+            active != null && active.windowId != activityWindowId &&
+                active.packageName?.toString() == instrumentation.targetContext.packageName
+        }
         val disclosure = "Voir les éléments pris en compte"
         list.performScrollToNode(hasText(disclosure))
         compose.onNodeWithText(disclosure).performClick()
