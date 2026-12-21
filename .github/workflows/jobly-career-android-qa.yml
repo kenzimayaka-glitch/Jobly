@@ -2,7 +2,7 @@ name: JOBLY Android QA — Career Journey
 
 on:
   push:
-    branches: ["qa/jobly-native-career-20261221"]
+    branches: ["qa/jobly-bulk3-native-application-20261221"]
     paths:
       - "apps/android/**"
       - ".github/workflows/jobly-career-android-qa.yml"
