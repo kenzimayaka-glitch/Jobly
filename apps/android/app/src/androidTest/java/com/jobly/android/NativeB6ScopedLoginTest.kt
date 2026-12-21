@@ -14,4 +14,19 @@ class NativeB6ScopedLoginTest {
   assertFalse(NativeLoginContract.accepts("https://evil.test/partner/login",origin))
   assertFalse(NativeLoginContract.accepts("$origin/partner",origin))
  }
+
+ @Test fun explicitCapabilitiesGateActivationAndRecoveryForEachScopedEntry(){
+  for(route in listOf("/partner/login","/institution/login")){
+   val base=NativeLoginState("fixture-scope-challenge-21",route=route)
+   assertNull(NativeLoginContract.scopedDestination(base,"activation"))
+   assertNull(NativeLoginContract.scopedDestination(base,"recovery"))
+   assertEquals("/auth/activation",NativeLoginContract.scopedDestination(base.copy(activation=true),"activation"))
+   assertEquals("/?screen=forgot",NativeLoginContract.scopedDestination(base.copy(recovery=true),"recovery"))
+   assertNull(NativeLoginContract.scopedDestination(base.copy(activation=true,busy=true),"activation"))
+   assertNull(NativeLoginContract.scopedDestination(base.copy(recovery=true,busy=true),"recovery"))
+  }
+  val public=NativeLoginState("fixture-scope-challenge-21",activation=true,recovery=true)
+  assertNull(NativeLoginContract.scopedDestination(public,"activation"))
+  assertNull(NativeLoginContract.scopedDestination(public,"recovery"))
+ }
 }
