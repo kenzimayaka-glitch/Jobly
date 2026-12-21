@@ -129,6 +129,11 @@ class NativeCareerWaveQualificationTest {
         compose.onNodeWithTag("native-journey-title").performTextInput("Objectif fictif")
         compose.onNodeWithText("Continuer").performClick()
         compose.runOnIdle{assertEquals("",mutation)}
+        // Cancelling the final review returns to the same local draft, without sending.
+        compose.onNodeWithTag("native-journey-confirm-cancel").performClick()
+        compose.onNodeWithTag("native-journey-title").assertTextContains("Objectif fictif")
+        compose.runOnIdle{assertEquals("",mutation)}
+        compose.onNodeWithText("Continuer").performClick()
         compose.onNodeWithTag("native-journey-confirm").performClick()
         compose.runOnIdle{
             assertTrue(NativeCareerJourneyContract.permits(data,mutation))
