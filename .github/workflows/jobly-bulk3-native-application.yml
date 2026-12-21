@@ -1,0 +1,78 @@
+name: JOBLY Android QA — Bulk 3 candidature et suivi
+
+on:
+  push:
+    branches: ["qa/jobly-bulk3-native-application-20261221"]
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/jobly-bulk3-native-application.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "emulator platform-tools platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Compile both APKs before starting the emulator
+        run: |
+          log="$RUNNER_TEMP/jobly-compile.log"
+          mkdir -p "$RUNNER_TEMP/jobly-diagnostics"
+          for attempt in 1 2 3; do
+            if timeout 16m gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace >"$log" 2>&1; then
+              tail -n 100 "$log" | tee "$RUNNER_TEMP/jobly-diagnostics/compile-tail.log"
+              exit 0
+            else
+              status=$?
+            fi
+            tail -n 140 "$log" | tee "$RUNNER_TEMP/jobly-diagnostics/compile-tail.log"
+            if [ "$status" -ne 124 ] && [ "$attempt" -lt 3 ] && grep -Eq 'Received status code 429|429 Too Many Requests' "$log"; then
+              sleep "$((attempt * 30))"
+            else
+              printf 'Gradle APK compilation failed (exit %s)\n' "$status"
+              exit "$status"
+            fi
+          done
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Validate instrumentation runner syntax
+        run: bash -n apps/android/scripts/connected-instrumentation.sh
+      - name: Run Android instrumentation test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: |
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell cmd connectivity airplane-mode | tr -d '\r' | grep -Fxq enabled
+            gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.NativeApplicationBulk3Test,com.jobly.android.NativeJobsScreenTest,com.jobly.android.NativeApplicationCatalogTest :app:connectedDebugAndroidTest
+      - name: Upload qualification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-bulk3-local-fixture-results
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          retention-days: 14
+
