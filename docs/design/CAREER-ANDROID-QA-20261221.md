@@ -1,0 +1,15 @@
+# Jobly Android — preuve Career de la branche QA, 21 décembre 2026
+
+Source : HEAD Android `25a3278254e44e6da6dfdfd5ca87a8dff3863cee`, branche de travail inchangée. Périmètre : Android natif, sans modification Web/PWA/backend/main ni publication.
+
+## État de récupération : preuve sur le candidat 8a47ab10
+
+Le correctif `c14a833e` refuse de clôturer/renvoyer en état en attente et expose la distinction FR/EN attente, rejet, incertitude. Le premier run [50765722566](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50765722566) n'a produit ni XML ni APK. La séparation préparation APK / exécution émulateur et l'archivage des diagnostics ont été introduits sans réduire les assertions.
+
+[Run réussi 50768769157](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50768769157), SHA `8a47ab104022fd800fc3d3eeb6c606b3b3187c70` : XML vérifié, 167 tests, 0 échec/erreur/ignoré. Classe Career six cas réussis : GPS, Gap, Readiness, Radar, lecture de preuve et objectif explicite, refus de clôture ou renvoi prématurés. Émulateur API 35 sur fixtures. Douze PNG contrôlés structurellement, pas de revue visuelle exhaustive. [APK debug testé, archivé sans recompilation](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50768769157/artifacts/17424283269). Aucun APK commercial ni matériel physique.
+
+## Brouillon après annulation : candidat distinct f613e1a7
+
+`f613e1a7d57ab014ee337e81da4e69ffb585fe21` : confirmation annulée d'un objectif, d'une mission ou d'une déclaration revient au formulaire déjà rempli sans mutation ; l'intention doit toujours être confirmée explicitement. Rejouer la recette sur ce candidat : [50770412489](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50770412489), en cours au relevé. Les preuves de 8a47ab10 ne se transfèrent pas au delta.
+
+Reste : parité des actions et de leur transport authentifié natif, reprise réseau/session, preuves visuelles et accessibilité sur cinq pages, contre-recette appareil si nécessaire. La vague Career ne passe pas au vert global sur les seuls tests de fixtures. Aucun changement de statut des autres vagues ou des 65 routes à migrer.
