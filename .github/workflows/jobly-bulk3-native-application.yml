@@ -63,6 +63,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: |
+            adb shell settings put system font_scale 1.5
+            adb shell settings get system font_scale | tr -d '\r' | grep -Fxq 1.5
             adb shell cmd connectivity airplane-mode enable
             adb shell svc wifi disable
             adb shell svc data disable
