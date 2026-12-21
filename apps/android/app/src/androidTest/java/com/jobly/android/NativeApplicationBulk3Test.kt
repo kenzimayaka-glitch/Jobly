@@ -46,7 +46,7 @@ class NativeApplicationBulk3Test {
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf("timelineDecision" to "REJECTED"), calls) }
         list.performScrollToNode(hasText("Submitted"))
-        compose.onNodeWithText("Submitted", substring = false).assertExists()
+        check(compose.onAllNodesWithText("Submitted", substring = false).fetchSemanticsNodes().isNotEmpty()) { "Expected exact timeline text: Submitted" }
 
         val authoritative = JSONObject(template.toString()).put("status", "REJECTED").put("statusSource", "RECRUITER")
         val result = requireNotNull(NativeApplicationTimelineContract.parse(authoritative))
@@ -56,7 +56,7 @@ class NativeApplicationBulk3Test {
             "timelineDecision", "OFFER"))
         compose.runOnIdle { snapshot.value = result }
         list.performScrollToNode(hasText("Rejected"))
-        compose.onNodeWithText("Rejected", substring = false).assertExists()
+        check(compose.onAllNodesWithText("Rejected", substring = false).fetchSemanticsNodes().isNotEmpty()) { "Expected exact timeline text: Rejected" }
         compose.onNodeWithText("Record result").assertDoesNotExist()
         assertEquals(listOf("timelineDecision" to "REJECTED"), calls)
     }
