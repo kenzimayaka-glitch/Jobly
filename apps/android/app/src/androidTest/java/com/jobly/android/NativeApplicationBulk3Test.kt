@@ -17,10 +17,11 @@ class NativeApplicationBulk3Test {
     @Test fun cancelDoesNotPublishAndOnlyConfirmedReadbackChangesTimeline() {
         val template = JSONObject("""{"id":"fixture-1","title":"Fixture Engineer","status":"SUBMITTED","statusSource":"CANDIDATE","submittedAt":"2026-12-20T12:00:00.000Z"}""")
         val snapshot = mutableStateOf(requireNotNull(NativeApplicationTimelineContract.parse(template)))
+        val visible = mutableStateOf(true)
         val calls = mutableListOf<Pair<String, String>>()
         compose.setContent {
             AlphaDesignTheme("light") {
-                NativeApplicationTimelineScreen(snapshot.value, "en", {}, onAction = { action, value ->
+                if (visible.value) NativeApplicationTimelineScreen(snapshot.value, "en", {}, onAction = { action, value ->
                     calls += action to value
                 })
             }
@@ -47,6 +48,14 @@ class NativeApplicationBulk3Test {
         compose.runOnIdle { assertEquals(listOf("timelineDecision" to "REJECTED"), calls) }
         list.performScrollToNode(hasText("Submitted"))
         check(compose.onAllNodesWithText("Submitted", substring = false).fetchSemanticsNodes().isNotEmpty()) { "Expected exact timeline text: Submitted" }
+
+        // Simulate interruption by disposing the screen before authoritative readback.
+        compose.runOnIdle { visible.value = false }
+        list.assertDoesNotExist()
+        compose.runOnIdle { visible.value = true }
+        list.performScrollToNode(hasText("Submitted"))
+        check(compose.onAllNodesWithText("Submitted", substring = false).fetchSemanticsNodes().isNotEmpty())
+        compose.runOnIdle { assertEquals(listOf("timelineDecision" to "REJECTED"), calls) }
 
         val authoritative = JSONObject(template.toString()).put("status", "REJECTED").put("statusSource", "RECRUITER")
         val result = requireNotNull(NativeApplicationTimelineContract.parse(authoritative))
