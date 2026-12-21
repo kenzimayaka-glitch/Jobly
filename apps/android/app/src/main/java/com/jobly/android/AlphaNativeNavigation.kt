@@ -87,6 +87,8 @@ internal class AlphaNativeNavigation {
     private var owner: String? = null
     private var role: String? = null
     private val stacks = mutableMapOf<String, MutableList<String>>()
+    private var pendingCareerBack: CareerBackDispatch? = null
+    internal class CareerBackDispatch(val route: String)
     fun matchesOwner(user: String): Boolean = owner == user && state?.role == "talent" && state?.route == "/dashboard"
     fun matchesJobsOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/jobs"
     fun matchesDetailOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$").matches(route)
@@ -97,7 +99,7 @@ internal class AlphaNativeNavigation {
     fun matchesCareerProjectionOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&route in NativeCareerProjectionContract.routes
     fun matchesB6Owner(user:String,route:String):Boolean=owner==user&&state?.route==route&&NativeB6CatalogContract.acceptsRoute(route)&&(if(route==NativeProviderRegistrationContract.ROUTE&&state?.role=="mobility-onboarding")true else if(route in NativeB6ProviderContract.routes||route in NativeB6ProviderContract.workspaceRoutes)state?.role?.startsWith("mobility-")==true&&NativeB6ProviderContract.navigationRole(route,state?.role?.removePrefix("mobility-")) else if(route in NativeB6CatalogContract.partnerRoutes)state?.role=="partner" else if(route in NativeB6CatalogContract.institutionRoutes)state?.role=="institution" else state?.role=="talent")
     fun matchesB6ProviderSnapshot(data:NativeB6Catalog):Boolean=if(data.route==NativeProviderRegistrationContract.ROUTE&&state?.role=="mobility-onboarding")data.providerRole==null else if(data.route==NativeProviderRegistrationContract.ROUTE&&!data.loading&&!data.loadFailure)data.providerRole!=null&&state?.role=="mobility-"+data.providerRole else data.providerRole==null||state?.role=="mobility-"+data.providerRole
-    fun hide() { state = null }
+    fun hide() { state = null; pendingCareerBack = null }
     fun reset() { hide(); owner = null; role = null; stacks.clear() }
 
     fun sync(user: String, nextRole: String, route: String, lang: String): Boolean {
@@ -111,6 +113,7 @@ internal class AlphaNativeNavigation {
             if (previous >= 0) while (stack.lastIndex > previous) stack.removeAt(stack.lastIndex)
             else { stack.add(route); if (stack.size > 32) stack.removeAt(1) }
         }
+        if (state?.route != route) pendingCareerBack = null
         state = AlphaNavSnapshot(nextRole, tab, route, if (lang == "en") "en" else "fr", stack.toList())
         return true
     }
@@ -118,6 +121,18 @@ internal class AlphaNativeNavigation {
         val s = state ?: return null
         if (AlphaRoutes.destinations(s.role).none { it.root == root }) return null
         return stacks[root]?.lastOrNull() ?: root
+    }
+    fun claimCareerBack(): CareerBackDispatch? {
+        val current = state ?: return null
+        if (current.role != "talent" || pendingCareerBack != null) return null
+        if (current.route != "/career-journey" && current.route !in NativeCareerProjectionContract.routes) return null
+        val destination = backTarget() ?: return null
+        if (AlphaRoutes.tab(current.role, destination) != current.tab) return null
+        return CareerBackDispatch(destination).also { pendingCareerBack = it }
+    }
+
+    fun releaseCareerBack(dispatch: CareerBackDispatch) {
+        if (pendingCareerBack === dispatch) pendingCareerBack = null
     }
     fun backTarget(): String? {
         val s = state ?: return null

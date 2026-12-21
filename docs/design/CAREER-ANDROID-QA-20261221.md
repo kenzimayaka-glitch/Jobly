@@ -19,3 +19,10 @@ Reste : parité des actions et de leur transport authentifié natif, reprise ré
 Candidat `32fab43b58d1e593b479953653dd5f877279f3b5`. La liste Compose conserve l’ouverture d’une dimension lorsque la ligne quitte la fenêtre puis revient. L’état est éphémère et rattaché aux données de la projection ; aucune mise en cache durable ni envoi. Le repli explicite retire l’état de cette dimension.
 
 [Campagne 50774850693](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50774850693) terminée en succès sur API 35. [Rapport XML 17426761833](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/50774850693/artifacts/17426761833) relu : 168 tests, zéro erreur, échec ou ignoré. `readinessEvidenceSurvivesLazyScrollAndCanBeClosed` vérifie l’ouverture, le passage à la 22e dimension, le retour et le repli, sur des données fictives. Cette recette ne démontre ni la restauration après mort du processus, ni une lecture hébergée réelle, ni la couverture des variantes restantes de Career. L’APK debug de preuve est archivé sur la CI et non livré. Aucun changement Web/PWA, main ou production.
+
+
+## Bulk 2 — retour système depuis les destinations Career Android
+
+Le retour système des cinq écrans Career appelait explicitement l'action « web ». Il passe maintenant par l'antécédent de son onglet confirmé dans le modèle Android (Carrière pour GPS/Gap/Readiness/Journey, Offres pour Radar). Un second retour sans acquittement ne renvoie pas la même demande ; la temporisation d'une ancienne demande ne libère pas la suivante. Aucun changement Web, compte, droit ni mutation métier.
+
+NativeCareerBackStackTest vérifie les cinq destinations, l'aperçu logique sans mutation, la pile, les retours répétés, l'indépendance des onglets et le changement d'identité. Les 12 PNG Compose et recettes existantes du même candidat restent exigés. Le vrai geste prédictif Android, l'enchaînement via un compte hébergé et la sortie complète du bridge WebView ne sont pas qualifiés par cette campagne. Le déclenchement du retour n'utilise plus l'action de bascule Web, sans modifier les autres chemins explicites.

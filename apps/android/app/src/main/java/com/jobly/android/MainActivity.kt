@@ -148,8 +148,7 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     nativeB6Catalog != null -> finishNativeJobs("web")
-                    nativeCareerProjection != null -> finishNativeJobs("web")
-                    nativeCareerJourney != null -> finishNativeJobs("web")
+                    nativeCareerProjection != null || nativeCareerJourney != null -> returnFromNativeCareer()
                     nativeCvHub -> finishNativeJobs("web")
                     nativeTimeline != null -> finishNativeJobs("web")
                     nativeReview != null -> finishNativeJobs("web")
@@ -1590,6 +1589,24 @@ class MainActivity : ComponentActivity() {
     private fun leaveNativePublicPage(back: Boolean = false) {
         nativePublicRoute = null
         if (back && webView.canGoBack()) webView.goBack() else webView.loadUrl(baseUrl)
+    }
+
+    /** Only committed system back reaches this callback. Do not switch to web-mode here. */
+    private fun returnFromNativeCareer() {
+        val channel = nativeJobsChannel ?: return
+        val owner = nativeJobsOwner ?: return
+        if (channel.url != webView.url) return
+        val path = channel.url.removePrefix(baseUrl)
+        val matches = if (nativeCareerJourney != null) {
+            alphaNavigation.matchesCareerJourneyOwner(owner)
+        } else {
+            alphaNavigation.matchesCareerProjectionOwner(owner, path)
+        }
+        if (!matches || alphaNonce == null) return
+        val dispatch = alphaNavigation.claimCareerBack() ?: return
+        navigateAlphaRoute(dispatch.route, back = true)
+        // Re-arm only this request if the bridge does not acknowledge it.
+        root.postDelayed({ alphaNavigation.releaseCareerBack(dispatch) }, 1500L)
     }
 
     private fun navigateAlphaRoute(route: String, back: Boolean = false) {
