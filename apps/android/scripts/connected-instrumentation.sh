@@ -102,11 +102,14 @@ if [ "$rc" -eq 0 ]; then
   adb install -r "$test_apk"
   # Keep Quickstep running; this is a real OS-dispatched gesture.
   adb shell am force-stop com.jobly.android
+  adb logcat -c
   if timeout 90s adb shell am instrument -w -r -e class "$gesture_class" \
       com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$visual/career-system-gesture.log"; then
+    # println in the test process is routed to Android's System.out log, not the shell stream.
+    adb logcat -d -s System.out:I > "$visual/career-system-markers.log"
     if ! tr -d '\r' < "$visual/career-system-gesture.log" | grep -Fxq 'OK (1 test)' ||
-       ! grep -Fq JOBLY_CAREER_CANCEL_KEEPS_CONTEXT=true "$visual/career-system-gesture.log" ||
-       ! grep -Fq JOBLY_CAREER_COMMIT_ONCE=true "$visual/career-system-gesture.log"; then rc=1; fi
+       ! grep -Fq JOBLY_CAREER_CANCEL_KEEPS_CONTEXT=true "$visual/career-system-markers.log" ||
+       ! grep -Fq JOBLY_CAREER_COMMIT_ONCE=true "$visual/career-system-markers.log"; then rc=1; fi
   else rc=$?; fi
   adb logcat -d -s BackNavigationController BackAnimationController EdgeBackGestureHandler WindowOnBackDispatcher \
     > "$visual/career-system-diagnostics.log" || true
