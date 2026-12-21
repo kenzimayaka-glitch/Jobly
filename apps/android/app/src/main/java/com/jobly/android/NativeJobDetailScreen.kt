@@ -360,15 +360,15 @@ internal object NativeCareerJourneyContract {
         }
     }.getOrDefault(false)
 }
-@Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit={}){
-    NativeCareerJourneyContent(data,lang,onAction,onMutation){dismiss,content->
-        Dialog(onDismissRequest=dismiss,properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn,usePlatformDefaultWidth=false,dismissOnClickOutside=false),content=content)
+@Composable internal fun NativeCareerJourneyScreen(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit={},onBack:()->Unit={onAction("web")},motion:Boolean=true){
+    NativeCareerJourneyContent(data,lang,onAction,onMutation,onBack,motion){dismiss,content->
+        NativeCareerBackWindow(motion,dismiss,content)
     }
 }
-@Composable internal fun NativeCareerJourneyContent(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit,container:@Composable (onDismiss:()->Unit,content:@Composable ()->Unit)->Unit){
+@Composable internal fun NativeCareerJourneyContent(data:NativeCareerJourneyData,lang:String,onAction:(String)->Unit,onMutation:(String)->Unit,onBack:()->Unit={onAction("web")},motion:Boolean=true,container:@Composable (onDismiss:()->Unit,content:@Composable ()->Unit)->Unit){
     val en=lang=="en"
     fun label(fr:String,english:String)=if(en)english else fr
-    if(data.screenState!="ready"){NativeJourneyRecoveryScreen(data,lang,onAction);return}
+    if(data.screenState!="ready"){NativeJourneyRecoveryScreen(data,lang,onAction,onBack,motion);return}
     var pending by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var pendingDraftForm by remember { mutableStateOf<String?>(null) }
     var form by remember { mutableStateOf<String?>(null) }
@@ -381,7 +381,7 @@ internal object NativeCareerJourneyContract {
     fun prepare(o:org.json.JSONObject,draftForm:String?=null){pending=o;pendingDraftForm=draftForm}
     fun returnToDraft(){val draft=pendingDraftForm;pending=null;pendingDraftForm=null;if(draft!=null)form=draft}
     fun actionLabel(action:String)=when(action){"ACCEPT"->label("Accepter","Accept");"REFUSE"->label("Refuser","Refuse");"DEFER"->label("Reporter","Defer");"COMPLETE"->label("Terminer","Complete");"ABANDON"->label("Abandonner","Abandon");else->action}
-    container({if(pending!=null)returnToDraft() else if(form!=null)form=null else onAction("web")}){
+    container({if(pending!=null)returnToDraft() else if(form!=null)form=null else onBack()}){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().testTag("native-career-journey").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
                 item{Text("Career Journey 360°",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium);Text(label("Votre progression enregistrée","Your recorded progress"))}
