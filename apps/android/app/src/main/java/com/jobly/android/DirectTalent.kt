@@ -16,7 +16,7 @@ import javax.net.ssl.HttpsURLConnection
 
 internal fun ownerPortrait(raw:String,owner:String):URI{
     val uri=URI(raw)
-    val storage=if(BuildConfig.JOBLY_BASE_URL=="https://jobly-c0651.vercel.app")"mpoyaegtwtmhookdzqdy.supabase.co" else "ofqqrryamslxoqkklraw.supabase.co"
+    val storage=if(BuildConfig.JOBLY_PRODUCTION_ORIGIN)"mpoyaegtwtmhookdzqdy.supabase.co" else "ofqqrryamslxoqkklraw.supabase.co"
     require(uri.scheme=="https" && uri.host==storage && uri.port==-1 && uri.rawUserInfo==null && uri.rawFragment==null)
     require(uri.rawQuery?.matches(Regex("token=[A-Za-z0-9_.-]+"))==true)
     val path=uri.rawPath

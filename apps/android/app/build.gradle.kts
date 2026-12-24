@@ -17,7 +17,7 @@ val joblyHost = URI(joblyBaseUrl).let { uri ->
     uri.host
 }
 
-// The client configuration is injected by Jenkins; never include a server key.
+// The client configuration is injected at build time; never include a server key.
 val fcmConfig = providers.environmentVariable("JOBLY_GOOGLE_SERVICES_JSON_B64").orNull?.let {
     String(Base64.getDecoder().decode(it), Charsets.UTF_8)
 } ?: layout.projectDirectory.file("google-services.json").asFile.takeIf { it.isFile }?.readText()
@@ -38,7 +38,12 @@ val fcm = fcmConfig?.let { raw ->
     require(key.matches(Regex("[A-Za-z0-9_-]{20,150}")))
     key
 }
-val joblyPushEnabled = fcm != null && joblyHost == "jobly-c0651.vercel.app"
+val productionHosts = setOf("jobly-c0651.vercel.app", "jobly.naxa-home.workers.dev")
+val productionOrigin = joblyHost.lowercase() in productionHosts
+if (productionOrigin) {
+    require(joblyBaseUrl == "https://$joblyHost" && joblyHost in productionHosts) { "Invalid Jobly production origin" }
+}
+val joblyPushEnabled = fcm != null && productionOrigin
 fun quoted(value: String) = "\"$value\""
 
 // Package the existing official portrait layers, not the video clips.
@@ -68,9 +73,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         manifestPlaceholders["joblyHost"] = joblyHost
-        manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !joblyHost.equals("jobly-c0651.vercel.app",true))).toString()
+        manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !productionOrigin)).toString()
         buildConfigField("boolean", "JOBLY_FCM_ENABLED", joblyPushEnabled.toString())
         buildConfigField("String", "JOBLY_FCM_API_KEY", quoted(fcm.orEmpty()))
+        buildConfigField("boolean", "JOBLY_PRODUCTION_ORIGIN", productionOrigin.toString())
         buildConfigField("String", "JOBLY_BASE_URL", "\"$joblyBaseUrl\"")
     }
 

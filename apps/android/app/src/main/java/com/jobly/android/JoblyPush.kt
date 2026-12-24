@@ -35,7 +35,7 @@ internal object JoblyPush {
     fun permitted(context:Context)=Build.VERSION.SDK_INT<33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     fun enabled(context:Context)=BuildConfig.JOBLY_FCM_ENABLED && context.packageName=="com.jobly.android" &&
-        BuildConfig.JOBLY_BASE_URL=="https://jobly-c0651.vercel.app"
+        BuildConfig.JOBLY_PRODUCTION_ORIGIN
     private fun initialize(context:Context):FirebaseMessaging? {
         if(!enabled(context))return null
         if(FirebaseApp.getApps(context).none{it.name==FirebaseApp.DEFAULT_APP_NAME}) {

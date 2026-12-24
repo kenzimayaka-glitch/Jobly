@@ -214,7 +214,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                         )
                     }
                     "verify" -> {
-                        val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_BASE_URL.equals("https://jobly-c0651.vercel.app",true)
+                        val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_PRODUCTION_ORIGIN
                         if(allowLink)TextButton(enabled=!busy,onClick={code="";useLink=!useLink}){
                             Text(if(useLink)t("Utiliser le code","Use a code") else t("Utiliser un lien de récupération","Use a recovery link"))
                         }
