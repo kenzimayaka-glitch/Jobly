@@ -1,10 +1,10 @@
-# 24/12/2026 — Jobly Android QA • Reprise sur 63f635d9
+# 24/12/2026 — Jobly Android QA • Candidat 9adf1ddc et workflow 1735916b
 
-[Continuité détaillée et liste des 117 destinations](docs/design/JOBLY-BULKS-20261224.md). GitHub Actions opérationnel, JOBLY-E2E restaurée, migration QA et contrôle SQL transactionnel réussis. NAXA+ Pilote Invitations en pause. Production inchangée.
+[Continuité des BULKS 02 à 06](docs/design/JOBLY-BULKS-20261224.md) et [registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md).
 
-[Recette globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51495466545) avec 178/179 et aucun test ignoré. Priorité à la transition finale d’activation après confirmation du code e-mail, NativeActivationFlowTest.kt ligne 67. Career 177/178 et Candidature 10/10 sur bf57ba45, sans cumul. Le retour prédictif passe sur la dernière campagne.
+La [CI globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927) a réussi 191/191 tests sur deux émulateurs, sans test ignoré. Career Journey a réussi 190/190 et la candidature 10/10, sans cumul. Le contrôle de l’activation simulée passe. Le geste système est isolé sur un appareil neuf après un échec de focus en suite complète. Le test transactionnel étendu passe sur JOBLY-E2E avec annulation.
 
-Le registre compte 33 routes partielles et 64 en repli Web, soit 97 à compléter ou migrer. Les 20 autres restent à qualifier. Les 14 scénarios de vues et candidature directe, la qualification UI/UX, le contre-audit et l’APK commercial restent ouverts. Les notes antérieures ci-dessous constituent l’historique.
+**Migration native ouverte.** Le nouvel espace QA propose 69 destinations par menu et 14 autres accès. Les 34 chemins hors de cet espace se répartissent entre 9 replis Web, 8 implémentations partielles et 17 écrans Compose à qualifier. Les accès directs restent partiels et le démarrage historique utilise encore WebView. Vérifier l’hôte isolé avant les 14 parcours métier, puis la parité, la fidélité visuelle et l’accessibilité. Production inchangée. Aucun APK commercial.
 
 # 22/12/2026 — Ajout documentaire ciblé : vues d'offres et candidature en un clic
 
