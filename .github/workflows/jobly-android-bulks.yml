@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs
+      - run: node --test scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs
       - run: node --test --test-name-pattern='five primary|Native job detail offers' scripts/jobly-native-immersive.test.mjs
   android:
     runs-on: ubuntu-24.04
@@ -62,6 +62,8 @@ jobs:
           working-directory: apps/android
           disable-animations: false
           script: |
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
             adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
             adb shell settings put global enable_back_animation 1
             adb shell settings put global animator_duration_scale 1
@@ -72,6 +74,8 @@ jobs:
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
             adb shell cmd statusbar collapse
+            if [ "${{ matrix.suite }}" = system-back ]; then adb shell am wait-for-broadcast-idle && adb shell input keyevent KEYCODE_HOME && sleep 25 && adb shell wm dismiss-keyguard && adb shell cmd statusbar collapse; fi
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.${{ matrix.selection }}=com.jobly.android.NativeCareerSystemGestureTest
       - name: Verify instrumentation selection and results
         working-directory: apps/android
