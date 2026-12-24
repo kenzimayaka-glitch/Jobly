@@ -22,6 +22,16 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Keep the predictive back test on a fresh emulator, independent of IME/dialog state.
+    # Both complementary instrumentation selections must pass.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: system-back
+            selection: class
+          - suite: remaining
+            selection: notClass
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +46,7 @@ jobs:
       - working-directory: apps/android
         run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://jobly.test
       - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'remaining'
         with:
           name: jobly-debug-fixture-only
           path: apps/android/app/build/outputs/apk/debug/*.apk
@@ -58,11 +69,30 @@ jobs:
             adb shell cmd overlay list | grep navbar
             adb shell settings put secure show_ime_with_hard_keyboard 0
             adb shell dumpsys window policy | grep -i gesture || true
-            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.${{ matrix.selection }}=com.jobly.android.NativeCareerSystemGestureTest
+      - name: Verify instrumentation selection and results
+        working-directory: apps/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          cases = [c for f in Path('app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml')
+                   for c in ElementTree.parse(f).iter('testcase')]
+          controls = [c for c in cases if c.get('classname') == 'com.jobly.android.NativeCareerSystemGestureTest']
+          if '${{ matrix.suite }}' == 'system-back':
+              assert len(cases) == len(controls) == 1
+          else:
+              assert not controls and len(cases) >= 190, len(cases)
+          assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
+          print('Verified', len(cases), 'instrumentation tests')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-qa-reports
+          name: android-qa-reports-${{ matrix.suite }}
           path: |
             apps/android/app/build/reports/
             apps/android/app/build/outputs/androidTest-results/connected/
