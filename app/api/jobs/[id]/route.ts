@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminClient } from "../../../../lib/server-auth";
+import { getActivePlanCode, isTestUnlimited } from "../../../../lib/entitlements";
+import { getEntitlements } from "../../../../lib/billingCatalog";
+import { adminClient, getAuthUser, newId } from "../../../../lib/server-auth";
 import { resolveApplicationContact } from "../../../../lib/applicationEngine";
 import { cleanCompanyName, cleanJobDescription, cleanJobTitle, extractCompanyNameFromDescription, parseJobDetailSections } from "../../../../lib/jobContent";
 import { normalizeJobContent, normalizeJobIdentity } from "../../../../lib/jobNormalizer";
@@ -103,4 +105,72 @@ export async function GET(request: NextRequest, context: Context) {
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Impossible de charger l'offre." }, { status: 500 });
   }
+}
+
+// Isolated QA adapter. No implicit submission from the GET handler.
+export async function POST(request: NextRequest, context: Context) {
+  const reply = (state:string,status:number) => NextResponse.json({state},{status});
+  if (process.env.JOBLY_ANDROID_OFFER_QA !== "enabled" ||
+      new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://invalid").hostname !== "ofqqrryamslxoqkklraw.supabase.co")
+    return reply("DISABLED",404);
+  try {
+    const {id} = await context.params;
+    const body = await request.json().catch(()=>null);
+    if (!/^[A-Za-z0-9_-]{1,160}$/.test(id) || body?.source !== "recruiter" ||
+        !["prepare","render","apply","document"].includes(body.action)) return reply("INVALID",400);
+    const db=adminClient();
+    const limit=await enforceApiRateLimit(request,db,{scope:"android-offer",ipWindows:[{limit:60,windowSeconds:60}],requireIp:true});
+    if(limit) return limit;
+    const auth=await getAuthUser(request);
+    if(!auth || auth.id!==body.owner) return reply("SESSION",401);
+    const user=await db.from("User").select("id,role,cvOriginalStoragePath,cvOriginalUploadedAt,cvOriginalFileName").eq("authUserId",auth.id).single();
+    const job=await db.from("RecruiterJob").select("id,updatedAt,createdAt,status,recruiterUserId,applicationReady,applicationProfile").eq("id",id).single();
+    if(!user.data || !job.data) return reply("UNAVAILABLE",404);
+    const actor=user.data.id, offer=job.data;
+    if(body.action==="document"){
+      if(user.data.role!=="RECRUITER" || actor!==offer.recruiterUserId || typeof body.reference!=="string") return reply("FORBIDDEN",403);
+      const row=await db.from("Application").select("id").eq("id",body.reference).eq("recruiterJobId",id).single();
+      if(!row.data) return reply("NOT_FOUND",404);
+      const doc=await db.from("jobly_direct_receipts").select("document").eq("application",row.data.id).eq("recruiter",actor).single();
+      if(!doc.data) return reply("NOT_FOUND",404);
+      const bytes=Buffer.from(String(doc.data.document).slice(2),"hex");
+      if(bytes.subarray(0,5).toString()!=="%PDF-") return reply("UNAVAILABLE",503);
+      return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=cv.pdf","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+    }
+    if(user.data.role!=="TALENT" || actor===offer.recruiterUserId) return reply("FORBIDDEN",403);
+    const revision=offer.updatedAt;
+    const path=user.data.cvOriginalStoragePath;
+    const version=user.data.cvOriginalUploadedAt;
+    if(body.action!=="render"){
+      const existing=await db.from("Application").select("id,submittedAt").eq("userId",actor).eq("recruiterJobId",id).maybeSingle();
+      if(existing.error) return reply("UNAVAILABLE",503);
+      if(existing.data){
+        const receipt=await db.from("jobly_direct_receipts").select("sent_at").eq("application",existing.data.id).eq("recruiter",offer.recruiterUserId).maybeSingle();
+        if(receipt.error) return reply("UNAVAILABLE",503);
+        if(!receipt.data || !existing.data.submittedAt) return reply("EXISTING",409);
+        return NextResponse.json({state:"RECEIVED",reference:existing.data.id,submittedAt:receipt.data.sent_at});
+      }
+    }
+    if(offer.status!=="published" || !resolveEffectivePublicationDate({sourcePublishedAt:offer.createdAt,firstHarvestAt:null,createdAt:offer.createdAt,deadline:null}).visible) return reply("CLOSED",410);
+    let pdf:string|null=null,weekly=0;
+    if(body.action!=="render"){
+      const profile=offer.applicationProfile;
+      if(!offer.applicationReady || profile?.channel!=="JOBLY" || profile.adapterKey!=="JOBLY_ATS_CV_ONLY" || Object.keys(profile).length!==2) return reply("CLASSIC",422);
+      if(!version || typeof path!=="string" || !path.startsWith(auth.id+"/") || !/^[a-f0-9-]{36}\.pdf$/i.test(path.slice(auth.id.length+1))) return reply("CV_REQUIRED",422);
+      if(body.action==="prepare") return NextResponse.json({state:"READY",revision,version,file:user.data.cvOriginalFileName});
+      if(body.revision!==revision || body.version!==version || body.consent!==true) return reply("STALE",409);
+      const bucket=await db.storage.getBucket("talent-cvs");
+      if(bucket.data?.public!==false) return reply("UNAVAILABLE",503);
+      const download=await db.storage.from("talent-cvs").download(path);
+      if(!download.data || download.data.size>3145728) return reply("CV_REQUIRED",422);
+      const bytes=Buffer.from(await download.data.arrayBuffer());
+      if(bytes.subarray(0,5).toString()!=="%PDF-") return reply("CV_REQUIRED",422);
+      pdf=bytes.toString("base64");
+      weekly=isTestUnlimited()?2147483647:getEntitlements(await getActivePlanCode(db,actor,"TALENT")).applicationsPerWeek;
+    } else if(body.rendered!==true || body.revision!==revision) return reply("STALE",409);
+    const {data,error}=await db.rpc("jobly_android_offer",{actor,offer_id:id,operation:body.action,revision,cv_path:path??null,pdf,weekly,candidate_id:newId()});
+    if(error?.message.includes("QUOTA_EXCEEDED")) return reply("QUOTA",429);
+    if(error || !data?.state) return reply("UNCONFIRMED",503);
+    return NextResponse.json(data,{status:["RECORDED","RECEIVED"].includes(data.state)?200:409});
+  }catch{return reply("UNCONFIRMED",503);}
 }

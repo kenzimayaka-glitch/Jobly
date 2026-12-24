@@ -44,6 +44,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: error.message }, { status: 500 });
     }
 
+    if (process.env.JOBLY_ANDROID_OFFER_QA==="enabled" &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL==="https://ofqqrryamslxoqkklraw.supabase.co" &&
+        req.headers.get("x-jobly-android-metrics")==="1") {
+      const result=await supabase.rpc("jobly_view_counts",{owner_id:user.id});
+      const counts=new Map<string,number>();
+      if (!result.error) for(const item of result.data ?? []) {
+        if(Number.isSafeInteger(item.views) && item.views>=0) counts.set(item.offer_id,item.views);
+      }
+      return NextResponse.json({jobs:(data??[]).map(job=>({...job,views:counts.get(job.id)??null}))});
+    }
     return NextResponse.json({ jobs: data || [] });
   } catch (e) {
     return NextResponse.json(
