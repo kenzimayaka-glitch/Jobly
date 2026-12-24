@@ -1,0 +1,630 @@
+package com.jobly.android
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+internal class JoblyDeskActivity: ComponentActivity(){
+    override fun onCreate(savedInstanceState:Bundle?){
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        setContent { AlphaDesignTheme("system",motion=false){ JoblyDesk(onExit={finish()}) } }
+    }
+}
+
+internal class DeskLanguage(val english:Boolean){
+    operator fun invoke(fr:String,en:String)=if(english)en else fr
+    fun name(tab:Desk)=invoke(tab.fr,tab.en)
+    fun error(e:Exception)=when((e as? JoblyFailure)?.status){
+        401->invoke("Session expirée ou identifiants incorrects.","Session expired or invalid credentials.")
+        403->invoke("Accès refusé. Vérifiez vos droits et votre activation.","Access denied. Check permissions and activation.")
+        404->invoke("Élément indisponible.","Item unavailable.")
+        409->invoke("Les données ont changé. Actualisez avant de continuer.","Data changed. Refresh before continuing.")
+        429->invoke("Limite atteinte. Réessayez plus tard.","Limit reached. Try again later.")
+        else->invoke("Réponse indisponible. Vérifiez votre connexion.","No response available. Check your connection.")
+    }
+}
+@Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},onExit:()->Unit){
+    var en by remember{mutableStateOf(java.util.Locale.getDefault().language=="en")}
+    val t=remember(en){DeskLanguage(en)}
+    var role by remember{mutableStateOf(session.role)}
+    var error by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
+    DisposableEffect(session){onDispose{session.close()}}
+    Surface(Modifier.fillMaxSize()){
+        if(role.isBlank()){
+            var login by remember{mutableStateOf("")}
+            var secret by remember{mutableStateOf("")}
+            Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement=Arrangement.spacedBy(16.dp)){
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    TextButton(onClick=onExit){Text(t("Retour","Back"))}
+                    TextButton(onClick={en=!en}){Text(t("English","Français"))}
+                }
+                Text("Jobly",style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
+                Text(t("Connexion par identifiant","Sign in with your username"),style=MaterialTheme.typography.headlineSmall)
+                OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
+                OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
+                    visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
+                Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."))
+                if(error.isNotBlank())DeskNotice(error)
+                Button(onClick={
+                    if(!busy){
+                        busy=true
+                        val pass=secret
+                        secret=""
+                        error=""
+                        scope.launch{
+                            try{session.login(login,pass);role=session.role}
+                            catch(e:CancellationException){throw e}
+                            catch(e:Exception){error=t.error(e)}
+                            finally{busy=false}
+                        }
+                    }
+                },enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+                    Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
+                }
+            }
+        }else DeskWorkspace(session,t,{en=!en}){expired->
+            session.close()
+            role=""
+            error=if(expired)t("Session expirée.","Session expired.") else ""
+        }
+    }
+}
+
+@Composable private fun DeskNotice(value:String){
+    Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
+}
+
+@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,logout:(Boolean)->Unit){
+    val routes=remember(session.role){Desk.allowed(session.role)}
+    val home=routes.first()
+    var history by remember{mutableStateOf(listOf(home))}
+    val page=history.last()
+    var menu by remember{mutableStateOf(false)}
+    var confirmExit by remember{mutableStateOf(false)}
+    val open:(Desk)->Unit={next->
+        if(next in routes && next!=page){
+            val prior=history.indexOf(next)
+            history=if(prior<0)history+next else history.take(prior+1)
+        }
+    }
+    BackHandler{if(history.size>1)history=history.dropLast(1) else confirmExit=true}
+    if(confirmExit)AlertDialog(onDismissRequest={confirmExit=false}, title={Text(t("Fermer cette session ?","End this session?"))},
+        confirmButton={TextButton(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
+        dismissButton={TextButton(onClick={confirmExit=false}){Text(t("Annuler","Cancel"))}})
+    Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
+        topBar={
+            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(t.name(page),Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+                Box{
+                    TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
+                    DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                        routes.drop(5).forEach{dest-> DropdownMenuItem(text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
+                        HorizontalDivider()
+                        DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
+                        DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})
+                    }
+                }
+            }
+        },bottomBar={
+            NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
+                routes.take(5).forEachIndexed{i,tab->
+                    NavigationBarItem(selected=tab==page,onClick={open(tab)},label={Text(t.name(tab),maxLines=2)},
+                        icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
+                }
+            }
+        }){padding->
+        Box(Modifier.fillMaxSize().padding(padding)){
+            key(page){
+                if(page==home)DeskHome(session,t,routes,open)
+                else DeskContent(session,t,page,open){logout(true)}
+            }
+        }
+    }
+}
+
+@Composable private fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit){
+    LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        item{
+            Text(session.name.ifBlank{"Jobly"},style=MaterialTheme.typography.displaySmall)
+            Text(when(session.role){
+                "talent"->t("Emploi et parcours professionnel","Jobs and career")
+                "recruiter"->t("Recrutement","Recruiting")
+                "admin"->t("Administration","Administration")
+                else->t("Espace partenaire","Partner workspace")
+            },color=MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(18.dp))
+            Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}
+        }
+        items(routes.drop(1).filter{it!=routes[2]},key={it.route}){tab->
+            Text(t.name(tab),Modifier.fillMaxWidth().clickable(role=Role.Button){open(tab)}.padding(vertical=16.dp),style=MaterialTheme.typography.titleMedium)
+            HorizontalDivider()
+        }
+    }
+}
+
+private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
+    Desk.JOBS,Desk.OFFERS->data.rows("jobs")
+    Desk.MATCH->data.rows("opportunities")
+    Desk.INBOX,Desk.ATS,Desk.FILES->data.rows("applications")
+    Desk.PEOPLE->data.rows("talents")
+    Desk.SUPPORT,Desk.CASES->data.rows("tickets")
+    Desk.SECURITY->data.rows("devices")
+    Desk.ALERTS->data.rows("notifications")
+    Desk.ACCOUNTS->data.rows("accounts")
+    Desk.SPACES->data.rows("workspaces")
+    else->emptyList()
+}
+private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
+    Desk.INBOX,Desk.ATS->r.field("candidateName")
+    Desk.PEOPLE->r.field("name")
+    Desk.FILES->r.optJSONObject("job")?.field("title").orEmpty()
+    Desk.SUPPORT,Desk.CASES->r.field("subject")
+    Desk.SECURITY,Desk.SPACES->r.field("label")
+    Desk.ACCOUNTS->r.optJSONObject("user")?.field("displayName").orEmpty().ifBlank{r.field("organizationName")}
+    else->r.field("title")
+}
+
+@Composable private fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
+    var revision by remember{mutableIntStateOf(0)}
+    var number by remember{mutableIntStateOf(1)}
+    var query by remember{mutableStateOf("")}
+    var filter by remember{mutableStateOf("")}
+    var data by remember{mutableStateOf<JSONObject?>(null)}
+    var rows by remember{mutableStateOf(emptyList<JSONObject>())}
+    var selected by remember{mutableStateOf<JSONObject?>(null)}
+    var error by remember{mutableStateOf("")}
+    var notice by remember{mutableStateOf("")}
+    var saving by remember{mutableStateOf(false)}
+    var creating by remember{mutableStateOf(page==Desk.NEW)}
+    val scope=rememberCoroutineScope()
+    val state=rememberLazyListState()
+    val write:(suspend ()->Unit)->Unit={task->
+        if(!saving){
+            saving=true
+            notice=""
+            scope.launch{
+                try{
+                    task()
+                    creating=false
+                    selected=null
+                    notice=t("Enregistrement confirmé.","Saved.")
+                    if(page==Desk.NEW)open(Desk.OFFERS) else revision++
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){
+                    if(e is JoblyFailure && e.status==401)expired()
+                    else notice=t("Opération non confirmée. Vérifiez avant de réessayer.","Unconfirmed. Check before retrying.")+" "+t.error(e)
+                }finally{saving=false}
+            }
+        }
+    }
+    LaunchedEffect(revision,number){
+        data=null
+        error=""
+        try{
+            val reply=session.readDesk(page,number)
+            rows=records(page,reply)
+            data=reply
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else error=t.error(e)}
+    }
+    val current=data
+    val row=selected
+    val close={selected=null;creating=false;notice=""}
+    if((row!=null || creating)&&page!=Desk.NEW)BackHandler{if(!saving)close()}
+    if(current==null){
+        Column(Modifier.fillMaxWidth().padding(20.dp)){
+            if(error.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
+            else{
+                DeskNotice(error)
+                TextButton(onClick={revision++}){Text(t("Réessayer","Retry"))}
+            }
+        }
+        return
+    }
+    if(creating || row!=null){
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            if(page!=Desk.NEW)TextButton(enabled=!saving,onClick=close){Text(t("Retour à la liste","Back to list"))}
+            if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(notice.isNotBlank())DeskNotice(notice)
+            if(page==Desk.NEW||page==Desk.OFFERS)JobForm(session,t,row,saving,write)
+            else if(page==Desk.SUPPORT)TicketForm(session,t,row,saving,write)
+            else if(row!=null)DeskDetail(session,t,page,row,saving,write,expired)
+        }
+        return
+    }
+    val searchable=page in listOf(Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
+    val shown=remember(query,filter,rows){
+        rows.filter{r->
+            val text=listOf(entryTitle(page,r),r.field("companyName"),r.field("jobTitle"),r.field("location"),r.field("headline"),r.field("body"))
+            (filter.isBlank()||r.field("status")==filter) && text.any{it.contains(query.trim(),true)}
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        item{
+            if(notice.isNotBlank())DeskNotice(notice)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                TextButton(onClick={revision++}){Text(t("Actualiser","Refresh"))}
+                if(page==Desk.SUPPORT)Button(onClick={notice="";creating=true}){Text(t("Nouvelle demande","New request"))}
+                if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
+            }
+        }
+        if(searchable){
+            item{
+                OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
+                val statuses=rows.map{it.field("status")}.filter{it.isNotBlank()}.distinct()
+                if(statuses.isNotEmpty()||filter.isNotBlank()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    (listOf("")+statuses).forEach{status->
+                        FilterChip(selected=filter==status,onClick={filter=status},label={Text(if(status.isBlank())t("Tous","All") else statusLabel(status,t))})
+                    }
+                }
+            }
+            if(shown.isEmpty())item{Text(t("Aucun résultat.","No results."))}
+            items(shown){r->
+                Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    val title=entryTitle(page,r).ifBlank{t.name(page)}
+                    if(page==Desk.ALERTS && r.isNull("readAt"))Text(t("Non lue","Unread"),color=MaterialTheme.colorScheme.primary)
+                    Text(title,style=MaterialTheme.typography.titleMedium)
+                    val secondary=when(page){
+                        Desk.FILES->r.optJSONObject("job")?.field("companyName").orEmpty()
+                        Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else r.field("lastSeenAt").take(10)
+                        Desk.SPACES->if(r.optBoolean("enabled"))t("Actif","Active") else t("Inactif","Inactive")
+                        Desk.MATCH->r.field("matchPercent").let{if(it.isBlank())"" else t("Compatibilité","Match")+" · "+it+" %"}
+                        Desk.ALERTS->r.field("createdAt").take(10)
+                        else->listOf("companyName","jobTitle","location","headline","accountType").map{r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
+                    }
+                    if(secondary.isNotBlank())Text(secondary)
+                    if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
+                    if(page==Desk.OFFERS)OfferCounts(r,t)
+                    if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+r.field("interviewAt").take(10).ifBlank{"—"})
+                }
+                HorizontalDivider()
+            }
+            if(page==Desk.JOBS)item{
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    TextButton(enabled=number>1,onClick={number--;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Précédent","Previous"))}
+                    TextButton(enabled=current.optBoolean("hasMore"),onClick={number++;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
+                }
+            }
+        }else item{DeskSummary(page,current,t,open)}
+    }
+}
+
+private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
+    "DRAFT","DISCOVERED"->t("Brouillon","Draft")
+    "PUBLISHED"->t("Publiée","Published")
+    "CLOSED"->t("Clôturé","Closed")
+    "OPEN"->t("Ouvert","Open")
+    "IN_PROGRESS"->t("En cours","In progress")
+    "WAITING_USER"->t("Réponse attendue","Awaiting reply")
+    "RESOLVED"->t("Résolu","Resolved")
+    "SUBMITTED"->t("Envoyée","Submitted")
+    "USER_REVIEW"->t("À vérifier","Review needed")
+    "ACKNOWLEDGED"->t("Vue","Viewed")
+    "INTERVIEW"->t("Entretien","Interview")
+    "REJECTED"->t("Refusée","Declined")
+    "ACCEPTED"->t("Acceptée","Accepted")
+    else->code.replace('_',' ')
+}
+
+@Composable private fun OfferCounts(row:JSONObject,t:DeskLanguage){
+    val unknown=t("Indisponible","Unavailable")
+    Text(t("Vues","Views")+" · "+row.field("views").ifBlank{unknown})
+    Text(t("Candidatures","Applications")+" · "+row.field("received").ifBlank{unknown})
+}
+
+@Composable private fun JobForm(session:JoblySession,t:DeskLanguage,row:JSONObject?,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    var title by remember{mutableStateOf(row?.field("title").orEmpty())}
+    var description by remember{mutableStateOf(row?.field("description").orEmpty())}
+    var location by remember{mutableStateOf(row?.field("location").orEmpty())}
+    var next by remember{mutableStateOf("")}
+    val valid=title.isNotBlank() && description.isNotBlank() && !busy
+    fun save(status:String){
+        val payload=JSONObject().put("title",title.trim()).put("description",description.trim()).put("location",location.trim())
+        if(status.isNotBlank())payload.put("status",status)
+        write{
+            val url="/recruiter/jobs"+if(row!=null)"/"+localId(row.getString("id")) else ""
+            val saved=session.call(url,if(row==null)"POST" else "PATCH",payload).getJSONObject("job")
+            check(saved.field("id").isNotBlank() && (row==null || saved.field("id")==row.field("id")))
+            check(saved.field("title")==title.trim() && (status.isBlank() || saved.field("status")==status))
+        }
+    }
+    if(row!=null){
+        Text(statusLabel(row.field("status"),t),style=MaterialTheme.typography.titleMedium)
+        OfferCounts(row,t)
+    }
+    OutlinedTextField(title,{title=it},Modifier.fillMaxWidth(),label={Text(t("Intitulé du poste","Job title"))},enabled=!busy,singleLine=true)
+    OutlinedTextField(location,{location=it},Modifier.fillMaxWidth(),label={Text(t("Lieu","Location"))},enabled=!busy,singleLine=true)
+    OutlinedTextField(description,{description=it},Modifier.fillMaxWidth(),label={Text("Description")},minLines=5,enabled=!busy)
+    Button(onClick={save(if(row==null)"draft" else "")},enabled=valid){
+        Text(if(row==null)t("Enregistrer un brouillon","Save draft") else t("Enregistrer les modifications","Save changes"))
+    }
+    if(row!=null){
+        val active=row.field("status")=="published"
+        val label=if(active)t("Clôturer l’offre","Close job") else t("Publier l’offre","Publish job")
+        OutlinedButton(onClick={next=if(active)"closed" else "published"},enabled=valid){Text(label)}
+        if(next.isNotBlank())AlertDialog(onDismissRequest={next=""},title={Text(label+" ?")},text={Text(title)},
+            confirmButton={TextButton(onClick={val status=next;next="";save(status)}){Text(label)}},
+            dismissButton={TextButton(onClick={next=""}){Text(t("Annuler","Cancel"))}})
+    }
+}
+
+@Composable private fun ThreadMessages(row:JSONObject,t:DeskLanguage){
+    Text(row.field("subject"),style=MaterialTheme.typography.titleLarge)
+    Text(statusLabel(row.field("status"),t))
+    val messages=row.optJSONArray("messages")
+    if(messages!=null)for(i in 0 until messages.length()){
+        val m=messages.optJSONObject(i)?:continue
+        if(m.optBoolean("isInternal"))continue
+        HorizontalDivider()
+        Text(m.field("authorRole")+" · "+m.field("createdAt").take(10),style=MaterialTheme.typography.labelLarge)
+        Text(m.field("body"))
+    }
+}
+
+@Composable private fun TicketForm(session:JoblySession,t:DeskLanguage,row:JSONObject?,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    var subject by remember{mutableStateOf("")}
+    var body by remember{mutableStateOf("")}
+    var category by remember{mutableStateOf("GENERAL")}
+    if(row==null){
+        OutlinedTextField(subject,{subject=it.take(180)},Modifier.fillMaxWidth(),singleLine=true,enabled=!busy,label={Text(t("Objet","Subject"))})
+        val options=mapOf("GENERAL" to t("Général","General"),"ACCOUNT" to t("Compte","Account"),"PAYMENT" to t("Paiement","Payment"),
+            "APPLICATION" to t("Candidature","Application"),"RECRUITER" to t("Recrutement","Recruiting"),"PARTNER" to t("Partenaire","Partner"),
+            "MOBILITY" to t("Mobilité","Mobility"),"COMMUNITY" to t("Communauté","Community"),"TECHNICAL" to t("Technique","Technical"))
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            options.forEach{(key,label)->FilterChip(category==key,{category=key},{Text(label)},enabled=!busy)}
+        }
+    }else ThreadMessages(row,t)
+    OutlinedTextField(body,{body=it.take(5000)},Modifier.fillMaxWidth(),label={Text("Message")},minLines=4,enabled=!busy)
+    Button(enabled=!busy && (if(row==null)subject.trim().length>=4 && body.trim().length>=10 else body.trim().length>=2),
+        onClick={write{
+            if(row==null){
+                val payload=JSONObject().put("subject",subject.trim()).put("category",category).put("description",body.trim())
+                check(session.call("/support/tickets","POST",payload).getJSONObject("ticket").field("id").isNotBlank())
+            }else{
+                val id=localId(row.getString("id"))
+                val response=session.call("/support/tickets/"+id+"/messages","POST",JSONObject().put("body",body.trim()))
+                check(response.getJSONObject("message").field("ticketId")==id)
+            }
+        }}){Text(if(row==null)t("Envoyer au support","Send to support") else t("Répondre","Reply"))}
+}
+
+@Composable private fun DeskDetail(session:JoblySession,t:DeskLanguage,page:Desk,r:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit){
+    if(page==Desk.CASES){ThreadMessages(r,t);return}
+    Text(entryTitle(page,r),style=MaterialTheme.typography.headlineSmall)
+    when(page){
+        Desk.JOBS->DetailOffer(session,t,r,expired)
+        Desk.MATCH->{
+            Text(r.field("location"))
+            Text(r.strings("why").joinToString(" · "))
+            Text(r.field("description"))
+            listOf("INTERESTED" to t("Ce poste m’intéresse","Interested"),"NOT_RELEVANT" to t("Ce poste ne me convient pas","Not relevant"),"APPLIED" to t("J’ai déjà postulé","Already applied")).forEach{(value,label)->
+                OutlinedButton(enabled=!busy,onClick={write{
+                    val payload=JSONObject().put("feedback",value).put("jobId",localId(r.getString("id"))).put("source","discovery")
+                    check(session.call("/opportunities","POST",payload).getBoolean("ok"))
+                }}){Text(label)}
+            }
+        }
+        Desk.ALERTS->{
+            Text(r.field("body"))
+            Text(r.field("createdAt"))
+            if(r.isNull("readAt"))Button(enabled=!busy,onClick={write{
+                val id=localId(r.getString("id"))
+                val result=session.call("/notifications","PATCH",JSONObject().put("id",id)).getJSONObject("notification")
+                check(result.field("id")==id && result.field("readAt").isNotBlank())
+            }}){Text(t("Marquer comme lue","Mark as read"))}
+        }
+        Desk.SECURITY->{
+            var confirm by remember{mutableStateOf(false)}
+            Text(t("Dernière activité","Last activity")+" · "+r.field("lastSeenAt"))
+            Text(r.field("userAgent"))
+            if(!r.optBoolean("current",true) && r.optBoolean("active")){
+                Button(enabled=!busy,onClick={confirm=true}){Text(t("Déconnecter cet appareil","Sign out this device"))}
+                if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(t("Révoquer cet accès ?","Revoke this session?"))},
+                    text={Text(r.field("label"))},dismissButton={TextButton(onClick={confirm=false}){Text(t("Annuler","Cancel"))}},
+                    confirmButton={TextButton(onClick={confirm=false;write{
+                        val id=localId(r.getString("deviceId"))
+                        val reply=session.call("/device-sessions/"+id,"DELETE")
+                        check(reply.getBoolean("ok") && reply.field("revokedDeviceId")==id)
+                    }}){Text(t("Déconnecter","Sign out"))}})
+            }
+        }
+        Desk.FILES,Desk.INBOX,Desk.ATS->{
+            Text(r.optJSONObject("job")?.field("companyName")?:r.field("jobTitle"))
+            Text(statusLabel(r.field("status"),t),style=MaterialTheme.typography.titleLarge)
+            mapOf("createdAt" to t("Création","Created"),"submittedAt" to t("Envoi","Submitted"),"viewedAt" to t("Consultation","Viewed"),"interviewAt" to t("Entretien","Interview")).forEach{(k,label)->
+                if(r.field(k).isNotBlank())Text(label+" · "+r.field(k))
+            }
+            SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
+            if(r.field("letterText").isNotBlank())Text(r.field("letterText"))
+        }
+        Desk.PEOPLE->{
+            Text(r.field("headline"));Text(r.field("summary"));Text(r.field("location"))
+            Text(r.strings("topSkills").joinToString(" · "))
+            if(r.has("experiences"))r.rows("experiences").forEach{job-> Text(job.field("title")+" · "+job.field("company"))}
+        }
+        Desk.SPACES->{Text(r.field("code"));Text(t("Mise à jour","Last update")+" · "+r.field("updatedAt"))}
+        Desk.ACCOUNTS->{Text(r.field("accountType"));Text(statusLabel(r.field("status"),t));Text(r.field("organizationName"));Text(r.field("city"))}
+        else->Unit
+    }
+}
+
+@Composable private fun DetailOffer(session:JoblySession,t:DeskLanguage,row:JSONObject,expired:()->Unit){
+    val id=row.field("id")
+    val source=row.field("source")
+    var job by remember(row){mutableStateOf<JSONObject?>(null)}
+    var decision by remember(row){mutableStateOf<JSONObject?>(null)}
+    var issue by remember(row){mutableStateOf("")}
+    var sending by remember(row){mutableStateOf(false)}
+    var reload by remember(row){mutableIntStateOf(0)}
+    val scope=rememberCoroutineScope()
+    fun fail(e:Exception){
+        if(e is JoblyFailure && e.status==401)expired() else issue=t.error(e)
+    }
+    LaunchedEffect(row,reload){
+        issue=""
+        decision=null
+        job=null
+        try{
+            require(source in setOf("recruiter","discovery"))
+            val result=session.call("/jobs/"+localId(id)+"?source="+source)
+            val detail=result.getJSONObject("job")
+            require(result.field("source")==source && detail.field("id")==id)
+            job=detail
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){fail(e)}
+    }
+    val info=job
+    if(info!=null){
+        Text(info.field("displayCompanyName").ifBlank{info.field("companyName")},style=MaterialTheme.typography.titleMedium)
+        Text(listOf(info.field("location"),info.field("contract"),info.field("salary")).filter{it.isNotBlank()}.joinToString(" · "))
+        if(source=="recruiter"){
+            LaunchedEffect(info){
+                try{
+                    withFrameNanos{}
+                    withFrameNanos{}
+                    val result=session.internalOffer(id,"prepare")
+                    decision=result
+                    if(result.field("revision").isNotBlank())session.internalOffer(id,"render",result)
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){if(decision==null || (e as? JoblyFailure)?.status==401)fail(e)}
+            }
+            val status=decision
+            if(status!=null)when(status.field("state")){
+                "READY"->{
+                    Text("CV · "+status.field("file")+" · "+status.field("version").take(10))
+                    Text(t("Ce PDF sera envoyé au recruteur de cette offre.","This PDF will be sent to the recruiter for this job."))
+                    Button(enabled=!sending && status.field("file").isNotBlank() && issue.isBlank(),onClick={
+                        if(!sending){
+                            sending=true
+                            scope.launch{
+                                try{decision=session.internalOffer(id,"apply",status)}
+                                catch(e:CancellationException){throw e}
+                                catch(e:Exception){
+                                    if((e as? JoblyFailure)?.status==401)expired()
+                                    else issue=t("Envoi non confirmé. Vérifiez vos candidatures avant de réessayer.","No confirmation. Check your applications before retrying.")
+                                }finally{sending=false}
+                            }
+                        }
+                    },modifier=Modifier.fillMaxWidth().testTag("desk-apply")){Text(t("Postuler en un clic","Apply in one click"))}
+                    if(sending)LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                "RECEIVED"->SelectionContainer{Text(t("Candidature reçue","Application received")+" · "+status.field("reference")+" · "+status.field("submittedAt"))}
+                "EXISTING"->Text(t("Un dossier existe déjà. Consultez vos candidatures.","An application exists. Check your applications."))
+                "CV_REQUIRED"->Text(t("Ajoutez votre PDF dans Mes CV.","Add your PDF in My CVs."))
+                "CLOSED"->Text(t("Offre clôturée.","Job closed."))
+                "QUOTA"->Text(t("Quota hebdomadaire atteint.","Weekly quota reached."))
+                "STALE"->TextButton(onClick={reload++}){Text(t("Actualiser le dossier","Refresh application"))}
+                else->Text(t("Candidature directe indisponible pour cette offre.","Direct application not available for this job."))
+            }
+        }else Text(t("Offre externe. Consultez les modalités de candidature de l’annonce.","External job. Check the application instructions in the listing."))
+        SelectionContainer{Text(info.field("description"))}
+    }else if(issue.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
+    if(issue.isNotBlank()){
+        DeskNotice(issue)
+        TextButton(onClick={reload++}){Text(t("Vérifier à nouveau","Check again"))}
+    }
+}
+
+@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit){
+    val missing=t("Indisponible","Unavailable")
+    Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
+        when(page){
+            Desk.CAREER->{
+                Text(t("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
+                Text(data.field("readiness").ifBlank{missing},style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
+                Text(data.field("nextBestAction"))
+                if(data.has("roadmap") && data.optJSONArray("roadmap")!=null) for(step in data.rows("roadmap")){
+                    HorizontalDivider()
+                    Text(step.field("title"),style=MaterialTheme.typography.titleMedium)
+                    Text(step.field("action"))
+                }
+                data.strings("gap").forEach{Text(it)}
+                Button(onClick={open(Desk.BRAIN)}){Text(t.name(Desk.BRAIN))}
+            }
+            Desk.BRAIN->{
+                val context=data.optJSONObject("context")
+                for((key,title) in listOf("goals" to t("Objectifs","Goals"),"missions" to "Missions","reviews" to t("Bilans","Reviews"))){
+                    Text(title,style=MaterialTheme.typography.titleLarge)
+                    val entries=context?.optJSONArray(key)
+                    if(entries==null)Text(missing)
+                    else if(entries.length()==0)Text(t("Aucun élément.","No entries."))
+                    else for(i in 0 until entries.length()){
+                        val entry=entries.optJSONObject(i)?:continue
+                        Text(listOf("title","label","name","description","status").map{entry.field(it)}.filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{missing})
+                    }
+                }
+            }
+            Desk.PROFILE->{
+                val profile=data.optJSONObject("profile")
+                Text(data.optJSONObject("user")?.field("displayName").orEmpty(),style=MaterialTheme.typography.headlineMedium)
+                Text(profile?.field("headline").orEmpty())
+                Text(profile?.field("location").orEmpty())
+                Text(profile?.field("summary").orEmpty())
+                Text(profile?.strings("targetRoles")?.joinToString(" · ").orEmpty())
+                if(data.optJSONArray("experiences")!=null)data.rows("experiences").forEach{Text(it.field("title")+" · "+it.field("company"))}
+            }
+            Desk.ID->SelectionContainer{Text(data.optJSONObject("user")?.field("username").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)}
+            Desk.PLAN->{
+                val sub=data.optJSONObject("subscription")
+                Text(sub?.field("planCode").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
+                Text(sub?.field("status").orEmpty())
+                Text(sub?.field("currentPeriodEnd").orEmpty().take(10))
+            }
+            Desk.PAY->{
+                val totals=data.optJSONObject("totals")
+                for((key,label) in mapOf("payable" to t("À payer","Payable"),"paid" to t("Déjà payé","Paid"),"pending" to t("En attente","Pending"))){
+                    Text(label)
+                    Text(totals?.field(key).orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
+                }
+                if(data.optJSONArray("commissions")!=null)data.rows("commissions").forEach{Text(listOf(it.field("createdAt").take(10),it.field("amount"),it.field("status")).joinToString(" · "))}
+            }
+            Desk.REFERRAL->{
+                SelectionContainer{Text(data.field("code"),style=MaterialTheme.typography.headlineMedium)}
+                SelectionContainer{Text(data.field("link"))}
+                Text("KYC · "+data.field("referralKyc"))
+            }
+            Desk.BUSINESS->{
+                val partner=data.optJSONObject("partner")
+                Text(partner?.field("partnerType").orEmpty().ifBlank{missing})
+                Text("KYC · "+partner?.field("kycStatus").orEmpty().ifBlank{missing})
+                Text(partner?.field("payoutProvider").orEmpty())
+            }
+            Desk.FINANCE->{
+                Text(data.field("snapshotAt"))
+                val sources=data.optJSONObject("sources")
+                for((key,label) in mapOf("payments" to t("Paiements","Payments"),"manualProofs" to t("Justificatifs","Receipts"),"subscriptions" to t("Abonnements","Subscriptions"),"commissions" to "Commissions","mobilityTransactions" to t("Mobilité","Mobility"),"smsReceipts" to "SMS")){
+                    val source=sources?.optJSONObject(key)
+                    Text(label,style=MaterialTheme.typography.titleMedium)
+                    Text(if(source?.optBoolean("available")==true)source.field("total").ifBlank{missing} else missing)
+                }
+            }
+            else->Unit
+        }
+    }
+}

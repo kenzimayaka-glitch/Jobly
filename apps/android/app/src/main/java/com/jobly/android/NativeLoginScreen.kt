@@ -88,6 +88,14 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     }
                     Text(if (state.busy) "Connexion en cours…" else "Se connecter")
                 }
+                if(!scoped && BuildConfig.DEBUG){
+                    val context=androidx.compose.ui.platform.LocalContext.current
+                    TextButton(enabled=!state.busy,onClick={
+                        password=""
+                        reveal=false
+                        context.startActivity(android.content.Intent(context,JoblyDeskActivity::class.java))
+                    }){ Text("Connexion Android directe") }
+                }
                 if(scoped && state.activation) TextButton(onClick={password="";reveal=false;onScopedAction("activation")}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!state.busy){Text("Première connexion")}
                 if(scoped && state.recovery) TextButton(onClick={password="";reveal=false;onScopedAction("recovery")}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!state.busy){Text("Mot de passe oublié")}
                 if(state.route=="/institution/login") Text("Pour un nouvel accès, contactez votre référent Jobly.",style=MaterialTheme.typography.bodySmall)
