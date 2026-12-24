@@ -133,13 +133,13 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
             if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0,0,0,0)) {
                 tabs.forEach { tab ->
                     NavigationRailItem(selected = state.tab == tab.root, onClick = { onSelect(tab.root) },
-                        icon = { AlphaTabIcon(tab.root) }, label = { AlphaTabLabel(tab,state.lang) }, alwaysShowLabel = true)
+                        icon = { AlphaTabIcon(tab.root, tabs.size == 5 && tab == tabs[2], state.tab == tab.root) }, label = { AlphaTabLabel(tab,state.lang) }, alwaysShowLabel = true)
                 }
             } else NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0)) {
-                AlphaRoutes.primaryTabs(state.role).forEach { tab ->
+                tabs.forEach { tab ->
                     NavigationBarItem(selected = state.tab == tab.root, onClick = { onSelect(tab.root) },
-                        icon = { AlphaTabIcon(tab.root) }, label = { AlphaTabLabel(tab,state.lang) }, alwaysShowLabel = true)
+                        icon = { AlphaTabIcon(tab.root, tabs.size == 5 && tab == tabs[2], state.tab == tab.root) }, label = { AlphaTabLabel(tab,state.lang) }, alwaysShowLabel = true)
                 }
             }
         } })
@@ -158,7 +158,15 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
 @Composable private fun AlphaTabLabel(tab: AlphaTab, lang: String) {
     Text(if (lang == "en") tab.en else tab.fr, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
 }
-@Composable private fun AlphaTabIcon(route: String) {
+@Composable private fun AlphaTabIcon(route: String, central: Boolean = false, selected: Boolean = false) {
+    if (central) {
+        Surface(shape = RoundedCornerShape(10.dp), color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer) {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                Icon(painterResource(alphaTabIcon(route)), contentDescription = null, modifier = Modifier.size(26.dp))
+            }
+        }
+        return
+    }
     Icon(painterResource(alphaTabIcon(route)), contentDescription = null, modifier = Modifier.size(24.dp))
 }
 private fun alphaTabIcon(route: String): Int = when {

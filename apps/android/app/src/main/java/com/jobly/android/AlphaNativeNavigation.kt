@@ -21,17 +21,12 @@ internal object AlphaRoutes {
         "mobility-HOUSING" to listOf(AlphaTab("/bons-plans/mobility/partner/dashboard", "Accueil", "Home", "•"), AlphaTab("/bons-plans/mobility/partner/demandes", "Demandes", "Requests", "•"), AlphaTab("/bons-plans/mobility/partner/logements", "Logements", "Housing", "•"), AlphaTab("/bons-plans/mobility/partner/rapports", "Rapports", "Reports", "•")),
         "mobility-TRANSPORT" to listOf(AlphaTab("/bons-plans/mobility/partner/dashboard", "Accueil", "Home", "•"), AlphaTab("/bons-plans/mobility/partner/trajets", "Trajets", "Trips", "•"), AlphaTab("/bons-plans/mobility/partner/validations", "Validations", "Approvals", "•"), AlphaTab("/bons-plans/mobility/partner/rapports", "Rapports", "Reports", "•"))
     )
-    // Four primary destinations at most. The unchanged server-authorized registry
-    // remains complete; overflow is presentation only and never grants access.
+    // Promote existing destinations only. Restricted workspaces keep their own allowlist.
     fun primaryTabs(role: String): List<AlphaTab> {
-        val all = tabs[role].orEmpty()
-        val secondary = when (role) {
-            "talent" -> "/ai/companion"
-            "recruiter" -> "/recruiter/ats"
-            "admin" -> "/admin/analytics"
-            else -> null
-        }
-        return all.filterNot { it.root == secondary }.take(4)
+        val allowed = tabs[role].orEmpty()
+        return if (role == "partner") allowed + supplemental[role].orEmpty()
+            .filter { it.root == "/partner/profile" || it.root == "/notifications" }
+        else allowed.take(5)
     }
     // Derived from ALPHA_DRAWER and ALPHA_ACCOUNT; query-bound destinations stay on Web.
     private val supplemental = mapOf(
@@ -42,7 +37,7 @@ internal object AlphaRoutes {
         "institution" to listOf<AlphaTab>()
     )
     fun secondaryTabs(role: String): List<AlphaTab> =
-        (tabs[role].orEmpty().filterNot { it in primaryTabs(role) } + supplemental[role].orEmpty()).distinctBy { it.root }
+        (tabs[role].orEmpty() + supplemental[role].orEmpty()).distinctBy { it.root }.filterNot { it in primaryTabs(role) }
     fun destinations(role:String):List<AlphaTab> = primaryTabs(role)+secondaryTabs(role)
     private val children: Map<String, Map<String, String>> = mapOf(
         "talent" to mapOf("/communities/[id]" to "/communities", "/events/payment/[paymentId]" to "/events", "/events/[id]" to "/events", "/events/create" to "/events", "/bons-plans/mobility" to "/bons-plans", "/bons-plans/mobility/talent/request" to "/bons-plans", "/bons-plans/mobility/talent/status" to "/bons-plans", "/bons-plans/mobility/talent/programs" to "/bons-plans", "/bons-plans/mobility/talent/pass" to "/bons-plans", "/ai/application" to "/ai/companion", "/ai/interview" to "/ai/companion", "/ai/learning" to "/ai/companion", "/applications/review/[id]" to "/candidatures", "/candidatures/gmail" to "/candidatures", "/career-brain" to "/career-os", "/career-gap" to "/career-os", "/career-gps" to "/career-os", "/career-journey" to "/career-os", "/career/recruitment360/[applicationId]" to "/candidatures", "/career/recruitment360/[applicationId]/review" to "/candidatures", "/cv" to "/career-os", "/jobs/[id]" to "/jobs", "/opportunities" to "/jobs", "/opportunity-radar" to "/jobs", "/readiness" to "/career-os", "/talent/cvs/original" to "/career-os", "/talent/cvs" to "/career-os", "/talent/profile" to "/career-os"),
