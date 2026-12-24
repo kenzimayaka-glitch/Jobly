@@ -669,7 +669,7 @@
     {
       "route": "/jobs/[id]",
       "source": "app/jobs/[id]/page.tsx",
-      "blob": "bfeb707b2f2ca6687d0ad7e7944870a495d588e0",
+      "blob": "c9fb9f61ee96d28df5f293febb1a802c8a128ee8",
       "bulk": "B4",
       "android": "PARTIAL_NATIVE_JOB_DETAIL_PRESENTATION_PENDING_ADAPTER",
       "roleApiActions": "B4.4: public existing detail GET /api/jobs/[id]?source; canonical sections with legacy fallback, company description if returned, expiration including platform archive, source routes preserved, existing apply/WhatsApp/email/external/prepare J’IA/share unchanged except expiry guard. Authenticated catalogue score handoff owner+source+id, 120s memory only, no candidate values, unknown score remains unavailable on direct link. Compose detail scaffold with sections/facts/company/score criteria and explicit full/back callbacks, six languages UI, no adapter yet, no mutation. Shared transitions and live personalized detail computation pending.",
@@ -950,11 +950,11 @@
     {
       "route": "/recruiter/jobs",
       "source": "app/recruiter/jobs/page.tsx",
-      "blob": "3f9efe3e2231a8648ec01307167b9bba4766d86a",
+      "blob": "1d82ac99afc16fbaa4422bd47bab488bf6747bd0",
       "bulk": "B5",
-      "android": "WEB_FALLBACK_NOT_MIGRATED",
+      "android": "PARTIAL_NATIVE_RECRUITER_OFFERS_PENDING_QUALIFICATION",
       "roleApiActions": "GET /api/recruiter/jobs + GET /api/recruiter/applications?markViewed=0, filter, details, create, listings; do not mark viewed in overview.",
-      "proof": "Source inspection 11/12/2026: app/recruiter/jobs/page.tsx; No complete Compose route or hosted parity proof."
+      "proof": "1953e8e2 source only. RecruiterOffersScreen.kt plus Android-only transport. Requires E2E flag, session and QA services. Create/edit/listings still use existing routes. No runtime certification."
     },
     {
       "route": "/recruiter/listings",
@@ -1725,7 +1725,7 @@
     {
       "route": "/api/jobs/[id]",
       "source": "app/api/jobs/[id]/route.ts",
-      "blob": "08a70ba7a7999e9ec3fc0e470b4083e3d9e6f5b9"
+      "blob": "db2b2dbf169cdb059e1f0dfa933c142012110830"
     },
     {
       "route": "/api/jobs/harvest",
@@ -2073,7 +2073,7 @@
     {
       "route": "/api/recruiter/jobs",
       "source": "app/api/recruiter/jobs/route.ts",
-      "blob": "17c2bfa2f8147e27197211eee5f45ef2e349c0ca"
+      "blob": "fc4fb1c3425e8b468acafbda1e8d639528dbe20d"
     },
     {
       "route": "/api/recruiter/profile",
@@ -2262,5 +2262,15 @@
     "verifiedApis": 218,
     "updatedBlobHashes": 1,
     "qualification": "Programs API exact source; native error and list state pending qualification. Delta ciblé 11/12/2026 : 3 blobs API/page réconciliés sur eaea9e90 ; preuve globale CI encore requise. PASS 01 delta ciblé : 2 blobs réconciliés sur 9148036f, 8 routes documentées sans promotion de complétude. Prompt 01 B1 : consommations réelles de primitives sur familles Talent/Career/B6, sans changement de blob page/API ni promotion de statut ; code 7f3743d6. Correctif a85714f4 : 4 empreintes page/API réconciliées sans promotion. PASS 01 2e90f96c : 9 routes avec progrès documentés, aucune source page/API modifiée, B8 8/8 et privacy 159/159 ; APK/instrumentation à confirmer. PASS 01 : paiement événement natif, validation à compléter. Aucun handler ni page Web/PWA modifié. PASS 01 : deux empreintes page réconciliées sur cc5e0d33 (adaptations d'entrée Android Mobility et CV uniquement) ; aucune promotion de statut. PASS 01 : empreinte API Mobility réconciliée pour la protection create-only Android ; contrat existant sans en-tête préservé. PASS 01 qualification : 2 empreintes page réconciliées (raccordements Android candidatures), matrice de 52 admissions instrumentées, aucune promotion. PASS 01 : empreinte de /candidatures réconciliée pour le catalogue Android. Vague 1 Career: empreinte Journey réconciliée. Vague 1: réconciliation Journey après contrôle de relecture. Vague 1: suppression de l'appel redondant après garde d'ouverture (TS2349)."
+  },
+  "androidOfferAudit": {
+    "candidate": "1953e8e2b5739534865366780e6ff74a1c83d307",
+    "updatedRoutes": [
+      "/jobs/[id]",
+      "/recruiter/jobs",
+      "/api/jobs/[id]",
+      "/api/recruiter/jobs"
+    ],
+    "qualification": "Source only. No promotion to verified parity."
   }
 }
