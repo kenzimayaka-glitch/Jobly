@@ -111,7 +111,7 @@ class FlowVisualTest {
                     checkText("QA Android")
                 }
                 26,81->{
-                    input(0,"qa@example.invalid")
+                    input(0,"test@example.org")
                     ui.onNode(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.ToggleableState)).performScrollTo().performClick()
                     click(t("Recevoir mon code","Send my code"))
                     checkText(t("Vérifier mon adresse","Verify email"))
@@ -124,10 +124,12 @@ class FlowVisualTest {
                     }
                 }
                 28->{
-                    ui.onNodeWithTag("recovery-email").performScrollTo().performTextReplacement("qa@example.invalid")
-                    ui.onNodeWithTag("recovery-submit-request").performScrollTo().performClick()
+                    ui.onNodeWithTag("recovery-email").performScrollTo().performTextReplacement("test@example.org")
+                    ui.onNodeWithTag("recovery-submit-request").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                    ui.waitUntil(15000){ui.onAllNodesWithTag("recovery-stage-verify").fetchSemanticsNodes().isNotEmpty()}
                     ui.onNodeWithTag("recovery-code").performScrollTo().performTextReplacement("123456")
-                    ui.onNodeWithTag("recovery-submit-verify").performScrollTo().performClick()
+                    ui.onNodeWithTag("recovery-submit-verify").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                    ui.waitUntil(15000){ui.onAllNodesWithTag("recovery-stage-reset").fetchSemanticsNodes().isNotEmpty()}
                     ui.onNodeWithTag("recovery-password").assertExists()
                 }
                 60,65,86,93->{
