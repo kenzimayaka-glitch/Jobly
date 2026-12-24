@@ -104,7 +104,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     var privacy by remember{mutableStateOf(false)}
     DisposableEffect(enrollment){onDispose{enrollment.clear()}}
     BackHandler{if(privacy)privacy=false else if(!busy)close()}
-    if(privacy){NativePublicPage("/legal/privacy",{privacy=false},Modifier.fillMaxSize());return}
+    if(privacy){NativePublicPage("/legal/privacy",{privacy=false},Modifier.fillMaxSize(),t.english);return}
     fun runTask(block:suspend ()->Unit){
         if(busy)return
         busy=true;issue=""

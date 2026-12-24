@@ -76,7 +76,7 @@ internal class DeskLanguage(val english:Boolean){
                         Button(enabled=NativePublicPassContract.code("/pass/"+input)!=null,onClick={route="/pass/"+input}){Text(t("Consulter","View"))}
                     }
                 }
-                else->NativePublicPage(portal,done,Modifier.fillMaxSize())
+                else->NativePublicPage(portal,done,Modifier.fillMaxSize(),t.english)
             }
         }else if(shared)SharedDocument(t){shared=false}
         else if(role.isBlank()){

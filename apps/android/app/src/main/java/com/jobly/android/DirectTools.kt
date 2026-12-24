@@ -15,6 +15,7 @@ import java.util.UUID
 
 private val towns=mapOf("YAOUNDE" to "Yaoundé","DOUALA" to "Douala","BAFOUSSAM" to "Bafoussam","BAMENDA" to "Bamenda","GAROUA" to "Garoua","MAROUA" to "Maroua","BUEA" to "Buea","BERTOUA" to "Bertoua","EBOLOWA" to "Ebolowa","NGAOUNDERE" to "Ngaoundéré")
 private val domains=mapOf("EMPLOYMENT_RECRUITMENT" to "Emploi & Recrutement","EDUCATION_CAMPUS" to "Éducation & Campus","TECH_DIGITAL" to "Technologie & Numérique","AI" to "Intelligence artificielle","FINTECH" to "Finance & FinTech","TELECOM" to "Télécommunications","ENTREPRENEURSHIP" to "Entrepreneuriat & Startups","MOBILITY" to "Mobilité professionnelle & internationale","INSTITUTIONAL" to "Institutionnel & Développement","NGO_IMPACT" to "ONG & Impact social","INDUSTRY_ENGINEERING" to "Industrie & Ingénierie","HEALTH" to "Santé","AGRICULTURE" to "Agriculture & Agro-industrie","ENERGY_ENVIRONMENT" to "Énergie & Environnement","COMMERCE_MARKETING" to "Commerce & Marketing","CULTURE_CREATIVE" to "Culture & Industries créatives","SPORT_YOUTH" to "Sport & Jeunesse","RESEARCH_INNOVATION" to "Recherche & Innovation","OTHER" to "Autre")
+private val englishDomains=mapOf("EMPLOYMENT_RECRUITMENT" to "Employment and recruitment","EDUCATION_CAMPUS" to "Education and campus","TECH_DIGITAL" to "Technology and digital","AI" to "Artificial intelligence","FINTECH" to "Finance and fintech","TELECOM" to "Telecommunications","ENTREPRENEURSHIP" to "Entrepreneurship and startups","MOBILITY" to "Professional and international mobility","INSTITUTIONAL" to "Institutions and development","NGO_IMPACT" to "NGOs and social impact","INDUSTRY_ENGINEERING" to "Industry and engineering","HEALTH" to "Health","AGRICULTURE" to "Agriculture and agribusiness","ENERGY_ENVIRONMENT" to "Energy and environment","COMMERCE_MARKETING" to "Commerce and marketing","CULTURE_CREATIVE" to "Culture and creative industries","SPORT_YOUTH" to "Sport and youth","RESEARCH_INNOVATION" to "Research and innovation","OTHER" to "Other")
 private fun JSONObject.items(k:String)=if(optJSONArray(k)==null) emptyList() else rows(k)
 private fun JSONObject.related(k:String)=optJSONObject(k)?:optJSONArray(k)?.optJSONObject(0)?:JSONObject()
 private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
@@ -219,7 +220,7 @@ internal fun eventTime(value:String):Long?{
         }
         return
     }
-    Choice(t("Domaine","Field"),domains,domain,!busy){domain=it}
+    Choice(t("Domaine","Field"),if(t.english)englishDomains else domains,domain,!busy){domain=it}
     mapOf("title" to t("Titre","Title"),"description" to "Description","city" to t("Ville","City"),"venue" to t("Lieu","Venue"),
         "startAt" to t("Début UTC","Start UTC"),"endAt" to t("Fin UTC","End UTC")).forEach{(key,label)->
         OutlinedTextField(form[key].orEmpty(),{form[key]=it.take(if(key=="description")12000 else 180)},enabled=!busy,

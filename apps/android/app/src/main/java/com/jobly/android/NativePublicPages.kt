@@ -55,11 +55,38 @@ internal object NativePublicRoutes {
     }
 }
 
-@Composable internal fun NativePublicPage(route: String, onHome: () -> Unit, modifier: Modifier = Modifier) {
-    val document = NativePublicRoutes.documents.getValue(route)
+private val englishPublicDocuments=mapOf(
+    "/legal/privacy" to NativePublicDocument("Privacy policy","Last updated 11 September 2026",listOf(
+        NativePublicSection("1. Data we process","Depending on the features you use, JOBLY may process account information such as a phone number, email address, name and information needed for your professional profile. JOBLY may also process technical data required to operate and secure the service."),
+        NativePublicSection("2. Purposes","JOBLY uses data to create and secure accounts, authenticate users, provide job search and career support, personalise the experience, prevent abuse and operate the service."),
+        NativePublicSection("3. Authentication","JOBLY may use a phone number, email or an external provider such as Google where enabled. Your password is not saved in local browser storage."),
+        NativePublicSection("4. Local storage","To help you return to the app, JOBLY may store certain non-sensitive information locally, including the phone number used by Smart Return. This feature does not save your password locally."),
+        NativePublicSection("5. Service providers","Technical providers may process certain data for hosting, authentication, databases and service features. JOBLY aims to share only the data needed for each function."),
+        NativePublicSection("6. Retention","Data is kept for as long as needed for the purposes of processing, subject to applicable legal obligations. Specific retention periods will be documented as production features are finalised."),
+        NativePublicSection("7. Rights","Depending on applicable law, you may have rights of access, correction, erasure, restriction, objection or portability. Send requests through the official contact channel provided by JOBLY."),
+        NativePublicSection("8. Security","JOBLY uses reasonable technical and organisational measures to protect data. No internet transmission or infrastructure can be guaranteed to be completely secure."),
+        NativePublicSection("9. Controller and contact details","The full legal name, address and privacy email of the data controller must be added before commercial launch.")
+    ),"This document covers the current version of JOBLY. Review it and complete the operator’s legal details and final retention periods before commercial use."),
+    "/legal/terms" to NativePublicDocument("Terms of use","Last updated 11 September 2026",listOf(
+        NativePublicSection("1. Purpose","JOBLY is a career support platform where users can explore professional opportunities and use job search tools. These terms govern access to and use of the service."),
+        NativePublicSection("2. Account creation and security","Provide accurate, current information. You are responsible for keeping your password confidential and for actions taken through your account. Do not share your account with another person."),
+        NativePublicSection("3. Acceptable use","You must not use JOBLY to impersonate others, post fraudulent content, bypass security measures, disrupt the service, collect data in bulk or infringe the rights of others."),
+        NativePublicSection("4. Jobs and support","JOBLY may display jobs, recommendations and content produced with the help of artificial intelligence. This information helps you make decisions. It does not guarantee a job, pay or any particular outcome."),
+        NativePublicSection("5. Availability","JOBLY may change, become temporarily unavailable or undergo maintenance. Features may be added, modified or removed."),
+        NativePublicSection("6. User content","You retain the rights to content you provide and authorise JOBLY to process it as needed to operate the service. You confirm that you have the required rights to the content you submit."),
+        NativePublicSection("7. Suspension or deletion","JOBLY may limit or suspend account access for misuse, fraud or violations of these terms. You may request account deletion through the options offered in the service."),
+        NativePublicSection("8. Changes to these terms","These terms may be updated as the service changes. The date of the latest update appears at the top of this page."),
+        NativePublicSection("9. Contact","For questions about these terms, use the official contact channel provided by JOBLY. The operator’s legal details will be specified before commercial launch.")
+    ),"This document covers the current version of JOBLY. Review it and complete the operator’s legal identity, contact details and applicable law before commercial use."),
+    "/download" to NativePublicDocument("Jobly, wherever you go.",null,listOf(NativePublicSection("","JOBLY is installed on this device. Access opportunities, your career tools and applications directly in the app.")),null),
+    "/decouvrir-jobly" to NativePublicDocument("This application was prepared with Jobly.",null,listOf(NativePublicSection("","Jobly is a career platform that helps candidates prepare, tailor and track their applications while keeping the final decision in their hands.")),null)
+)
+
+@Composable internal fun NativePublicPage(route: String, onHome: () -> Unit, modifier: Modifier = Modifier, english:Boolean=false) {
+    val document = (if(english)englishPublicDocuments else NativePublicRoutes.documents).getValue(route)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) { Text("← Retour à JOBLY") }
+            TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) { Text(if(english)"← Back to JOBLY" else "← Retour à JOBLY") }
             LazyColumn(Modifier.widthIn(max = 780.dp).fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -83,10 +110,10 @@ internal object NativePublicRoutes {
                 }
                 document.note?.let { note -> item { Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
                 if (route == "/download") item {
-                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ouvrir JOBLY") }
+                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if(english)"Open JOBLY" else "Ouvrir JOBLY") }
                 }
                 if (route == "/decouvrir-jobly") item {
-                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Découvrir Jobly →") }
+                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if(english)"Discover Jobly →" else "Découvrir Jobly →") }
                 }
                 item { Spacer(Modifier.height(8.dp)) }
             }

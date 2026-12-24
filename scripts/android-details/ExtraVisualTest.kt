@@ -69,7 +69,7 @@ class ExtraVisualTest {
                                 25->NativeActivationScreen(remember{NativeActivationApi("https://jobly.test")},false,{},{},language)
                                 27->NativeRecoveryScreen(remember{NativeRecoveryApi("https://jobly.test")},false,{},{},language)
                                 57->DirectTalent(session,t,Desk.allowed(role),{},{},{},{})
-                                in docs.keys->NativePublicPage(docs.getValue(id),{})
+                                in docs.keys->NativePublicPage(docs.getValue(id),{},english=en)
                                 else->Column(Modifier.safeDrawingPadding()){DeskContent(session,t,map.getValue(id),{},{})}
                             }
                         }
