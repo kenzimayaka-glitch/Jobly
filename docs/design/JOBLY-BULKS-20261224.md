@@ -1,6 +1,6 @@
 # Jobly Android • Préparation commerciale du 24 décembre 2026
 
-**Version commerciale non validée.** [Registre des 117 destinations](JOBLY-117-QA-20261224.md) et [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/e77f788ceff66edb3d454364aea6d1954560cbf5/docs/design/JOBLY-BULKS-20261224.md). Conserver la branche QA. La version publiée n’a pas été modifiée.
+**Version commerciale non validée.** [Registre des 117 destinations](JOBLY-117-QA-20261224.md) et [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/e77f788ceff66edb3d454364aea6d1954560cbf5/docs/design/JOBLY-BULKS-20261224.md). Conserver la branche QA. Voir le bilan R04 en fin de document pour la production Vercel.
 
 ## Candidat et preuves
 
@@ -157,3 +157,12 @@ Relance ciblée avec pnpm test:jobly-reserves. Le contrôle JVM DeskContract pre
 ## R04 • Retour à Vercel le 24 décembre 2026
 
 La cible retenue est jobly-c0651.vercel.app. Reprise de l’arbre 09c522cf pour Next.js, eSpeak NG Linux, PDF natifs et sharp. Conservation du QR vectoriel, de la pagination, de la correction de l’import de test QR, des tests de livraison et du contrôle JVM. Aucune activation des notifications. Les fonctions Supabase jobly-images et jobly-pdf v1 installées sur JOBLY-PROD pendant la préparation Workers refusent les requêtes anonymes et ne sont pas appelées par ce candidat. Les essais Workers restent disponibles dans l’historique 27782e6f. La branche QA conserve ses garde-fous. Publication explicite depuis une branche de livraison distincte, sans automatisation Git.
+
+### Mise en service Vercel vérifiée
+
+Le [déploiement de production](https://vercel.com/portfolio-5555/jobly-c0.6.5.1/9UjTshSV6j3WSdUgX5BDcBjsvYyT) du [commit 580ab029](https://github.com/kenzimayaka-glitch/Jobly/commit/580ab0294ba3e3431af9334c0ed73af4ba52f23e) est READY. Vercel associe [le domaine de l’APK](https://jobly-c0651.vercel.app) à dpl_9UjTshSV6j3WSdUgX5BDcBjsvYyT. Le déploiement précédent était dpl_6Y76jPe7goU8s8bUDJRp8euJAkKM. R04 est close sur la cible Vercel décidée par le propriétaire. Aucun trafic basculé vers Workers.
+
+- Codex a validé 50 tests ciblés, dont 3 PDF, 12 photos et notifications, 18 accès et extension et 17 sécurité et isolation. Les rendus JPEG ont passé les contrôles de dimensions, pagination et repli.
+- Vercel a validé 7 tests du moteur vocal Linux et répété les 3 tests PDF. Next.js a généré 208 pages statiques. Ce décompte est distinct des destinations Android.
+- En production, accueil et ZIP de l’extension 0.2.0 en HTTP 200. Intégrité ZIP vérifiée. HTTP 401 sans session pour la santé J’IA, la voix et l’import multipart de CV, et sans secret pour le cron Notifications. Aucun envoi déclenché.
+- L’inscription Android est indisponible (HTTP 503). JOBLY_NATIVE_SIGNUP_ENABLED et NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED sont absentes de la configuration de production consultée. Qualifier le parcours avant activation. Cette publication ne valide ni les parcours authentifiés ni la signature Android.
