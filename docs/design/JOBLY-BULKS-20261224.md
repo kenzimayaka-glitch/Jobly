@@ -1,62 +1,84 @@
 # Jobly Android • Continuité du 24 décembre 2026
 
-**La migration des 117 destinations reste ouverte.** Reprendre sur [la branche QA](https://github.com/kenzimayaka-glitch/Jobly/tree/qa/jobly-bulk3-native-application-20261221) avec le [code 9adf1ddc](https://github.com/kenzimayaka-glitch/Jobly/commit/9adf1ddcb9aed69417e77b10b69e50451a742c73). Les ajouts sont réservés à la recette. Aucune fusion applicative dans main, aucune modification de JOBLY-PROD, aucun paiement ni APK commercial.
+**La validation fonctionnelle des 117 destinations reste ouverte.** Reprendre sur [la branche QA](https://github.com/kenzimayaka-glitch/Jobly/tree/qa/jobly-bulk3-native-application-20261221) avec le [candidat Android cebc088c](https://github.com/kenzimayaka-glitch/Jobly/commit/cebc088c93f3d1602be04cd9151fa18020b62d67). Le [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/68755e404da6783458c5191185646a74f7c9c84f/docs/design/JOBLY-BULKS-20261224.md) conserve les résultats du candidat 9adf1ddc. La production, la branche principale et les paiements réels restent hors périmètre.
 
-Le [registre des 117 destinations](JOBLY-117-QA-20261224.md) indique l’accès et la prochaine preuve attendue pour chaque ligne. Il complète le [registre initial](native-route-register-20261210.json) sans reclasser les parcours hybrides. Le [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/dcecfdcc2b1b273f4b633694262e3f0c3a124952/docs/design/JOBLY-BULKS-20261224.md) est conservé pour l’historique.
+Le [registre de reprise](JOBLY-117-QA-20261224.md) recense **86 destinations de menu et 31 autres accès ou étapes**. Les 34 lignes précédemment hors espace direct sont maintenant rattachées à du code Android. Cela comprend des lectures seules, des liens saisis manuellement et des écrans limités à un cas précis. Le décompte des points d’entrée reste distinct de la parité fonctionnelle.
 
-## Résultats Android
+## Résultats de la campagne
 
-| Campagne | Résultat vérifié | Portée |
+| Campagne | Résultat | Portée |
 |---|---|---|
-| [Globale, API 35](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927) | 191/191, aucun ignoré | [190 tests](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927/artifacts/17736356735) et [1 test de retour prédictif](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927/artifacts/17734324707). Deux émulateurs Pixel 6, rapports XML contrôlés. |
-| [Career Journey](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51504580346) | 190/190 | Candidat applicatif 9adf1ddc. |
-| [Candidature et suivi](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51504580342) | 10/10 | Suite ciblée sur le même candidat. |
-| [Contrats serveur et contrôles statiques](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927/job/159177070448) | 16/16 et 2/2 | Services simulés et vérification du code. |
+| [Android QA](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) | 199/199 | 198 essais sur le premier émulateur et un essai du retour système sur le second. Aucun test ignoré. |
+| [Career Journey](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236708) | 198/198 | Contrôle redondant des parcours Android sans le geste isolé. |
+| [Candidature et suivi](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236896) | 10/10 | Série spécialisée à ne pas ajouter au total. |
+| [Contrats serveur](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) | 31 + 2 | Accès, offres, prévisualisation, inventaire des routes, navigation et détail d’offre. |
+| [Captures](#captures-et-périmètre-de-la-revue) | 536 images | Les 117 identifiants ont quatre variantes chacun. Plusieurs rôles utilisent les mêmes routes. |
 
-Le [workflow de contrôle](https://github.com/kenzimayaka-glitch/Jobly/commit/1735916b1a38382b841281318aca40144794b3be) est le seul fichier modifié après le candidat applicatif `9adf1ddc`. Sa [première campagne globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51504580347) avait rendu 190/191, avec expiration de l’attente du focus sur l’activité vide. Les deux sélections complémentaires `class` et `notClass` tournent en parallèle sur deux émulateurs distincts. Le contrôle XML exige le test de geste seul dans le premier rapport et au moins 190 autres dans le second, sans échec, erreur ou test ignoré.
+Sur le candidat précédent, Maven Central a répondu 429 pendant la préparation du geste système. Un autre essai a dépassé 15 secondes après le clic de retour depuis le téléchargement. Le lanceur interrompt maintenant le chargement de la page publique à sa fermeture. Le test attend que la fenêtre soit active avant de déclencher un vrai clic. La précédente suite générale avait aussi dépassé son délai sur l’activation simulée. L’activation et la sortie du téléchargement passent sur les deux émulateurs des suites de 198 essais. Leurs rapports XML contiennent les mêmes 198 couples classe et méthode. Le troisième émulateur valide le geste isolé. Les résultats ne se cumulent pas entre campagnes.
 
-Le [test de rendu](../../apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt) instancie chaque écran de menu avec un transport simulé, en français clair et en anglais sombre. Les 36 entrées Talent, 15 recruteur, 11 partenaire et 15 admin représentent 77 couples rôle et écran, soit 154 rendus pour 69 chemins distincts. Il vérifie l’affichage et le chargement initial avec des listes vides. Les actions, la fidélité graphique et les données réelles requièrent des preuves distinctes. L’alias d’offre et les liens partagés sont saisis manuellement. L’entrée J’IA accepte du texte copié. L’intégration des intents Android reste ouverte.
+## BULKS 02 à 06
 
-Pour contrôler la cohérence du registre, exécuter `node --test scripts/jobly-direct-coverage.test.mjs` à la racine. Les quatre contrôles locaux vérifient le rapprochement avec le maître, les rôles, l’absence de plusieurs appels WebView ou de persistance dans les quatre nouveaux fichiers et les empreintes de référence.
-
-Les campagnes se recoupent. Ne pas additionner les tests. L’origine `https://jobly.test` ne dessert pas les services réels. L’APK de la CI sert aux tests. Le serveur par défaut est exclu de l’accès direct. Le bouton « Connexion Android directe » du formulaire natif de débogage, hors accès restreint, ouvre le nouvel espace. La session utilise les API HTTPS, conserve son jeton en mémoire et le supprime à la sortie. L’entrée historique et les parcours qui utilisent WebView demeurent dans l’application.
-
-L’échec initial de confirmation du code e-mail est corrigé dans la recette simulée. Les assertions finales ont été conservées. Une autre instabilité est apparue pendant l’essai du geste système, d’abord à l’acquisition du focus puis pendant la mesure du geste témoin. L’attente du focus a été synchronisée. Après un [échec du témoin sur 3405ad3f](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51502515584), le témoin sur activité vide dispose de trois essais maximum. Les gestes réels d’annulation et de validation dans Jobly restent chacun exécutés une seule fois. [Le candidat 9ccaaa5a](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51501955347) a réussi 186/186, [Career](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51501955307) 185/185 et [candidatures](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51501955388) 10/10. Il reste un point de comparaison, antérieur aux liens partagés et à la nouvelle matrice de rendu.
-
-## Travaux à poursuivre sans reprendre les acquis
-
-| Bulk | Ajouts et vérifications | Limites et prochaine action |
+| Lot | Changements de cette passe | Travail restant |
 |---|---|---|
-| 02 | Session directe, droits par rôle, notifications, appareils, profil, CV, offres et suivi ATS. Consultation hors ligne limitée aux derniers titres en mémoire. | Raccorder les huit écrans partiels hors nouvel espace. Préserver les piles, filtres, brouillons et reprises après arrêt du processus. Remplacer le démarrage hybride après contrôle de parité. |
-| 03 | Le nouvel espace compte 69 destinations de menu et 14 autres accès. Sur 64 anciens replis Web, 45 ont une entrée et 10 ont une prise en charge complémentaire. | Les 9 replis restants sont en tête du registre. Compléter les actions des vues en lecture seule et qualifier les 20 écrans Compose historiques, dont trois recoupent le nouveau menu. |
-| 04 | Extension des contrôles SQL et des tests de reçu. | Fermer les quatorze scénarios ci-dessous sur une API isolée du même candidat. |
-| 05 | 117 couples route et source vérifiés. Les 24 contenus de référence ont été retrouvés. | Comparer les écrans filmés aux références. Reprendre le portrait et le menu Talent dans l’espace direct. Vérifier thèmes croisés, grandes polices, TalkBack, cibles tactiles, animation réduite, transitions et performances. |
-| 06 | GitHub Actions exécute les trois suites. Les contrats serveur et l’activation simulée ont été contrôlés. | Terminer l’intégration métier puis le contre-audit, les essais sur téléphone et la vérification de signature de l’APK. |
+| 02 | Entrée Android de test indépendante du conteneur hybride, inscription par e-mail, activation, récupération, filtre de rôle et espace établissement limité. Recherche, filtre et page reviennent en mémoire dans la session. | Éprouver les courriels réels, l’inscription interrompue, les redirections OAuth/PKCE et le changement d’espace. Restaurer les brouillons après arrêt du processus sans conserver d’identifiants. |
+| 03 | 17 nouvelles entrées de menu, relecture de candidature, accès aux listes officielles, création d’événement, lecture du paiement associé ou retrouvé par référence, démarches de mobilité et contrôle du pass. | Compléter les fonctions indiquées dans le registre. Vérifier notamment l’attribution effective du parrainage, les validations de paiement simulées, les exports, les pièces, les droits institutionnels et le contrôle assisté des formulaires. |
+| 04 | CV PDF synthétique d’une page lisible, contrôle de propriété, test d’offre fermée, intervalle UTC précédent et absence d’accès direct aux reçus. | Qualifier les 14 scénarios sur Android connecté au serveur de recette selon le tableau ci-dessous. |
+| 05 | Réemploi de l’accueil Talent, du menu et des recommandations dans la session directe. Portrait privé du seul compte, repli sans portrait, contrôle de taille, navigation et recherche. | Filmer la comparaison avec les 24 références, vérifier les textes résiduels, les thèmes et langues en combinaison inverse, TalkBack, les gestes, les cibles tactiles et les performances sur les appareils visés. |
+| 06 | Contrôle du focus par fenêtre système, preuve de retour annulé et confirmé sur émulateur, contrôle des liens, reprise de lecture après panne simulée et purge de session. | Réception et reprise après interruption réelle, coupures pendant une écriture et qualification finale sur appareil. |
 
-## Dépendance d’intégration
+## Intégration et limites de sécurité
 
-JOBLY-E2E répond en SQL. La [migration](../../supabase/JOBLY-E2E-ANDROID-OFFERS.sql) y était déjà présente. La branche QA ne dispose pas d’un déploiement isolé attesté avec les variables serveur E2E. La preview historique `e2e/recette` correspond à un autre commit. Ne pas utiliser de secrets génériques de production. Vérifier l’identité de la base, les comptes de test, le stockage privé et l’origine avant d’activer `JOBLY_ANDROID_OFFER_QA` et `NEXT_PUBLIC_JOBLY_ANDROID_OFFER_QA` sur cet hôte. Compiler ensuite le même code avec l’URL QA attestée. Aucune action de cette passe sur le projet NAXA+ Pilote Invitations, signalé en pause dans le bilan précédent.
+La compilation Android de test utilise `https://jobly.test` et des doublures. Pour la recette connectée, l’entrée dédiée du paquet debug accepte `-PjoblyNativeQa=true` avec `-PjoblyBaseUrl` sur une origine HTTPS de recette autorisée, différente de l’origine historique de production. La version distribuée garde son démarrage hybride. Ne pas distribuer l’APK de simulation.
 
-## BULK 04 • Quatorze recettes du cahier
+La [prévisualisation protégée](https://jobly-c0651-isl8q3v4s-portfolio-5555.vercel.app) du [serveur ccdf1027](https://github.com/kenzimayaka-glitch/Jobly/commit/ccdf1027c562e785daf0de2e9303258574a33265) est prête. Les modifications ultérieures portent sur Android et ses tests. Le contrôle de compilation a vérifié la branche, l’environnement de prévisualisation, la référence JOBLY-E2E, les rôles des clés et les deux URL SQL. Les réglages de cette branche sont réservés aux prévisualisations. Les intégrations externes de production sont neutralisées dans cette configuration. Aucun secret ne figure dans cette documentation.
 
-Le [test SQL](../../supabase/JOBLY-E2E-ANDROID-OFFERS-TEST.sql) a renvoyé `OK` dans JOBLY-E2E sous le rôle serveur. Les données synthétiques ont été annulées par `ROLLBACK`. Le document synthétique contient seulement un en-tête PDF. Les [tests serveur](../../scripts/jobly-offer-qa.test.mjs) utilisent des doublures. Aucun des quatorze parcours n’est qualifié de bout en bout sur cette base.
+Le contrôle HTTP via la connexion Vercel a confirmé le refus sans session Jobly pour `/api/me`, `/api/recruiter/jobs`, `/api/applications`, `/api/institution/mobility/dashboard` et `/api/mobility/partner/assignments` (401). Le lien public invalide renvoie 404. Les six réponses JSON interdisent le cache. La cible de l’essai avec comptes temporaires a été désactivée après le contrôle. Pour une autre recette connectée, prévoir un accès Android authentifié à la prévisualisation protégée. Ne jamais placer de secret Vercel dans l’APK ou les sorties publiques de CI.
 
-| Scénario | Ce qui est contrôlé | Preuve encore attendue sur l’hôte QA |
+Les [contrôles de prévisualisation](../../scripts/jobly-immersive-preview-gate.mjs) refusent une branche ou une base inattendue et des services externes actifs. L’[essai intégré](../../scripts/jobly-android-integration.cjs) requiert un commit de recette explicitement désigné. Il appelle les gestionnaires de route côté serveur directement, avec des comptes temporaires. Il ne constitue pas une preuve de traversée du réseau depuis un téléphone.
+
+
+## Captures et périmètre de la revue
+
+Les essais utilisent `fr` clair à 100 %, `fr` sombre à 150 %, `en` sombre à 100 % et `en` clair à 150 %. Les rôles partagés et les variantes d’une même destination ne créent pas de nouveaux identifiants. Les images JPEG résultent d’une capture Compose réduite à 540 pixels de large avec des données synthétiques. Le registre conserve les états historiques. Les images de contenu ne montrent pas toute la navigation ni le défilement.
+
+| Série | Échantillon et limites |
+|---|---|
+| [Menus bb36091f](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51537632521) | 408 images pour 102 couples rôle et route. Talent 44, recruteur 20, partenaire 20, administration 18. Les 86 routes distinctes sont rendues sur des données souvent vides. |
+| [Entrées et détails cebc088c](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236728) | 68 images pour 17 routes dont l’accueil Talent déjà présent par menu. Les tests contrôlent la langue du bandeau au format standard. |
+| [Étapes intégrées cebc088c](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539245612) | 60 images pour les quinze autres étapes, dont la récupération du compte, les liens et le paiement simulé. |
+
+La revue ciblée a révélé des libellés de domaines d’événements restés en français. Les 19 domaines et les quatre documents publics sont maintenant disponibles en anglais. Les textes juridiques initiaux demandent encore l’identité et les coordonnées de l’exploitant ainsi que les durées de conservation avant commercialisation. Après détection d’un texte français sur la bannière anglaise, les 14 accroches d’activation et de récupération ont été traduites. Les captures à 100 % contrôlent la première accroche, les accroches décoratives sont masquées à 150 %. Le tableau de bord Talent affiche une zone de portrait vide si le profil de recette n’a pas de photo. Les données du profil, les textes sur images et les états d’erreur restent à contrôler sur la version connectée.
+
+Les captures attestent d’une étape visible. Pour J-026, elles portent sur la saisie du code ou du lien d’inscription. Pour J-065 et J-086, elles montrent le choix du profil avant connexion. Pour J-093, elles s’arrêtent à la saisie du pass, la fenêtre protégée de résultat restant exclue. Pour J-064, elles montrent une consultation simulée, sans mouvement d’argent. Aucun crédit de parité intégrale ne doit être déduit de ces cas.
+
+
+## BULK 04 • Quatorze scénarios du cahier
+
+Le [test SQL](../../supabase/JOBLY-E2E-ANDROID-OFFERS-TEST.sql) a retourné `OK` avant annulation. Un CV synthétique d’une page, lu indépendamment, a remplacé le simple en-tête PDF. La seconde campagne a utilisé Auth, Storage, Postgres et les gestionnaires Next.js sur JOBLY-E2E. Le contrôle SQL après nettoyage retrouve les sept utilisateurs initiaux en nombre, zéro identité de test de cette campagne, zéro offre de cette campagne et zéro CV récent. Les quatre lignes du journal Vercel sont reproduites ci-dessous.
+
+```text
+JOBLY_QA views=zero,no-prefetch,concurrent-dedup,owner
+JOBLY_QA apply=private-pdf,consent,changed-session,stale-cv,concurrent-dedup,reconcile,talent,ats,owner,bytes
+JOBLY_QA cleanup=ok
+JOBLY_QA integration=ok
+```
+
+| Scénario | Preuve acquise | Vérification Android ouverte |
 |---|---|---|
-| VUE 01 | Rendu simulé accepté | Une fiche réellement visible émet une vue après affichage. |
-| VUE 02 | Refus du signal sans rendu | Le défilement de la liste et le préchargement ne comptent aucune vue. |
-| VUE 03 | Deux appels pour un Talent donnent une vue, un second Talent porte le total à deux. | Reconnexion, seconde fenêtre de 30 min et concurrence. |
-| VUE 04 | Lecture limitée au propriétaire et absence de cumul entre deux offres. | Écrans de deux recruteurs indépendants, y compris après changement de compte. |
-| VUE 05 | Compteur initial nul et libellé distinct si la métrique est absente. | Capturer zéro et service indisponible sur liste puis détail. |
-| VUE 06 | Modifier la date de lecture de la candidature ne change pas les vues. | Comparer offres, candidatures reçues et dossiers ouverts sur les deux appareils. |
-| APPLY 01 | Référence, horodatage, lien entre recruteur, offre, reçu et candidat contrôlés en base. | PDF privé réel, un seul appui, relecture Talent et ATS. |
-| APPLY 02 | Rejeu séquentiel avec un nouvel identifiant, même reçu, une seule candidature. | Double appui simultané et reprise après perte de réponse. |
-| APPLY 03 | Offre de plus de 60 jours et révision périmée refusées. | Fermer l’offre entre affichage et validation, puis changer de compte. |
-| APPLY 04 | Mauvais rôle et CV tiers refusés, deuxième offre bloquée après épuisement du quota. | Vérifier les autorisations du stockage privé et la révocation en cours de session. |
-| APPLY 05 | Profil incomplet, lettre requise, en-tête PDF invalide et quota nul refusés. | Parcours de complément des pièces et retour au bon dossier. |
-| APPLY 06 | Canal externe exclu du dépôt direct dans le test serveur. | Tester Gmail, lien externe et WhatsApp sans faux accusé. |
-| APPLY 07 | Réponse sans référence rejetée et échec réseau simulé. | Interrompre avant et après écriture, rouvrir puis réconcilier. |
-| APPLY 08 | Contrats de base contrôlés sans appel IA payant. | Vérifier J’IA, personnalisation, crédits, notifications autorisées et historique ATS. |
+| VUE 01 | Signal de rendu accepté par l’API. | Observer le déclenchement après un rendu visible sur le téléphone. |
+| VUE 02 | Signal sans affichage refusé, compteur maintenu à zéro. | Observer le défilement et le préchargement en situation réelle. |
+| VUE 03 | Deux appels concurrents donnent une vue. Deux acteurs et une fenêtre antérieure injectée sont distingués en SQL. | Reconnexion et franchissement effectif des 30 minutes sur appareil. |
+| VUE 04 | Le second recruteur ne voit pas l’offre. Le compteur d’une autre offre reste à zéro. | Changement de compte sur les deux interfaces. |
+| VUE 05 | L’API retourne zéro avant affichage. Le test local couvre aussi la métrique absente. | Captures de la liste et du détail en cas d’indisponibilité. |
+| VUE 06 | La lecture ATS laisse le compteur de vues à un. | Comparer vues, candidatures reçues et dossiers ouverts sur appareils. |
+| APPLY 01 | PDF déposé dans le stockage privé, identifiant et date reçus, relecture Talent et ATS, fichier restitué octet par octet. | Effectuer le dépôt d’un seul geste depuis Android. |
+| APPLY 02 | Dépôts concurrents réconciliés avec un reçu unique, y compris après nouvelle préparation. | Double appui et perte de réponse réseau sur appareil. |
+| APPLY 03 | Offre fermée ou périmée refusée en SQL. Identité modifiée et version obsolète refusées par le serveur. | Fermer l’offre pendant la saisie et changer de compte depuis l’application. |
+| APPLY 04 | Refus du document au second recruteur, contrôle du dossier privé et du quota en SQL. | Révocation en cours de session et nouvel essai. |
+| APPLY 05 | Absence de CV détectée avant téléversement. Consentement obligatoire. Cas de lettre requise, quota nul et PDF invalide testés en SQL. | Parcours de complément et retour au bon dossier. |
+| APPLY 06 | Les tests locaux excluent les canaux externes du dépôt direct. | Vérifier Gmail, lien externe et WhatsApp sans envoi réel ni faux accusé. |
+| APPLY 07 | Préparation après écriture retournant le reçu existant. Reprise après erreur de lecture simulée. | Couper le réseau avant et après écriture et relancer le processus. |
+| APPLY 08 | Lecture ATS contrôlée. Pas d’appel payant. | Qualification de J’IA, crédits, personnalisation, historique et notifications autorisées. |
 
 ## Références visuelles
 

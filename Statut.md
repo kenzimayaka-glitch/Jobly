@@ -1,10 +1,10 @@
-# 24/12/2026 — Jobly Android QA • Candidat 9adf1ddc et workflow 1735916b
+# 24/12/2026 — Jobly Android QA • Candidat cebc088c
 
 [Continuité des BULKS 02 à 06](docs/design/JOBLY-BULKS-20261224.md) et [registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md).
 
-La [CI globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51506412927) a réussi 191/191 tests sur deux émulateurs, sans test ignoré. Career Journey a réussi 190/190 et la candidature 10/10, sans cumul. Le contrôle de l’activation simulée passe. Le geste système est isolé sur un appareil neuf après un échec de focus en suite complète. Le test transactionnel étendu passe sur JOBLY-E2E avec annulation.
+La [CI globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) a réussi 199 essais Android sur deux émulateurs et 33 contrôles serveur. Les campagnes Career et candidature recouvrent ces résultats. Les 34 chemins auparavant hors de l’espace direct sont désormais associés à du code Android. Les 536 captures sur données fictives couvrent 117 identifiants, dont 86 destinations de menu et 31 autres accès ou étapes. Les menus ont été capturés sur bb36091f, les étapes et détails sur cebc088c.
 
-**Migration native ouverte.** Le nouvel espace QA propose 69 destinations par menu et 14 autres accès. Les 34 chemins hors de cet espace se répartissent entre 9 replis Web, 8 implémentations partielles et 17 écrans Compose à qualifier. Les accès directs restent partiels et le démarrage historique utilise encore WebView. Vérifier l’hôte isolé avant les 14 parcours métier, puis la parité, la fidélité visuelle et l’accessibilité. Production inchangée. Aucun APK commercial.
+**Validation métier ouverte.** Le serveur de prévisualisation isolé et protégé a passé les contrôles JOBLY-E2E, y compris le stockage privé et le nettoyage des données de test. Il reste à relier le client Android à cette prévisualisation avec un accès autorisé, puis à qualifier les 14 scénarios de vues et de candidature. Les fonctions restantes sont listées par destination. Vérifier aussi les courriels, les liens, la reprise, les gestes, TalkBack et la correspondance avec les 24 références. Le démarrage distribué reste hybride. Production inchangée. Aucun APK commercial.
 
 # 22/12/2026 — Ajout documentaire ciblé : vues d'offres et candidature en un clic
 
