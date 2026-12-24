@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PDFParse } from "pdf-parse";
+import { extractRecruiterPdfText } from "../../../../lib/recruiter-pdf";
 import * as JSZip from "jszip";
 import { getAuthUser } from "../../../../lib/server-auth";
 
@@ -22,10 +22,7 @@ export async function POST(request: NextRequest) {
     let text = "";
 
     if (ext === "pdf" || file.type === "application/pdf") {
-      const parser = new PDFParse({ data: bytes });
-      const parsed = await parser.getText();
-      text = String(parsed.text || "");
-      await parser.destroy();
+      text = await extractRecruiterPdfText(bytes);
     } else if (ext === "docx" || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       const zip = await JSZip.loadAsync(bytes);
       const documentXml = zip.file("word/document.xml");
