@@ -1,0 +1,40 @@
+name: Jobly RC device recovery
+on:
+  push:
+    branches: [qa/jobly-bulk3-native-application-20261221]
+    paths: ['scripts/jobly-device/**','.github/workflows/jobly-device-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Jobly-nativeRc-unsigned
+          github-token: ${{ github.token }}
+          run-id: 51609919384
+          path: ${{ runner.temp }}/candidate
+      - run: |
+          cd "$RUNNER_TEMP/candidate"
+          echo '998aa2b17c2c7bd16b7e0a7fc9f5bb8bf8816d547858b692e7c20961df031766  Jobly-unsigned.apk' | sha256sum -c -
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Emulator -keystore qa.p12 -storepass ephemeral
+          "$BT/apksigner" sign --ks qa.p12 --ks-pass pass:ephemeral --out "$RUNNER_TEMP/smoke.apk" Jobly-unsigned.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/jobly-device/lifecycle.sh
