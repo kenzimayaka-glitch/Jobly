@@ -87,8 +87,8 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     }
 }
 
-@Composable internal fun JoinJobly(t:DeskLanguage,close:()->Unit){
-    val enrollment=remember{Enrolment()}
+@Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,close:()->Unit){
+    val enrollment=remember(transport){Enrolment(transport)}
     val scope=rememberCoroutineScope()
     var email by remember{mutableStateOf("")}
     var referral by remember{mutableStateOf("")}

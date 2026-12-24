@@ -78,7 +78,10 @@ class DeskVisualTest {
             ui.waitUntil(15000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()}
             ui.onNodeWithTag(tag).assertIsDisplayed()
             ui.waitForIdle()
-            if(tab==Desk.PUBLISH)ui.onNodeWithText(if(en)"Employment and recruitment" else "Emploi & Recrutement",substring=true).assertExists()
+            if(tab==Desk.PUBLISH){
+                ui.onNodeWithText(if(en)"Employment and recruitment" else "Emploi & Recrutement",substring=true).assertExists()
+                ui.onNodeWithText(if(en)"Find a payment" else "Retrouver un paiement").assertExists()
+            }
             val bitmap=ui.onNodeWithTag("viewport").captureToImage().asAndroidBitmap()
             val thumb=Bitmap.createScaledBitmap(bitmap,540,540*bitmap.height/bitmap.width,true)
             val name=role+"_"+tab.name+"_"+(if(en)"en" else "fr")+"_"+index+".jpg"

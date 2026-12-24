@@ -63,7 +63,7 @@ internal class DeskLanguage(val english:Boolean){
             BackHandler{done()}
             val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
             when(portal){
-                "/join"->JoinJobly(t,done)
+                "/join"->JoinJobly(t,close=done)
                 "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/pass"->{
@@ -1246,7 +1246,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     if(answer.isNotBlank())SelectionContainer{Text(answer)}
 }
 
-@Composable private fun RecruitmentFile(t:DeskLanguage,session:JoblySession,r:JSONObject,expired:()->Unit){
+@Composable internal fun RecruitmentFile(t:DeskLanguage,session:JoblySession,r:JSONObject,expired:()->Unit){
     var loading by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf("")}
     var workspace by remember{mutableStateOf<JSONObject?>(null)}

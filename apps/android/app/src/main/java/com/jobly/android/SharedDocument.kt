@@ -29,7 +29,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     }
 }
 
-@Composable internal fun SharedDocument(t:DeskLanguage,close:()->Unit){
+@Composable internal fun SharedDocument(t:DeskLanguage,transport:JoblyTransport=JoblyApi,close:()->Unit){
     var input by remember{mutableStateOf("")}
     var document by remember{mutableStateOf<JSONObject?>(null)}
     var category by remember{mutableStateOf("")}
@@ -51,7 +51,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                     try{
                         val path=shareApi(input)
                         category=path.split("/")[1]
-                        document=JoblyApi.request(path,"GET",null,"")
+                        document=transport.request(path,"GET",null,"")
                         input=""
                     }catch(e:CancellationException){throw e}
                     catch(e:Exception){

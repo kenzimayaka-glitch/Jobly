@@ -220,6 +220,30 @@ internal fun eventTime(value:String):Long?{
         }
         return
     }
+    var reopen by remember{mutableStateOf(false)}
+    var reference by remember{mutableStateOf("")}
+    var payment by remember{mutableStateOf<JSONObject?>(null)}
+    TextButton(enabled=!busy,onClick={reopen=!reopen;reference="";payment=null}){
+        Text(if(reopen)t("Revenir au formulaire","Back to form") else t("Retrouver un paiement","Find a payment"))
+    }
+    if(reopen){
+        OutlinedTextField(reference,{reference=it.trim().take(160);payment=null},modifier=Modifier.fillMaxWidth(),
+            enabled=!busy,label={Text(t("Référence du paiement","Payment reference"))},singleLine=true)
+        Button(enabled=!busy && reference.matches(Regex("[a-zA-Z0-9_-]{1,160}")),onClick={runTask{
+            payment=null
+            val id=localId(reference)
+            val result=session.call("/events/payments/"+id+"/manual").getJSONObject("payment")
+            check(result.field("id")==id && result.field("status").isNotBlank() && result.field("amount").isNotBlank() && result.field("currency").isNotBlank())
+            payment=result
+            ""
+        }}){Text(t("Consulter","View"))}
+        payment?.let{
+            Text(it.line("amount","currency"),style=MaterialTheme.typography.headlineSmall)
+            Text(it.field("status"))
+            Text(it.field("createdAt").take(10))
+        }
+        return
+    }
     Choice(t("Domaine","Field"),if(t.english)englishDomains else domains,domain,!busy){domain=it}
     mapOf("title" to t("Titre","Title"),"description" to "Description","city" to t("Ville","City"),"venue" to t("Lieu","Venue"),
         "startAt" to t("Début UTC","Start UTC"),"endAt" to t("Fin UTC","End UTC")).forEach{(key,label)->
