@@ -1,3 +1,11 @@
+# 24/12/2026 — Jobly Android QA • Reprise sur 63f635d9
+
+[Continuité détaillée et liste des 117 destinations](docs/design/JOBLY-BULKS-20261224.md). GitHub Actions opérationnel, JOBLY-E2E restaurée, migration QA et contrôle SQL transactionnel réussis. NAXA+ Pilote Invitations en pause. Production inchangée.
+
+[Recette globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51495466545) avec 178/179 et aucun test ignoré. Priorité à la transition finale d’activation après confirmation du code e-mail, NativeActivationFlowTest.kt ligne 67. Career 177/178 et Candidature 10/10 sur bf57ba45, sans cumul. Le retour prédictif passe sur la dernière campagne.
+
+Le registre compte 33 routes partielles et 64 en repli Web, soit 97 à compléter ou migrer. Les 20 autres restent à qualifier. Les 14 scénarios de vues et candidature directe, la qualification UI/UX, le contre-audit et l’APK commercial restent ouverts. Les notes antérieures ci-dessous constituent l’historique.
+
 # 22/12/2026 — Ajout documentaire ciblé : vues d'offres et candidature en un clic
 
 Le [cahier maître](https://github.com/kenzimayaka-glitch/Jobly/blob/1eeddb22fc32e6f1dc97cb141d8bc28c045fc936/README.md) et le [prompt Android](https://github.com/kenzimayaka-glitch/Jobly/blob/9e375cac32137779d7a732432d5bf2ab79db2de0/docs/design/JOBLY-PROMPT-MAITRE-IMMERSIVE-360-20261210.md) intègrent J-OFFRE-VUE et J-APPLY-1, 14 recettes futures. Audit sur ac5df8ce : RecruiterJob et la liste offres comptent candidatures ; Application.viewedAt = ouverture d'une candidature par recruteur, pas vues d'une offre ; aucun compteur réel de vues par offre démontré par les sources contrôlées. Candidature déjà existante avec préparation USER_REVIEW et envoi Gmail/externe/WhatsApp, mais soumission native directe en un clic non démontrée. Préserver tout existant, ajouter la métrique distincte serveur (consultations qualifiées/permissions/déduplication) et le parcours natif interne éligible en un appui (CV prêt, droits, idempotence, réception relue des deux côtés), sans fausse confirmation ni changement des canaux externes ou quotas J'IA. Cinq onglets/centre valorisé et photo de profil conservés. Aucun code, CI, développement, message à un recruteur, Web/PWA, main, production ou coût engagé; réserves à implémenter et qualifier seulement lors de la reprise autorisée.
