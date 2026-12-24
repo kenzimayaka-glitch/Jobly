@@ -109,9 +109,13 @@ export async function GET(request: NextRequest, context: Context) {
 
 // Isolated QA adapter. No implicit submission from the GET handler.
 export async function POST(request: NextRequest, context: Context) {
-  const reply = (state:string,status:number) => NextResponse.json({state},{status});
-  if (process.env.JOBLY_ANDROID_OFFER_QA !== "enabled" ||
-      new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://invalid").hostname !== "ofqqrryamslxoqkklraw.supabase.co")
+  const reply = (state:string,status:number) => NextResponse.json({state},{status,headers:{"Cache-Control":"private, no-store"}});
+  const offerEnabled=process.env.VERCEL_ENV==="production"
+      ? process.env.JOBLY_NATIVE_OFFERS_ENABLED==="true" &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL==="https://mpoyaegtwtmhookdzqdy.supabase.co"
+      : process.env.JOBLY_ANDROID_OFFER_QA==="enabled" &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL==="https://ofqqrryamslxoqkklraw.supabase.co";
+  if (!offerEnabled)
     return reply("DISABLED",404);
   try {
     const {id} = await context.params;
