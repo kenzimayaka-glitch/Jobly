@@ -1,6 +1,9 @@
 import { NextRequest,NextResponse } from "next/server";
 import { adminClient,ensureUser,getAuthUser } from "../../../../lib/server-auth";
 
+function privateReply(status:number,body:unknown={ok:false}){
+ return NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
+}
 export async function GET(req:NextRequest){
  const auth=await getAuthUser(req);if(!auth)return NextResponse.json({message:"Session requise."},{status:401});
  try{
@@ -13,6 +16,13 @@ export async function GET(req:NextRequest){
    const {data:rec,error:re0}=await s.from("Recruitment360").select("id").eq("recruiterJobId",app.recruiterJobId).maybeSingle();
    if(re0)throw new Error(re0.message);
    if(!rec||rec.id!==rid)return NextResponse.json({message:"Candidature hors recrutement."},{status:404});
+   if(req.nextUrl.searchParams.get("candidate")==="1"){
+    if(!u.id || u.authUserId!==auth.id || app.userId!==u.id)return privateReply(403);
+    const {data:reviews,error}=await s.from("RecruitmentReview")
+      .select("id,applicationId,processRating,experienceRating,joblyRating,recommendation,comment,status")
+      .eq("applicationId",aid).eq("recruitmentId",rid).eq("reviewerUserId",u.id).eq("reviewerRole","TALENT");
+    return error?privateReply(503):privateReply(200,{reviews:reviews??[]});
+   }
    const {data:roles,error:roleError}=await s.from("RecruitmentRole").select("role").eq("recruitmentId",rid).eq("userId",u.id);
    if(roleError)throw new Error(roleError.message);
    const recruiterAllowed=(roles??[]).some((x:any)=>["OWNER","HR","MANAGER","DELEGATE","JURY"].includes(x.role));
@@ -39,6 +49,26 @@ export async function POST(req:NextRequest){
  const auth=await getAuthUser(req);if(!auth)return NextResponse.json({message:"Session requise."},{status:401});
  try{
   const s=adminClient(),u=await ensureUser(s,auth),b=await req.json();
+  if(b.action==="candidateReview"){
+   if(!u.id || !auth.id || u.authUserId!==auth.id)return privateReply(403);
+   if(typeof b.applicationId!=="string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(b.applicationId) ||
+     ![b.processRating,b.experienceRating,b.joblyRating].every(v=>Number.isInteger(v)&&v>=1&&v<=5) ||
+     (b.recommendation!=null && typeof b.recommendation!=="boolean") ||
+     (b.comment!=null && (typeof b.comment!=="string" || b.comment.length>2000)))return privateReply(400);
+   const {data:app,error:lookup}=await s.from("Application").select("userId,recruitment360Status").eq("id",b.applicationId).maybeSingle();
+   if(lookup)return privateReply(503);
+   if(!app || app.userId!==u.id)return privateReply(403);
+   if(!["REJECTED","HIRED","WITHDRAWN","OFFER_DECLINED"].includes(app.recruitment360Status))return privateReply(409);
+   const {data,error}=await s.rpc("recruitment360_lot7_submit_review",{
+    p_application_id:b.applicationId,p_actor_user_id:u.id,p_reviewer_role:"TALENT",
+    p_process_rating:b.processRating,p_experience_rating:b.experienceRating,p_jobly_rating:b.joblyRating,
+    p_recommendation:b.recommendation??null,p_comment:b.comment?.trim()||null
+   });
+   if(error)return privateReply(error.message==="FORBIDDEN"?403:409);
+   const row=Array.isArray(data)?data[0]:data;
+   if(!row?.id || row.applicationId!==b.applicationId || row.reviewerUserId!==u.id || row.reviewerRole!=="TALENT" || row.status!=="PENDING")return privateReply(502);
+   return privateReply(200,{id:row.id,status:row.status});
+  }
   if(b.action==="report"){
    const {data,error}=await s.rpc("recruitment360_lot7_generate_report",{p_recruitment_id:b.recruitmentId,p_actor_user_id:u.id,p_report_type:b.reportType??"RECRUITMENT",p_application_id:b.applicationId??null});
    if(error)throw new Error(error.message);return NextResponse.json({report:data},{status:201});

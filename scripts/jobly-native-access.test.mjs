@@ -77,3 +77,48 @@ test("native signup binds the opt-in to the correct environment",async()=>{
   assert.equal((await s.call()).status,200)
   assert.equal(s.updates.length,1)
 })
+
+const dossier="00000000-0000-4000-8000-000000000012"
+const rating={action:"candidateReview",applicationId:dossier,processRating:3,experienceRating:4,joblyRating:5,comment:" Bien ",recommendation:false}
+function reviewApi(status="HIRED",owner="owner",rpcError=false){
+ const calls=[],filters=[]
+ const db={
+   from(table){return {
+     select(){return this},eq(k,v){filters.push([table,k,v]);return this},
+     async maybeSingle(){return {data:table==="Application"?{userId:owner,recruitment360Status:status,recruiterJobId:"job"}:{id:"rec"}}},
+     then(resolve){resolve({data:[]})}
+   }},
+   async rpc(fn,args){
+     calls.push([fn,args])
+     return rpcError?{error:{message:"REVIEW_NOT_OPEN"}}:{data:{id:"record",applicationId:dossier,reviewerUserId:"owner",reviewerRole:"TALENT",status:"PENDING"}}
+   }
+ }
+ const handler=m=>route("app/api/recruitment360/reports/route.ts",m,{NextResponse:Response,getAuthUser:async()=>({id:"auth"}),adminClient:()=>db,ensureUser:async()=>({id:"owner",authUserId:"auth"})})
+ return {calls,filters,post:(r=rating)=>handler("POST")({json:async()=>r}),get:()=>handler("GET")({nextUrl:new URL("https://jobly.test/?candidate=1&applicationId="+dossier+"&recruitmentId=rec")})}
+}
+test("only a closed candidate file allows feedback, caller fields cannot change ownership",async()=>{
+ for(const state of ["HIRED","REJECTED","OFFER_DECLINED","WITHDRAWN"]){
+   const api=reviewApi(state)
+   const result=await api.post({...rating,actor:"other",reviewerRole:"RECRUITER"})
+   assert.equal(result.status,200)
+   assert.deepEqual(api.calls,[["recruitment360_lot7_submit_review",{p_application_id:dossier,p_actor_user_id:"owner",p_reviewer_role:"TALENT",p_process_rating:3,p_experience_rating:4,p_jobly_rating:5,p_recommendation:false,p_comment:"Bien"}]])
+   assert.deepEqual(await result.json(),{id:"record",status:"PENDING"})
+ }
+ assert.equal((await reviewApi("INTERVIEW").post()).status,409)
+ assert.equal((await reviewApi("HIRED","other").post()).status,403)
+ assert.equal((await reviewApi("HIRED","owner",true).post()).status,409)
+})
+test("candidate review input bounds",async()=>{
+ const api=reviewApi()
+ for(const patch of [{processRating:0},{experienceRating:6},{joblyRating:1.5},{comment:"x".repeat(2001)},{recommendation:"yes"},{applicationId:""}])
+   assert.equal((await api.post({...rating,...patch})).status,400)
+ assert.equal(api.calls.length,0)
+})
+test("review readback is private and scoped to one candidate",async()=>{
+ const api=reviewApi()
+ const result=await api.get()
+ assert.equal(result.status,200)
+ assert.equal(result.headers.get("cache-control"),"private, no-store")
+ assert.deepEqual(api.filters.filter(([t])=>t==="RecruitmentReview").map(x=>x.slice(1)),[["applicationId",dossier],["recruitmentId","rec"],["reviewerUserId","owner"],["reviewerRole","TALENT"]])
+ assert.equal((await reviewApi("HIRED","other").get()).status,403)
+})

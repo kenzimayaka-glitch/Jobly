@@ -51,11 +51,11 @@ internal class DeskLanguage(val english:Boolean){
     }
 }
 @Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},entry:NativeEntry?=null,onExit:()->Unit){
-    var en by remember{mutableStateOf(java.util.Locale.getDefault().language=="en")}
+    var en by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(java.util.Locale.getDefault().language=="en")}
     val t=remember(en){DeskLanguage(en)}
     var launch by remember{mutableStateOf(entry)}
     var portal by remember{mutableStateOf(entry?.page.orEmpty())}
-    var access by remember{mutableStateOf("")}
+    var access by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
     var shared by remember{mutableStateOf(!entry?.share.isNullOrBlank())}
     var role by remember{mutableStateOf(session.role)}
     var error by remember{mutableStateOf("")}
@@ -1278,7 +1278,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                 val recruitment=localId(w.getJSONObject("recruitment").getString("id"))
                 workspace=w
                 if(app.field("recruitment360Status") in setOf("REJECTED","WITHDRAWN","HIRED","OFFER_DECLINED")){
-                    reviews=session.call("/recruitment360/reports?recruitmentId="+recruitment+"&applicationId="+id).rows("reviews")
+                    reviews=session.call("/recruitment360/reports?recruitmentId="+recruitment+"&applicationId="+id+"&candidate=1").rows("reviews")
                 }
             }catch(e:CancellationException){throw e}
             catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else message=t("Dossier ou avis 360 indisponible.","360 file or review unavailable.")}
@@ -1301,6 +1301,70 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         for(item in entries){
             Text(item.field("status"))
             Text(item.field("reviewText").ifBlank{item.field("comment")})
+        }
+        val id=localId(r.getString("id"))
+        val rid=localId(requireNotNull(workspace).getJSONObject("recruitment").getString("id"))
+        val previous=entries.firstOrNull()
+        var editing by remember(entries){mutableStateOf(previous==null)}
+        if(!editing){
+            OutlinedButton(enabled=!loading,onClick={editing=true}){Text(t("Modifier mon avis","Edit my review"))}
+        }else key(id,entries){
+            val keys=listOf("processRating","experienceRating","joblyRating")
+            val labels=listOf(t("Processus","Process"),t("Expérience","Experience"),"Jobly")
+            var scores by remember{mutableStateOf(keys.map{previous?.optInt(it)?:0})}
+            var note by remember{mutableStateOf(previous?.field("comment").orEmpty())}
+            var recommend by remember{mutableStateOf(previous?.field("recommendation")?.toBooleanStrictOrNull())}
+            for(i in keys.indices){
+                Text(labels[i]+" · "+scores[i]+"/5")
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())){
+                    for(n in 1..5){
+                        val description=labels[i]+" "+n+"/5"
+                        FilterChip(selected=scores[i]==n,enabled=!loading,
+                            onClick={scores=scores.toMutableList().also{it[i]=n}},
+                            modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).semantics{contentDescription=description},
+                            label={Text(n.toString())})
+                    }
+                }
+            }
+            Text(t("Recommanderiez-vous ce recrutement ?","Would you recommend this recruitment process?"))
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                for(choice in listOf(true,false,null)){
+                    FilterChip(selected=choice==recommend,enabled=!loading,onClick={recommend=choice},
+                        label={Text(when(choice){true->t("Oui","Yes");false->t("Non","No");null->t("Sans avis","No opinion")})})
+                }
+            }
+            OutlinedTextField(note,{note=it.take(2000)},Modifier.fillMaxWidth(),enabled=!loading,
+                label={Text(t("Commentaire facultatif","Optional comment"))},supportingText={Text(note.length.toString()+"/2000")})
+            ConfirmAction(t,t("Envoyer mon avis","Submit my review"),
+                t("Cet avis sera soumis à modération et remplacera votre avis précédent.","This review will go to moderation and replace your previous feedback."),
+                loading || scores.any{it !in 1..5}){
+                if(!loading){
+                    loading=true
+                    message=""
+                    val payload=JSONObject().put("action","candidateReview").put("applicationId",id)
+                        .put("recommendation",recommend?:JSONObject.NULL).put("comment",note.trim())
+                    keys.forEachIndexed{i,k->payload.put(k,scores[i])}
+                    scope.launch{
+                        try{
+                            check(session.role=="talent")
+                            val ack=session.call("/recruitment360/reports","POST",payload)
+                            val reviewId=localId(ack.getString("id"))
+                            check(ack.field("status")=="PENDING")
+                            val saved=session.call("/recruitment360/reports?recruitmentId="+rid+"&applicationId="+id+"&candidate=1").rows("reviews")
+                            val item=saved.single()
+                            check(item.field("id")==reviewId && item.field("applicationId")==id &&
+                                keys.all{item.getInt(it)==payload.getInt(it)} && item.field("comment")==note.trim() &&
+                                item.field("recommendation")==payload.field("recommendation"))
+                            reviews=saved
+                            message=t("Avis enregistré. Modération en attente.","Review saved. Awaiting moderation.")
+                        }catch(e:CancellationException){throw e}
+                        catch(e:Exception){
+                            if(e is JoblyFailure && e.status==401)expired()
+                            else message=t("Enregistrement non confirmé. Relisez le dossier avant de réessayer.","Save not confirmed. Reload your file before retrying.")
+                        }finally{loading=false}
+                    }
+                }
+            }
         }
     }
 }
