@@ -55,5 +55,12 @@ export function verifyImmersivePreview(env){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const result=verifyImmersivePreview(process.env);
   if(result.issues.length){console.error("JOBLY immersive preview blocked: "+result.issues.join(", "));process.exitCode=1;}
-  else if(result.required)console.log("JOBLY immersive preview preflight passed (configuration checks only; runtime isolation not attested).");
+  else if(result.required){
+    console.log("JOBLY immersive preview preflight passed (configuration checks only; runtime isolation not attested).");
+    if(process.env.VERCEL_GIT_COMMIT_REF===ANDROID_QA_BRANCH &&
+       process.env.JOBLY_ANDROID_INTEGRATION_SHA===process.env.VERCEL_GIT_COMMIT_SHA){
+      const {execFileSync}=await import("node:child_process");
+      execFileSync(process.execPath,["scripts/jobly-android-integration.cjs"],{stdio:"inherit"});
+    }
+  }
 }

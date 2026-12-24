@@ -109,6 +109,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     var email by remember { mutableStateOf("") }
     var identifier by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
+    var useLink by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
@@ -157,7 +158,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                     if (action == "reset" && result.status in listOf(401, 409)) { stage = "request"; password = ""; confirmation = "" }
                 } else when (action) {
                     "request" -> if (body.optString("message").isNotBlank()) {
-                        code = ""; stage = "verify"; message = t("Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.","If the details match an account, a recovery email will be sent.")
+                        code = ""; useLink=false; stage = "verify"; message = t("Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.","If the details match an account, a recovery email will be sent.")
                     } else message = t("Demande non confirmée.","Request not confirmed.")
                     "verify" -> {
                         if (mode == "identifier" && body.optString("identifier").isNotBlank()) {
@@ -201,8 +202,12 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                         OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"), enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                     }
                     "verify" -> {
-                        if(mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_BASE_URL.equals("https://jobly-c0651.vercel.app",true))
-                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-code"),enabled=!busy,label={Text(t("Code ou lien de récupération","Code or recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
+                        val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_BASE_URL.equals("https://jobly-c0651.vercel.app",true)
+                        if(allowLink)TextButton(enabled=!busy,onClick={code="";useLink=!useLink}){
+                            Text(if(useLink)t("Utiliser le code","Use a code") else t("Utiliser un lien de récupération","Use a recovery link"))
+                        }
+                        if(allowLink && useLink)
+                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
                         else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
