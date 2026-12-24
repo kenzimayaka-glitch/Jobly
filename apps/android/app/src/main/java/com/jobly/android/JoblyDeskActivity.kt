@@ -49,13 +49,15 @@ internal class DeskLanguage(val english:Boolean){
 @Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},onExit:()->Unit){
     var en by remember{mutableStateOf(java.util.Locale.getDefault().language=="en")}
     val t=remember(en){DeskLanguage(en)}
+    var shared by remember{mutableStateOf(false)}
     var role by remember{mutableStateOf(session.role)}
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
     DisposableEffect(session){onDispose{session.close()}}
     Surface(Modifier.fillMaxSize()){
-        if(role.isBlank()){
+        if(shared)SharedDocument(t){shared=false}
+        else if(role.isBlank()){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
             Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -69,6 +71,7 @@ internal class DeskLanguage(val english:Boolean){
                 OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
                 OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
+                TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
                 Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."))
                 if(error.isNotBlank())DeskNotice(error)
                 Button(onClick={
@@ -148,8 +151,8 @@ internal class DeskLanguage(val english:Boolean){
     }
 }
 
-@Composable private fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit){
-    LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+@Composable internal fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit){
+    LazyColumn(Modifier.testTag("ready"+routes.first().route),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             Text(session.name.ifBlank{"Jobly"},style=MaterialTheme.typography.displaySmall)
             Text(when(session.role){
@@ -218,7 +221,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     else->r.field("title")
 }
 
-@Composable private fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
+@Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     var revision by remember{mutableIntStateOf(0)}
     var number by remember{mutableIntStateOf(1)}
     var query by remember{mutableStateOf("")}
@@ -276,7 +279,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         return
     }
     if(creating || row!=null){
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Column(Modifier.fillMaxSize().testTag("ready"+page.route).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             if(page!=Desk.NEW)TextButton(enabled=!saving,onClick=close){Text(t("Retour à la liste","Back to list"))}
             if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(notice.isNotBlank())DeskNotice(notice)
@@ -293,7 +296,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             (filter.isBlank()||r.field("status")==filter) && text.any{it.contains(query.trim(),true)}
         }
     }
-    LazyColumn(Modifier.fillMaxSize(),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    LazyColumn(Modifier.fillMaxSize().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             if(notice.isNotBlank())DeskNotice(notice)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -591,6 +594,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
             if(r.field("letterText").isNotBlank())Text(r.field("letterText"))
+            if(page==Desk.FILES && r.field("recruiterJobId").isNotBlank())RecruitmentFile(t,session,r,expired)
             if(page==Desk.ATS || page==Desk.INBOX){
                 for(next in listOf("INTERVIEW","OFFER","REJECTED").filter{it!=r.field("status")}){
                     ConfirmAction(t,statusLabel(next,t),entryTitle(page,r)+" · "+r.field("jobTitle")+"\n"+statusLabel(r.field("status"),t)+" → "+statusLabel(next,t),busy){
@@ -600,8 +604,20 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
         }
         Desk.PEOPLE->ProfileDetails(session,t,r,expired)
-        Desk.SPACES->{Text(r.field("code"));Text(t("Mise à jour","Last update")+" · "+r.field("updatedAt"))}
-        Desk.ACCOUNTS->{Text(r.field("accountType"));Text(statusLabel(r.field("status"),t));Text(r.field("organizationName"));Text(r.field("city"))}
+        Desk.SPACES->{
+            val enabled=r.opt("enabled") as? Boolean
+            Text(r.field("code"))
+            Text(t("Mise à jour","Last update")+" · "+r.field("updatedAt"))
+            if(enabled!=null)ConfirmAction(t,if(enabled)t("Désactiver","Disable") else t("Activer","Enable"),r.field("label"),busy){
+                write{
+                    check(session.role=="admin")
+                    val code=localId(r.getString("code"))
+                    val res=session.call("/admin/workspaces",if(enabled)"DELETE" else "POST",JSONObject().put("code",code)).getJSONObject("workspace")
+                    check(res.field("code")==code && res.getBoolean("enabled")!=enabled)
+                }
+            }
+        }
+        Desk.ACCOUNTS->ManagedAccount(t,session,r,expired)
         else->Unit
     }
 }
@@ -687,6 +703,30 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
+            Desk.OFFLINE->{
+                Text(t("Dernières listes consultées dans cette session. Lecture seule, effacement à la déconnexion.","Last lists viewed in this session. Read-only, cleared on sign-out."))
+                if(session.recent.isEmpty())Text(t("Aucune liste consultée.","No lists viewed."))
+                session.recent.forEach{(dest,snapshot)->
+                    Text(t.name(dest),style=MaterialTheme.typography.titleLarge)
+                    Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(snapshot.first)))
+                    snapshot.second.forEach{line->Text(line)}
+                    OutlinedButton(onClick={open(dest)}){Text(t("Recharger en ligne","Reload online"))}
+                }
+            }
+            Desk.TRANSVERSAL->{
+                NamedValue(t("Généré le","Generated"),data.field("generatedAt"))
+                if(data.optJSONArray("layers")==null)Text(missing) else data.rows("layers").forEach{row->
+                    NamedValue(row.field("layer"),row.field("summary"))
+                    Text(t("Confiance","Confidence")+" · "+row.field("confidence"))
+                }
+            }
+            Desk.PARTNER_START->{
+                NamedValue(t("Convention","Agreement"),data.field("termsVersion"))
+                NamedValue("KYC",data.optJSONObject("kyc")?.field("status").orEmpty().ifBlank{missing})
+                NamedValue(t("Type de partenaire","Partner type"),data.optJSONObject("partner")?.field("partnerType").orEmpty())
+                Button(onClick={open(Desk.KYC)}){Text(t.name(Desk.KYC))}
+            }
+            Desk.CREATE_PARTNER->NewPartner(t,session,busy,write)
             Desk.INTERVIEW,Desk.LEARN,Desk.WRITER->CareerCoach(page,t,session,expired)
             Desk.ORIGINAL->OriginalCv(session,t,data,busy,write)
             Desk.CVS->{
@@ -1063,7 +1103,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     }
 }
 
-private fun readableOutput(value:Any?,depth:Int=0):String {
+internal fun readableOutput(value:Any?,depth:Int=0):String {
     if(depth>5 || value==null || value===JSONObject.NULL)return ""
     return when(value){
         is JSONObject->value.keys().asSequence().take(30).joinToString("\n\n"){key->key.replace('_',' ')+"\n"+readableOutput(value.opt(key),depth+1)}
@@ -1116,4 +1156,104 @@ private fun readableOutput(value:Any?,depth:Int=0):String {
     }
     if(busy)LinearProgressIndicator()
     if(answer.isNotBlank())SelectionContainer{Text(answer)}
+}
+
+@Composable private fun RecruitmentFile(t:DeskLanguage,session:JoblySession,r:JSONObject,expired:()->Unit){
+    var loading by remember{mutableStateOf(false)}
+    var message by remember{mutableStateOf("")}
+    var workspace by remember{mutableStateOf<JSONObject?>(null)}
+    var reviews by remember{mutableStateOf<List<JSONObject>?>(null)}
+    val scope=rememberCoroutineScope()
+    OutlinedButton(enabled=!loading,onClick={
+        loading=true
+        message=""
+        workspace=null
+        reviews=null
+        scope.launch{
+            try{
+                check(session.role=="talent")
+                val id=localId(r.getString("id"))
+                val w=session.call("/recruitment360/decisions?applicationId="+id).getJSONObject("workspace")
+                val app=w.getJSONObject("application")
+                check(app.field("id")==id)
+                val recruitment=localId(w.getJSONObject("recruitment").getString("id"))
+                workspace=w
+                if(app.field("recruitment360Status") in setOf("REJECTED","WITHDRAWN","HIRED","OFFER_DECLINED")){
+                    reviews=session.call("/recruitment360/reports?recruitmentId="+recruitment+"&applicationId="+id).rows("reviews")
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else message=t("Dossier ou avis 360 indisponible.","360 file or review unavailable.")}
+            finally{loading=false}
+        }
+    }){Text(t("Consulter le dossier 360","View 360 file"))}
+    if(loading)LinearProgressIndicator()
+    if(message.isNotBlank())DeskNotice(message)
+    workspace?.let{w->
+        NamedValue(t("Étape","Stage"),w.getJSONObject("recruitment").field("currentState"))
+        NamedValue(t("Statut","Status"),w.getJSONObject("application").field("recruitment360Status"))
+        w.optJSONObject("offer")?.let{offer->
+            NamedValue(t("Proposition","Offer"),offer.field("salaryProposed")+" "+offer.field("salaryCurrency"))
+            NamedValue(t("Réponse avant le","Reply by"),offer.field("responseDeadline"))
+        }
+    }
+    reviews?.let{entries->
+        Text(t("Avis de clôture","Closing feedback"),style=MaterialTheme.typography.titleMedium)
+        if(entries.isEmpty())Text(t("Aucun avis.","No reviews."))
+        for(item in entries){
+            Text(item.field("status"))
+            Text(item.field("reviewText").ifBlank{item.field("comment")})
+        }
+    }
+}
+
+@Composable private fun ManagedAccount(t:DeskLanguage,session:JoblySession,r:JSONObject,expired:()->Unit){
+    var account by remember(r){mutableStateOf<JSONObject?>(null)}
+    var error by remember(r){mutableStateOf("")}
+    LaunchedEffect(r){
+        try{
+            check(session.role=="admin")
+            val id=localId(r.getString("id"))
+            val data=session.call("/admin/accounts/"+id)
+            val context=data.getJSONObject("context")
+            check(context.field("principal")=="ADMIN_MASTER" && context.field("selectedAccountId")==id && !context.getBoolean("writeAsPartner"))
+            val a=data.getJSONObject("account")
+            check(a.field("id")==id)
+            account=a
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else error=t.error(e)}
+    }
+    if(error.isNotBlank())DeskNotice(error)
+    else if(account==null)LinearProgressIndicator()
+    account?.let{a->
+        NamedValue(t("Organisation","Organization"),a.field("organizationName"))
+        NamedValue(t("Compte","Account"),a.field("accountType"))
+        NamedValue(t("État","Status"),a.field("status"))
+        NamedValue(t("Ville","City"),a.field("city"))
+        NamedValue(t("Pays","Country"),a.field("country"))
+        NamedValue(t("Créé le","Created"),a.field("createdAt").take(10))
+        NamedValue(t("Site","Website"),a.field("website"))
+    }
+}
+
+@Composable private fun NewPartner(t:DeskLanguage,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    var kind by remember{mutableStateOf("FINANCE")}
+    var city by remember{mutableStateOf("")}
+    var target by remember{mutableStateOf("")}
+    var code by remember{mutableStateOf("")}
+    for((key,name) in mapOf("FINANCE" to "Finance","HOUSING" to t("Logement","Housing"),"TRANSPORT" to "Transport")){
+        FilterChip(kind==key,{kind=key},{Text(name)},enabled=!busy)
+    }
+    OutlinedTextField(city,{city=it.uppercase(java.util.Locale.ROOT).filter{c->c in 'A'..'Z'}.take(12)},label={Text(t("Code ville","City code"))},enabled=!busy)
+    OutlinedTextField(target,{target=it.trim().take(160)},label={Text(t("Identifiant utilisateur","User ID"))},enabled=!busy)
+    if(code.isNotBlank())NamedValue(t("Code attribué","Assigned code"),code)
+    ConfirmAction(t,t("Créer le partenaire","Create partner"),kind+" · "+city+" · "+target,busy || city.isBlank() || !target.matches(Regex("[A-Za-z0-9_-]{1,160}"))){
+        write{
+            check(session.role=="admin")
+            val response=session.call("/admin/partners/create","POST",JSONObject().put("userId",target).put("type",kind).put("city",city))
+            val partner=response.getJSONObject("partner")
+            check(partner.field("partnerUserId")==target && partner.field("code")==response.getString("code") && partner.field("type")==kind)
+            code=response.getString("code")
+            target=""
+        }
+    }
 }

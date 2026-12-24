@@ -88,12 +88,13 @@ internal object JoblyApi:JoblyTransport {
 }
 
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
+    val recent=mutableMapOf<Desk,Pair<Long,List<String>>>()
     private var bearer=""
     private var generation=0L
     var role=""; private set
     var owner=""; private set
     var name=""; private set
-    fun close(){generation++;bearer="";role="";owner="";name=""}
+    fun close(){recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())

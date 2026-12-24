@@ -3,6 +3,10 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    TRANSVERSAL("/admin/jia","Pilotage J’IA","J’IA insights","/admin/jia/intelligence"),
+    CREATE_PARTNER("/admin/partners/create","Créer un partenaire","Create partner"),
+    PARTNER_START("/partner/onboarding","Dossier partenaire","Partner file","/partner/ba-onboarding"),
+    OFFLINE("/offline","Hors connexion","Offline"),
     GPS("/career-gps","Étapes de carrière","Career roadmap","/career-os"),
     GAP("/career-gap","Axes de progression","Development areas","/career-os"),
     READY("/readiness","Préparation","Readiness","/career-os"),
@@ -69,10 +73,10 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
-            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET)
-            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PSET,KYC,SUPPORT,SECURITY)
-            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA)
+            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY,OFFLINE)
+            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET,OFFLINE)
+            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PARTNER_START,PSET,KYC,SUPPORT,SECURITY,OFFLINE)
+            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA,TRANSVERSAL,CREATE_PARTNER,OFFLINE)
             else -> emptyList()
         }
     }
@@ -87,6 +91,14 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1):JSONObject {
         val counts=try{call(Desk.INBOX.api).rows("applications").groupingBy{it.field("recruiterJobId")}.eachCount()}
         catch(e:JoblyFailure){if(e.status==401)throw e else null}
         for(job in data.rows("jobs"))if(counts!=null)job.put("received",counts[job.field("id")]?:0)
+    }
+    if(tab in setOf(Desk.JOBS,Desk.OFFERS,Desk.FILES,Desk.ALERTS)){
+        val key=when(tab){Desk.FILES->"applications"; Desk.ALERTS->"notifications";else->"jobs"}
+        val labels=data.rows(key).take(50).mapNotNull{item->
+            val title=item.optJSONObject("job")?.field("title")?:item.field("title")
+            if(title.isBlank())null else title.take(160)+" · "+item.field("status")
+        }
+        recent[tab]=System.currentTimeMillis() to labels
     }
     return data
 }
