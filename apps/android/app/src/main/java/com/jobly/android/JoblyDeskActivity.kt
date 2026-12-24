@@ -124,7 +124,7 @@ internal class DeskLanguage(val english:Boolean){
                 Box{
                     TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
                     DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                        routes.drop(5).forEach{dest-> DropdownMenuItem(text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
+                        routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
                         HorizontalDivider()
                         DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
                         DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})
@@ -173,7 +173,7 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
     Desk.GROUPS->data.rows("communities")
     Desk.DEALS->data.rows("items")
     Desk.CAMPUS->data.rows("items")
-    Desk.PROGRAMS->data.rows("programs")
+    Desk.AMOB,Desk.PROGRAMS->data.rows("programs")
     Desk.RADAR->data.rows("topMatches")
     Desk.JOURNEY->data.rows("goals")
     Desk.LISTINGS->data.rows("recruitments")
@@ -188,7 +188,7 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
     Desk.INBOX,Desk.ATS,Desk.FILES->data.rows("applications")
     Desk.PEOPLE->data.rows("talents")
     Desk.SUPPORT,Desk.CASES->data.rows("tickets")
-    Desk.SECURITY->data.rows("devices")
+    Desk.RSET,Desk.SECURITY->data.rows("devices")
     Desk.ALERTS->data.rows("notifications")
     Desk.ACCOUNTS->data.rows("accounts")
     Desk.SPACES->data.rows("workspaces")
@@ -199,7 +199,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     Desk.GROUPS->r.field("name")
     Desk.DEALS->r.field("title")
     Desk.CAMPUS->r.field("title")
-    Desk.PROGRAMS->r.field("name")
+    Desk.AMOB,Desk.PROGRAMS->r.field("name")
     Desk.RADAR->r.field("title")
     Desk.JOURNEY->r.field("title")
     Desk.LISTINGS->r.optJSONObject("job")?.field("title").orEmpty().ifBlank{r.field("title")}
@@ -213,7 +213,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     Desk.PEOPLE->r.field("name")
     Desk.FILES->r.optJSONObject("job")?.field("title").orEmpty()
     Desk.SUPPORT,Desk.CASES->r.field("subject")
-    Desk.SECURITY,Desk.SPACES->r.field("label")
+    Desk.RSET,Desk.SECURITY,Desk.SPACES->r.field("label")
     Desk.ACCOUNTS->r.optJSONObject("user")?.field("displayName").orEmpty().ifBlank{r.field("organizationName")}
     else->r.field("title")
 }
@@ -286,7 +286,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         return
     }
-    val searchable=page in listOf(Desk.EVENTS,Desk.GROUPS,Desk.DEALS,Desk.CAMPUS,Desk.PROGRAMS,Desk.RADAR,Desk.JOURNEY,Desk.LISTINGS,Desk.PROCESS,Desk.REPORTS,Desk.CODES,Desk.MODERATION,Desk.MANUAL,Desk.SMS,Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
+    val searchable=page in listOf(Desk.AMOB,Desk.RSET,Desk.EVENTS,Desk.GROUPS,Desk.DEALS,Desk.CAMPUS,Desk.PROGRAMS,Desk.RADAR,Desk.JOURNEY,Desk.LISTINGS,Desk.PROCESS,Desk.REPORTS,Desk.CODES,Desk.MODERATION,Desk.MANUAL,Desk.SMS,Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
     val shown=remember(query,filter,rows){
         rows.filter{r->
             val text=listOf(entryTitle(page,r),r.field("companyName"),r.field("jobTitle"),r.field("location"),r.field("headline"),r.field("body"))
@@ -324,7 +324,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     Text(title,style=MaterialTheme.typography.titleMedium)
                     val secondary=when(page){
                         Desk.FILES->r.optJSONObject("job")?.field("companyName").orEmpty()
-                        Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else r.field("lastSeenAt").take(10)
+                        Desk.RSET,Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else r.field("lastSeenAt").take(10)
                         Desk.SPACES->if(r.optBoolean("enabled"))t("Actif","Active") else t("Inactif","Inactive")
                         Desk.MATCH->r.field("matchPercent").let{if(it.isBlank())"" else t("Compatibilité","Match")+" · "+it+" %"}
                         Desk.ALERTS->r.field("createdAt").take(10)
@@ -359,6 +359,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     "USER_REVIEW"->t("À vérifier","Review needed")
     "ACKNOWLEDGED"->t("Vue","Viewed")
     "INTERVIEW"->t("Entretien","Interview")
+    "OFFER"->t("Proposition d’embauche","Job offer")
     "REJECTED"->t("Refusée","Declined")
     "ACCEPTED"->t("Acceptée","Accepted")
     else->code.replace('_',' ')
@@ -477,6 +478,12 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             NamedValue(t("Description","Description"),r.field("description"))
 
         }
+        Desk.AMOB->{
+            NamedValue("Code",r.field("code"))
+            NamedValue("Budget",r.field("budgetTotal")+" "+r.field("currency"))
+            NamedValue(t("Engagement","Commitment"),r.field("commitmentReference"))
+            NamedValue(t("Vérifié le","Verified on"),r.field("commitmentVerifiedAt"))
+        }
         Desk.PROGRAMS->{
             NamedValue(t("Code","Code"),r.field("code"))
             NamedValue(t("Début","Start"),r.field("startsAt"))
@@ -561,7 +568,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
                 check(result.field("id")==id && result.field("readAt").isNotBlank())
             }}){Text(t("Marquer comme lue","Mark as read"))}
         }
-        Desk.SECURITY->{
+        Desk.RSET,Desk.SECURITY->{
             var confirm by remember{mutableStateOf(false)}
             Text(t("Dernière activité","Last activity")+" · "+r.field("lastSeenAt"))
             Text(r.field("userAgent"))
@@ -584,12 +591,15 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
             if(r.field("letterText").isNotBlank())Text(r.field("letterText"))
+            if(page==Desk.ATS || page==Desk.INBOX){
+                for(next in listOf("INTERVIEW","OFFER","REJECTED").filter{it!=r.field("status")}){
+                    ConfirmAction(t,statusLabel(next,t),entryTitle(page,r)+" · "+r.field("jobTitle")+"\n"+statusLabel(r.field("status"),t)+" → "+statusLabel(next,t),busy){
+                        write{session.changeApplication(r.getString("id"),next)}
+                    }
+                }
+            }
         }
-        Desk.PEOPLE->{
-            Text(r.field("headline"));Text(r.field("summary"));Text(r.field("location"))
-            Text(r.strings("topSkills").joinToString(" · "))
-            if(r.has("experiences"))r.rows("experiences").forEach{job-> Text(job.field("title")+" · "+job.field("company"))}
-        }
+        Desk.PEOPLE->ProfileDetails(session,t,r,expired)
         Desk.SPACES->{Text(r.field("code"));Text(t("Mise à jour","Last update")+" · "+r.field("updatedAt"))}
         Desk.ACCOUNTS->{Text(r.field("accountType"));Text(statusLabel(r.field("status"),t));Text(r.field("organizationName"));Text(r.field("city"))}
         else->Unit
@@ -677,6 +687,41 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
+            Desk.JIA,Desk.AJIA->{
+                val messages=data.optJSONArray("messages")
+                Text(data.optJSONObject("conversation")?.field("title").orEmpty().ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
+                if(messages==null)Text(missing)
+                else if(messages.length()==0)Text(t("Aucun échange.","No messages."))
+                else {
+                    if(data.optBoolean("hasMore"))Text(t("Les messages les plus récents sont affichés.","Showing recent messages."))
+                    for(i in 0 until messages.length()){
+                        val message=messages.optJSONObject(i)?:continue
+                        HorizontalDivider()
+                        NamedValue(if(message.field("role").equals("user",true))t("Vous","You") else "J’IA",message.field("content"))
+                    }
+                }
+            }
+            Desk.AGREEMENT->{
+                NamedValue("Version",data.field("termsVersion"))
+                val a=data.optJSONObject("agreement")
+                if(a==null)Text(t("Aucune convention enregistrée.","No agreement on file."))
+                else{
+                    NamedValue(t("Entreprise","Company"),a.field("companyName"))
+                    NamedValue(t("Acceptée le","Accepted on"),a.field("acceptedAt"))
+                    NamedValue(t("Durée en mois","Months"),a.field("payrollDeductionMonths"))
+                }
+                NamedValue(t("Conditions","Terms"),data.field("terms"))
+            }
+            Desk.VISIBILITY->{
+                val visible=data.opt("publicDiscoverable") as? Boolean
+                if(visible==null)Text(missing) else{
+                    Text(if(visible)t("Profil visible des recruteurs","Visible to recruiters") else t("Profil masqué","Profile hidden"))
+                    ConfirmAction(t,if(visible)t("Masquer mon profil","Hide my profile") else t("Rendre mon profil visible","Show my profile"),
+                        if(visible)t("Retirer votre profil des recherches ?","Remove your profile from search?") else t("Les recruteurs pourront consulter votre profil et vos expériences.","Recruiters will be able to view your profile and experience."),busy){
+                        write{session.changeVisibility(!visible)}
+                    }
+                }
+            }
             Desk.CAREER->{
                 Text(t("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
                 Text(data.field("readiness").ifBlank{missing},style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
@@ -838,5 +883,48 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             else check(result.getBoolean("ok"))
         }}){Text(t("Enregistrer","Save"))}
         TextButton(enabled=!busy,onClick={labels.keys.forEach{values[it]=profile.field(it)};editing=false}){Text(t("Annuler","Cancel"))}
+    }
+}
+
+
+@Composable private fun ConfirmAction(t:DeskLanguage,label:String,explanation:String,busy:Boolean,perform:()->Unit){
+    var show by remember{mutableStateOf(false)}
+    OutlinedButton(enabled=!busy,onClick={show=true}){Text(label)}
+    if(show)AlertDialog(onDismissRequest={show=false},title={Text(label)},text={Text(explanation)},
+        confirmButton={TextButton(onClick={show=false;perform()},enabled=!busy){Text(t("Confirmer","Confirm"))}},
+        dismissButton={TextButton(onClick={show=false}){Text(t("Annuler","Cancel"))}})
+}
+
+@Composable private fun ProfileDetails(session:JoblySession,t:DeskLanguage,r:JSONObject,expired:()->Unit){
+    var result by remember(r){mutableStateOf<JSONObject?>(null)}
+    var error by remember(r){mutableStateOf("")}
+    LaunchedEffect(r){
+        try{
+            check(session.role=="recruiter")
+            val id=localId(r.getString("userId"))
+            val res=session.call("/recruiter/talents/profile?userId="+id)
+            val profile=res.getJSONObject("profile")
+            check(profile.field("userId")==id && profile.getBoolean("publicDiscoverable"))
+            res.rows("skills")
+            res.rows("experiences")
+            result=res
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else error=t.error(e)}
+    }
+    val details=result
+    if(details==null){
+        if(error.isEmpty())LinearProgressIndicator() else DeskNotice(error)
+        return
+    }
+    val profile=details.getJSONObject("profile")
+    NamedValue(t("Profession","Occupation"),profile.field("headline"))
+    NamedValue(t("Présentation","About"),profile.field("summary"))
+    NamedValue(t("Lieu","Location"),profile.field("location"))
+    NamedValue(t("Compétences","Skills"),details.rows("skills").joinToString(" · "){it.field("name")})
+    details.rows("experiences").forEach{job->
+        HorizontalDivider()
+        Text(job.field("title")+" · "+job.field("company"),style=MaterialTheme.typography.titleMedium)
+        Text(job.field("startDate").take(10)+" – "+job.field("endDate").take(10).ifBlank{t("En poste","Present")})
+        Text(job.field("description"))
     }
 }

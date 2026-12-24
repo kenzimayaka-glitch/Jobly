@@ -3,6 +3,12 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    JIA("/ai/companion","J’IA","J’IA","/jia/conversations?ecosystem=TALENT"),
+    VISIBILITY("/talent/settings","Visibilité","Visibility","/talent/discoverability"),
+    RSET("/recruiter/settings","Sécurité du recruteur","Recruiter security","/device-sessions"),
+    AGREEMENT("/recruiter/mobility","Convention mobilité","Mobility agreement","/mobility/recruiter/agreement"),
+    AMOB("/admin/mobility","Budgets mobilité","Mobility budgets","/mobility/admin/programs"),
+    AJIA("/admin/jia/chat","Historique J’IA","J’IA history","/jia/conversations?ecosystem=ADMIN"),
     EVENTS("/events","Événements","Events","/events"),
     GROUPS("/communities","Communautés","Communities","/community"),
     DEALS("/bons-plans","Bons plans","Deals","/bon-plans"),
@@ -51,10 +57,10 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,MATCH,FILES,CAREER,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
-            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,SECURITY)
+            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
+            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET)
             "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PSET,KYC,SUPPORT,SECURITY)
-            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS)
+            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA)
             else -> emptyList()
         }
     }
@@ -76,4 +82,16 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1):JSONObject {
 internal fun JoblySession.validateOperation(tab:Desk,id:String){
     require(tab in Desk.allowed(role))
     localId(id)
+}
+
+internal suspend fun JoblySession.changeVisibility(visible:Boolean){
+    require(role=="talent")
+    val result=call(Desk.VISIBILITY.api,"POST",JSONObject().put("publicDiscoverable",visible))
+    check(result.getBoolean("ok") && result.getBoolean("publicDiscoverable")==visible)
+}
+
+internal suspend fun JoblySession.changeApplication(id:String,status:String){
+    require(role=="recruiter" && status in setOf("INTERVIEW","OFFER","REJECTED"))
+    val result=call("/recruiter/applications/"+localId(id),"PATCH",JSONObject().put("status",status)).getJSONObject("application")
+    check(result.field("id")==id && result.field("status")==status)
 }

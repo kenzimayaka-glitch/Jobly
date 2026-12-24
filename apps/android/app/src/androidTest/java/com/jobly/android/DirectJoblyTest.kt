@@ -24,6 +24,14 @@ class DirectJoblyTest {
             }
             check(bearer=="test-session")
             return when(path){
+                "/talent/discoverability"->{
+                    check(method=="POST")
+                    result.put("ok",true).put("publicDiscoverable",receipt && body!!.getBoolean("publicDiscoverable"))
+                }
+                "/recruiter/applications/ab"->{
+                    check(method=="PATCH")
+                    result.put("application",JSONObject().put("id",if(receipt)"ab" else "ba").put("status",body!!.getString("status")))
+                }
                 "/me"->result.put("user",JSONObject().put("role",role).put("authUserId","owner1").put("firstName","QA"))
                 "/notifications?limit=50"->JSONObject("""{"notifications":[{"id":"n1","title":"Entretien QA","body":"Vendredi"}]}""")
                 "/notifications"->{
@@ -86,12 +94,29 @@ class DirectJoblyTest {
         val ready=session.internalOffer("abc","prepare")
         assertTrue(runCatching{session.internalOffer("abc","apply",ready)}.isFailure)
     }
+    @Test fun rejectMismatchedAcknowledgements()=runBlocking {
+        val talent=Fixture()
+        val employer=Fixture("RECRUITER")
+        val t=authenticated(talent)
+        val e=authenticated(employer)
+        assertTrue(runCatching{e.changeVisibility(true)}.isFailure)
+        assertTrue(runCatching{t.changeApplication("ab","INTERVIEW")}.isFailure)
+        assertTrue(runCatching{e.changeApplication("ab","CLOSED")}.isFailure)
+        assertEquals(2,talent.calls.size)
+        assertEquals(2,employer.calls.size)
+        t.changeVisibility(true)
+        e.changeApplication("ab","INTERVIEW")
+        talent.receipt=false
+        employer.receipt=false
+        assertTrue(runCatching{t.changeVisibility(true)}.isFailure)
+        assertTrue(runCatching{e.changeApplication("ab","INTERVIEW")}.isFailure)
+    }
     @Test fun notificationReadIsExplicit(){
         val f=Fixture()
         val session=authenticated(f)
         ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
         ui.onNodeWithText("Menu").performClick()
-        ui.onNodeWithText("Notifications").performScrollTo().performClick()
+        ui.onNodeWithTag("menu/notifications").performScrollTo().performClick()
         ui.waitUntil(15000){ui.onAllNodesWithText("Entretien QA").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("Entretien QA").performClick()
         assertFalse(f.seen)
