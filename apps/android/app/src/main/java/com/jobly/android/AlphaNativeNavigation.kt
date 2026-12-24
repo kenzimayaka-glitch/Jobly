@@ -85,6 +85,7 @@ internal class AlphaNativeNavigation {
     private var pendingCareerBack: CareerBackDispatch? = null
     internal class CareerBackDispatch(val route: String)
     fun matchesOwner(user: String): Boolean = owner == user && state?.role == "talent" && state?.route == "/dashboard"
+    fun matchesRecruiter(user:String)=owner==user && state?.role=="recruiter" && state?.route=="/recruiter/jobs"
     fun matchesJobsOwner(user:String):Boolean=owner==user&&state?.role=="talent"&&state?.route=="/jobs"
     fun matchesDetailOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&Regex("^/jobs/[A-Za-z0-9_-]{1,160}\\?source=(discovery|recruiter)$").matches(route)
     fun matchesReviewOwner(user:String,route:String):Boolean=owner==user&&state?.role=="talent"&&state?.route==route&&Regex("^/applications/review/[A-Za-z0-9_-]{1,160}$").matches(route)

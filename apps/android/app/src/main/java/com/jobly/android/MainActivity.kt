@@ -87,6 +87,15 @@ class MainActivity : ComponentActivity() {
     private var nativeJobDetail by mutableStateOf<NativeJobDetailData?>(null)
     private var nativeJobsLang by mutableStateOf("fr")
     private var nativeJobsOwner:String?=null
+    private var recruiterOffers by mutableStateOf<List<RecruiterOffer>?>(null)
+    private fun recruiterAction(action:String) {
+        val channel=nativeJobsChannel?:return
+        val offers=recruiterOffers?:return
+        if(channel.url!=webView.url || !alphaNavigation.matchesRecruiter(nativeJobsOwner.orEmpty())){clearNativeJobs();return}
+        if(action !in setOf("new","listings","refresh","home") && offers.none{"edit/"+it.id==action})return
+        clearNativeJobs(false)
+        runCatching{channel.reply.postMessage(JSONObject().put("nonce",channel.nonce).put("action",action).toString())}
+    }
     private var nativeJobsChannel:NativeLoginChannel?=null
     private var nativeLoginChannel: NativeLoginChannel? = null
     private data class NativeLoginChannel(val nonce: String, val url: String, val reply: JavaScriptReplyProxy)
@@ -141,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 1f
             )
         )
-        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)},nativeIdentityPresentation,{lang->sendNativeIdentityLanguage(lang)},{closeNativeRecovery();webView.loadUrl(baseUrl+"/?screen=forgot")},{action->finishNativeJobs(action)},nativeCvDraft,{action,value->finishNativeJobs(action,value)},nativeEcosystemLang,onCareerSystemBack=::returnFromNativeCareer) }
+        setContent { AlphaNativeShell(root, alphaNavigation, alphaThemeMode, alphaOpening, motionEnabled(), { alphaOpening = false }, { navigateAlphaRoute(it) }, { alphaNavigation.backTarget()?.let { navigateAlphaRoute(it, true) } }, nativePublicRoute, { leaveNativePublicPage() }, nativeLoginState, { id, secret, keep -> submitNativeLogin(id, secret, keep) }, { if (nativeLoginState?.busy != true) closeNativeLogin() }, nativeRecovery, { closeNativeRecovery() }, { closeNativeRecovery(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeActivation, { closeNativeActivation() }, { closeNativeActivation(); webView.loadUrl(baseUrl + "/?screen=login") }, nativeSignupOtp, { submitNativeSignupOtp("verify", it) }, { submitNativeSignupOtp("resend") }, { closeNativeSignupOtp(true) }, { closeNativeSignupOtp(false) }, nativeSignupDetails, { submitNativeSignupDetails(it) }, { closeNativeSignupDetails() }, { submitDetailsOtp("verify", it) }, { submitDetailsOtp("resend") }, { advanceNativeSignupDetails() }, { closeNativeSignupDetails(draft = it) }, { submitNativeSignupIdentity(it) }, nativeJiaWelcome, { finishNativeJiaWelcome("continue") }, { finishNativeJiaWelcome("back") }, nativeEcosystem, { finishNativeEcosystem(it) }, nativeTalentHome, nativeTalentLang, { finishNativeTalent("navigate",it) }, { finishNativeTalent("search",it) }, { finishNativeTalent("dismissBonus") }, { finishNativeTalent("web") }, { finishNativeTalent("admin") }, nativeJobs, nativeJobsLang, { finishNativeJobs("navigate",it) }, { finishNativeJobs("more") }, { finishNativeJobs("web") }, { action,value -> finishNativeJobs(action,value) }, nativeJobDetail, { finishNativeJobs("web") }, { finishNativeJobs("back") },nativeReview,{finishNativeJobs("web")},nativeTimeline,{finishNativeJobs("web")},nativeEditor,{action,value->finishNativeJobs(action,value)},{finishNativeJobs("timelineReview")},{action,value->finishNativeJobs(action,value)},nativeCvHub,{finishNativeJobs(it)},nativeCareerJourney,{finishNativeJobs(it)},nativeCareerProjection,{finishNativeJobs(it)},{finishNativeJobs("radarOffer",it)},{finishNativeJobs("journeyMutation",it)},nativeB6Catalog,{action,value->finishNativeJobs(action,value)},{action->navigateScopedLogin(action)},nativeIdentityPresentation,{lang->sendNativeIdentityLanguage(lang)},{closeNativeRecovery();webView.loadUrl(baseUrl+"/?screen=forgot")},{action->finishNativeJobs(action)},nativeCvDraft,{action,value->finishNativeJobs(action,value)},nativeEcosystemLang,onCareerSystemBack=::returnFromNativeCareer,recruiterOffers=recruiterOffers,onRecruiterAction=::recruiterAction) }
         // Avoid blocking any interaction if the first document stalls or is offline.
         if (alphaOpening) root.postDelayed({ alphaOpening = false }, 2400L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -948,7 +957,7 @@ class MainActivity : ComponentActivity() {
         if (actual != route) return
         if (!alphaNavigation.sync(payload.optString("owner"), payload.optString("role"), route, payload.optString("lang"))) { clearNativeTalent(); clearNativeJobs(); alphaNonce = null; return }
         if (nativeTalentOwner != null && !alphaNavigation.matchesOwner(nativeTalentOwner.orEmpty())) clearNativeTalent()
-        if (nativeJobsOwner!=null && !(if(nativeB6Catalog!=null) alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),route)&&nativeB6Catalog?.let{alphaNavigation.matchesB6ProviderSnapshot(it)}==true&&nativeJobsChannel?.url==baseUrl+route else if(nativeCareerProjection!=null) alphaNavigation.matchesCareerProjectionOwner(nativeJobsOwner.orEmpty(),route)&&nativeJobsChannel?.url==baseUrl+route else if(nativeCareerJourney!=null) alphaNavigation.matchesCareerJourneyOwner(nativeJobsOwner.orEmpty()) else if(nativeCvHub) alphaNavigation.matchesCvOwner(nativeJobsOwner.orEmpty()) else if(nativeTimeline!=null) alphaNavigation.matchesTimelineOwner(nativeJobsOwner.orEmpty()) else if(nativeReview!=null) alphaNavigation.matchesReviewOwner(nativeJobsOwner.orEmpty(),route) else if(nativeJobDetail!=null) alphaNavigation.matchesDetailOwner(nativeJobsOwner.orEmpty(),route) else alphaNavigation.matchesJobsOwner(nativeJobsOwner.orEmpty())))clearNativeJobs()
+        if (nativeJobsOwner!=null && !(if(recruiterOffers!=null) alphaNavigation.matchesRecruiter(nativeJobsOwner.orEmpty())&&nativeJobsChannel?.url==baseUrl+route else if(nativeB6Catalog!=null) alphaNavigation.matchesB6Owner(nativeJobsOwner.orEmpty(),route)&&nativeB6Catalog?.let{alphaNavigation.matchesB6ProviderSnapshot(it)}==true&&nativeJobsChannel?.url==baseUrl+route else if(nativeCareerProjection!=null) alphaNavigation.matchesCareerProjectionOwner(nativeJobsOwner.orEmpty(),route)&&nativeJobsChannel?.url==baseUrl+route else if(nativeCareerJourney!=null) alphaNavigation.matchesCareerJourneyOwner(nativeJobsOwner.orEmpty()) else if(nativeCvHub) alphaNavigation.matchesCvOwner(nativeJobsOwner.orEmpty()) else if(nativeTimeline!=null) alphaNavigation.matchesTimelineOwner(nativeJobsOwner.orEmpty()) else if(nativeReview!=null) alphaNavigation.matchesReviewOwner(nativeJobsOwner.orEmpty(),route) else if(nativeJobDetail!=null) alphaNavigation.matchesDetailOwner(nativeJobsOwner.orEmpty(),route) else alphaNavigation.matchesJobsOwner(nativeJobsOwner.orEmpty())))clearNativeJobs()
         alphaNonce = nonce
         publishAlphaPalette()
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jobly:alpha-native-ready',{detail:{nonce:" + JSONObject.quote(nonce) + "}}))", null)
@@ -1073,7 +1082,7 @@ class MainActivity : ComponentActivity() {
                     if(!alphaNavigation.matchesOwner(owner))return
                     when(body.optString("type")){
                         "open" -> {
-                            if(nativeJobs!=null || nativeJobDetail!=null || nativeReview!=null || nativeTimeline!=null || nativeCvHub || nativeCareerJourney!=null || nativeCareerProjection!=null || nativeB6Catalog!=null || nativeTalentHome!=null || nativePublicRoute!=null || nativeLoginState!=null ||
+                            if(recruiterOffers!=null || nativeJobs!=null || nativeJobDetail!=null || nativeReview!=null || nativeTimeline!=null || nativeCvHub || nativeCareerJourney!=null || nativeCareerProjection!=null || nativeB6Catalog!=null || nativeTalentHome!=null || nativePublicRoute!=null || nativeLoginState!=null ||
                                 nativeRecovery!=null || nativeActivation!=null || nativeSignupOtp!=null ||
                                 nativeSignupDetails!=null || nativeJiaWelcome!=null || nativeEcosystem!=null)return
                             val snapshot=NativeTalentSnapshot.parse(body.optJSONObject("snapshot") ?: return) ?: return
@@ -1129,7 +1138,7 @@ class MainActivity : ComponentActivity() {
             object:WebViewCompat.WebMessageListener{
                 override fun onPostMessage(view:WebView,message:WebMessageCompat,sourceOrigin:Uri,isMainFrame:Boolean,replyProxy:JavaScriptReplyProxy){
                     val url=view.url.orEmpty()
-                    if(!isMainFrame||!isTrustedJoblyOrigin(sourceOrigin)||applicationMode||assistantMode||!(url.startsWith(baseUrl+"/jobs")||url.startsWith(baseUrl+"/applications/review/")||url==baseUrl+"/candidatures"||url==baseUrl+"/talent/cvs"||url==baseUrl+"/career-journey"||NativeCareerProjectionContract.routes.keys.any{url==baseUrl+it}||(url.startsWith(baseUrl+"/")&&NativeB6CatalogContract.acceptsRoute(url.removePrefix(baseUrl)))))return
+                    if(!isMainFrame||!isTrustedJoblyOrigin(sourceOrigin)||applicationMode||assistantMode||!(url==baseUrl+"/recruiter/jobs"||url.startsWith(baseUrl+"/jobs")||url.startsWith(baseUrl+"/applications/review/")||url==baseUrl+"/candidatures"||url==baseUrl+"/talent/cvs"||url==baseUrl+"/career-journey"||NativeCareerProjectionContract.routes.keys.any{url==baseUrl+it}||(url.startsWith(baseUrl+"/")&&NativeB6CatalogContract.acceptsRoute(url.removePrefix(baseUrl)))))return
                     val route=url.removePrefix(baseUrl)
                     val detail=route!="/jobs"
                     val review=route.startsWith("/applications/review/")
@@ -1143,7 +1152,17 @@ class MainActivity : ComponentActivity() {
                     val body=runCatching{JSONObject(raw)}.getOrNull()?:return
                     val nonce=body.optString("nonce")
                     val owner=body.optString("owner")
-                    if(!NativeLoginContract.validNonce(nonce)||!(if(b6) alphaNavigation.matchesB6Owner(owner,route) else if(projection) alphaNavigation.matchesCareerProjectionOwner(owner,route) else if(journey) alphaNavigation.matchesCareerJourneyOwner(owner) else if(cvHub) alphaNavigation.matchesCvOwner(owner) else if(timeline) alphaNavigation.matchesTimelineOwner(owner) else if(review) alphaNavigation.matchesReviewOwner(owner,route) else if(detail) alphaNavigation.matchesDetailOwner(owner,route) else alphaNavigation.matchesJobsOwner(owner)))return
+                    if(!NativeLoginContract.validNonce(nonce)||!(if(route=="/recruiter/jobs") alphaNavigation.matchesRecruiter(owner) else if(b6) alphaNavigation.matchesB6Owner(owner,route) else if(projection) alphaNavigation.matchesCareerProjectionOwner(owner,route) else if(journey) alphaNavigation.matchesCareerJourneyOwner(owner) else if(cvHub) alphaNavigation.matchesCvOwner(owner) else if(timeline) alphaNavigation.matchesTimelineOwner(owner) else if(review) alphaNavigation.matchesReviewOwner(owner,route) else if(detail) alphaNavigation.matchesDetailOwner(owner,route) else alphaNavigation.matchesJobsOwner(owner)))return
+                    if(route=="/recruiter/jobs"){
+                        if(body.optString("type")=="close" && nativeJobsChannel?.nonce==nonce){clearNativeJobs(false);return}
+                        if(body.optString("type")!="open" || nativeJobsChannel!=null || nativeTalentHome!=null)return
+                        val offers=RecruiterOffer.parse(body)?:return
+                        nativeJobsOwner=owner
+                        nativeJobsChannel=NativeLoginChannel(nonce,url,replyProxy)
+                        recruiterOffers=offers
+                        root.visibility=View.INVISIBLE
+                        return
+                    }
                     when(body.optString("type")){
                         "directResult"->{
                             if(!detail || nativeJobsChannel?.nonce!=nonce || nativeJobsOwner!=owner || nativeJobsChannel?.url!=url)return
@@ -1162,7 +1181,7 @@ class MainActivity : ComponentActivity() {
                             nativeJobDetail=current.copy(directState=state,directFile=file,directVersion=version,receipt=ref+" · "+date)
                         }
                         "open"->{
-                            if(nativeJobs!=null||nativeJobDetail!=null||nativeReview!=null||nativeTimeline!=null||nativeCvHub||nativeCareerJourney!=null||nativeCareerProjection!=null||nativeB6Catalog!=null||nativeTalentHome!=null||nativePublicRoute!=null||nativeLoginState!=null||
+                            if(recruiterOffers!=null||nativeJobs!=null||nativeJobDetail!=null||nativeReview!=null||nativeTimeline!=null||nativeCvHub||nativeCareerJourney!=null||nativeCareerProjection!=null||nativeB6Catalog!=null||nativeTalentHome!=null||nativePublicRoute!=null||nativeLoginState!=null||
                                 nativeRecovery!=null||nativeActivation!=null||nativeSignupOtp!=null||nativeSignupDetails!=null||
                                 nativeJiaWelcome!=null||nativeEcosystem!=null)return
                             val rawSnapshot=body.optJSONObject("snapshot")?:return
@@ -1315,10 +1334,10 @@ class MainActivity : ComponentActivity() {
             .onFailure{clearNativeJobs()}
     }
     private fun clearNativeJobs(notify:Boolean=true){
-        if(nativeJobs==null&&nativeJobDetail==null&&nativeReview==null&&nativeTimeline==null&&!nativeCvHub&&nativeCareerJourney==null&&nativeCareerProjection==null&&nativeB6Catalog==null)return
+        if(recruiterOffers==null&&nativeJobs==null&&nativeJobDetail==null&&nativeReview==null&&nativeTimeline==null&&!nativeCvHub&&nativeCareerJourney==null&&nativeCareerProjection==null&&nativeB6Catalog==null)return
         val ch=nativeJobsChannel
         if(notify&&ch!=null)runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action","closed").put("value","").toString())}
-        nativeJobs=null;nativeJobDetail=null;nativeReview=null;nativeEditor=null;nativeTimeline=null;nativeCvHub=false;nativeCvDraft=null;nativeCareerJourney=null;nativeCareerProjection=null;nativeB6Catalog=null;nativeJobsOwner=null;nativeJobsChannel=null
+        recruiterOffers=null;nativeJobs=null;nativeJobDetail=null;nativeReview=null;nativeEditor=null;nativeTimeline=null;nativeCvHub=false;nativeCvDraft=null;nativeCareerJourney=null;nativeCareerProjection=null;nativeB6Catalog=null;nativeJobsOwner=null;nativeJobsChannel=null
         if(::root.isInitialized)root.visibility=View.VISIBLE
     }
 

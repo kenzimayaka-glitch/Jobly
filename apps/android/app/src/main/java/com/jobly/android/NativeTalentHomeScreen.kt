@@ -241,14 +241,15 @@ internal object NativeTalentHomeContract {
 }
 @Composable private fun NativeTalentTabs(lang:String,wide:Boolean,onNavigate:(String)->Unit,modifier:Modifier=Modifier){
     val destinations=listOf(Triple("Accueil","/dashboard",R.drawable.alpha_ic_home),Triple("Emplois","/jobs",R.drawable.alpha_ic_work),
+        Triple("J’IA","/ai/companion",R.drawable.alpha_ic_jia),
         Triple("Candidatures","/candidatures",R.drawable.alpha_ic_check),Triple("Carrière","/career-os",R.drawable.alpha_ic_person))
     val label:(String)->String={NativeTalentCopy.text(it,lang)}
     if(wide)NavigationRail(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationRailItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
-            icon={Icon(androidx.compose.ui.res.painterResource(icon),null)},label={Text(label(name))},alwaysShowLabel=true)}
+            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null)},label={Text(label(name))},alwaysShowLabel=true)}
     }else NavigationBar(modifier=modifier,containerColor=Color.Transparent,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationBarItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
-            icon={Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={Text(label(name),style=MaterialTheme.typography.labelSmall,maxLines=2)},alwaysShowLabel=true)}
+            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={Text(label(name),style=MaterialTheme.typography.labelSmall,maxLines=2)},alwaysShowLabel=true)}
     }
 }
 

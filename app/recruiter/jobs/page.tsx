@@ -85,6 +85,57 @@ export default function RecruiterJobsListPage() {
     load();
   }, [load]);
 
+  // Android-only channel. Do not forward sessions or applicant data to the renderer.
+  useEffect(()=>{
+    if(!alpha || loading || authRequired || error || process.env.NEXT_PUBLIC_JOBLY_ANDROID_OFFER_QA!=="enabled")return;
+    const bridge=(window as unknown as {joblyNativeJobs?:{postMessage:(s:string)=>void;onmessage:((e:MessageEvent)=>void)|null}}).joblyNativeJobs;
+    if(!bridge)return;
+    let active=true,owner="",busy=false,offered=false;
+    const nonce=crypto.randomUUID();
+    const exact=()=>active && location.pathname==="/recruiter/jobs" && !location.search && !location.hash;
+    const cancel=new AbortController();
+    const send=(type:string,offers?:unknown)=>bridge.postMessage(JSON.stringify({type,owner,nonce,offers}));
+    const ids=new Set<string>();
+    const receive=async(event:MessageEvent)=>{
+      if(!exact()||busy)return;
+      const result=JSON.parse(String(event.data));
+      if(result.nonce!==nonce||typeof result.action!=="string")return;
+      const action=result.action;
+      if(action==="closed"){active=false;return;}
+      busy=true;
+      const session=await getSupabaseClient().auth.getSession();
+      if(!exact()||session.data.session?.user.id!==owner)return;
+      if(action==="refresh"){setLoading(true);setError(null);void load();}
+      else if(action==="home")router.push("/recruiter");
+      else if(action==="new")router.push("/recruiter/jobs/new");
+      else if(action==="listings")router.push("/recruiter/listings");
+      else if(action.startsWith("edit/")&&ids.has(action.slice(5)))router.push("/recruiter/jobs/"+action.slice(5));
+    };
+    const start=async()=>{
+      const session=(await getSupabaseClient().auth.getSession()).data.session;
+      if(!session || !exact())return;
+      owner=session.user.id;
+      const options={headers:{Authorization:"Bearer "+session.access_token,"x-jobly-android-metrics":"1"},signal:cancel.signal,cache:"no-store" as const};
+      const [jobsResponse,appsResponse]=await Promise.all([fetch("/api/recruiter/jobs",options),fetch("/api/recruiter/applications?markViewed=0",options)]);
+      if(!jobsResponse.ok)return;
+      const rows:(RecruiterJob & {views?:number})[]=(await jobsResponse.json()).jobs;
+      const apps:ReceivedApplication[]|null=appsResponse.ok?(await appsResponse.json()).applications:null;
+      const counts=new Map<string,number>();
+      for(const app of apps??[])if(app.recruiterJobId)counts.set(app.recruiterJobId,(counts.get(app.recruiterJobId)??0)+1);
+      const offers=rows.map(row=>{
+        ids.add(row.id);
+        return {id:row.id,title:row.title,company:row.companyName??"",location:row.location??"",status:row.status,
+          views:row.views??null,applications:apps?(counts.get(row.id)??0):null};
+      });
+      if((await getSupabaseClient().auth.getSession()).data.session?.user.id!==owner||!exact())return;
+      bridge.onmessage=receive;
+      offered=true;
+      send("open",offers);
+    };
+    void start().catch(()=>{});
+    return ()=>{active=false;cancel.abort();if(bridge.onmessage===receive)bridge.onmessage=null;if(offered)send("close");};
+  },[alpha,loading,authRequired,error,load,router]);
+
   const filteredJobs = jobs.filter(j=>(filter==="all"||j.status===filter)&&(!alpha||!query.trim()||[j.title,j.companyName,j.location].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase())));
 
   if (authRequired) return <main className="grid min-h-[100dvh] place-items-center p-6"><section data-testid="b2-session-required" role="status"><h1>Connexion requise — Offres recruteur</h1><a href="/">Se connecter à Jobly</a></section></main>;
