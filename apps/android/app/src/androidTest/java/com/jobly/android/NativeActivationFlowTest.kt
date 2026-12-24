@@ -9,6 +9,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
@@ -62,8 +66,11 @@ class NativeActivationFlowTest {
         compose.onNodeWithText("Recevoir le code").performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("activation-code-contact")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").assertExists()
-        compose.onNodeWithTag("activation-code-contact").performScrollTo().performTextReplacement("12345678")
-        compose.onNodeWithText("Confirmer", substring = false).performScrollTo().performClick()
+        compose.onNodeWithTag("activation-code-contact").performScrollTo().performClick().performTextReplacement("12345678").assertTextContains("12345678")
+        compose.onNodeWithText("Confirmer", substring = false).assertIsEnabled()
+        compose.onNodeWithTag("activation-submit-contact").performScrollTo().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.runOnIdle { actions.lastOrNull() == ActivationAction.VERIFY_EMAIL } }
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("activation-stage-done")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Compte activé", substring = false).assertExists()
         compose.runOnIdle { assertEquals(ActivationAction.values().toList(), actions); assertTrue(cleared) }

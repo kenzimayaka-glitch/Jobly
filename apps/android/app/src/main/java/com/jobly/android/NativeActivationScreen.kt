@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -239,11 +241,15 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                                     enabled = !busy, label = { Text(t("Identifiant","Identifier")) }, singleLine = true)
                                 if (stage == "code" || requested) OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(if (stage == "code") 6 else 10) }, Modifier.fillMaxWidth().testTag("activation-code-"+stage),
                                     enabled = !busy, label = { Text(if (stage == "code") t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = {
+                                        if (stage == "code") submit(ActivationAction.VERIFY_TEMP)
+                                        else if (stage == "contact" && requested) submit(ActivationAction.VERIFY_EMAIL)
+                                    }), singleLine = true)
                             }
                             if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             Button(onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy) {
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("activation-submit-"+stage), enabled = !busy) {
                                 Text(if (busy) t("Veuillez patienter…","Please wait…") else when(stage) { "setup" -> t("Configurer mon compte","Set up my account"); "contact" -> if (requested) t("Confirmer","Confirm") else t("Recevoir le code","Receive code"); else -> t("Continuer","Continue") })
                             }
                             if (stage == "code") TextButton(onClick = { stage = "contact"; code = ""; requested = false; message = "" }, enabled = !busy) { Text(t("J’ai déjà configuré mon compte : confirmer mon e-mail","I already set up my account: confirm email")) }

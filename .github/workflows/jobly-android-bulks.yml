@@ -7,6 +7,18 @@ on:
 permissions:
   contents: read
 jobs:
+  server-contracts:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/qa/jobly-bulk3-native-application-20261221'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/jobly-offer-qa.test.mjs
+      - run: node --test --test-name-pattern='five primary|Native job detail offers' scripts/jobly-native-immersive.test.mjs
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -23,6 +35,11 @@ jobs:
           gradle-version: '8.13'
       - working-directory: apps/android
         run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://jobly.test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobly-debug-fixture-only
+          path: apps/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 3
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
