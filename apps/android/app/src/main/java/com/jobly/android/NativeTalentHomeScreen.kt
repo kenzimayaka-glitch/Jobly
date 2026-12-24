@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -110,9 +111,9 @@ internal object NativeTalentHomeContract {
             Spacer(Modifier.weight(.1f))
             Box{
                 TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
-                    .semantics { contentDescription=copy("Autres options","More options") }) { Text("•••") }
+                    .semantics { contentDescription=copy("Autres options","More options") }) { Text("Menu"); Spacer(Modifier.width(4.dp)); Text("⋮") }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                    account.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={menu=false;navigate(route)})}
+                    account.forEach{(label,route)->DropdownMenuItem(modifier=Modifier.testTag("menu"+route),text={Text(label)},onClick={menu=false;navigate(route)})}
                     if(data.canSwitchAdmin)DropdownMenuItem(text={Text("ADMIN ↗")},onClick={menu=false;onAdmin()})
                 }
             }
