@@ -1,0 +1,76 @@
+name: Jobly Android • Captures des entrées et détails QA
+on:
+  push:
+    branches: [qa/jobly-bulk3-native-application-20261221]
+    paths: ['scripts/android-details/**', '.github/workflows/jobly-android-details.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/qa/jobly-bulk3-native-application-20261221'
+    timeout-minutes: 35
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [fr, en]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: |
+          cp scripts/android-details/ExtraVisualTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          working-directory: apps/android
+          script: |
+            adb install -r -t app/build/outputs/apk/debug/*.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
+            adb shell am instrument -w -r -e locale ${{ matrix.locale }} -e class com.jobly.android.ExtraVisualTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > visual.log
+            tail -20 visual.log
+            adb exec-out run-as com.jobly.android tar -cf - -C files evidence > visual.tar
+            tar -xf visual.tar
+            grep -F 'OK (4 tests)' visual.log
+      - name: Check role and route coverage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          root=Path("apps/android")
+          folder=root/"evidence"
+          ids=[3,18,24,25,27,53,57,58,59,61,72,74,75,76,84,100,110]
+          doc=Path("docs/design/JOBLY-117-QA-20261224.md").read_text()
+          routes=dict(re.findall(r'\| J-(\d+) \| `([^`]+)`',doc))
+          expected={f"J-{n:03d}_${{ matrix.locale }}_{i}.jpg":routes[f"{n:03d}"] for n in ids for i in range(2)}
+          assert set(expected)=={p.name for p in folder.glob("*.jpg")}
+          with (folder/"manifest.tsv").open("w") as out:
+              for name,route in sorted(expected.items()):
+                  image=(folder/name).read_bytes()
+                  assert image.startswith(bytes.fromhex("ffd8")) and image.endswith(bytes.fromhex("ffd9")) and len(image)>5000,name
+                  print(name,route,hashlib.sha256(image).hexdigest(),sep="\t",file=out)
+          print("Verified",len(expected),"content captures")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-details-${{ matrix.locale }}
+          path: |
+            apps/android/evidence/
+            apps/android/visual.log
+          retention-days: 7
