@@ -1,0 +1,39 @@
+name: Jobly Android QA
+on:
+  push:
+    branches: [qa/jobly-bulk3-native-application-20261221]
+    paths: ['apps/android/**', '.github/workflows/jobly-android-bulks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - working-directory: apps/android
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://qa.invalid
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          working-directory: apps/android
+          script: gradle --no-daemon :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://qa.invalid
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-qa-reports
+          path: apps/android/app/build/reports/
+          retention-days: 7
