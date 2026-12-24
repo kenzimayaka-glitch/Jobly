@@ -1,7 +1,7 @@
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import QRCode from "qrcode";
-import sharp from "sharp";
+import {joblyImage} from "../jobly-image-codec";
 import crypto from "node:crypto";
 
 export type ListingTheme = "OFFICIAL_CONCOURS" | "MODERNE" | "SOBRE";
@@ -113,14 +113,15 @@ function svgText(x: number, y: number, text: string, size: number, weight = 400,
   return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="Arial, Helvetica, sans-serif" font-size="${size}px" font-weight="${weight}" fill="${fill}">${esc(text)}</text>`;
 }
 
-async function qrDataUrl(payload: string, width: number): Promise<string> {
-  const buffer = await QRCode.toBuffer(payload, {
-    type: "png",
-    width,
-    margin: 4,
-    errorCorrectionLevel: "M",
-  });
-  return "data:image/png;base64," + buffer.toString("base64");
+function listingQr(payload:string,width:number){
+  const matrix=QRCode.create(payload,{errorCorrectionLevel:"M"}).modules;
+  const cell=Math.max(1,Math.floor(width/(matrix.size+8)));
+  const size=(matrix.size+8)*cell;
+  const rows:string[]=[];
+  for(let y=0;y<matrix.size;y++)for(let x=0;x<matrix.size;x++){
+    if(matrix.get(y,x))rows.push("M"+(x+4)*cell+" "+(y+4)*cell+"h"+cell+"v"+cell+"h-"+cell+"z");
+  }
+  return '<rect width="'+size+'" height="'+size+'" fill="white"/><path fill="black" d="'+rows.join("")+'"/>';
 }
 
 function fixedLayout(width: number, height: number) {
@@ -157,9 +158,9 @@ function renderPageSvg(
   const cols = names.length > normalOneColumnCapacity ? 2 : 1;
   const colWidth = (width - 2 * l.pad) / cols;
   const rows = Math.ceil(names.length / cols);
-  const minReadable = Math.max(11, Math.round(width * 0.017));
-  const finalNameSize = Math.max(minReadable, Math.min(nameSize, Math.floor(l.namesH / Math.max(rows, 1) * 0.82)));
-  const finalLineH = Math.round(finalNameSize * 1.45);
+  const minReadable = Math.max(11, Math.round(width * 0.029));
+  const finalNameSize = Math.max(minReadable, Math.min(nameSize, Math.floor(l.namesH / Math.max(rows, 1) / 1.45)));
+  const finalLineH = Math.min(Math.floor(l.namesH / Math.max(1, rows)),Math.round(finalNameSize * 1.45));
   const headerTitle = data.posts.length === 1 ? data.posts[0].title : "Recrutement";
   const intro = data.introduction?.trim() || DEFAULT_INTRO[data.stage][data.language];
   const city = data.city?.trim() || "Jobly";
@@ -177,8 +178,8 @@ function renderPageSvg(
   });
 
   const logoText = "Jobly";
-  const joblyLink = data.publicUrl.replace(/^https?:\/\//, "").slice(0, 52);
-  const qrSize = Math.round(120 * s);
+  const joblyLink = data.publicUrl.replace(/^https?:\/\//, "").slice(0, 38);
+  const qrSize = Math.round(172 * s);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="${width}" height="${height}" fill="${t.bg}"/>
@@ -192,10 +193,10 @@ function renderPageSvg(
   <line x1="${l.pad}" y1="${l.namesTop - 14*s}" x2="${width-l.pad}" y2="${l.namesTop - 14*s}" stroke="${t.line}"/>
   ${namesSvg}
   <rect x="${l.pad}" y="${height - l.pad - l.footerH - l.joblyH}" width="${width - 2*l.pad}" height="${l.joblyH}" rx="${18*s}" fill="#F8FAFC" stroke="${t.accent}" stroke-width="${2*s}"/>
-  <image href="${qr}" x="${width-l.pad-qrSize-12*s}" y="${height-l.pad-l.footerH-l.joblyH+12*s}" width="${qrSize}" height="${qrSize}"/>
+  <g transform="translate(${Math.round(width-l.pad-qrSize-12*s)} ${Math.round(height-l.pad-l.footerH-l.joblyH+16*s)})">${qr}</g>
   ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+42*s, "Propulsé par Jobly", 22*s, 700, "start", t.accent)}
-  ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+76*s, "Les détails de la suite du parcours vous seront", 15*s, 400, "start", t.ink)}
-  ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+100*s, "communiqués par mail et accessibles via votre espace Talent.", 15*s, 400, "start", t.ink)}
+  ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+76*s, "La suite du parcours vous sera communiquée", 15*s, 400, "start", t.ink)}
+  ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+100*s, "par mail et dans votre espace Talent.", 15*s, 400, "start", t.ink)}
   ${svgText(l.pad + 20*s, height-l.pad-l.footerH-l.joblyH+132*s, joblyLink, 14*s, 600, "start", t.accent)}
   ${svgText(l.pad, height-l.pad-72*s, `Fait à ${city}, le ${dateText}`, 15*s, 400, "start", t.ink)}
   ${svgText(width-l.pad, height-l.pad-72*s, data.signerTitle || "La Direction Générale", 16*s, 700, "end", t.ink)}
@@ -221,11 +222,11 @@ export async function renderJpeg(
     effective = requested.width === 4320 ? sizes[1] : sizes[0];
     fallback = true;
   }
-  const qr = await qrDataUrl(data.qrPayload, Math.max(180, Math.round(120 * effective.width / 640)));
+  const qr = listingQr(data.qrPayload, Math.round(172 * effective.width / 640));
   const names = namesOverride || flattenNames(data);
   const l = fixedLayout(effective.width, effective.height);
   const normalNameSize = Math.max(13, Math.round(22 * l.scale));
-  const minReadable = Math.max(11, Math.round(effective.width * 0.017));
+  const minReadable = Math.max(11, Math.round(effective.width * 0.029));
   const normalOneColumnCapacity = Math.max(1, Math.floor(l.namesH / (normalNameSize * 1.45)));
   const minFontTwoColumnRows = Math.max(1, Math.floor(l.namesH / (minReadable * 1.45)));
   const twoColumnCapacity = Math.max(2, minFontTwoColumnRows * 2);
@@ -235,7 +236,7 @@ export async function renderJpeg(
   for (let i = 0; i < chunks.length; i++) {
     const svg = renderPageSvg(data, chunks[i], effective.width, effective.height, i, chunks.length, qr);
     try {
-      const buffer = await sharp(Buffer.from(svg)).jpeg({ quality: 94, chromaSubsampling: "4:4:4" }).toBuffer();
+      const buffer = await joblyImage(Buffer.from(svg),"image/svg+xml");
       files.push({
         buffer,
         filename: `${slug(data.companyName)}-${slug(data.posts[0]?.title || "listing")}-${effective.width}x${effective.height}-${i+1}-${chunks.length}.jpg`,
@@ -283,7 +284,7 @@ export async function renderPdf(data: OfficialListingData): Promise<Buffer> {
       doc.roundedRect(42, footerY, 511, 115, 10).stroke(t.accent);
       doc.image(qrPng, 430, footerY + 10, { width: 95 });
       doc.font("Helvetica-Bold").fontSize(15).fillColor(t.accent).text("Propulsé par Jobly", 58, footerY + 18);
-      doc.font("Helvetica").fontSize(9).fillColor(t.ink).text("Les détails de la suite du parcours vous seront communiqués par mail et accessibles via votre espace Talent sur Jobly.", 58, footerY + 43, { width: 350 });
+      doc.font("Helvetica").fontSize(9).fillColor(t.ink).text("La suite du parcours vous sera communiquée communiqués par mail et accessibles via votre espace Talent sur Jobly.", 58, footerY + 43, { width: 350 });
       doc.fontSize(9).fillColor(t.accent).text(data.publicUrl, 58, footerY + 82, { width: 350 });
       doc.fontSize(9).fillColor(t.ink).text(`Fait à ${data.city || "Jobly"}, le ${new Intl.DateTimeFormat("fr-FR").format(new Date(data.generatedAt))}`, 42, 780);
       doc.font("Helvetica-Bold").text(data.signerTitle || "La Direction Générale", 400, 780, { width: 153, align: "right" });
@@ -324,7 +325,7 @@ export function renderWebHtml(data: OfficialListingData): string {
     const names = namesForPost(post);
     return `<section><h2>${esc(post.title)}</h2><ol>${names.map(n => `<li>${esc(n)}</li>`).join("")}</ol></section>`;
   }).join("");
-  return `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(data.companyName)} — Listing officiel Jobly</title><style>:root{--accent:${t.accent};--ink:${t.ink};--line:${t.line}}body{margin:0;background:${t.bg};font-family:Arial,sans-serif;color:var(--ink)}main{max-width:820px;margin:auto;padding:24px}header{background:var(--accent);color:#fff;padding:28px;border-radius:18px}section{margin-top:24px;padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff}li{padding:6px 0}.jobly{margin-top:28px;padding:22px;border:2px solid var(--accent);border-radius:16px}.jobly strong{color:var(--accent)}button,a.btn{display:inline-block;padding:12px 16px;border-radius:10px;border:0;background:var(--accent);color:#fff;text-decoration:none}</style></head><body><main><header><strong>Jobly</strong><h1>${esc(data.companyName)}</h1><p>${esc(data.posts.map(p=>p.title).join(" · "))}</p></header><p>${esc(data.introduction?.trim() || DEFAULT_INTRO[data.stage][data.language])}</p>${sections}<div class="jobly"><strong>Propulsé par Jobly</strong><p>Les détails de la suite du parcours vous seront communiqués par mail et accessibles via votre espace Talent sur Jobly.</p><p><a class="btn" href="${esc(data.publicUrl)}">Ouvrir Jobly</a> <a class="btn" href="${esc(data.publicUrl.replace("/public/recruitment-listing/","/api/public/recruitment-listing/") + "/pdf")}">Télécharger le PDF</a></p></div><footer><p>Fait à ${esc(data.city || "Jobly")}, le ${esc(new Intl.DateTimeFormat(data.language === "fr" ? "fr-FR" : "en-US").format(new Date(data.generatedAt)))}</p><strong>${esc(data.signerTitle || "La Direction Générale")}</strong></footer></main></body></html>`;
+  return `<!doctype html><html lang="${data.language}"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(data.companyName)} — Listing officiel Jobly</title><style>:root{--accent:${t.accent};--ink:${t.ink};--line:${t.line}}body{margin:0;background:${t.bg};font-family:Arial,sans-serif;color:var(--ink)}main{max-width:820px;margin:auto;padding:24px}header{background:var(--accent);color:#fff;padding:28px;border-radius:18px}section{margin-top:24px;padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff}li{padding:6px 0}.jobly{margin-top:28px;padding:22px;border:2px solid var(--accent);border-radius:16px}.jobly strong{color:var(--accent)}button,a.btn{display:inline-block;padding:12px 16px;border-radius:10px;border:0;background:var(--accent);color:#fff;text-decoration:none}</style></head><body><main><header><strong>Jobly</strong><h1>${esc(data.companyName)}</h1><p>${esc(data.posts.map(p=>p.title).join(" · "))}</p></header><p>${esc(data.introduction?.trim() || DEFAULT_INTRO[data.stage][data.language])}</p>${sections}<div class="jobly"><strong>Propulsé par Jobly</strong><p>La suite du parcours vous sera communiquée communiqués par mail et accessibles via votre espace Talent sur Jobly.</p><p><a class="btn" href="${esc(data.publicUrl)}">Ouvrir Jobly</a> <a class="btn" href="${esc(data.publicUrl.replace("/public/recruitment-listing/","/api/public/recruitment-listing/") + "/pdf")}">Télécharger le PDF</a></p></div><footer><p>Fait à ${esc(data.city || "Jobly")}, le ${esc(new Intl.DateTimeFormat(data.language === "fr" ? "fr-FR" : "en-US").format(new Date(data.generatedAt)))}</p><strong>${esc(data.signerTitle || "La Direction Générale")}</strong></footer></main></body></html>`;
 }
 
 export function checksum(buffer: Buffer): string {

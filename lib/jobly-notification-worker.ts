@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { adminClient } from "./server-auth";
+import type { adminClient } from "./server-auth";
 import { adaptiveMatch, computeYearsExperience } from "./job-compatibility";
 import { cleanJobTitle,cleanJobDescription } from "./jobContent";
 import { resolveEffectivePublicationDate } from "../supabase/functions/_shared/job-freshness";
