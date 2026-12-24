@@ -1,6 +1,7 @@
 import {pathToFileURL} from "node:url";
 
 export const IMMERSIVE_BRANCH="work/jobly-native-immersive-360-20261210";
+export const ANDROID_QA_BRANCH="qa/jobly-bulk3-native-application-20261221";
 export const E2E_REF="ofqqrryamslxoqkklraw";
 export const E2E_URL="https://"+E2E_REF+".supabase.co";
 
@@ -21,10 +22,18 @@ function jwtBound(key,role){
 }
 // No secrets, decoded claims, database URLs or provider responses are printed.
 export function verifyImmersivePreview(env){
-  const isBranch=env.VERCEL_GIT_COMMIT_REF===IMMERSIVE_BRANCH;
+  const android=env.VERCEL_GIT_COMMIT_REF===ANDROID_QA_BRANCH;
+  const isBranch=env.VERCEL_GIT_COMMIT_REF===IMMERSIVE_BRANCH || android;
   const explicit=env.JOBLY_IMMERSIVE_E2E==="1";
-  if(!isBranch&&!explicit)return {required:false,issues:[]};
+  const requested=env.JOBLY_ANDROID_OFFER_QA==="enabled" || env.NEXT_PUBLIC_JOBLY_ANDROID_OFFER_QA==="enabled";
+  if(!isBranch&&!explicit&&!requested)return {required:false,issues:[]};
   const issues=[];
+  if(requested&&!android)issues.push("android-branch");
+  if(android){
+    if(env.JOBLY_ANDROID_OFFER_QA!=="enabled"||env.NEXT_PUBLIC_JOBLY_ANDROID_OFFER_QA!=="enabled")issues.push("offer-flags");
+    if(["GOOGLE_CLIENT_SECRET","UPSTASH_REDIS_REST_TOKEN","RESEND_API_KEY","GEMINI_API_KEY","JOBLY_ROOT_ADMIN_EMAIL","CLOUDFLARE_API_TOKEN","JOBSPIPE_API_KEY","JOB_SOURCE_INGEST_SECRET"].some(key=>env[key]?.trim()))issues.push("external-services");
+    if(!jwtBound(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||"","anon")||!jwtBound(env.SUPABASE_SERVICE_ROLE_KEY||"","service_role"))issues.push("android-scoped-keys");
+  }
   if(env.VERCEL_ENV!=="preview")issues.push("preview-only");
   if(!isBranch)issues.push("exact-branch");
   if(!explicit)issues.push("branch-isolation-attestation");
