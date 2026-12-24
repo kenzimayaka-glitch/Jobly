@@ -1,0 +1,11 @@
+{
+  "name": "jobly",
+  "main": "cloudflare/service.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {"READY": "false"},
+  "containers": [{"class_name":"JoblyApp","image":"./Jobly.Dockerfile","max_instances":1}],
+  "durable_objects": {"bindings":[{"class_name":"JoblyApp","name":"APP"}]},
+  "migrations":[{"tag":"jobly-v1","new_sqlite_classes":["JoblyApp"]}]
+}

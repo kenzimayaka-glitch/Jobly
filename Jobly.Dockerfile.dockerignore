@@ -1,0 +1,16 @@
+.git
+**/.env*
+**/node_modules
+**/.next
+**/.gradle
+**/*.jks
+**/*.keystore
+**/*.pem
+**/*.p12
+**/*.key
+**/google-services*.json
+**/*service-account*.json
+**/.vercel
+**/.wrangler
+apps/android
+cloudflare
