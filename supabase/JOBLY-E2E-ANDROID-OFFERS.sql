@@ -1,15 +1,15 @@
 -- JOBLY-E2E only. The Android server gate must stay closed until integration tests pass.
 begin;
 create table public.jobly_detail_views (
-  offer text not null references public."RecruiterJob"(id) on delete cascade,
+  offer uuid not null references public."RecruiterJob"(id) on delete cascade,
   viewer text not null references public."User"(id) on delete cascade,
   bucket bigint not null,
   seen_at timestamptz not null default now(),
   primary key (offer,viewer,bucket)
 );
 create table public.jobly_direct_receipts (
-  application text primary key references public."Application"(id) on delete cascade,
-  recruiter text not null,
+  application uuid primary key references public."Application"(id) on delete cascade,
+  recruiter uuid not null,
   version text not null,
   document bytea not null check (octet_length(document) between 5 and 3145728),
   sent_at timestamptz not null default now()
@@ -19,8 +19,8 @@ alter table public.jobly_direct_receipts enable row level security;
 revoke all on public.jobly_detail_views, public.jobly_direct_receipts from public, anon, authenticated;
 grant select,insert on public.jobly_detail_views, public.jobly_direct_receipts to service_role;
 
-create function public.jobly_android_offer(actor text, offer_id text, operation text,
-  revision text, cv_path text, pdf text, weekly integer, candidate_id text)
+create function public.jobly_android_offer(actor uuid, offer_id uuid, operation text,
+  revision text, cv_path text, pdf text, weekly integer, candidate_id uuid)
 returns jsonb language plpgsql security invoker set search_path = public, pg_temp as $$
 declare
   job public."RecruiterJob"%rowtype;
@@ -28,7 +28,7 @@ declare
   receipt jsonb;
   prior text;
 begin
-  select * into talent from public."User" where id=actor and role='TALENT' for update;
+  select * into talent from public."User" where id=actor::text and role='TALENT' for update;
   if not found then return jsonb_build_object('state','FORBIDDEN'); end if;
   select * into job from public."RecruiterJob" where id=offer_id for share;
   if not found or job."recruiterUserId"=actor then return jsonb_build_object('state','FORBIDDEN'); end if;
@@ -43,12 +43,12 @@ begin
     end if;
   end if;
   if job.status<>'published' or job."createdAt" < now()-interval '60 days'
-    or job."createdAt">now() or job."updatedAt" is distinct from revision::timestamptz
+    or job."createdAt">clock_timestamp() or job."updatedAt" is distinct from revision::timestamp
     then return jsonb_build_object('state','STALE'); end if;
   if operation='render' then
     -- One authenticated actor per offer per fixed UTC half-hour.
     insert into public.jobly_detail_views(offer,viewer,bucket)
-      values(offer_id,actor,floor(extract(epoch from now())/1800)::bigint) on conflict do nothing;
+      values(offer_id,actor::text,floor(extract(epoch from now())/1800)::bigint) on conflict do nothing;
     return jsonb_build_object('state','RECORDED');
   end if;
   if operation is distinct from 'apply' or job."applicationReady" is not true
@@ -58,7 +58,7 @@ begin
     then return jsonb_build_object('state','INELIGIBLE'); end if;
   perform public.create_application_with_quota(p_user_id=>actor,p_weekly_limit=>weekly,
     p_application=>jsonb_build_object('id',candidate_id,'userId',actor,'recruiterJobId',offer_id,
-      'jobId',null,'language','fr','status','SUBMITTED','sourceType','JOBLY','statusSource','CANDIDATE',
+      'jobId',null,'language','fr','status','SUBMITTED','sourceType','JOBLY','officialListingConsent',false,'statusSource','CANDIDATE',
       'submittedAt',now(),'createdAt',now(),'updatedAt',now()));
   update public."Application" set status='SUBMITTED',"submittedAt"=now()
     where id=candidate_id and "userId"=actor and "recruiterJobId"=offer_id and "jobId" is null;
@@ -67,14 +67,14 @@ begin
     values(candidate_id,job."recruiterUserId",cv_path,decode(pdf,'base64'));
   return jsonb_build_object('state','RECEIVED','reference',candidate_id,'submittedAt',now());
 end $$;
-revoke all on function public.jobly_android_offer(text,text,text,text,text,text,integer,text) from public,anon,authenticated;
-grant execute on function public.jobly_android_offer(text,text,text,text,text,text,integer,text) to service_role;
-create function public.jobly_view_counts(owner_id text) returns table(offer_id text, views bigint)
-language sql stable security invoker set search_path=public,pg_temp as $
+revoke all on function public.jobly_android_offer(uuid,uuid,text,text,text,text,integer,uuid) from public,anon,authenticated;
+grant execute on function public.jobly_android_offer(uuid,uuid,text,text,text,text,integer,uuid) to service_role;
+create function public.jobly_view_counts(owner_id uuid) returns table(offer_id uuid, views bigint)
+language sql stable security invoker set search_path=public,pg_temp as $$
  select j.id,count(v.offer) from public."RecruiterJob" j
  left join public.jobly_detail_views v on v.offer=j.id
  where j."recruiterUserId"=owner_id group by j.id
-$;
-revoke all on function public.jobly_view_counts(text) from public, anon, authenticated;
-grant execute on function public.jobly_view_counts(text) to service_role;
+$$;
+revoke all on function public.jobly_view_counts(uuid) from public, anon, authenticated;
+grant execute on function public.jobly_view_counts(uuid) to service_role;
 commit;
