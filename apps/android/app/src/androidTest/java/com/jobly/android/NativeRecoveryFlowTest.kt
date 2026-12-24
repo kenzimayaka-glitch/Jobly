@@ -1,5 +1,12 @@
 package com.jobly.android
 
+import android.view.View
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +26,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class NativeRecoveryFlowTest {
@@ -39,9 +47,11 @@ class NativeRecoveryFlowTest {
         }
         compose.onNodeWithText(text,substring=substring).assertExists()
     }
-    private fun submit(stage:String) {
+    private fun submit(stage:String, requireDisplayed:Boolean=false) {
         awaitTag("recovery-submit-"+stage)
-        compose.onNodeWithTag("recovery-submit-"+stage).performScrollTo().assertIsEnabled().performClick()
+        val action = compose.onNodeWithTag("recovery-submit-"+stage).performScrollTo().assertIsEnabled()
+        if (requireDisplayed) action.assertIsDisplayed()
+        action.performClick()
     }
     private fun enter(tag:String,value:String) {
         awaitTag(tag)
@@ -97,25 +107,52 @@ class NativeRecoveryFlowTest {
         compose.runOnIdle { assertEquals(listOf("request","verify","verify","reset","reset"), actions); assertTrue(cleared) }
     }
     @Test fun unconfirmedRequestCannotOpenVerification() {
-        var attempts=0
+        val attempts = AtomicInteger(0)
+        val completed = AtomicInteger(0)
         val gateway=object:NativeRecoveryGateway{
             override fun clear(){}
             override suspend fun request(payload:JSONObject):NativeRecoveryReply{
                 assertEquals("request",payload.getString("action"))
-                attempts++
+                assertEquals("test@example.org",payload.getString("email"))
+                val attempt = attempts.incrementAndGet()
                 delay(150)
-                return if(attempts==1)NativeRecoveryReply(200,JSONObject())
+                val reply = if(attempt==1)NativeRecoveryReply(200,JSONObject())
                 else NativeRecoveryReply(200,JSONObject().put("message","accepted"))
+                completed.incrementAndGet()
+                return reply
             }
         }
-        compose.setContent{AlphaDesignTheme("light"){NativeRecoveryScreen(gateway,false,{},{})}}
+        lateinit var recoveryView: View
+        compose.setContent {
+            val view = LocalView.current
+            SideEffect { recoveryView = view }
+            AlphaDesignTheme("light") {
+                NativeRecoveryScreen(gateway,false,{},{},presentation=NativeIdentityPresentation(language="fr"))
+            }
+        }
         enter("recovery-email","test@example.org")
-        submit("request")
+        compose.onNodeWithTag("recovery-email").assertTextContains("test@example.org")
+        // IME show/hide changes the scroll viewport independently of Compose's test clock.
+        // Dismiss using the actual keyboard action and wait for the window insets before tapping.
+        compose.onNode(hasTestTag("recovery-email") and hasSetTextAction()).performImeAction()
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.runOnIdle {
+                ViewCompat.getRootWindowInsets(recoveryView)?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("Dismissing the keyboard must not request a code",0,attempts.get())
+        submit("request", requireDisplayed=true)
+        compose.waitUntil(timeoutMillis = 10_000) { attempts.get() == 1 && completed.get() == 1 }
         awaitText("Demande non confirmée.")
+        compose.onNodeWithTag("recovery-message").performScrollTo().assertIsDisplayed().assertTextContains("Demande non confirmée.")
+        compose.onNodeWithTag("recovery-stage-request").assertExists()
+        compose.onNodeWithTag("recovery-stage-verify").assertDoesNotExist()
         compose.onNodeWithTag("recovery-code").assertDoesNotExist()
-        submit("request")
+        submit("request", requireDisplayed=true)
+        compose.waitUntil(timeoutMillis = 10_000) { attempts.get() == 2 && completed.get() == 2 }
         awaitTag("recovery-stage-verify")
         awaitTag("recovery-code")
-        compose.runOnIdle{assertEquals(2,attempts)}
+        compose.runOnIdle{assertEquals(2,attempts.get());assertEquals(2,completed.get())}
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -199,7 +201,17 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                             Text(t("Identifiant oublié","Forgot identifier"))
                         }
                         if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true)
-                        OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"), enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(
+                            email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"),
+                            enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                // Let the user dismiss the IME before tapping the primary recovery action.
+                                // Dismissing the keyboard never submits a request or changes the stage.
+                                focusManager.clearFocus(force = true)
+                                keyboard?.hide()
+                            })
+                        )
                     }
                     "verify" -> {
                         val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_BASE_URL.equals("https://jobly-c0651.vercel.app",true)

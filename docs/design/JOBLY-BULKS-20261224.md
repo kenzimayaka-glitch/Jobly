@@ -109,3 +109,8 @@ Les préfixes SHA-256 des 24 contenus concordent avec le [prompt Jobly](JOBLY-PR
 ## Extension • Notifications 360° (24/12)
 
 Le [registre Notifications 360°](JOBLY-NOTIFICATIONS-360-20261224.md) précise le projet Firebase Spark, les deux empreintes commerciales, le transport FID, les alertes bilatérales à 90 % sur score réel, les rappels ciblés, les préférences et leur qualification. Le binaire antérieur à Firebase ne doit pas être signé comme version commerciale. Production et réception physique ne sont pas assimilées à la syntaxe ou aux tests transactionnels.
+
+
+## Correctif ciblé • Récupération Android (24/12)
+
+CI du candidat `cabc2f7b` : 5/6 jobs verts ; 200/201 scénarios dans le lot Android restant. Le seul échec, `NativeRecoveryFlowTest.unconfirmedRequestCannotOpenVerification`, ne retrouvait pas « Demande non confirmée. ». L'artefact de recette montre un clavier Android en transition au moment du clic, avec animation IME expirée et aucune fermeture cliente avant la fin du test ; la cause exacte à l'intérieur de la recette reste à confirmer par la relance. L'action Terminé du champ e-mail ferme désormais le clavier sans envoyer la demande. La recette impose la langue française, attend la disparition réelle de l'IME, vérifie les deux retours du faux serveur, la visibilité du refus et l'absence de l'étape de vérification avant confirmation. Aucun assouplissement du contrôle serveur ni de l'authentification. Trois contrôles Node ciblés réussis ; validation émulateur de la correction en attente de CI.
