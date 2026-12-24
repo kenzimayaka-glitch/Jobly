@@ -53,7 +53,11 @@ class NativeCareerSystemGestureTest {
             }
         }
         compose.onNodeWithText("Accueil Carrière de recette").assertIsDisplayed()
-        compose.waitUntil(5_000) {
+        // Let the previous test's IME and dialogs leave before capturing the activity window.
+        instrumentation.waitForIdleSync()
+        compose.runOnIdle { compose.activity.window.decorView.requestFocus() }
+        instrumentation.uiAutomation.waitForIdle(150L, 5_000L)
+        compose.waitUntil(15_000) {
             val focused = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
             focused == instrumentation.targetContext.packageName && compose.runOnIdle { compose.activity.hasWindowFocus() }
         }
@@ -89,7 +93,7 @@ class NativeCareerSystemGestureTest {
         val window = compose.onNodeWithTag("career-back-window", useUnmergedTree = true)
         val title = compose.onNodeWithText("Career Readiness")
         title.assertIsDisplayed()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(15_000) {
             val active = instrumentation.uiAutomation.rootInActiveWindow
             active != null && active.windowId != activityWindowId &&
                 active.packageName?.toString() == instrumentation.targetContext.packageName

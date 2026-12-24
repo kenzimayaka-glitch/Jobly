@@ -343,7 +343,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     TextButton(enabled=current.optBoolean("hasMore"),onClick={number++;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
                 }
             }
-        }else item{DeskSummary(page,current,t,open,session,saving,write)}
+        }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
     }
 }
 
@@ -634,7 +634,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     val info=job
     if(info!=null){
         Text(info.field("displayCompanyName").ifBlank{info.field("companyName")},style=MaterialTheme.typography.titleMedium)
-        Text(listOf(info.field("location"),info.field("contract"),info.field("salary")).filter{it.isNotBlank()}.joinToString(" · "))
+        Text(listOf(info.field("location"),info.field("contractType").ifBlank{info.field("contract")},info.field("salary")).filter{it.isNotBlank()}.joinToString(" · "))
         if(source=="recruiter"){
             LaunchedEffect(info){
                 try{
@@ -683,11 +683,98 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     }
 }
 
-@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit){
+@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit){
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
+            Desk.INTERVIEW,Desk.LEARN,Desk.WRITER->CareerCoach(page,t,session,expired)
+            Desk.ORIGINAL->OriginalCv(session,t,data,busy,write)
+            Desk.CVS->{
+                val user=data.optJSONObject("user")
+                Text(user?.field("cvOriginalFileName").orEmpty().ifBlank{t("Aucun CV original","No original résumé")})
+                NamedValue(t("Dernier dépôt","Last upload"),user?.field("cvOriginalUploadedAt").orEmpty().take(10))
+                Button(onClick={open(Desk.ORIGINAL)}){Text(t.name(Desk.ORIGINAL))}
+                OutlinedButton(onClick={open(Desk.CV)}){Text(t.name(Desk.CV))}
+            }
+            Desk.CV->{
+                val profile=data.optJSONObject("profile")
+                Text(data.optJSONObject("user")?.field("displayName").orEmpty(),style=MaterialTheme.typography.titleLarge)
+                Text(profile?.field("headline").orEmpty())
+                Text(profile?.field("summary").orEmpty())
+                for((key,label) in mapOf("experiences" to t("Expériences","Experience"),"education" to t("Formation","Education"),"skills" to t("Compétences","Skills"))){
+                    Text(label,style=MaterialTheme.typography.titleMedium)
+                    val entries=data.optJSONArray(key)
+                    if(entries==null)Text(missing)
+                    else if(entries.length()==0)Text(t("Aucun élément","No entries"))
+                    else for(i in 0 until entries.length()){
+                        val row=entries.optJSONObject(i)?:continue
+                        Text(listOf("title","company","school","degree","name","level","description").map{row.field(it)}.filter{it.isNotBlank()}.joinToString(" · "))
+                    }
+                }
+                OutlinedButton(onClick={open(Desk.PROFILE)}){Text(t.name(Desk.PROFILE))}
+            }
+            Desk.MOBILITY->{
+                Text(t("Rechercher un programme ou suivre le dernier dossier déposé.","Find a program or track the latest application."))
+                for(dest in listOf(Desk.PROGRAMS,Desk.STATUS))OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
+            }
+            Desk.STATUS->{
+                val request=data.optJSONObject("request")
+                if(request==null)Text(if(data.optBoolean("empty"))t("Aucun dossier déposé.","No request yet.") else missing)
+                else{
+                    NamedValue(t("Dossier","Request"),request.field("id"))
+                    NamedValue(t("Statut","Status"),statusLabel(request.field("status"),t))
+                    NamedValue(t("Date","Date"),request.field("createdAt").take(10))
+                    val decision=data.optJSONObject("decision")
+                    NamedValue(t("Décision","Decision"),decision?.field("status").orEmpty())
+                    Text(decision?.field("reason").orEmpty())
+                    val costs=data.optJSONArray("costs")
+                    if(costs!=null)for(i in 0 until costs.length()){
+                        val cost=costs.optJSONObject(i)?:continue
+                        NamedValue(cost.field("category"),cost.field("amount")+" "+cost.field("currency"))
+                    }
+                }
+            }
+            Desk.MARKET->{
+                val jobs=data.optJSONArray("jobs")
+                if(jobs==null)Text(missing) else{
+                    Text(t("Offres de l’échantillon","Jobs sampled")+" · "+jobs.length())
+                    for((key,label) in mapOf("contractType" to t("Contrats","Contracts"),"location" to t("Villes","Cities"))){
+                        Text(label,style=MaterialTheme.typography.titleMedium)
+                        val counts=data.rows("jobs").map{it.field(key).substringBefore(",").trim()}.filter{it.isNotBlank()}.groupingBy{it}.eachCount()
+                        counts.entries.sortedByDescending{it.value}.take(10).forEach{item->
+                            Text(item.key+" · "+item.value)
+                            LinearProgressIndicator(progress={item.value.toFloat()/jobs.length().coerceAtLeast(1)},modifier=Modifier.fillMaxWidth())
+                        }
+                    }
+                    Button(onClick={open(Desk.JOBS)}){Text(t.name(Desk.JOBS))}
+                }
+            }
+            Desk.GPS->{
+                Text(data.field("currentLevelLabel")+" → "+data.field("targetLevelLabel"))
+                Text(data.field("nextBestAction"))
+                if(data.optJSONArray("roadmap")==null)Text(missing) else data.rows("roadmap").forEachIndexed{i,row->
+                    NamedValue((i+1).toString()+" · "+row.field("title"),row.field("action").ifBlank{"—"})
+                }
+                Button(onClick={open(Desk.GAP)}){Text(t.name(Desk.GAP))}
+            }
+            Desk.GAP->{
+                if(data.optJSONArray("gap")==null)Text(missing)
+                else if(data.strings("gap").isEmpty())Text(t("Aucun écart calculé.","No gaps identified."))
+                else data.strings("gap").forEachIndexed{i,reason->Text((i+1).toString()+" · "+reason)}
+                Button(onClick={open(Desk.READY)}){Text(t.name(Desk.READY))}
+            }
+            Desk.READY->{
+                Text(data.field("readiness").ifBlank{missing},style=MaterialTheme.typography.displayMedium)
+                val dims=data.optJSONObject("dimensions")
+                if(dims!=null)for(key in dims.keys()){
+                    val d=dims.optJSONObject(key)?:continue
+                    var show by remember(key){mutableStateOf(false)}
+                    OutlinedButton(onClick={show=!show}){Text(key+" · "+d.field("score"))}
+                    if(show)d.strings("evidence").forEach{Text(it)}
+                }
+            }
             Desk.JIA,Desk.AJIA->{
+                if(page==Desk.JIA)CareerCoach(page,t,session,expired)
                 val messages=data.optJSONArray("messages")
                 Text(data.optJSONObject("conversation")?.field("title").orEmpty().ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
                 if(messages==null)Text(missing)
@@ -927,4 +1014,106 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
         Text(job.field("startDate").take(10)+" – "+job.field("endDate").take(10).ifBlank{t("En poste","Present")})
         Text(job.field("description"))
     }
+}
+
+@Composable private fun OriginalCv(session:JoblySession,t:DeskLanguage,data:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    val resolver=androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val scope=rememberCoroutineScope()
+    var selected by remember(data){mutableStateOf<ByteArray?>(null)}
+    var reading by remember{mutableStateOf(false)}
+    var failure by remember{mutableStateOf(false)}
+    val selector=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null){
+            reading=true
+            selected=null
+            failure=false
+            scope.launch{
+                try{
+                    selected=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                        require(uri.scheme=="content")
+                        requireNotNull(resolver.openInputStream(uri)).use{input->
+                            val out=java.io.ByteArrayOutputStream()
+                            val buf=ByteArray(16384)
+                            while(true){
+                                val n=input.read(buf)
+                                if(n<0)break
+                                require(out.size()+n<=PDF_LIMIT)
+                                out.write(buf,0,n)
+                            }
+                            out.toByteArray().also{checkCv(it)}
+                        }
+                    }
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){failure=true}finally{reading=false}
+            }
+        }
+    }
+    val user=data.optJSONObject("user")
+    Text(user?.field("cvOriginalFileName").orEmpty().ifBlank{t("Aucun CV enregistré","No résumé saved")})
+    NamedValue(t("Mis à jour","Updated"),user?.field("cvOriginalUploadedAt").orEmpty().take(10))
+    OutlinedButton(enabled=!busy && !reading && user!=null,onClick={selector.launch(arrayOf("application/pdf"))}){Text(t("Choisir un PDF • 3 Mo maximum","Select PDF • up to 3 MB"))}
+    if(reading)LinearProgressIndicator()
+    if(failure)DeskNotice(t("Fichier illisible, trop volumineux ou différent d’un PDF.","Unreadable file, too large or not a PDF."))
+    selected?.let{pdf->
+        Text("PDF · "+((pdf.size+1023)/1024)+" KiB")
+        ConfirmAction(t,t("Enregistrer ce CV","Save résumé"),t("Ce PDF remplacera votre CV original pour vos prochaines candidatures.","This PDF replaces your original résumé for future applications."),busy){
+            write{session.uploadCv(pdf);selected=null}
+        }
+        TextButton(enabled=!busy,onClick={selected=null}){Text(t("Annuler","Cancel"))}
+    }
+}
+
+private fun readableOutput(value:Any?,depth:Int=0):String {
+    if(depth>5 || value==null || value===JSONObject.NULL)return ""
+    return when(value){
+        is JSONObject->value.keys().asSequence().take(30).joinToString("\n\n"){key->key.replace('_',' ')+"\n"+readableOutput(value.opt(key),depth+1)}
+        is org.json.JSONArray->(0 until minOf(value.length(),40)).joinToString("\n"){"• "+readableOutput(value.opt(it),depth+1)}
+        else->value.toString()
+    }.take(24000)
+}
+
+@Composable private fun CareerCoach(page:Desk,t:DeskLanguage,session:JoblySession,expired:()->Unit){
+    val operation=when(page){Desk.INTERVIEW->"INTERVIEW";Desk.LEARN->"LEARNING";Desk.WRITER->"APPLICATION_COPILOT";else->"CAREER_COMPANION"}
+    val fields=when(page){
+        Desk.INTERVIEW->listOf("role" to t("Poste visé","Target role"),"answer" to t("Votre réponse","Your answer"))
+        Desk.LEARN->listOf("goal" to t("Objectif","Goal"),"timePerWeek" to t("Disponibilité par semaine","Time per week"))
+        Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
+        else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
+    }
+    val values=remember(page){mutableStateMapOf<String,String>()}
+    var busy by remember{mutableStateOf(false)}
+    var answer by remember{mutableStateOf("")}
+    var difficulty by remember{mutableStateOf("MEDIUM")}
+    val scope=rememberCoroutineScope()
+    fields.forEach{(key,label)->
+        OutlinedTextField(values[key].orEmpty(),{values[key]=it.take(6000)},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
+    }
+    if(page==Desk.INTERVIEW)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        mapOf("EASY" to t("Facile","Easy"),"MEDIUM" to t("Moyen","Medium"),"HARD" to t("Difficile","Hard")).forEach{(key,label)->
+            FilterChip(difficulty==key,{difficulty=key},{Text(label)},enabled=!busy)
+        }
+    }
+    ConfirmAction(t,t("Demander à J’IA","Ask J’IA"),t("Les champs seront transmis à J’IA et des crédits pourront être décomptés.","Your input will be sent to J’IA and may use credits."),busy || values[fields.first().first].isNullOrBlank()){
+        if(!busy){
+            busy=true
+            answer=""
+            val body=JSONObject()
+            values.forEach{(k,v)->body.put(k,v.trim())}
+            if(page==Desk.INTERVIEW)body.put("difficulty",difficulty)
+            scope.launch{
+                try{
+                    check(session.role=="talent")
+                    val res=session.call("/ai/"+operation,"POST",body)
+                    check(res.getBoolean("ok") && res.field("operation")==operation)
+                    val output=readableOutput(res.opt("output"))
+                    check(output.isNotBlank())
+                    answer=output+"\n\n"+t("Crédits restants","Remaining credits")+" · "+res.field("remaining")
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else answer=t.error(e)}
+                finally{busy=false}
+            }
+        }
+    }
+    if(busy)LinearProgressIndicator()
+    if(answer.isNotBlank())SelectionContainer{Text(answer)}
 }

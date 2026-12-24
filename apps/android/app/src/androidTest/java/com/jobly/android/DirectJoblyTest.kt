@@ -15,6 +15,12 @@ class DirectJoblyTest {
         var submitted=0
         var seen=false
         var receipt=true
+        var uploads=0
+        override suspend fun upload(bytes:ByteArray,bearer:String):JSONObject {
+            check(bearer=="test-session")
+            uploads++
+            return JSONObject().put("stored",receipt).put("ok",true).put("fileName","CV.pdf")
+        }
         override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
             calls.add(path)
             val result=JSONObject()
@@ -110,6 +116,21 @@ class DirectJoblyTest {
         employer.receipt=false
         assertTrue(runCatching{t.changeVisibility(true)}.isFailure)
         assertTrue(runCatching{e.changeApplication("ab","INTERVIEW")}.isFailure)
+    }
+    @Test fun cvIsRestrictedToTalentAndAcknowledged()=runBlocking {
+        val f=Fixture()
+        val talent=authenticated(f)
+        val pdf="%PDF-1.4".toByteArray()
+        assertTrue(runCatching{authenticated(Fixture("RECRUITER")).uploadCv(pdf)}.isFailure)
+        assertTrue(runCatching{talent.uploadCv("invalid".toByteArray())}.isFailure)
+        assertTrue(runCatching{talent.uploadCv(pdf.copyOf(PDF_LIMIT+1))}.isFailure)
+        assertEquals(0,f.uploads)
+        talent.uploadCv(pdf)
+        f.receipt=false
+        assertTrue(runCatching{talent.uploadCv(pdf)}.isFailure)
+        talent.close()
+        assertTrue(runCatching{talent.uploadCv(pdf)}.isFailure)
+        assertEquals(2,f.uploads)
     }
     @Test fun notificationReadIsExplicit(){
         val f=Fixture()

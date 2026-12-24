@@ -22,13 +22,20 @@ internal fun localId(value:String):String {
     require(value.matches(Regex("[A-Za-z0-9_-]{1,160}")))
     return value
 }
+internal const val PDF_LIMIT=3*1024*1024
+internal fun checkCv(bytes:ByteArray){
+    require(bytes.size in 6..PDF_LIMIT && String(bytes,0,5,Charsets.US_ASCII)=="%PDF-")
+}
 internal interface JoblyTransport {
+    suspend fun upload(bytes:ByteArray,bearer:String):JSONObject=error("No upload transport")
     suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject
 }
 
 /** No cookies, redirects, local storage, WebView or URL supplied by a response. */
 internal object JoblyApi:JoblyTransport {
-    override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=withContext(Dispatchers.IO) {
+    override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=send(path,method,body,bearer,null)
+    override suspend fun upload(bytes:ByteArray,bearer:String)=send("/talent/cv/original","POST",null,bearer,bytes)
+    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?)=withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
         val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
         require(target.protocol=="https" && target.userInfo==null)
@@ -44,7 +51,16 @@ internal object JoblyApi:JoblyTransport {
             c.setRequestProperty("Cookie","")
             if(bearer.isNotBlank())c.setRequestProperty("Authorization","Bearer "+bearer)
             if(path=="/recruiter/jobs")c.setRequestProperty("x-jobly-android-metrics","1")
-            if(body!=null){
+            if(pdf!=null){
+                checkCv(pdf)
+                val boundary="jobly-"+java.util.UUID.randomUUID()
+                val prefix=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"CV.pdf\"\r\nContent-Type: application/pdf\r\n\r\n").toByteArray()
+                val suffix=("\r\n--"+boundary+"--\r\n").toByteArray()
+                c.doOutput=true
+                c.setFixedLengthStreamingMode(prefix.size+pdf.size+suffix.size)
+                c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary)
+                c.outputStream.use{it.write(prefix);it.write(pdf);it.write(suffix)}
+            }else if(body!=null){
                 val data=body.toString().toByteArray()
                 c.doOutput=true
                 c.setFixedLengthStreamingMode(data.size)
@@ -102,6 +118,13 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val value=transport.request(path,method,body,bearer)
         check(generation==ticket)
         return value
+    }
+    suspend fun uploadCv(pdf:ByteArray){
+        check(role=="talent" && bearer.isNotBlank())
+        checkCv(pdf)
+        val ticket=generation
+        val result=transport.upload(pdf,bearer)
+        check(ticket==generation && result.getBoolean("ok") && result.getBoolean("stored") && result.field("fileName").isNotBlank())
     }
     suspend fun internalOffer(id:String,action:String,ready:JSONObject?=null):JSONObject {
         require(role=="talent")

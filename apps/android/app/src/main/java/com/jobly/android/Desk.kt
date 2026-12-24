@@ -3,6 +3,18 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    GPS("/career-gps","Étapes de carrière","Career roadmap","/career-os"),
+    GAP("/career-gap","Axes de progression","Development areas","/career-os"),
+    READY("/readiness","Préparation","Readiness","/career-os"),
+    MARKET("/market-intelligence","Marché de l’emploi","Labour market","/jobs?page=1&limit=50"),
+    CVS("/talent/cvs","Mes CV","My résumés","/profile"),
+    ORIGINAL("/talent/cvs/original","CV original","Original résumé","/profile"),
+    CV("/cv","Parcours et compétences","Experience and skills","/profile"),
+    MOBILITY("/bons-plans/mobility","Mobilité","Mobility"),
+    STATUS("/bons-plans/mobility/talent/status","Suivi mobilité","Mobility status","/mobility/request?current=1"),
+    INTERVIEW("/ai/interview","Simulation d’entretien","Interview practice"),
+    LEARN("/ai/learning","Formation","Learning"),
+    WRITER("/ai/application","Préparer ma candidature","Application coach"),
     JIA("/ai/companion","J’IA","J’IA","/jia/conversations?ecosystem=TALENT"),
     VISIBILITY("/talent/settings","Visibilité","Visibility","/talent/discoverability"),
     RSET("/recruiter/settings","Sécurité du recruteur","Recruiter security","/device-sessions"),
@@ -57,7 +69,7 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
+            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
             "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET)
             "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PSET,KYC,SUPPORT,SECURITY)
             "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA)
@@ -69,7 +81,7 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1):JSONObject {
     require(tab in Desk.allowed(role) && page>0)
     if(tab.api.isBlank())return JSONObject()
-    val data=call(tab.api+if(tab==Desk.JOBS)"?page=$page&limit=20" else "")
+    val data=try{call(tab.api+if(tab==Desk.JOBS)"?page=$page&limit=20" else "")}catch(e:JoblyFailure){if(tab==Desk.STATUS && e.status==404)JSONObject().put("empty",true) else throw e}
     if(!data.optBoolean("available",true))throw JoblyFailure(503)
     if(tab==Desk.OFFERS){
         val counts=try{call(Desk.INBOX.api).rows("applications").groupingBy{it.field("recruiterJobId")}.eachCount()}
