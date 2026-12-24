@@ -147,16 +147,16 @@ export async function POST(request: NextRequest, context: Context) {
       if(existing.data){
         const receipt=await db.from("jobly_direct_receipts").select("sent_at").eq("application",existing.data.id).eq("recruiter",offer.recruiterUserId).maybeSingle();
         if(receipt.error) return reply("UNAVAILABLE",503);
-        if(!receipt.data || !existing.data.submittedAt) return reply("EXISTING",409);
-        return NextResponse.json({state:"RECEIVED",reference:existing.data.id,submittedAt:receipt.data.sent_at});
+        if(!receipt.data || !existing.data.submittedAt) return NextResponse.json({state:"EXISTING",revision},{status:409});
+        return NextResponse.json({state:"RECEIVED",revision,reference:existing.data.id,submittedAt:receipt.data.sent_at});
       }
     }
     if(offer.status!=="published" || !resolveEffectivePublicationDate({sourcePublishedAt:offer.createdAt,firstHarvestAt:null,createdAt:offer.createdAt,deadline:null}).visible) return reply("CLOSED",410);
     let pdf:string|null=null,weekly=0;
     if(body.action!=="render"){
       const profile=offer.applicationProfile;
-      if(!offer.applicationReady || profile?.channel!=="JOBLY" || profile.adapterKey!=="JOBLY_ATS_CV_ONLY" || Object.keys(profile).length!==2) return reply("CLASSIC",422);
-      if(!version || typeof path!=="string" || !path.startsWith(auth.id+"/") || !/^[a-f0-9-]{36}\.pdf$/i.test(path.slice(auth.id.length+1))) return reply("CV_REQUIRED",422);
+      if(!offer.applicationReady || profile?.channel!=="JOBLY" || profile.adapterKey!=="JOBLY_ATS_CV_ONLY" || Object.keys(profile).length!==2) return NextResponse.json({state:"CLASSIC",revision},{status:422});
+      if(!version || typeof path!=="string" || !path.startsWith(auth.id+"/") || !/^[a-f0-9-]{36}\.pdf$/i.test(path.slice(auth.id.length+1))) return NextResponse.json({state:"CV_REQUIRED",revision},{status:422});
       if(body.action==="prepare") return NextResponse.json({state:"READY",revision,version,file:user.data.cvOriginalFileName});
       if(body.revision!==revision || body.version!==version || body.consent!==true) return reply("STALE",409);
       const bucket=await db.storage.getBucket("talent-cvs");

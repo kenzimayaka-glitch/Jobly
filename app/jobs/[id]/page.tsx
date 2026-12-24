@@ -392,9 +392,45 @@ function JobDetailInner() {
     const close=()=>{window.clearTimeout(timer);try{send("close");}catch{} if(bridge.onmessage===receive)bridge.onmessage=null;detailBridge.current=null;};
     let connected=false,handling=false;
     const exact=()=>generation===detailGeneration.current&&window.location.pathname+window.location.search===route&&!window.location.hash;
+    // Transport for Android only. Credentials stay with the existing session authority.
+    let ready:{revision:string;version:string}|null=null;
+    let rendered=false;
+    const nativeOffer=async(submit:boolean)=>{
+      const live=()=>exact()&&detailBridge.current?.close===close;
+      const publish=(result:Record<string,unknown>)=>{
+        if(live()) bridge?.postMessage(JSON.stringify({...result,type:"directResult",nonce,owner,offerId:params.id}));
+      };
+      try{
+        const fresh=await getSupabaseClient().auth.getSession();
+        const current=fresh.data.session;
+        if(!live())return;
+        if(!current || current.user.id!==owner){close();return;}
+        const post=async(action:string,extra:Record<string,unknown>)=>{
+          const response=await fetch("/api/jobs/"+params.id,{method:"POST",cache:"no-store",signal:AbortSignal.timeout(15000),
+            headers:{Authorization:"Bearer "+current.access_token,"Content-Type":"application/json"},
+            body:JSON.stringify({source,owner,action,...extra})});
+          const result=await response.json();
+          if(!response.ok && ["RECEIVED","READY"].includes(result?.state)) throw Error();
+          return result;
+        };
+        if(submit && !ready)return;
+        const result=await post(submit?"apply":"prepare",submit?{...ready,consent:true}:{});
+        if(!live())return;
+        if(!submit && result.revision && document.visibilityState==="visible")
+          void post("render",{rendered:true,revision:result.revision}).catch(()=>{});
+        if(result.state==="READY" && !submit) ready={revision:result.revision,version:result.version};
+        if(!submit && (result.state==="DISABLED" || result.state==="CLASSIC"))return;
+        publish({state:submit && !["RECEIVED","EXISTING","QUOTA","CV_REQUIRED","STALE","CLOSED"].includes(result.state)?"UNCONFIRMED":result.state,file:result.file,version:result.version,reference:result.reference,submittedAt:result.submittedAt});
+      }catch{if(submit)publish({state:"UNCONFIRMED"});}
+      finally{if(submit)handling=false;}
+    }
     const receive=async(event:MessageEvent)=>{try{const reply=JSON.parse(String(event.data));if(reply.nonce!==nonce||!exact()||detailBridge.current?.close!==close)return;
       if(reply.action==="ready"){connected=true;window.clearTimeout(timer);return;}
       if(["web","back","closed"].includes(reply.action)){close();if(reply.action==="back")router.replace("/jobs");return;}
+      if(process.env.NEXT_PUBLIC_JOBLY_ANDROID_OFFER_QA==="enabled"&&connected&&!handling&&source==="recruiter"&&reply.value===""){
+        if(reply.action==="detailRendered"&&!rendered){rendered=true;await nativeOffer(false);return;}
+        if(reply.action==="detailDirect"&&ready){handling=true;await nativeOffer(true);return;}
+      }
       if(!connected||handling||reply.value!==""||!["detailApply","detailFavorite","detailShare"].includes(reply.action))return;
       if(reply.action==="detailApply"&&!snapshot.canApply||reply.action==="detailFavorite"&&snapshot.saved===null||reply.action==="detailShare"&&!snapshot.canShare)return;
       handling=true;

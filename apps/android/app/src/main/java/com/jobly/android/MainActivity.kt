@@ -1145,6 +1145,22 @@ class MainActivity : ComponentActivity() {
                     val owner=body.optString("owner")
                     if(!NativeLoginContract.validNonce(nonce)||!(if(b6) alphaNavigation.matchesB6Owner(owner,route) else if(projection) alphaNavigation.matchesCareerProjectionOwner(owner,route) else if(journey) alphaNavigation.matchesCareerJourneyOwner(owner) else if(cvHub) alphaNavigation.matchesCvOwner(owner) else if(timeline) alphaNavigation.matchesTimelineOwner(owner) else if(review) alphaNavigation.matchesReviewOwner(owner,route) else if(detail) alphaNavigation.matchesDetailOwner(owner,route) else alphaNavigation.matchesJobsOwner(owner)))return
                     when(body.optString("type")){
+                        "directResult"->{
+                            if(!detail || nativeJobsChannel?.nonce!=nonce || nativeJobsOwner!=owner || nativeJobsChannel?.url!=url)return
+                            val current=nativeJobDetail?:return
+                            if(current.offer.source!="recruiter" || current.offer.id!=body.optString("offerId"))return
+                            val state=body.optString("state")
+                            if(current.directState !in setOf("","SENDING"))return
+                            fun clean(key:String)=body.optString(key).take(160).filterNot{it.isISOControl()}
+                            val file=clean("file")
+                            val version=clean("version")
+                            val ref=clean("reference")
+                            val date=clean("submittedAt")
+                            if(state=="READY" && (current.directState!="" || file.isBlank() || version.isBlank()))return
+                            if(state=="RECEIVED" && (ref.isBlank() || date.isBlank()))return
+                            if(state !in setOf("READY","RECEIVED","EXISTING","QUOTA","CV_REQUIRED","STALE","CLOSED","UNCONFIRMED"))return
+                            nativeJobDetail=current.copy(directState=state,directFile=file,directVersion=version,receipt=ref+" · "+date)
+                        }
                         "open"->{
                             if(nativeJobs!=null||nativeJobDetail!=null||nativeReview!=null||nativeTimeline!=null||nativeCvHub||nativeCareerJourney!=null||nativeCareerProjection!=null||nativeB6Catalog!=null||nativeTalentHome!=null||nativePublicRoute!=null||nativeLoginState!=null||
                                 nativeRecovery!=null||nativeActivation!=null||nativeSignupOtp!=null||nativeSignupDetails!=null||
@@ -1273,6 +1289,11 @@ class MainActivity : ComponentActivity() {
         if(nativeJobDetail!=null){
             if(ch.url!=webView.url||!alphaNavigation.matchesDetailOwner(nativeJobsOwner.orEmpty(),ch.url.removePrefix(baseUrl))){clearNativeJobs();return}
             if(value.isNotEmpty()||!NativeJobDetailContract.permits(nativeJobDetail?:return,action))return
+            if(action=="detailRendered" || action=="detailDirect"){
+                if(action=="detailDirect")nativeJobDetail=nativeJobDetail?.copy(directState="SENDING")
+                runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value","").toString())}.onFailure{clearNativeJobs()}
+                return
+            }
             clearNativeJobs(false)
             runCatching{ch.reply.postMessage(JSONObject().put("nonce",ch.nonce).put("action",action).put("value","").toString())}
             return

@@ -25,9 +25,9 @@ internal data class NativeJobDetailSection(val key:String,val title:String,val k
 internal data class NativeJobCriterion(val id:String,val title:String,val status:String,val score:Int?=null,val required:Boolean=false)
 internal data class NativeJobDetailData(val offer:NativeJobsOffer,val companyDescription:String?=null,val facts:List<String> = emptyList(),
     val sections:List<NativeJobDetailSection> = emptyList(),val criteria:List<NativeJobCriterion> = emptyList(),
-    val confidence:Int?=null,val deadline:String?=null,val truncated:Boolean=false,val canApply:Boolean=false,val saved:Boolean?=null,val canShare:Boolean=false)
+    val confidence:Int?=null,val deadline:String?=null,val truncated:Boolean=false,val canApply:Boolean=false,val saved:Boolean?=null,val canShare:Boolean=false,val directState:String="",val directFile:String="",val directVersion:String="",val receipt:String="")
 internal object NativeJobDetailContract {
-    fun permits(data:NativeJobDetailData,action:String):Boolean=when(action){ "web","back"->true; "detailApply"->data.canApply&&data.offer.expired!=true; "detailFavorite"->data.saved!=null; "detailShare"->data.canShare; else->false }
+    fun permits(data:NativeJobDetailData,action:String):Boolean=when(action){ "web","back"->true; "detailDirect"->data.directState=="READY"&&data.offer.source=="recruiter"&&data.offer.expired!=true; "detailRendered"->data.offer.source=="recruiter"&&data.offer.expired!=true; "detailApply"->data.canApply&&data.offer.expired!=true; "detailFavorite"->data.saved!=null; "detailShare"->data.canShare; else->false }
     fun valid(data:NativeJobDetailData)=NativeJobsContract.route(data.offer)!=null&&data.offer.title.isNotBlank()&&
         data.sections.size<=18&&data.criteria.size<=40&&data.facts.size<=8&&data.sections.all{it.kind in setOf("paragraph","bullets","steps")&&it.items.size<=12}&&
         data.criteria.all{it.status in setOf("MATCH","PARTIAL","MISMATCH","UNKNOWN")}
@@ -52,6 +52,13 @@ internal object NativeJobDetailCopy {
     fun text(key:String,lang:String)=rows[key]?.get(languages.indexOf(lang).coerceAtLeast(0))?:NativeJobsCopy.text(key,lang)
 }
 @Composable internal fun NativeJobDetailScreen(data:NativeJobDetailData,lang:String,onFull:()->Unit,onBack:()->Unit,modifier:Modifier=Modifier,onAction:(String)->Unit={}){
+    LaunchedEffect(data.offer.id,data.offer.source) {
+        if(data.offer.source=="recruiter" && data.offer.expired!=true){
+            withFrameNanos { }
+            withFrameNanos { }
+            onAction("detailRendered")
+        }
+    }
     fun label(k:String)=NativeJobDetailCopy.text(k,lang)
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
         LazyColumn(modifier.fillMaxSize().testTag("native-job-detail").padding(horizontal=alphaContentGutter()),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){
@@ -61,7 +68,24 @@ internal object NativeJobDetailCopy {
                 Text(data.offer.title,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                 data.offer.company?.let{Text(it,style=MaterialTheme.typography.titleMedium)}
                 if(data.offer.expired==true)Text(label("expired"),color=MaterialTheme.colorScheme.error)
-                if(data.canApply)Button(onClick={onAction("detailApply")},enabled=NativeJobDetailContract.permits(data,"detailApply"),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-apply")){Text(label("apply"))}
+                val english = lang=="en"
+                when(data.directState) {
+                    "READY" -> {
+                        Text("CV · "+data.directFile+" · "+data.directVersion.take(10))
+                        Text(if(english)"This PDF will be sent to the recruiter for this position." else "Ce PDF sera transmis au recruteur de cette offre.")
+                        Button(onClick={onAction("detailDirect")}, modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("direct-apply")){
+                            Text(if(english)"Apply in one click" else "Postuler en un clic")
+                        }
+                    }
+                    "SENDING" -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    "RECEIVED" -> Text((if(english)"Application received · " else "Candidature reçue · ")+data.receipt)
+                    "EXISTING" -> Text(if(english)"An application already exists. Check your applications." else "Un dossier existe déjà. Consultez vos candidatures.")
+                    "QUOTA" -> Text(if(english)"Weekly application limit reached." else "Quota hebdomadaire atteint.")
+                    "CV_REQUIRED" -> Text(if(english)"Add your PDF in My CVs." else "Ajoutez votre PDF dans Mes CV.")
+                    "STALE","CLOSED" -> Text(if(english)"Reopen this job to check availability." else "Rouvrez cette offre pour vérifier sa disponibilité.")
+                    "UNCONFIRMED" -> Text(if(english)"No confirmation. Check your applications before retrying." else "Envoi non confirmé. Vérifiez vos candidatures avant de réessayer.")
+                }
+                if(data.canApply && data.directState !in setOf("SENDING","RECEIVED"))Button(onClick={onAction("detailApply")},enabled=NativeJobDetailContract.permits(data,"detailApply"),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-apply")){Text(label("apply"))}
                 if(data.saved!=null)OutlinedButton(onClick={onAction("detailFavorite")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-favorite")){Text(label(if(data.saved) "unsave" else "save"))}
                 if(data.canShare)OutlinedButton(onClick={onAction("detailShare")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-share")){Text(label("share"))}
                 OutlinedButton(onClick=onFull,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-job-detail-full")){Text(label("full"))}
