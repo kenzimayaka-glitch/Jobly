@@ -30,10 +30,19 @@ jobs:
           api-level: 35
           arch: x86_64
           working-directory: apps/android
-          script: gradle --no-daemon :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://qa.invalid
+          disable-animations: false
+          script: |
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            adb shell settings put global enable_back_animation 1
+            adb shell settings put global animator_duration_scale 1
+            adb shell settings get secure navigation_mode
+            adb shell cmd overlay list | grep navbar
+            gradle --no-daemon :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://qa.invalid
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-qa-reports
-          path: apps/android/app/build/reports/
+          path: |
+            apps/android/app/build/reports/
+            apps/android/app/build/outputs/androidTest-results/connected/
           retention-days: 7

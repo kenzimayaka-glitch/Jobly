@@ -83,6 +83,7 @@ class NativeCareerWaveQualificationTest {
         compose.runOnIdle{assertEquals("refresh",action)}
         scroll("Étape 2 · Préparer le CV")
         compose.onNodeWithText("Étape 2 · Préparer le CV").assertIsDisplayed()
+        scroll("À réaliser")
         compose.onNodeWithText("À réaliser").assertIsDisplayed()
     }
     @Test fun gapPriorityOrderAndAction(){

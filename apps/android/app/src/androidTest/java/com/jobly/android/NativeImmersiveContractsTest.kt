@@ -6,11 +6,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NativeImmersiveContractsTest {
-    @Test fun allRoleTabsRemainReachableWithFourPrimaryMaximum() {
+    @Test fun allRoleTabsRemainReachableWithFivePrimaryMaximum() {
         for ((role, tabs) in AlphaRoutes.tabs) {
             val primary = AlphaRoutes.primaryTabs(role)
             val secondary = AlphaRoutes.secondaryTabs(role)
-            assertTrue(primary.size <= 4)
+            assertEquals(if(role=="partner") 5 else minOf(5,tabs.size),primary.size)
             val all = primary + secondary
             assertTrue(all.containsAll(tabs))
             assertEquals(all.size, all.map { it.root }.toSet().size)
@@ -18,10 +18,10 @@ class NativeImmersiveContractsTest {
             for (tab in all) assertEquals(tab.root, AlphaRoutes.tab(role, tab.root))
         }
         val expected = mapOf(
-            "talent" to setOf("/ai/companion","/bons-plans","/communities","/campus","/events","/market-intelligence","/abonnement","/notifications","/support","/offline","/talent/settings","/jobly-id","/settings"),
-            "recruiter" to setOf("/recruiter/ats","/offline","/recruiter/mobility","/recruiter/profile","/notifications","/support","/recruiter/settings","/settings"),
-            "partner" to setOf("/partner/profile","/notifications","/support","/partner/settings","/partner/kyc","/settings"),
-            "admin" to setOf("/admin/analytics","/admin/community","/admin/support","/admin/jia")
+            "talent" to setOf("/bons-plans","/communities","/campus","/events","/market-intelligence","/abonnement","/notifications","/support","/offline","/talent/settings","/jobly-id","/settings"),
+            "recruiter" to setOf("/offline","/recruiter/mobility","/recruiter/profile","/notifications","/support","/recruiter/settings","/settings"),
+            "partner" to setOf("/support","/partner/settings","/partner/kyc","/settings"),
+            "admin" to setOf("/admin/community","/admin/support","/admin/jia")
         )
         for ((role, paths) in expected) {
             assertEquals(paths, AlphaRoutes.secondaryTabs(role).map { it.root }.toSet())
