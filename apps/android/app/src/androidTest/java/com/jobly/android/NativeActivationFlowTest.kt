@@ -66,7 +66,8 @@ class NativeActivationFlowTest {
         compose.onNodeWithText("Recevoir le code").performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("activation-code-contact")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").assertExists()
-        compose.onNodeWithTag("activation-code-contact").performScrollTo().performClick().performTextReplacement("12345678").assertTextContains("12345678")
+        compose.onNodeWithTag("activation-code-contact").performScrollTo().performClick().performTextReplacement("12345678")
+        compose.onNodeWithTag("activation-code-contact").assertTextContains("12345678")
         compose.onNodeWithText("Confirmer", substring = false).assertIsEnabled()
         compose.onNodeWithTag("activation-submit-contact").performScrollTo().assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)

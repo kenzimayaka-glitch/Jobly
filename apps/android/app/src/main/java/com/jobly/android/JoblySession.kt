@@ -1,0 +1,123 @@
+package com.jobly.android
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+
+internal class JoblyFailure(val status:Int):Exception()
+internal fun JSONObject.field(name:String):String =
+    if(isNull(name)) "" else optString(name).trim()
+internal fun JSONObject.rows(name:String):List<JSONObject> {
+    val array=getJSONArray(name)
+    return List(array.length()){array.getJSONObject(it)}
+}
+internal fun JSONObject.strings(name:String):List<String> {
+    val array=optJSONArray(name)?:JSONArray()
+    return List(array.length()){array.optString(it)}.filter { it.isNotBlank() && it!="null" }
+}
+internal fun localId(value:String):String {
+    require(value.matches(Regex("[A-Za-z0-9_-]{1,160}")))
+    return value
+}
+internal interface JoblyTransport {
+    suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject
+}
+
+/** No cookies, redirects, local storage, WebView or URL supplied by a response. */
+internal object JoblyApi:JoblyTransport {
+    override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=withContext(Dispatchers.IO) {
+        require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
+        val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
+        require(target.protocol=="https" && target.userInfo==null)
+        val c=target.openConnection() as HttpsURLConnection
+        try{
+            c.instanceFollowRedirects=false
+            c.connectTimeout=12000
+            c.readTimeout=25000
+            c.useCaches=false
+            c.requestMethod=method
+            c.setRequestProperty("Accept","application/json")
+            c.setRequestProperty("Cache-Control","no-store")
+            c.setRequestProperty("Cookie","")
+            if(bearer.isNotBlank())c.setRequestProperty("Authorization","Bearer "+bearer)
+            if(path=="/recruiter/jobs")c.setRequestProperty("x-jobly-android-metrics","1")
+            if(body!=null){
+                val data=body.toString().toByteArray()
+                c.doOutput=true
+                c.setFixedLengthStreamingMode(data.size)
+                c.setRequestProperty("Content-Type","application/json")
+                c.outputStream.use{it.write(data)}
+            }
+            val status=c.responseCode
+            if(status !in 200..299 && !(path.startsWith("/jobs/") && method=="POST" && status in setOf(409,410,422,429)))throw JoblyFailure(status)
+            val raw=(if(status>=400)c.errorStream else c.inputStream) ?: throw JoblyFailure(status)
+            val value=raw.bufferedReader().use { stream->
+                val out=StringBuilder()
+                val buf=CharArray(8192)
+                while(true){
+                    val count=stream.read(buf)
+                    if(count<0)break
+                    require(out.length+count<=4_194_304)
+                    out.append(buf,0,count)
+                }
+                JSONObject(out.toString())
+            }
+            if(status>=400 && value.field("state") !in setOf("CV_REQUIRED","CLOSED","EXISTING","STALE","QUOTA","CLASSIC"))throw JoblyFailure(status)
+            value
+        }finally{c.disconnect()}
+    }
+}
+
+internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
+    private var bearer=""
+    private var generation=0L
+    var role=""; private set
+    var owner=""; private set
+    var name=""; private set
+    fun close(){generation++;bearer="";role="";owner="";name=""}
+    suspend fun login(username:String,password:String){
+        close()
+        require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
+        val ticket=generation
+        val reply=transport.request("/auth/username/login","POST",JSONObject().put("username",username.trim()).put("password",password),"")
+        val access=reply.getString("access_token")
+        require(access.isNotBlank() && access.none { it.isWhitespace() })
+        check(generation==ticket)
+        val me=transport.request("/me","GET",null,access).getJSONObject("user")
+        val next=me.field("role").lowercase(java.util.Locale.ROOT)
+        if(next !in setOf("talent","recruiter","admin","partner"))throw JoblyFailure(403)
+        val uid=localId(me.getString("authUserId"))
+        check(generation==ticket)
+        owner=uid
+        name=me.field("firstName").ifBlank{me.field("displayName")}
+        role=next
+        bearer=access
+    }
+    suspend fun call(path:String,method:String="GET",body:JSONObject?=null):JSONObject {
+        check(bearer.isNotEmpty())
+        val ticket=generation
+        val value=transport.request(path,method,body,bearer)
+        check(generation==ticket)
+        return value
+    }
+    suspend fun internalOffer(id:String,action:String,ready:JSONObject?=null):JSONObject {
+        require(role=="talent")
+        val body=JSONObject().put("owner",owner).put("source","recruiter").put("action",action)
+        when(action){
+            "prepare" -> Unit
+            "render" -> body.put("rendered",true).put("revision",requireNotNull(ready).getString("revision"))
+            "apply" -> {
+                require(ready!=null && ready.field("state")=="READY" && ready.field("file").isNotBlank())
+                require(ready.field("offerId")==id && ready.field("version").isNotBlank() && ready.field("revision").isNotBlank())
+                body.put("consent",true).put("revision",ready.getString("revision")).put("version",ready.getString("version"))
+            }
+            else -> error("Unsupported action")
+        }
+        val reply=call("/jobs/"+localId(id),"POST",body)
+        if(reply.field("state")=="RECEIVED")require(reply.field("reference").isNotBlank() && reply.field("submittedAt").isNotBlank())
+        return reply.put("offerId",id)
+    }
+}
