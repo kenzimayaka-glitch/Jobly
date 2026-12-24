@@ -3,6 +3,8 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    START_COMPANY("/recruiter/onboarding","Configurer l’entreprise","Company setup","/recruiter/profile"),
+    SHARE_JOB("/jia/share","Analyser une annonce","Review a posting"),
     TRANSVERSAL("/admin/jia","Pilotage J’IA","J’IA insights","/admin/jia/intelligence"),
     CREATE_PARTNER("/admin/partners/create","Créer un partenaire","Create partner"),
     PARTNER_START("/partner/onboarding","Dossier partenaire","Partner file","/partner/ba-onboarding"),
@@ -73,8 +75,8 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY,OFFLINE)
-            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET,OFFLINE)
+            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,SHARE_JOB,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY,OFFLINE)
+            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,START_COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET,OFFLINE)
             "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PARTNER_START,PSET,KYC,SUPPORT,SECURITY,OFFLINE)
             "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA,TRANSVERSAL,CREATE_PARTNER,OFFLINE)
             else -> emptyList()
@@ -118,4 +120,18 @@ internal suspend fun JoblySession.changeApplication(id:String,status:String){
     require(role=="recruiter" && status in setOf("INTERVIEW","OFFER","REJECTED"))
     val result=call("/recruiter/applications/"+localId(id),"PATCH",JSONObject().put("status",status)).getJSONObject("application")
     check(result.field("id")==id && result.field("status")==status)
+}
+
+internal fun parseJobLink(input:String,base:String):Pair<String,String>{
+    val url=java.net.URI(input.trim())
+    val origin=java.net.URI(base)
+    require(url.scheme=="https" && url.host!=null && url.host.equals(origin.host,true) && url.port==origin.port && url.rawUserInfo==null && url.rawFragment==null)
+    val items=url.rawPath.split("/")
+    require(items.size==3 && items[0].isEmpty() && items[1] in setOf("jobs","offre"))
+    val source=when(url.rawQuery){
+        "source=recruiter"->"recruiter"
+        "source=discovery"->"discovery"
+        else->error("Missing or invalid source")
+    }
+    return localId(items[2]) to source
 }

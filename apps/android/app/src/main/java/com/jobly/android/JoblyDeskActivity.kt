@@ -305,6 +305,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
+        if(page==Desk.JOBS)item{OfferLink(t){selected=it}}
         if(page==Desk.RADAR)item{
             Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
             if(current.optJSONObject("matching")?.optBoolean("unavailable")==true)DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
@@ -703,6 +704,15 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
+            Desk.START_COMPANY->{
+                Text(t("Renseignez les coordonnées de l’entreprise qui publie vos offres.","Enter the contact details of the company posting jobs."))
+                val profile=data.optJSONObject("profile")
+                if(profile==null)Text(missing) else EditProfile(true,profile,t,session,busy,write,true)
+            }
+            Desk.SHARE_JOB->{
+                Text(t("Collez le texte de l’annonce et les questions du recruteur. Retirez les informations privées avant validation.","Paste the job posting and questions. Remove private details before confirming."))
+                CareerCoach(page,t,session,expired)
+            }
             Desk.OFFLINE->{
                 Text(t("Dernières listes consultées dans cette session. Lecture seule, effacement à la déconnexion.","Last lists viewed in this session. Read-only, cleared on sign-out."))
                 if(session.recent.isEmpty())Text(t("Aucune liste consultée.","No lists viewed."))
@@ -989,10 +999,10 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     }
 }
 
-@Composable private fun EditProfile(company:Boolean,profile:JSONObject,t:DeskLanguage,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit){
+@Composable private fun EditProfile(company:Boolean,profile:JSONObject,t:DeskLanguage,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit,startEditing:Boolean=false){
     val labels=if(company)mapOf("companyName" to t("Entreprise","Company"),"sector" to t("Secteur","Sector"),"website" to t("Site internet","Website"),"location" to t("Lieu","Location"),"phone" to t("Téléphone","Phone"))
         else mapOf("headline" to t("Titre professionnel","Headline"),"summary" to t("Présentation","Summary"),"location" to t("Lieu","Location"),"phone" to t("Téléphone","Phone"))
-    var editing by remember(profile){mutableStateOf(false)}
+    var editing by remember(profile){mutableStateOf(startEditing)}
     val values=remember(profile){mutableStateMapOf<String,String>().apply{labels.keys.forEach{put(it,profile.field(it))}}}
     if(!editing){
         if(company)labels.forEach{(key,label)->NamedValue(label,profile.field(key))}
@@ -1113,11 +1123,11 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
 }
 
 @Composable private fun CareerCoach(page:Desk,t:DeskLanguage,session:JoblySession,expired:()->Unit){
-    val operation=when(page){Desk.INTERVIEW->"INTERVIEW";Desk.LEARN->"LEARNING";Desk.WRITER->"APPLICATION_COPILOT";else->"CAREER_COMPANION"}
+    val operation=when(page){Desk.INTERVIEW->"INTERVIEW";Desk.LEARN->"LEARNING";Desk.SHARE_JOB,Desk.WRITER->"APPLICATION_COPILOT";else->"CAREER_COMPANION"}
     val fields=when(page){
         Desk.INTERVIEW->listOf("role" to t("Poste visé","Target role"),"answer" to t("Votre réponse","Your answer"))
         Desk.LEARN->listOf("goal" to t("Objectif","Goal"),"timePerWeek" to t("Disponibilité par semaine","Time per week"))
-        Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
+        Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
         else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
     }
     val values=remember(page){mutableStateMapOf<String,String>()}
@@ -1256,4 +1266,15 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
             target=""
         }
     }
+}
+
+@Composable private fun OfferLink(t:DeskLanguage,select:(JSONObject)->Unit){
+    var input by remember{mutableStateOf("")}
+    var issue by remember{mutableStateOf(false)}
+    OutlinedTextField(input,{input=it.take(512);issue=false},Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien d’une offre Jobly","Jobly job link"))})
+    if(input.isNotBlank())OutlinedButton(onClick={
+        val parsed=runCatching{parseJobLink(input,BuildConfig.JOBLY_BASE_URL)}.getOrNull()
+        if(parsed==null)issue=true else select(JSONObject().put("id",parsed.first).put("source",parsed.second))
+    }){Text(t("Ouvrir l’offre","View job"))}
+    if(issue)DeskNotice(t("Vérifiez le lien et sa source.","Check the link and its source."))
 }

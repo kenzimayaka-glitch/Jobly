@@ -88,7 +88,7 @@ internal fun NativeLoginScreen(state: NativeLoginState, motion: Boolean,
                     }
                     Text(if (state.busy) "Connexion en cours…" else "Se connecter")
                 }
-                if(!scoped && BuildConfig.DEBUG){
+                if(!scoped && BuildConfig.DEBUG && android.net.Uri.parse(BuildConfig.JOBLY_BASE_URL).host!="jobly-c0651.vercel.app"){
                     val context=androidx.compose.ui.platform.LocalContext.current
                     TextButton(enabled=!state.busy,onClick={
                         password=""

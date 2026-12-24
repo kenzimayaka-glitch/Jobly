@@ -73,12 +73,29 @@ class NativeCareerSystemGestureTest {
         }
         compose.runOnIdle { control.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, witness) }
         try {
-            gesture.dragFromLeft()
-            try {
-                compose.waitUntil(2_500) { controlProgress.get() > .05f }
-            } finally {
-                gesture.commit()
+            // Some API 35 emulator boots ignore the first edge touch after an IME window.
+            // Calibrate ONLY the empty activity. Never retry the Jobly interactions below.
+            instrumentation.waitForIdleSync()
+            var calibrated = false
+            for (attempt in 1..3) {
+                controlProgress.set(0f)
+                controlCommit.set(false)
+                gesture.dragFromLeft()
+                try {
+                    val deadline = SystemClock.uptimeMillis() + 2500L
+                    while (controlProgress.get() <= .05f && SystemClock.uptimeMillis() < deadline) {
+                        SystemClock.sleep(16)
+                    }
+                    calibrated = controlProgress.get() > .05f
+                    println("JOBLY_SYSTEM_EDGE_ATTEMPT=$attempt progress=${controlProgress.get()}")
+                } finally {
+                    if (calibrated) gesture.commit() else gesture.cancel()
+                }
+                if (calibrated) break
+                instrumentation.waitForIdleSync()
+                instrumentation.uiAutomation.waitForIdle(250L, 5000L)
             }
+            assertTrue("System control must yield predictive back progress", calibrated)
             compose.waitUntil(2_500) { controlCommit.get() }
             println("JOBLY_CAREER_SYSTEM_CONTROL=${controlProgress.get()}")
         } finally {

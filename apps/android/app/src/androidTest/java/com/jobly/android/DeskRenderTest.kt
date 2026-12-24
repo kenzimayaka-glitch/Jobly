@@ -31,6 +31,10 @@ class DeskRenderTest {
         val h="https://jobly.test"
         assertEquals("/cv-share/t1",shareApi(h+"/cv/share/t1",h))
         assertEquals("/recruiter/discover/k2",shareApi(h+"/recruiter/discover/k2",h))
+        assertEquals("job1" to "recruiter",parseJobLink(h+"/offre/job1?source=recruiter",h))
+        assertEquals("job2" to "discovery",parseJobLink(h+"/jobs/job2?source=discovery",h))
+        assertTrue(runCatching{parseJobLink(h+"/offre/job1?source=foreign",h)}.isFailure)
+        assertTrue(runCatching{parseJobLink(h+"/offre/job1",h)}.isFailure)
         val token="a".repeat(44)
         assertEquals("/shared/analytics/"+token,shareApi(h+"/shared/analytics/"+token,h))
         for(url in listOf(h+"@example.org/cv/share/t1",h+"/cv/share/..",h+"/shared/analytics/a",h+"/cv/share/a%2Fb",h+"/cv/share/x?u=t","http://jobly.test/cv/share/x",h+"/admin/accounts/x"))
