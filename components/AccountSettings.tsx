@@ -12,7 +12,6 @@ export default function AccountSettings({ ecosystem, backHref, accent = "blue" }
   const router = useRouter();
   const { mode: themeMode, setThemeMode } = useTheme();
   const [message, setMessage] = useState("");
-  const [notifications, setNotifications] = useState(true);
   const [privateProfile, setPrivateProfile] = useState<boolean | null>(null);
   const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [visibilityMessage, setVisibilityMessage] = useState("");
@@ -99,7 +98,7 @@ export default function AccountSettings({ ecosystem, backHref, accent = "blue" }
     </section>
     <section className="rounded-[24px] bg-white p-5 shadow-sm">
       <h2 className="font-heading text-lg font-extrabold">Préférences</h2>
-      <label className="mt-4 flex items-center justify-between gap-4 text-sm font-bold"><span>Notifications Jobly</span><button type="button" onClick={()=>setNotifications(v=>!v)} className={`h-7 w-12 rounded-full p-1 ${notifications ? "bg-jobly-blue" : "bg-slate-200"}`}><span className={`block h-5 w-5 rounded-full bg-white transition-transform ${notifications ? "translate-x-5" : ""}`}/></button></label>
+      <div className="mt-4 flex items-center justify-between gap-4 text-sm font-bold"><span>Notifications Jobly</span><a className="underline" href="/notifications">Gérer</a></div>
       {ecosystem === "TALENT" && <div className="mt-4">
         <div className="flex items-center justify-between gap-4 text-sm font-bold"><span>Masquer mon profil dans la découverte</span><button type="button" role="switch" aria-label="Masquer mon profil dans la découverte" aria-checked={privateProfile === true} disabled={privateProfile === null || visibilityBusy} onClick={changeVisibility} className={`h-7 w-12 rounded-full p-1 disabled:opacity-50 ${privateProfile ? "bg-jobly-blue" : "bg-slate-200"}`}><span className={`block h-5 w-5 rounded-full bg-white transition-transform ${privateProfile ? "translate-x-5" : ""}`}/></button></div>
         <p className="mt-2 text-xs leading-5 text-jobly-gray">Masque le profil dans la recherche de talents. Les liens publics de photos déjà partagés ne sont pas révoqués par ce réglage.</p>

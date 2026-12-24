@@ -89,6 +89,7 @@ internal object JoblyApi:JoblyTransport {
 
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var pendingOffer:JSONObject?=null
+    var pendingTalent:String?=null
     val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
     var institutionOnly=false; private set
     var canBootstrap=false; private set
@@ -98,7 +99,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var role=""; private set
     var owner=""; private set
     var name=""; private set
-    fun close(){pendingOffer=null;positions.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){pendingOffer=null;pendingTalent=null;positions.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())

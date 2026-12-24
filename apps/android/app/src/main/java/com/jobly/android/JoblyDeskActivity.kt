@@ -30,8 +30,8 @@ internal class JoblyDeskActivity: ComponentActivity(){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        val incoming=if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_VIEW)
-            nativeEntry(intent.dataString) else null
+        val incoming=if(savedInstanceState==null && intent.action==JoblyPush.ACTION) NativeEntry(alerts=true)
+            else if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_VIEW) nativeEntry(intent.dataString) else null
         intent.data=null
         val motion=android.provider.Settings.Global.getFloat(contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
         setContent { AlphaDesignTheme("system",motion=motion){ JoblyDesk(entry=incoming,onExit={finish()}) } }
@@ -46,6 +46,7 @@ internal class DeskLanguage(val english:Boolean){
         403->invoke("Accès refusé. Vérifiez vos droits et votre activation.","Access denied. Check permissions and activation.")
         404->invoke("Élément indisponible.","Item unavailable.")
         409->invoke("Les données ont changé. Actualisez avant de continuer.","Data changed. Refresh before continuing.")
+        410->invoke("Cette correspondance n’est plus disponible.","This match is no longer available.")
         429->invoke("Limite atteinte. Réessayez plus tard.","Limit reached. Try again later.")
         else->invoke("Réponse indisponible. Vérifiez votre connexion.","No response available. Check your connection.")
     }
@@ -61,6 +62,14 @@ internal class DeskLanguage(val english:Boolean){
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
+    val context=androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(role,session.owner){
+        if(role.isNotBlank() && JoblyPush.enabled(context) && JoblyPush.permitted(context)) {
+            try{if(session.call("/notifications/preferences").getJSONObject("preferences").optBoolean("push") && JoblyPush.hasConsentFor(context,session.owner))JoblyPush.activate(context,session) else JoblyPush.clearLocal(context)}
+            catch(e:CancellationException){throw e}catch(_:Exception){JoblyPush.clearLocal(context)}
+        }
+    }
+    LaunchedEffect(role,session.owner){if(role.isNotBlank())JoblyPush.observeRegistration(context,session)}
     DisposableEffect(session){onDispose{session.close()}}
     Surface(Modifier.fillMaxSize()){
         if(portal.isNotEmpty()){
@@ -141,11 +150,15 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
             }
-        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true){expired->
-            session.close()
-            launch=null
-            role=""
-            error=if(expired)t("Session expirée.","Session expired.") else ""
+        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true){expired->
+            JoblyPush.clearLocal(context)
+            scope.launch {
+                if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
+                session.close()
+                launch=null
+                role=""
+                error=if(expired)t("Session expirée.","Session expired.") else ""
+            }
         }
     }
 }
@@ -154,7 +167,7 @@ internal class DeskLanguage(val english:Boolean){
     Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
 }
 
-@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,logout:(Boolean)->Unit){
+@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,logout:(Boolean)->Unit){
     if(session.institutionOnly){
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
@@ -175,7 +188,7 @@ internal class DeskLanguage(val english:Boolean){
     }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
-    var history by remember{mutableStateOf(if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
+    var history by remember{mutableStateOf(if(startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS)listOf(home,Desk.ALERTS) else if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
     val page=history.last()
     var menu by remember{mutableStateOf(false)}
     var dashboard by remember{mutableStateOf(home==Desk.HOME)}
@@ -310,8 +323,8 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
     var data by remember{mutableStateOf<JSONObject?>(null)}
     var rows by remember{mutableStateOf(emptyList<JSONObject>())}
-    var selected by remember{mutableStateOf<JSONObject?>(if(page==Desk.JOBS)session.pendingOffer else null)}
-    LaunchedEffect(page){if(page==Desk.JOBS)session.pendingOffer=null}
+    var selected by remember{mutableStateOf<JSONObject?>(if(page==Desk.JOBS)session.pendingOffer else if(page==Desk.PEOPLE)session.pendingTalent?.let{JSONObject().put("userId",it)} else null)}
+    LaunchedEffect(page){if(page==Desk.JOBS)session.pendingOffer=null;if(page==Desk.PEOPLE)session.pendingTalent=null}
     var error by remember{mutableStateOf("")}
     var notice by remember{mutableStateOf("")}
     var saving by remember{mutableStateOf(false)}
@@ -368,7 +381,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(notice.isNotBlank())DeskNotice(notice)
             if(page==Desk.NEW||page==Desk.OFFERS)JobForm(session,t,row,saving,write)
             else if(page==Desk.SUPPORT)TicketForm(session,t,row,saving,write)
-            else if(row!=null)DeskDetail(session,t,page,row,saving,write,expired)
+            else if(row!=null)DeskDetail(session,t,page,row,saving,write,expired,open)
         }
         return
     }
@@ -388,6 +401,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
+        if(page==Desk.ALERTS)item{JoblyAlertPreferences(session,t)}
         if(page==Desk.JOBS)item{OfferLink(t){selected=it}}
         if(page==Desk.RADAR)item{
             Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
@@ -534,7 +548,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
         }}){Text(if(row==null)t("Envoyer au support","Send to support") else t("Répondre","Reply"))}
 }
 
-@Composable private fun DeskDetail(session:JoblySession,t:DeskLanguage,page:Desk,r:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit){
+@Composable private fun DeskDetail(session:JoblySession,t:DeskLanguage,page:Desk,r:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit,open:(Desk)->Unit){
     if(page==Desk.CASES){ThreadMessages(r,t);return}
     Text(entryTitle(page,r),style=MaterialTheme.typography.headlineSmall)
     when(page){
@@ -649,6 +663,31 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
         Desk.ALERTS->{
             Text(r.field("body"))
             Text(r.field("createdAt"))
+            val link=r.field("link")
+            val destination=when {
+                link.startsWith("/jobs/") && session.role=="talent" -> Desk.JOBS
+                link=="/recruiter/talents" || link.startsWith("/recruiter/talents/profile?userId=") -> Desk.PEOPLE
+                link in setOf("/recruiter/candidatures","/recruiter/applications") -> Desk.INBOX
+                link in setOf("/candidatures","/applications") -> Desk.FILES
+                link=="/events" || link.startsWith("/events/") -> Desk.EVENTS
+                link=="/communities" || link.startsWith("/communities/") -> Desk.GROUPS
+                link=="/campus" || link.startsWith("/campus/") -> Desk.CAMPUS
+                link.startsWith("/career") -> Desk.CAREER
+                link.startsWith("/ai/") -> Desk.JIA
+                link=="/abonnement" -> Desk.PLAN
+                link=="/support" -> Desk.SUPPORT
+                link=="/settings" -> Desk.SECURITY
+                else -> null
+            }
+            if(destination!=null && destination in Desk.allowed(session.role))Button(enabled=!busy,onClick={write{
+                val reply=session.call("/notifications","PATCH",JSONObject().put("id",localId(r.getString("id"))).put("open",true))
+                if(reply.optBoolean("stale")||reply.field("destination").isBlank())throw JoblyFailure(410)
+                val verified=reply.field("destination")
+                check(verified==link)
+                if(destination==Desk.JOBS)parseJobLink(BuildConfig.JOBLY_BASE_URL+verified,BuildConfig.JOBLY_BASE_URL).let{session.pendingOffer=JSONObject().put("id",it.first).put("source",it.second)}
+                if(destination==Desk.PEOPLE && verified.startsWith("/recruiter/talents/profile?userId="))session.pendingTalent=localId(verified.substringAfter("?userId="))
+                open(destination)
+            }}){Text(t("Ouvrir","Open"))}
             if(r.isNull("readAt"))Button(enabled=!busy,onClick={write{
                 val id=localId(r.getString("id"))
                 val result=session.call("/notifications","PATCH",JSONObject().put("id",id)).getJSONObject("notification")

@@ -105,3 +105,7 @@ Les préfixes SHA-256 des 24 contenus concordent avec le [prompt Jobly](JOBLY-PR
 | 22 Wueprey | `1b8afcb94ddd` | Appel à l’action de parrainage |
 | 23 Zee Palm Booking App | `9c4bea52281b` | Passage de la liste à l’offre |
 | 24 Zee Uber Eats | `00f9d5af46d5` | Recherche et suivi de dossier |
+
+## Extension • Notifications 360° (24/12)
+
+Le [registre Notifications 360°](JOBLY-NOTIFICATIONS-360-20261224.md) précise le projet Firebase Spark, les deux empreintes commerciales, le transport FID, les alertes bilatérales à 90 % sur score réel, les rappels ciblés, les préférences et leur qualification. Le binaire antérieur à Firebase ne doit pas être signé comme version commerciale. Production et réception physique ne sont pas assimilées à la syntaxe ou aux tests transactionnels.

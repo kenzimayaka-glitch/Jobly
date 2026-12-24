@@ -5,7 +5,7 @@ export function notificationDestination(value:unknown):string|null{
   const u=new URL(value,"https://jobly.invalid");
   if(u.origin!=="https://jobly.invalid"||/%(?:2f|5c|00)/i.test(u.pathname))return null;
   const path=u.pathname;
-  if(!/^\/(?:dashboard|jobs|candidatures|career-os|career-brain|career-journey|ai|talent|recruiter|partner|abonnement|bons-plans|events|communities|campus|support|settings|institution)(?:\/|$)/.test(path))return null;
+  if(!/^\/(?:dashboard|jobs|candidatures|applications|opportunities|career|download|career-os|career-brain|career-journey|ai|talent|recruiter|partner|abonnement|bons-plans|events|communities|campus|support|settings|institution)(?:\/|$)/.test(path))return null;
   return path+u.search+u.hash;
  }catch{return null;}
 }

@@ -1,3 +1,11 @@
 .vercel
 
 /runtime/jia-voice/
+
+/apps/android/app/google-services.json
+/node_modules/
+/apps/android/.gradle/
+/apps/android/.kotlin/
+/apps/android/app/build/
+/supabase/.temp/
+/tsconfig.tsbuildinfo

@@ -1,0 +1,175 @@
+package com.jobly.android
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+
+/** Never persist an access token or display the plaintext contents of an account alert. */
+internal object JoblyPush {
+    const val ACTION = "com.jobly.android.OPEN_ALERTS"
+    private const val CHANNEL = "jobly-account-notifications"
+    private val fidPattern=Regex("[A-Za-z0-9_-]{22}")
+    private val noticePattern=Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+    private val ids=MutableStateFlow("")
+    private fun storage(context:Context)=context.getSharedPreferences("jobly_push",Context.MODE_PRIVATE)
+    fun hasConsentFor(context:Context,owner:String)=owner.isNotBlank()&&storage(context).getString("owner","")==owner
+    fun permitted(context:Context)=Build.VERSION.SDK_INT<33 ||
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+    fun enabled(context:Context)=BuildConfig.JOBLY_FCM_ENABLED && context.packageName=="com.jobly.android" &&
+        BuildConfig.JOBLY_BASE_URL=="https://jobly-c0651.vercel.app"
+    private fun initialize(context:Context):FirebaseMessaging? {
+        if(!enabled(context))return null
+        if(FirebaseApp.getApps(context).none{it.name==FirebaseApp.DEFAULT_APP_NAME}) {
+            FirebaseApp.initializeApp(context,FirebaseOptions.Builder()
+                .setApplicationId("1:158734275847:android:7995c18ef404cc293961a2")
+                .setProjectId("jobly-276db").setGcmSenderId("158734275847")
+                .setApiKey(BuildConfig.JOBLY_FCM_API_KEY).build())
+        }
+        return FirebaseMessaging.getInstance()
+    }
+    private fun channel(context:Context):NotificationManager {
+        val manager=context.getSystemService(NotificationManager::class.java)
+        val french=java.util.Locale.getDefault().language!="en"
+        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(CHANNEL,if(french)"Actualités de votre compte" else "Your account updates",NotificationManager.IMPORTANCE_DEFAULT))
+        return manager
+    }
+    fun onRegistered(context:Context,id:String) {
+        if(!enabled(context)||!fidPattern.matches(id))return
+        storage(context).edit().putString("fid",id).apply()
+        ids.value=id
+    }
+    suspend fun activate(context:Context,session:JoblySession):Boolean {
+        if(!enabled(context)||!permitted(context)||session.owner.isBlank())return false
+        val owner=session.owner
+        val prefs=storage(context)
+        // Block notifications from the previous account before network binding.
+        prefs.edit().putBoolean("bound",false).apply()
+        channel(context)
+        val messenger=initialize(context)?:return false
+        ids.value=""
+        runCatching { messenger.register() }.getOrElse{return false}
+        val fid=withTimeoutOrNull(12000){ids.first{fidPattern.matches(it)}}?:return false
+        if(session.owner!=owner)return false
+        return bind(context,session,owner,fid)
+    }
+    private suspend fun bind(context:Context,session:JoblySession,owner:String,fid:String):Boolean{
+        if(owner.isBlank()||session.owner!=owner||!fidPattern.matches(fid))return false
+        val prefs=storage(context)
+        prefs.edit().putBoolean("bound",false).apply()
+        val reply=try{session.call("/notifications/device","POST",JSONObject().put("fid",fid).put("platform","android"))}
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(e:Exception){return false}
+        if(!reply.optBoolean("ok")||session.owner!=owner)return false
+        prefs.edit().putBoolean("bound",true).putString("owner",owner).putString("boundFid",fid).apply()
+        return true
+    }
+    /** Rotation callbacks are synchronized only while the same authenticated account is active. */
+    suspend fun observeRegistration(context:Context,session:JoblySession){
+        val owner=session.owner
+        ids.collect{fid->
+            if(fidPattern.matches(fid)&&permitted(context)&&session.owner==owner&&hasConsentFor(context,owner)
+                && storage(context).getString("boundFid","")!=fid)bind(context,session,owner,fid)
+        }
+    }
+    fun clearLocal(context:Context){
+        storage(context).edit().putBoolean("bound",false).remove("fid").remove("owner").remove("boundFid").apply()
+        ids.value=""
+        val manager=context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter{it.tag?.startsWith("jobly-push:")==true}.forEach{manager.cancel(it.tag,it.id)}
+        if(enabled(context)&&FirebaseApp.getApps(context).isNotEmpty())runCatching{FirebaseMessaging.getInstance().unregister()}
+    }
+    suspend fun deactivate(context:Context,session:JoblySession){
+        clearLocal(context)
+        try { session.call("/notifications/device","DELETE") }
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){} // Local delivery is disabled even if disconnecting offline.
+    }
+    fun show(context:Context,id:String){
+        if(!enabled(context)||!permitted(context)||!noticePattern.matches(id)||!storage(context).getBoolean("bound",false))return
+        val french=java.util.Locale.getDefault().language!="en"
+        val intent=Intent(context,JoblyDeskActivity::class.java).setAction(ACTION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending=PendingIntent.getActivity(context,0,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder=if(Build.VERSION.SDK_INT>=26)Notification.Builder(context,CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
+        val n=builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Jobly").setContentText(if(french)"Une nouvelle notification vous attend." else "You have a new notification.")
+            .setContentIntent(pending).setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setAutoCancel(true).build()
+        channel(context).notify("jobly-push:"+id,0,n)
+    }
+}
+class JoblyMessagingService:FirebaseMessagingService(){
+    override fun onRegistered(installationId:String){JoblyPush.onRegistered(applicationContext,installationId)}
+    override fun onMessageReceived(message:RemoteMessage){message.data["id"]?.let{JoblyPush.show(applicationContext,it)}}
+    override fun onUnregistered(installationId:String){ /* FID may be re-used on the next authenticated opt-in. */ }
+}
+
+@androidx.compose.runtime.Composable
+internal fun JoblyAlertPreferences(session:JoblySession,t:DeskLanguage){
+    val context=androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val scope=androidx.compose.runtime.rememberCoroutineScope()
+    var settings by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf<JSONObject?>(null)}
+    var message by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf("")}
+    var busy by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf(false)}
+    var expanded by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf(false)}
+    fun change(key:String,value:Boolean){
+        if(busy)return
+        busy=true
+        scope.launch {
+            try {
+                if(key=="push"&&!value)JoblyPush.deactivate(context,session)
+                val next=session.call("/notifications/preferences","PATCH",JSONObject().put(key,value)).getJSONObject("preferences")
+                settings=next
+                if(key=="push"&&value&&!JoblyPush.activate(context,session)){
+                    message=t("Notification non activée sur cet appareil. Réessayez.","Notifications not activated on this device. Retry.")
+                }else message=""
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){message=t("Réglage indisponible.","Setting unavailable.")}
+            finally{busy=false}
+        }
+    }
+    val permission=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()){allowed->
+        if(allowed)change("push",true) else message=t("Autorisation refusée. Les notifications restent dans Jobly.","Permission denied. Updates remain in Jobly.")
+    }
+    androidx.compose.runtime.LaunchedEffect(session.owner){
+        try{settings=session.call("/notifications/preferences").getJSONObject("preferences")}
+        catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){message=t("Préférences indisponibles.","Preferences unavailable.")}
+    }
+    val value=settings
+    androidx.compose.foundation.layout.Column {
+        androidx.compose.material3.TextButton(onClick={expanded=!expanded}){androidx.compose.material3.Text(t("Régler mes notifications","Notification preferences"))}
+        if(value!=null && expanded){
+            androidx.compose.material3.Text(t("Les alertes compatibles sont créées dans Jobly ; les autres réglages contrôlent les alertes téléphone.","Match alerts are created in Jobly; other settings control phone alerts."))
+            val labels=mapOf("matching" to t("Compatibilité ≥ 90 %","Match ≥ 90%"),"applications" to t("Candidatures","Applications"),
+             "recruitment" to t("Recrutement","Recruitment"),"messages" to t("Messages","Messages"),"support" to t("Assistance","Support"),
+             "billing" to t("Abonnements et paiements","Billing"),"security" to t("Sécurité","Security"),"events" to t("Événements et formations","Events and training"),
+             "community" to t("Communautés","Communities"),"jia" to "J’IA","updates" to t("Mises à jour","Updates"),"other" to t("Autres","Other"))
+            androidx.compose.material3.TextButton(enabled=!busy&&JoblyPush.enabled(context),onClick={
+                if(value.optBoolean("push")&&JoblyPush.hasConsentFor(context,session.owner))change("push",false)
+                else if(JoblyPush.permitted(context))change("push",true)
+                else if(Build.VERSION.SDK_INT>=33)permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }){androidx.compose.material3.Text(if(value.optBoolean("push")&&JoblyPush.hasConsentFor(context,session.owner))t("Désactiver les alertes téléphone","Turn off phone alerts") else t("Activer les alertes téléphone","Enable phone alerts"))}
+            labels.forEach{(key,label)->androidx.compose.material3.TextButton(enabled=!busy,onClick={change(key,!value.optBoolean(key,true))}){
+                androidx.compose.material3.Text(label+" : "+if(value.optBoolean(key,true))t("Activé","On") else t("Désactivé","Off"))
+            }}
+        }
+        if(message.isNotBlank())androidx.compose.material3.Text(message)
+    }
+}

@@ -1,4 +1,6 @@
 import java.net.URI
+import groovy.json.JsonSlurper
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -14,6 +16,30 @@ val joblyHost = URI(joblyBaseUrl).let { uri ->
     require(uri.scheme == "https" && uri.host != null && uri.userInfo == null) { "Jobly URL must be HTTPS with a valid host" }
     uri.host
 }
+
+// The client configuration is injected by Jenkins; never include a server key.
+val fcmConfig = providers.environmentVariable("JOBLY_GOOGLE_SERVICES_JSON_B64").orNull?.let {
+    String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+} ?: layout.projectDirectory.file("google-services.json").asFile.takeIf { it.isFile }?.readText()
+val fcm = fcmConfig?.let { raw ->
+    val json = JsonSlurper().parseText(raw) as Map<*, *>
+    require(json["type"] != "service_account") { "Client configuration expected" }
+    val project = json["project_info"] as Map<*, *>
+    val clients = json["client"] as List<*>
+    val client = clients.filterIsInstance<Map<*, *>>().single { c ->
+        val info = c["client_info"] as Map<*, *>
+        (info["android_client_info"] as Map<*, *>)["package_name"] == "com.jobly.android"
+    }
+    val info = client["client_info"] as Map<*, *>
+    require(project["project_id"] == "jobly-276db" && project["project_number"] == "158734275847" &&
+        info["mobilesdk_app_id"] == "1:158734275847:android:7995c18ef404cc293961a2") { "Wrong Jobly Firebase identity" }
+    val api = (client["api_key"] as List<*>).first() as Map<*, *>
+    val key = api["current_key"] as String
+    require(key.matches(Regex("[A-Za-z0-9_-]{20,150}")))
+    key
+}
+val joblyPushEnabled = fcm != null && joblyHost == "jobly-c0651.vercel.app"
+fun quoted(value: String) = "\"$value\""
 
 // Package the existing official portrait layers, not the video clips.
 val welcomePortraitAssets = layout.buildDirectory.dir("generated/joblyWelcomeAssets")
@@ -43,6 +69,8 @@ android {
         versionName = "0.1.0"
         manifestPlaceholders["joblyHost"] = joblyHost
         manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !joblyHost.equals("jobly-c0651.vercel.app",true))).toString()
+        buildConfigField("boolean", "JOBLY_FCM_ENABLED", joblyPushEnabled.toString())
+        buildConfigField("String", "JOBLY_FCM_API_KEY", quoted(fcm.orEmpty()))
         buildConfigField("String", "JOBLY_BASE_URL", "\"$joblyBaseUrl\"")
     }
 
@@ -60,6 +88,8 @@ android {
         create("designDemo") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".designdemo"
+            buildConfigField("boolean", "JOBLY_FCM_ENABLED", "false")
+            buildConfigField("String", "JOBLY_FCM_API_KEY", quoted(""))
             versionNameSuffix = "-design-demo"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("debug")
@@ -99,6 +129,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.work:work-runtime:2.10.1")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 
     // A04-P2 isolated Alpha GPU laboratory; no production dependency yet.
     debugImplementation("com.google.android.filament:filament-utils-android:1.68.5")

@@ -6,7 +6,7 @@ import org.json.JSONObject
 // Only retain the validated fields in memory. No remote call or submission on receipt.
 internal class NativeEntry(
     val page:String="", val share:String="", val referral:String="",
-    val offer:Pair<String,String>?=null, val jobs:Boolean=false
+    val offer:Pair<String,String>?=null, val jobs:Boolean=false,val alerts:Boolean=false
 ){
     fun applyTo(session:JoblySession){
         if(!jobs || session.role!="talent" || session.institutionOnly)return
