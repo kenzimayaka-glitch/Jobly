@@ -1,10 +1,10 @@
-# 24/12/2026 — Jobly Android QA • Candidat cebc088c
+# 24/12/2026 — Jobly Android • Candidat natif optimisé, diffusion en attente
 
-[Continuité des BULKS 02 à 06](docs/design/JOBLY-BULKS-20261224.md) et [registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md).
+[Continuité et preuves](docs/design/JOBLY-BULKS-20261224.md) et [registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md).
 
-La [CI globale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) a réussi 199 essais Android sur deux émulateurs et 33 contrôles serveur. Les campagnes Career et candidature recouvrent ces résultats. Les 34 chemins auparavant hors de l’espace direct sont désormais associés à du code Android. Les 536 captures sur données fictives couvrent 117 identifiants, dont 86 destinations de menu et 31 autres accès ou étapes. Les menus ont été capturés sur bb36091f, les étapes et détails sur cebc088c.
+Android c46e1f65, APK non signé f9472ff9, serveur de recette 16257c58 et contrôle de reprise 2b5b879e. 202 tests Android distincts ont réussi sur émulateur, dont le retour système sur relance. Les deux suites de 201 se recouvrent. Le lanceur natif de la variante nativeRc, les liens, les avis Talent et la reprise des écrans publics progressent. Les captures de cebc088c et bb36091f restent des preuves antérieures.
 
-**Validation métier ouverte.** Le serveur de prévisualisation isolé et protégé a passé les contrôles JOBLY-E2E, y compris le stockage privé et le nettoyage des données de test. Il reste à relier le client Android à cette prévisualisation avec un accès autorisé, puis à qualifier les 14 scénarios de vues et de candidature. Les fonctions restantes sont listées par destination. Vérifier aussi les courriels, les liens, la reprise, les gestes, TalkBack et la correspondance avec les 24 références. Le démarrage distribué reste hybride. Production inchangée. Aucun APK commercial.
+**Ne pas distribuer cet APK.** Les contrôles des prérequis donnent 9/9 sur JOBLY-E2E et 3/9 sur JOBLY-PROD. La migration des vues et candidatures est préparée et répétée en recette avec annulation. Aucun changement de production. Restent la parité des parcours signalés, les 14 cas connectés depuis Android, la qualification visuelle et physique, la signature éditeur et le déploiement contrôlé. L’ancienne entrée hybride reste celle de la version historique.
 
 # 22/12/2026 — Ajout documentaire ciblé : vues d'offres et candidature en un clic
 

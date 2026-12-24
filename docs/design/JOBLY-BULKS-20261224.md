@@ -1,56 +1,51 @@
-# Jobly Android • Continuité du 24 décembre 2026
+# Jobly Android • Préparation commerciale du 24 décembre 2026
 
-**La validation fonctionnelle des 117 destinations reste ouverte.** Reprendre sur [la branche QA](https://github.com/kenzimayaka-glitch/Jobly/tree/qa/jobly-bulk3-native-application-20261221) avec le [candidat Android cebc088c](https://github.com/kenzimayaka-glitch/Jobly/commit/cebc088c93f3d1602be04cd9151fa18020b62d67). Le [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/68755e404da6783458c5191185646a74f7c9c84f/docs/design/JOBLY-BULKS-20261224.md) conserve les résultats du candidat 9adf1ddc. La production, la branche principale et les paiements réels restent hors périmètre.
+**Version commerciale non validée.** [Registre des 117 destinations](JOBLY-117-QA-20261224.md) et [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/e77f788ceff66edb3d454364aea6d1954560cbf5/docs/design/JOBLY-BULKS-20261224.md). Conserver la branche QA. La version publiée n’a pas été modifiée.
 
-Le [registre de reprise](JOBLY-117-QA-20261224.md) recense **86 destinations de menu et 31 autres accès ou étapes**. Les 34 lignes précédemment hors espace direct sont maintenant rattachées à du code Android. Cela comprend des lectures seules, des liens saisis manuellement et des écrans limités à un cas précis. Le décompte des points d’entrée reste distinct de la parité fonctionnelle.
+## Candidat et preuves
 
-## Résultats de la campagne
-
-| Campagne | Résultat | Portée |
+| Périmètre | Preuve obtenue | Limite |
 |---|---|---|
-| [Android QA](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) | 199/199 | 198 essais sur le premier émulateur et un essai du retour système sur le second. Aucun test ignoré. |
-| [Career Journey](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236708) | 198/198 | Contrôle redondant des parcours Android sans le geste isolé. |
-| [Candidature et suivi](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236896) | 10/10 | Série spécialisée à ne pas ajouter au total. |
-| [Contrats serveur](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236704) | 31 + 2 | Accès, offres, prévisualisation, inventaire des routes, navigation et détail d’offre. |
-| [Captures](#captures-et-périmètre-de-la-revue) | 536 images | Les 117 identifiants ont quatre variantes chacun. Plusieurs rôles utilisent les mêmes routes. |
+| Android [c46e1f65](https://github.com/kenzimayaka-glitch/Jobly/commit/c46e1f65be0fac764b686d80e6ea9a4a58bcf2e5) | [Suite générale](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609505046) et [Career](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609505242) avec les 201 mêmes tests, sans échec ni omission. [Candidature](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609505263) 10/10. | Les rapports XML 17777599290 et 17778189521 contiennent les mêmes couples classe et méthode. Ne pas additionner ces campagnes. |
+| Retour système | [Relance réussie](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609505046/job/159526859466) avec annulation conservant le contexte et retour validé une seule fois. Rapport 17778444271, soit 202 tests Android distincts avec les 201 précédents. | Le premier essai a dépassé 2,5 s en attente de la progression à la ligne 135. Une relance a rencontré une erreur 429 de Maven Central avant exécution. Conserver la surveillance de cet essai intermittent. |
+| [APK optimisé f9472ff9](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609919384) | Compilation R8, contrôle du manifeste, installation avec signature éphémère et trois ouvertures sur Android 15 hors réseau. | Le code Android est celui de c46e1f65. Le test du lanceur a été corrigé après deux échecs de résolution avec le démarrage implicite forcé. |
+| Reprise et lisibilité | [Reprise hors connexion](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51611603421) sur le même binaire. Quatre redémarrages forcés sans réapparition des liens de test. Domaine étranger refusé. Préremplissage du partage en sombre et du parrainage en clair sur 360 × 640 dp à 150 %. | Les contrôles de présence dans la hiérarchie d’accessibilité ne valident pas la qualité visuelle ni TalkBack. |
+| Serveur | 35 + 2 contrôles CI sur c46e1f65. 36 contrôles locaux, dont le nouveau verrou d’activation des offres, sur les sources de [16257c58](https://github.com/kenzimayaka-glitch/Jobly/commit/16257c58c8943aa290af502414e194c1b8d0eba7). | [Prévisualisation protégée](https://jobly-c0651-ps0p4kea8-portfolio-5555.vercel.app) prête sur 16257c58. Aucun accès anonyme ajouté. |
 
-Sur le candidat précédent, Maven Central a répondu 429 pendant la préparation du geste système. Un autre essai a dépassé 15 secondes après le clic de retour depuis le téléchargement. Le lanceur interrompt maintenant le chargement de la page publique à sa fermeture. Le test attend que la fenêtre soit active avant de déclencher un vrai clic. La précédente suite générale avait aussi dépassé son délai sur l’activation simulée. L’activation et la sortie du téléchargement passent sur les deux émulateurs des suites de 198 essais. Leurs rapports XML contiennent les mêmes 198 couples classe et méthode. Le troisième émulateur valide le geste isolé. Les résultats ne se cumulent pas entre campagnes.
+L’[artefact 17778261503](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51609919384/artifacts/17778261503) est non signé. Paquet `com.jobly.android`, code de version 1 et version 0.1.0. Empreinte SHA-256 du fichier APK vérifiée après transfert.
 
-## BULKS 02 à 06
+```text
+998aa2b17c2c7bd16b7e0a7fc9f5bb8bf8816d547858b692e7c20961df031766
+```
 
-| Lot | Changements de cette passe | Travail restant |
-|---|---|---|
-| 02 | Entrée Android de test indépendante du conteneur hybride, inscription par e-mail, activation, récupération, filtre de rôle et espace établissement limité. Recherche, filtre et page reviennent en mémoire dans la session. | Éprouver les courriels réels, l’inscription interrompue, les redirections OAuth/PKCE et le changement d’espace. Restaurer les brouillons après arrêt du processus sans conserver d’identifiants. |
-| 03 | 17 nouvelles entrées de menu, relecture de candidature, accès aux listes officielles, création d’événement, lecture du paiement associé ou retrouvé par référence, démarches de mobilité et contrôle du pass. | Compléter les fonctions indiquées dans le registre. Vérifier notamment l’attribution effective du parrainage, les validations de paiement simulées, les exports, les pièces, les droits institutionnels et le contrôle assisté des formulaires. |
-| 04 | CV PDF synthétique d’une page lisible, contrôle de propriété, test d’offre fermée, intervalle UTC précédent et absence d’accès direct aux reçus. | Qualifier les 14 scénarios sur Android connecté au serveur de recette selon le tableau ci-dessous. |
-| 05 | Réemploi de l’accueil Talent, du menu et des recommandations dans la session directe. Portrait privé du seul compte, repli sans portrait, contrôle de taille, navigation et recherche. | Filmer la comparaison avec les 24 références, vérifier les textes résiduels, les thèmes et langues en combinaison inverse, TalkBack, les gestes, les cibles tactiles et les performances sur les appareils visés. |
-| 06 | Contrôle du focus par fenêtre système, preuve de retour annulé et confirmé sur émulateur, contrôle des liens, reprise de lecture après panne simulée et purge de session. | Réception et reprise après interruption réelle, coupures pendant une écriture et qualification finale sur appareil. |
+## BULKS 02 et 03 • Accès et métier
 
-## Intégration et limites de sécurité
+La variante `nativeRc` utilise JoblyDeskActivity comme lanceur et retire MainActivity du manifeste fusionné. La variante historique reste inchangée dans son mode de démarrage. La réception de texte partagé par ACTION_SEND du conteneur historique ne figure pas dans le manifeste natif. Vérifier la reprise de la preuve SMS avant remplacement. Contrôler les permissions requises, la réception marchand et l’actualisation d’une installation existante.
 
-La compilation Android de test utilise `https://jobly.test` et des doublures. Pour la recette connectée, l’entrée dédiée du paquet debug accepte `-PjoblyNativeQa=true` avec `-PjoblyBaseUrl` sur une origine HTTPS de recette autorisée, différente de l’origine historique de production. La version distribuée garde son démarrage hybride. Ne pas distribuer l’APK de simulation.
+Les liens HTTPS reçus contrôlent l’origine et le format. L’offre et sa source attendent la connexion Talent. Un partage préremplit le lien sans consultation automatique. Le pass conserve sa fenêtre protégée. Le parrainage préremplit le code. L’association Digital Asset Links du domaine avec le certificat définitif, l’attribution effective et le trajet après connexion restent ouverts. L’inscription native impose le projet correspondant à l’environnement, le drapeau d’identité V2 et, en production, une activation explicite par JOBLY_NATIVE_SIGNUP_ENABLED. Aucun changement des variables de production. Les portraits autorisent uniquement le stockage propre à la cible et au propriétaire.
 
-La [prévisualisation protégée](https://jobly-c0651-isl8q3v4s-portfolio-5555.vercel.app) du [serveur ccdf1027](https://github.com/kenzimayaka-glitch/Jobly/commit/ccdf1027c562e785daf0de2e9303258574a33265) est prête. Les modifications ultérieures portent sur Android et ses tests. Le contrôle de compilation a vérifié la branche, l’environnement de prévisualisation, la référence JOBLY-E2E, les rôles des clés et les deux URL SQL. Les réglages de cette branche sont réservés aux prévisualisations. Les intégrations externes de production sont neutralisées dans cette configuration. Aucun secret ne figure dans cette documentation.
+J-052 dispose désormais d’un formulaire de notation, d’une confirmation, d’une relecture privée et de la modification de son propre avis. Le contrat natif cible la fonction SQL à huit paramètres et contrôle le propriétaire ainsi que la clôture. La voie historique des rapports utilise encore des champs incompatibles. Ne pas la confondre avec la nouvelle voie candidate. Les tests du gestionnaire de route utilisent des doublures. Le [test transactionnel](../../supabase/JOBLY-E2E-REVIEW-TEST.sql) a réussi sur JOBLY-E2E avec refus du dossier ouvert, du tiers et de la note invalide, puis création et modification sans doublon. Le test Compose avec transport simulé a vérifié la confirmation et la relecture.
 
-Le contrôle HTTP via la connexion Vercel a confirmé le refus sans session Jobly pour `/api/me`, `/api/recruiter/jobs`, `/api/applications`, `/api/institution/mobility/dashboard` et `/api/mobility/partner/assignments` (401). Le lien public invalide renvoie 404. Les six réponses JSON interdisent le cache. La cible de l’essai avec comptes temporaires a été désactivée après le contrôle. Pour une autre recette connectée, prévoir un accès Android authentifié à la prévisualisation protégée. Ne jamais placer de secret Vercel dans l’APK ou les sorties publiques de CI.
+## BULK 04 • Vues, candidatures et prérequis
 
-Les [contrôles de prévisualisation](../../scripts/jobly-immersive-preview-gate.mjs) refusent une branche ou une base inattendue et des services externes actifs. L’[essai intégré](../../scripts/jobly-android-integration.cjs) requiert un commit de recette explicitement désigné. Il appelle les gestionnaires de route côté serveur directement, avec des comptes temporaires. Il ne constitue pas une preuve de traversée du réseau depuis un téléphone.
+La [migration préparée](../../supabase/release/jobly-native-offers.sql) et sa [répétition isolée](../../supabase/release/jobly-native-offers-probe.sql) concernent les vues et les reçus privés. La répétition a retourné OK sur JOBLY-E2E avec annulation et vérification de la disparition du schéma temporaire. Le [contrôle en lecture seule](../../supabase/release/jobly-native-preflight.sql) donne neuf conditions satisfaites en recette, trois en production. JOBLY-PROD possède la fonction de quota, la fonction d’avis et le stockage privé des CV. Il manque les tables jobly_detail_views et jobly_direct_receipts et les fonctions jobly_android_offer et jobly_view_counts. Les deux contrôles de droits associés ne peuvent donc pas réussir. Aucune migration de production appliquée.
 
+Le serveur des offres requiert désormais le bon projet et un drapeau distinct JOBLY_NATIVE_OFFERS_ENABLED en production. Ne pas activer avant revue de la conservation des CV, migration contrôlée et recette connectée. La prévisualisation dpl_9wpdKi2bPWMkfyc74JdmGR2yVtn4 a exécuté les gestionnaires serveur sur JOBLY-E2E avec comptes temporaires, stockage et PDF privé. La variable d’exécution limitée au commit a été remise sur disabled pour la branche de recette.
 
-## Captures et périmètre de la revue
+```text
+JOBLY_QA views=zero,no-prefetch,concurrent-dedup,owner
+JOBLY_QA apply=private-pdf,consent,changed-session,stale-cv,concurrent-dedup,reconcile,talent,ats,owner,bytes
+JOBLY_QA cleanup=ok
+JOBLY_QA integration=ok
+```
 
-Les essais utilisent `fr` clair à 100 %, `fr` sombre à 150 %, `en` sombre à 100 % et `en` clair à 150 %. Les rôles partagés et les variantes d’une même destination ne créent pas de nouveaux identifiants. Les images JPEG résultent d’une capture Compose réduite à 540 pixels de large avec des données synthétiques. Le registre conserve les états historiques. Les images de contenu ne montrent pas toute la navigation ni le défilement.
+Contrôle après nettoyage effectué en SQL. Zéro compte temporaire correspondant, zéro offre de cette campagne et zéro nouveau CV dans la fenêtre de contrôle. Les requêtes sans session Jobly via Vercel ont reçu six 401 et un 404 pour le lien de liste invalide, sans cache. Reprendre les quatorze cas ci-dessous sur Android avec accès autorisé à la prévisualisation. Aucune clé de prévisualisation ne doit être embarquée dans le paquet.
 
-| Série | Échantillon et limites |
-|---|---|
-| [Menus bb36091f](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51537632521) | 408 images pour 102 couples rôle et route. Talent 44, recruteur 20, partenaire 20, administration 18. Les 86 routes distinctes sont rendues sur des données souvent vides. |
-| [Entrées et détails cebc088c](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539236728) | 68 images pour 17 routes dont l’accueil Talent déjà présent par menu. Les tests contrôlent la langue du bandeau au format standard. |
-| [Étapes intégrées cebc088c](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51539245612) | 60 images pour les quinze autres étapes, dont la récupération du compte, les liens et le paiement simulé. |
+## BULKS 05 et 06 • Qualification et signature
 
-La revue ciblée a révélé des libellés de domaines d’événements restés en français. Les 19 domaines et les quatre documents publics sont maintenant disponibles en anglais. Les textes juridiques initiaux demandent encore l’identité et les coordonnées de l’exploitant ainsi que les durées de conservation avant commercialisation. Après détection d’un texte français sur la bannière anglaise, les 14 accroches d’activation et de récupération ont été traduites. Les captures à 100 % contrôlent la première accroche, les accroches décoratives sont masquées à 150 %. Le tableau de bord Talent affiche une zone de portrait vide si le profil de recette n’a pas de photo. Les données du profil, les textes sur images et les états d’erreur restent à contrôler sur la version connectée.
+Les 536 images et les 24 références de la précédente campagne restent le point de comparaison. Elles ne certifient pas le nouveau formulaire ni les autres modifications. Restent les états métier détaillés au registre, les textes juridiques, le parcours OAuth/PKCE, les e-mails, les brouillons après interruption, le test de coupure pendant écriture, TalkBack, les animations et les appareils cibles.
 
-Les captures attestent d’une étape visible. Pour J-026, elles portent sur la saisie du code ou du lien d’inscription. Pour J-065 et J-086, elles montrent le choix du profil avant connexion. Pour J-093, elles s’arrêtent à la saisie du pass, la fenêtre protégée de résultat restant exclue. Pour J-064, elles montrent une consultation simulée, sans mouvement d’argent. Aucun crédit de parité intégrale ne doit être déduit de ces cas.
-
+Le [script de signature](../../scripts/release/sign-jobly.sh) attend une identité de publication existante, le certificat épinglé, le numéro de version approuvé et le condensat du binaire validé. Syntaxe et rejet d’un binaire différent testés. Aucune clé d’éditeur disponible dans cette passe. Aucun certificat de test à distribuer. Vérifier le numéro de version et la continuité avec le dernier APK distribué avant toute publication.
 
 ## BULK 04 • Quatorze scénarios du cahier
 
