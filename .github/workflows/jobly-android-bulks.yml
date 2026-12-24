@@ -22,13 +22,15 @@ jobs:
         with:
           gradle-version: '8.13'
       - working-directory: apps/android
-        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://qa.invalid
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://jobly.test
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
+          profile: pixel_6
+          target: google_apis
           working-directory: apps/android
           disable-animations: false
           script: |
@@ -37,7 +39,9 @@ jobs:
             adb shell settings put global animator_duration_scale 1
             adb shell settings get secure navigation_mode
             adb shell cmd overlay list | grep navbar
-            gradle --no-daemon :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://qa.invalid
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell dumpsys window policy | grep -i gesture || true
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
