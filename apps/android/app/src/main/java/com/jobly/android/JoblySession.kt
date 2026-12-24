@@ -89,6 +89,7 @@ internal object JoblyApi:JoblyTransport {
 
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
+    var institutionOnly=false; private set
     var canBootstrap=false; private set
     val recent=mutableMapOf<Desk,Pair<Long,List<String>>>()
     private var bearer=""
@@ -96,7 +97,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var role=""; private set
     var owner=""; private set
     var name=""; private set
-    fun close(){positions.clear();canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){positions.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
@@ -112,7 +113,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val uid=localId(me.getString("authUserId"))
         check(generation==ticket)
         when(scope){
-            "partner"->if(next!="partner")throw JoblyFailure(403)
+            "partner","talent","recruiter"->if(next!=scope)throw JoblyFailure(403)
             "institution"->{
                 if(Desk.INSTITUTE !in Desk.allowed(next))throw JoblyFailure(403)
                 val membership=transport.request(Desk.INSTITUTE.api,"GET",null,access)
@@ -122,6 +123,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
             else->throw JoblyFailure(403)
         }
         check(generation==ticket)
+        institutionOnly=scope=="institution"
         canBootstrap=response.optJSONObject("capabilities")?.optBoolean("canBootstrap")==true
         owner=uid
         name=me.field("firstName").ifBlank{me.field("displayName")}

@@ -49,13 +49,13 @@ test("each declared role has five distinct primary tabs and documented access",(
     }
   }
   assert.equal(covered.size,menu.size);
-  assert.equal(covered.size,69);
-  assert.equal(catalog.filter(x=>x.origin==="Web" && x.entry==="Hors nouvel espace").length,9);
-  assert.equal(catalog.filter(x=>x.entry==="Hors nouvel espace").length,34);
+  assert.equal(covered.size,86);
+  assert.equal(catalog.filter(x=>x.origin==="Web" && x.entry==="Hors nouvel espace").length,0);
+  assert.equal(catalog.filter(x=>x.entry==="Hors nouvel espace").length,0);
 });
 
 test("direct workspace does not use the WebView bridge or local credential storage",()=>{
-  for(const path of ["JoblyDeskActivity.kt","JoblySession.kt","Desk.kt","SharedDocument.kt"]){
+  for(const path of ["JoblyDeskActivity.kt","JoblySession.kt","Desk.kt","SharedDocument.kt","DirectTools.kt","Enrolment.kt"]){
     const source=read(root+path);
     assert.doesNotMatch(source,/android\.webkit|evaluateJavascript\(|getSharedPreferences\(|CookieManager|JavascriptInterface/);
   }
@@ -67,4 +67,14 @@ test("24 reference fingerprints appear in the master and the evidence index",()=
   const expected=[...master.matchAll(/^\| \d\d [^|]+, ([a-f0-9]{12}) \|/gm)].map(m=>m[1]);
   assert.equal(new Set(expected).size,24);
   for(const sha of expected)assert.ok(index.includes(sha),sha);
+});
+
+test("all 31 non-menu records have a concrete Kotlin entry point",()=>{
+  const other=catalog.filter(row=>![...menu.values()].includes(row.route));
+  assert.equal(other.length,31);
+  const sources=["JoblyDeskActivity","SharedDocument","DirectTools","Enrolment","NativeRecoveryScreen","NativeActivationScreen","NativePublicPages","NativePublicPassScreen"].map(name=>read(root+name+".kt")).join("\n");
+  for(const row of other){
+    const name=row.entry.split(" · ")[0];
+    assert.ok(sources.includes(name),row.id+" "+name);
+  }
 });

@@ -66,12 +66,15 @@ export async function POST(request: NextRequest) {
     }
     if (body.action === "verify") {
       const proof = openRecoveryProof(request.cookies.get(COOKIE)?.value, "challenge");
-      if (!proof || !isRecoveryCode(body.code)) return reply({ message: invalid }, 400);
+      const nativeLink=process.env.NEXT_PUBLIC_SUPABASE_URL==="https://ofqqrryamslxoqkklraw.supabase.co" &&
+        process.env.VERCEL_ENV!=="production" && proof?.mode==="password" && body.code===undefined &&
+        typeof body.tokenHash==="string" && /^[a-fA-F0-9]{32,128}$/.test(body.tokenHash);
+      if (!proof || (!nativeLink && !isRecoveryCode(body.code))) return reply({ message: invalid }, 400);
       const limited = await enforceApiRateLimit(request, db, { scope: "recovery-verify", identity: proof.email, accountWindows: [{limit: 5, windowSeconds: 600}, {limit: 10, windowSeconds: 86400}], ipWindows: [{limit: 30, windowSeconds: 600}], requireIp: true });
       if (limited) return limited;
       if (!(await reserveRecoveryAttempt(db, proof))) return clear(reply({message: invalid}, 429));
       if (!proof.userId) return reply({message: invalid}, 400);
-      const { data, error } = await provider.auth.verifyOtp({ email: proof.email, token: body.code, type: "recovery" });
+      const { data, error } = nativeLink ? await provider.auth.verifyOtp({token_hash:body.tokenHash,type:"recovery"}) : await provider.auth.verifyOtp({ email: proof.email, token: body.code, type: "recovery" });
       if (error || !data.session || data.user?.id !== proof.userId) {
         if(data.session) await provider.auth.signOut({scope:"local"});
         return reply({message: invalid}, 400);

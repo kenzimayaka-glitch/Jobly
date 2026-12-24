@@ -30,16 +30,21 @@ export async function POST(req:NextRequest){
     if(limited)return limited;
     const provider=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     if(start){
-      const sent=await provider.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+      const sent=await provider.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:req.nextUrl.origin+"/auth/callback"}});
       return sent.error?reply(422):reply(200,{requested:true});
     }
-    if(!isProviderEmailOtp(body.code)||typeof body.password!=="string"||validateIdentityPassword(body.password)||
+    const hash=body.tokenHash;
+    if(hash!==undefined && (typeof hash!=="string" || !/^[a-fA-F0-9]{32,128}$/.test(hash) || body.code!==undefined))return reply(400);
+    if((!hash&&!isProviderEmailOtp(body.code))||typeof body.password!=="string"||validateIdentityPassword(body.password)||
         body.privacyAccepted!==true)return reply(400);
     const ref=body.referral;
     if(ref && (typeof ref!=="string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(ref)))return reply(400);
-    const verified=await provider.auth.verifyOtp({type:"email",email,token:body.code});
+    const verified=hash?await provider.auth.verifyOtp({type:"email",token_hash:hash}):await provider.auth.verifyOtp({type:"email",email,token:body.code});
     const {user,session}=verified.data;
-    if(verified.error||!user||!session||user.email?.toLowerCase()!==email||!user.email_confirmed_at)return reply(401);
+    if(verified.error||!user||!session||user.email?.toLowerCase()!==email||!user.email_confirmed_at){
+      if(session)await provider.auth.signOut({scope:"local"});
+      return reply(401);
+    }
     let keep=false;
     try{
       if(!await managedAccessAllowed(db,user))return reply(403);

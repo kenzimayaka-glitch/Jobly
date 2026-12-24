@@ -132,8 +132,9 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 payload.put("email", email.trim()).put("identifier", if (mode == "password") identifier.trim() else "").put("mode", mode)
             }
             "verify" -> {
-                if (!NativeRecoveryContract.code(code)) { message = t("Saisissez les 6 à 10 chiffres du code.","Enter the 6–10 digit code."); return }
-                payload.put("code", code)
+                val tokenHash=if(mode=="password" && BuildConfig.DEBUG)proofFromLink(code,true) else null
+                if (tokenHash==null && !NativeRecoveryContract.code(code)) { message = t("Saisissez les 6 à 10 chiffres du code.","Enter the 6–10 digit code."); return }
+                if(tokenHash==null)payload.put("code", code) else payload.put("tokenHash",tokenHash)
             }
             "reset" -> {
                 if (!NativeRecoveryContract.password(password) || password != confirmation) {
@@ -200,7 +201,9 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                         OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"), enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                     }
                     "verify" -> {
-                        OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        if(mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_BASE_URL.equals("https://jobly-c0651.vercel.app",true))
+                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-code"),enabled=!busy,label={Text(t("Code ou lien de récupération","Code or recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
+                        else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
                     "reset" -> {

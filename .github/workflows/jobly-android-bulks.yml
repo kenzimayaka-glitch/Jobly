@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test scripts/jobly-offer-qa.test.mjs
+      - run: node --test scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs
       - run: node --test --test-name-pattern='five primary|Native job detail offers' scripts/jobly-native-immersive.test.mjs
   android:
     runs-on: ubuntu-24.04
@@ -85,7 +85,7 @@ jobs:
           if '${{ matrix.suite }}' == 'system-back':
               assert len(cases) == len(controls) == 1
           else:
-              assert not controls and len(cases) >= 190, len(cases)
+              assert not controls and len(cases) >= 196, len(cases)
           assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
           print('Verified', len(cases), 'instrumentation tests')
           PY

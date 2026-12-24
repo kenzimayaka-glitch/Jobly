@@ -69,6 +69,80 @@ class DeskRenderTest {
         }
     }
 
+    @Test fun verificationPurposesAreNotInterchangeable(){
+        val h="https://jobly.test"
+        val token="b".repeat(64)
+        val reset=h+"/auth/reset-password?type=recovery&token_hash="+token
+        val signup=h+"/auth/callback?token_hash="+token+"&type=email"
+        assertEquals(token,proofFromLink(reset,true,h))
+        assertEquals(token,proofFromLink(signup,false,h))
+        assertNull(proofFromLink(reset,false,h))
+        assertNull(proofFromLink(signup,true,h))
+        for(bad in listOf(signup+"&next=/admin",signup+"#token",signup.replace("jobly.test","jobly.test.attacker.invalid"),signup.replace("https:","http:"),signup.replace("type=email","type=recovery"),signup.replace("token_hash","code")))
+            assertNull(proofFromLink(bad,false,h))
+    }
+
+    @Test fun registrationRequiresVerifiedAccountAndCannotReplay(){
+        var mismatch=true
+        val gateway=object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                if(path=="/auth/android-signup"){
+                    check(bearer.isEmpty())
+                    return if(body?.field("action")=="start")JSONObject().put("requested",true)
+                    else JSONObject().put("access_token","qa")
+                }
+                check(bearer=="qa")
+                if(path=="/auth/complete-signup")return JSONObject().put("ok",true).put("userId","one").put("username","JB-TEST")
+                check(path=="/auth/identity-status")
+                return JSONObject().put("userId",if(mismatch)"two" else "one").put("hasUsername",true).put("needsSetup",false)
+            }
+        }
+        val flow=Enrolment(gateway)
+        val fields=listOf("firstName","lastName","phone","country","username").associateWith{"test"}
+        runBlocking{
+            flow.start("test@example.invalid")
+            assertTrue(runCatching{flow.complete(fields)}.isFailure)
+            assertTrue(runCatching{flow.confirm("123456","Example-password-21","",false)}.isFailure)
+            flow.confirm("123456","Example-password-21","",true)
+            assertTrue(runCatching{flow.complete(fields)}.isFailure)
+            mismatch=false
+            assertEquals("JB-TEST",flow.complete(fields))
+            assertTrue(runCatching{flow.complete(fields)}.isFailure)
+        }
+    }
+
+    @Test fun offlineReadRecoversWithoutRepeatingAWrite(){
+        var reads=0
+        val gateway=object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                if(path=="/auth/username/login")return JSONObject().put("access_token","qa")
+                check(method=="GET" && bearer=="qa")
+                if(path=="/me")return JSONObject().put("user",JSONObject().put("role","talent").put("authUserId","qa"))
+                check(path.startsWith("/jobs?"))
+                if(++reads==1)throw java.io.IOException("Offline")
+                return JSONObject().put("jobs",org.json.JSONArray())
+            }
+        }
+        runBlocking{
+            val session=JoblySession(gateway)
+            session.login("fixture","local")
+            assertTrue(runCatching{session.readDesk(Desk.JOBS)}.exceptionOrNull() is java.io.IOException)
+            assertTrue(session.readDesk(Desk.JOBS).rows("jobs").isEmpty())
+            assertEquals(2,reads)
+        }
+    }
+
+    @Test fun publicRegistrationOpensWithoutAWebSession(){
+        val fixture=ReadOnly("talent")
+        val session=JoblySession(fixture)
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        ui.onNodeWithTag("native/join").performScrollTo().performClick()
+        ui.onNodeWithTag("native-signup-email").assertIsDisplayed()
+        ui.onNodeWithTag("native-signup-close").performClick()
+        ui.onNodeWithTag("desk-user").assertExists()
+        ui.runOnIdle{assertTrue(fixture.requests.isEmpty());assertEquals("",session.role)}
+    }
+
     @Test fun talent()=renderRole("talent")
     @Test fun recruiter()=renderRole("recruiter")
     @Test fun admin()=renderRole("admin")

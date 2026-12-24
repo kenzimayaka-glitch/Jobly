@@ -25,6 +25,22 @@ internal fun referralFrom(value:String,origin:String):String{
     return requireNotNull(Regex("ref=([A-Za-z0-9_-]{1,128})").matchEntire(url.rawQuery.orEmpty())).groupValues[1]
 }
 
+/** Accept only a first-party, single-purpose verification link. No redirection or bearer import. */
+internal fun proofFromLink(raw:String,recovery:Boolean,base:String=BuildConfig.JOBLY_BASE_URL):String?=runCatching{
+    val url=URI(raw.trim())
+    val origin=URI(base)
+    require(url.scheme=="https"&&url.host!=null&&url.host.equals(origin.host,true)&&url.port==origin.port)
+    require(url.rawUserInfo==null&&url.rawFragment==null)
+    require(url.rawPath==if(recovery)"/auth/reset-password" else "/auth/callback")
+    val parts=url.rawQuery.split("&")
+    require(parts.size==2)
+    val purpose=parts.single{it.startsWith("type=")}.substringAfter("=")
+    require(if(recovery)purpose=="recovery" else purpose in listOf("signup","email"))
+    val hash=parts.single{it.startsWith("token_hash=")}.substringAfter("=")
+    require(hash.matches(Regex("[a-fA-F0-9]{32,128}")))
+    hash
+}.getOrNull()
+
 internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     private var email=""
     private var token=""
@@ -41,10 +57,11 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     }
     suspend fun confirm(otp:String,password:String,referral:String,accepted:Boolean){
         check(email.isNotEmpty() && token.isEmpty())
-        require(accepted && otp.matches(Regex("[0-9]{6,10}")) && NativeRecoveryContract.password(password) && password.isNotBlank())
+        val hash=proofFromLink(otp,false)
+        require(accepted && (hash!=null || otp.matches(Regex("[0-9]{6,10}"))) && NativeRecoveryContract.password(password) && password.isNotBlank())
         val ticket=generation
         val code=referralFrom(referral.trim(),BuildConfig.JOBLY_BASE_URL)
-        val payload=JSONObject().put("action","confirm").put("email",email).put("code",otp)
+        val payload=JSONObject().put("action","confirm").put("email",email).put(if(hash!=null)"tokenHash" else "code",hash?:otp)
             .put("password",password).put("referral",code).put("privacyAccepted",true)
         val access=transport.request("/auth/android-signup","POST",payload,"").getString("access_token")
         check(ticket==generation && access.isNotBlank() && access.none{it.isWhitespace()})
@@ -102,14 +119,14 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-        TextButton(enabled=!busy,onClick=close){Text(t("Retour à la connexion","Back to sign in"))}
+        TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
         Text(t("Créer un compte","Create account"),style=MaterialTheme.typography.headlineMedium)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
         if(issue.isNotBlank())Text(issue,color=MaterialTheme.colorScheme.error)
         if(busy)LinearProgressIndicator()
         when(stage){
             0->{
-                OutlinedTextField(email,{email=it.take(254)},Modifier.fillMaxWidth(),label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy)
+                OutlinedTextField(email,{email=it.take(254)},Modifier.fillMaxWidth().testTag("native-signup-email"),label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy)
                 OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
                 TextButton(onClick={privacy=true},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
                 Row{Checkbox(consent,{consent=it},enabled=!busy);Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))}
@@ -120,7 +137,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             1->{
                 Text(email)
-                OutlinedTextField(otp,{otp=it.filter{c->c in '0'..'9'}.take(10)},Modifier.fillMaxWidth(),label={Text("Code")},enabled=!busy,singleLine=true)
+                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
                 OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
                 OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
                 Button(enabled=!busy && password==confirmation && NativeRecoveryContract.password(password) && otp.length>=6,onClick={runTask{

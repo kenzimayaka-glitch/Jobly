@@ -112,11 +112,18 @@ internal class DeskLanguage(val english:Boolean){
                 },enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
                 }
-                Row{
-                    listOf("partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution")).forEach{(key,label)->
-                        FilterChip(selected=access==key,onClick={access=if(access==key)"" else key},enabled=!busy,label={Text(label)})
-                    }
+                var selector by remember{mutableStateOf(false)}
+                val spaces=mapOf("talent" to "Talent","recruiter" to t("Recruteur","Recruiter"),"partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution"))
+                OutlinedButton(enabled=!busy,onClick={selector=true},modifier=Modifier.testTag("native/ecosystem")){
+                    Text(spaces[access]?:t("Choisir un espace","Choose workspace"))
                 }
+                if(selector)AlertDialog(onDismissRequest={selector=false},title={Text(t("Choisir un espace","Choose workspace"))},
+                    text={Column{
+                        (spaces+("" to t("Selon mon compte","Use my account role"))).forEach{(key,label)->
+                            TextButton(onClick={secret="";access=key;selector=false;error=""}){Text(label)}
+                        }
+                    }},confirmButton={TextButton(onClick={selector=false}){Text(t("Fermer","Close"))}})
+
                 listOf("/join" to t("Créer un compte","Sign up"),"/auth/recovery" to t("Mot de passe oublié","Forgot password"),
                     "/auth/activation" to t("Activer un compte","Activate account"),"/pass" to t("Vérifier un pass","Check a pass"),
                     "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download"),
@@ -137,11 +144,30 @@ internal class DeskLanguage(val english:Boolean){
 }
 
 @Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,logout:(Boolean)->Unit){
+    if(session.institutionOnly){
+        var selected by remember{mutableStateOf(Desk.INSTITUTE)}
+        var leave by remember{mutableStateOf(false)}
+        val back:()->Unit={if(selected==Desk.INST_MOB)selected=Desk.INSTITUTE else leave=true}
+        BackHandler{back()}
+        if(leave)AlertDialog(onDismissRequest={leave=false},title={Text(t("Fermer cette session ?","End this session?"))},
+            confirmButton={Button(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
+            dismissButton={TextButton(onClick={leave=false}){Text(t("Annuler","Cancel"))}})
+        Column(Modifier.safeDrawingPadding().fillMaxSize()){
+            Row{
+                TextButton(onClick=back){Text(t("Retour","Back"))}
+                TextButton(onClick=language){Text(t("English","Français"))}
+            }
+            Text(t.name(selected),Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.headlineSmall)
+            key(selected){DeskContent(session,t,selected,{if(it==Desk.INST_MOB)selected=it},{logout(true)})}
+        }
+        return
+    }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
     var history by remember{mutableStateOf(listOf(home))}
     val page=history.last()
     var menu by remember{mutableStateOf(false)}
+    var switchSpace by remember{mutableStateOf(false)}
     var confirmExit by remember{mutableStateOf(false)}
     val open:(Desk)->Unit={next->
         if(next in routes && next!=page){
@@ -150,6 +176,9 @@ internal class DeskLanguage(val english:Boolean){
         }
     }
     BackHandler{if(history.size>1)history=history.dropLast(1) else confirmExit=true}
+    if(switchSpace)AlertDialog(onDismissRequest={switchSpace=false},title={Text(t("Fermer cette session et choisir un autre espace ?","End this session and choose another workspace?"))},
+        confirmButton={Button(onClick={logout(false)}){Text(t("Changer de compte","Switch account"))}},
+        dismissButton={TextButton(onClick={switchSpace=false}){Text(t("Annuler","Cancel"))}})
     if(confirmExit)AlertDialog(onDismissRequest={confirmExit=false}, title={Text(t("Fermer cette session ?","End this session?"))},
         confirmButton={TextButton(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
         dismissButton={TextButton(onClick={confirmExit=false}){Text(t("Annuler","Cancel"))}})
@@ -160,6 +189,7 @@ internal class DeskLanguage(val english:Boolean){
                 Box{
                     TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
                     DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                        DropdownMenuItem(text={Text(t("Changer d’espace","Switch workspace"))},onClick={menu=false;switchSpace=true})
                         routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
                         HorizontalDivider()
                         DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
