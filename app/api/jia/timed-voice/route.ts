@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {getAuthUser} from "@/lib/server-auth";
-
+import {synthesizeTimedVoice,resolveTimedVoiceBinary} from "@/lib/jia/serverTimedVoice";
 import {isVoiceLanguage} from "@/lib/jia/voiceProfiles";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -20,8 +20,6 @@ export async function POST(request:NextRequest){
   if(!input||typeof input!=="object")return reply(400);
   const {text,lang}=input as {text?:unknown;lang?:unknown};
   if(typeof text!=="string"||!text.trim()||text.includes("\0")||Buffer.byteLength(text,"utf8")>2048||!isVoiceLanguage(lang))return reply(400);
-  if(process.env.NEXT_PUBLIC_JOBLY_EDGE==="1")return NextResponse.json({local:true},{headers});
-  const {synthesizeTimedVoice,resolveTimedVoiceBinary}=await import("@/lib/jia/serverTimedVoice");
   const binary=resolveTimedVoiceBinary();if(!binary)return reply(503);
   if(active>=2)return reply(429);active++;
   try{return NextResponse.json(await synthesizeTimedVoice(binary,text,lang,request.signal),{headers});}

@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         pdfBytes = b64urlToBuffer(attachment.data);
       } else pdfBytes = b64urlToBuffer(pdf.body.data);
       if(pdfBytes.length>12*1024*1024||pdfBytes.subarray(0,5).toString("ascii")!=="%PDF-"){skipped++;continue;}
-      // Load the PDF parser only after authorization and a validated PDF.
+      // Load the native PDF parser only after authorization and a validated PDF.
       const cvText = await extractRecruiterPdfText(pdfBytes); if (cvText.length < 80) { skipped++; continue; }
 
       const job = jobs.find((j: any) => subject.toLowerCase().includes(String(j.title || "").toLowerCase())) || jobs.find((j: any) => cvText.toLowerCase().includes(String(j.title || "").toLowerCase()));

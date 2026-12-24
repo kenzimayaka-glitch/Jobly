@@ -383,10 +383,6 @@ export default function JiaPresence() {
       load:async(text,lang,signal)=>{
         const {data:{session}}=await getSupabaseClient().auth.getSession();
         if(!session?.access_token||signal.aborted)throw Error("Voice unavailable");
-        if(process.env.NEXT_PUBLIC_JOBLY_EDGE==="1"){
-          const {localVoice}=await import("@/lib/jia/localVoice");
-          return localVoice(text,lang,signal);
-        }
         const res=await fetch("/api/jia/timed-voice",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({text,lang}),signal,cache:"no-store"});
         if(!res.ok)throw Error("Voice unavailable");return res.json();
       },open:openBrowserVoice,fallback:speak,cancelFallback:()=>window.speechSynthesis?.cancel(),

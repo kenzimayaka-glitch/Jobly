@@ -10,9 +10,13 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
-  serverExternalPackages: ["exceljs"],
+  // Keep native PDF parsing dependencies out of the webpack bundle.
+  // @napi-rs/canvas contains platform-specific .node binaries that must
+  // be loaded by Node at runtime, not parsed by webpack during next build.
+  // ExcelJS uses Node ZIP streams; do not bundle optional S3 adapters.
+  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "exceljs"],
   outputFileTracingIncludes: {
-    ...(process.env.NEXT_PUBLIC_JOBLY_EDGE==="1"?{}:{"/api/jia/timed-voice": ["./runtime/jia-voice/**/*"]}),
+    "/api/jia/timed-voice": ["./runtime/jia-voice/**/*"],
     "/api/jia/extension/download": ["./apps/jia-chrome-extension/**/*"],
   },
   async headers() {

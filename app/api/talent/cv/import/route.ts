@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
-import {readJoblyPdf} from "../../../../../lib/recruiter-pdf";
+import sharp from "sharp";
 import { runAiGateway } from "../../../../../lib/aiGateway";
 import { getActivePlanCode } from "../../../../../lib/entitlements";
 
@@ -99,6 +99,49 @@ function extractDeterministicCv(text: string) {
   };
 }
 
+async function extractCvPhoto(parser: any) {
+  try {
+    const result = await parser.getImage({ first: 2, imageThreshold: 60, imageBuffer: true, imageDataUrl: false });
+    const candidates = (result.pages || [])
+      .flatMap((page: any) => (page.images || []).map((image: any) => ({
+        data: image.data,
+        width: Number(image.width || 0),
+        height: Number(image.height || 0),
+      })))
+      .filter((image: { data: unknown; width: number; height: number }) => image.data && image.width >= 100 && image.height >= 100);
+
+    if (!candidates.length) return "";
+
+    candidates.sort((a: { data: unknown; width: number; height: number }, b: { data: unknown; width: number; height: number }) => {
+      const score = (x: { width: number; height: number }) => {
+        const ratio = x.width / Math.max(1, x.height);
+        const portraitBonus = ratio >= 0.55 && ratio <= 0.95 ? 300000 : 0;
+        return x.width * x.height + portraitBonus;
+      };
+      return score(b) - score(a);
+    });
+
+    let quality = 82;
+    let buffer = await sharp(Buffer.from(candidates[0].data as Uint8Array))
+      .rotate()
+      .resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality })
+      .toBuffer();
+
+    while (buffer.length > 500 * 1024 && quality > 50) {
+      quality -= 8;
+      buffer = await sharp(Buffer.from(candidates[0].data as Uint8Array))
+        .rotate()
+        .resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality })
+        .toBuffer();
+    }
+
+    return buffer.length <= 500 * 1024 ? `data:image/jpeg;base64,${buffer.toString("base64")}` : "";
+  } catch {
+    return "";
+  }
+}
 function normalizeOutput(output: any) {
   const profile = output?.profile || {};
   return {
@@ -159,9 +202,18 @@ export async function POST(request: NextRequest) {
     }
     const fileBytes = Buffer.from(await file.arrayBuffer());
 
-    const parsed=await readJoblyPdf(fileBytes,true);
-    const extractedPhoto=parsed.photo;
-    const cvText=parsed.text;
+    // pdf-parse v2 loads PDF.js rendering primitives during module evaluation.
+    // In Vercel's Node runtime, loading it without the worker CanvasFactory
+    // causes "ReferenceError: DOMMatrix is not defined" before the handler
+    // can return JSON. Load the worker first, then PDFParse, as recommended
+    // by pdf-parse for server-side Node deployments.
+    const { CanvasFactory } = await import("pdf-parse/worker");
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse({ data: fileBytes, CanvasFactory });
+    const parsed = await parser.getText();
+    const extractedPhoto = await extractCvPhoto(parser);
+    await parser.destroy();
+    const cvText = String(parsed.text || "").replace(/\u0000/g, " ").trim();
     if (cvText.length < 80) {
       return NextResponse.json({ error: "PDF_NOT_READABLE", message: "Le PDF ne contient pas assez de texte exploitable. Si c’est un scan image, utilise un PDF OCRisé." }, { status: 422 });
     }

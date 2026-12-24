@@ -1,7 +1,7 @@
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
 import QRCode from "qrcode";
-import {joblyImage} from "../jobly-image-codec";
+import sharp from "sharp";
 import crypto from "node:crypto";
 
 export type ListingTheme = "OFFICIAL_CONCOURS" | "MODERNE" | "SOBRE";
@@ -236,7 +236,7 @@ export async function renderJpeg(
   for (let i = 0; i < chunks.length; i++) {
     const svg = renderPageSvg(data, chunks[i], effective.width, effective.height, i, chunks.length, qr);
     try {
-      const buffer = await joblyImage(Buffer.from(svg),"image/svg+xml");
+      const buffer = await sharp(Buffer.from(svg)).jpeg({ quality: 94, chromaSubsampling: "4:4:4" }).toBuffer();
       files.push({
         buffer,
         filename: `${slug(data.companyName)}-${slug(data.posts[0]?.title || "listing")}-${effective.width}x${effective.height}-${i+1}-${chunks.length}.jpg`,

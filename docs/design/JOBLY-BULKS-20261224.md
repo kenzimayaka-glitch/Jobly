@@ -153,3 +153,7 @@ Base bc789810. 205 tests Node réussis, dont 7 pour la voix locale, 4 pour les p
 - R06. Livraison simulée avec transport intercepté pour huit cas, dont succès, absence de clé, révocation, refus des notifications, notification lue, appareil désinscrit, limitation temporaire et tentatives épuisées. JOBLY-PROD au contrôle, zéro appareil et zéro livraison. Aucun envoi réel déclenché. Attendre un appareil de test autorisé et la configuration de l’émetteur avant vérification de la réception en avant-plan et arrière-plan.
 
 Relance ciblée avec pnpm test:jobly-reserves. Le contrôle JVM DeskContract prend le registre JOBLY-117-QA-20261224.md en argument et nécessite les classes nativeRc compilées. Les fonctions jobly-pdf et jobly-images restent limitées à la recette. R04, R07 et R08 hors de cette passe.
+
+## R04 • Retour à Vercel le 24 décembre 2026
+
+La cible retenue est jobly-c0651.vercel.app. Reprise de l’arbre 09c522cf pour Next.js, eSpeak NG Linux, PDF natifs et sharp. Conservation du QR vectoriel, de la pagination, de la correction de l’import de test QR, des tests de livraison et du contrôle JVM. Aucune activation des notifications. Les fonctions Supabase jobly-images et jobly-pdf v1 installées sur JOBLY-PROD pendant la préparation Workers refusent les requêtes anonymes et ne sont pas appelées par ce candidat. Les essais Workers restent disponibles dans l’historique 27782e6f. La branche QA conserve ses garde-fous. Publication explicite depuis une branche de livraison distincte, sans automatisation Git.

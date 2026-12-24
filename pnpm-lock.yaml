@@ -25,12 +25,6 @@ importers:
       '@dnd-kit/sortable':
         specifier: ^8.0.0
         version: 8.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
-      '@echogarden/espeak-ng-emscripten':
-        specifier: 0.3.5
-        version: 0.3.5
-      '@imagemagick/magick-wasm':
-        specifier: 0.0.47
-        version: 0.0.47
       '@imgly/background-removal':
         specifier: ^1.7.0
         version: 1.7.0(onnxruntime-web@1.21.0)
@@ -40,27 +34,18 @@ importers:
       '@react-three/fiber':
         specifier: ^9.8.0
         version: 9.8.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.186.0)
-      '@resvg/resvg-wasm':
-        specifier: 2.6.2
-        version: 2.6.2
       '@supabase/supabase-js':
         specifier: ^2.57.0
         version: 2.116.0(@opentelemetry/api@1.9.1)
       ai:
         specifier: ^6.0.34
         version: 6.0.287(zod@4.6.6)
-      dejavu-fonts-ttf:
-        specifier: 2.37.3
-        version: 2.37.3
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
       framer-motion:
         specifier: ^12.23.12
         version: 12.43.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      jpeg-js:
-        specifier: 0.4.4
-        version: 0.4.4
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
@@ -103,9 +88,6 @@ importers:
       three:
         specifier: ^0.186.0
         version: 0.186.0
-      unpdf:
-        specifier: 3.1.0
-        version: 3.1.0(@napi-rs/canvas@0.1.80)(pdfjs-dist@5.4.296)
     devDependencies:
       '@prisma/client':
         specifier: ^6.16.3
@@ -201,9 +183,6 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
 
-  '@echogarden/espeak-ng-emscripten@0.3.5':
-    resolution: {integrity: sha512-Izbkm7NWccwb//RKgOp1/0k21StKN1DFIn+K7GU1XN7n6pmSi4bsk/0tYUsgQbysC4GVyrVompNmLInU/BFE+A==}
-
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
 
@@ -212,9 +191,6 @@ packages:
 
   '@fast-csv/parse@4.3.6':
     resolution: {integrity: sha512-uRsLYksqpbDmWaSmzvJcuApSEe38+6NQZBUsuAyMZKqHxH0g1wcJgsKUvN3WC8tewaqFjBMMGrkHmC+T7k8LvA==}
-
-  '@imagemagick/magick-wasm@0.0.47':
-    resolution: {integrity: sha512-RaFsyqRNx2o6RfLEVdYLoj9HbEG3vO0boZjQoVPBvk4O8rQPjXzeh54ttLDW8RfTj9WGYshtCccs0D+khPsYGQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -630,10 +606,6 @@ packages:
       react-native:
         optional: true
 
-  '@resvg/resvg-wasm@2.6.2':
-    resolution: {integrity: sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==}
-    engines: {node: '>= 10'}
-
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -959,9 +931,6 @@ packages:
   defu@6.1.7:
     resolution: {integrity: sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ==}
 
-  dejavu-fonts-ttf@2.37.3:
-    resolution: {integrity: sha512-f1hd7jJbeQa1VWcw+K2KrTXS50zTMaHpVC4XIKJpNcDeYR5ajMtj/iLlQDYNvLOKamUB3ARVVCf79lNwNVztSQ==}
-
   destr@2.0.5:
     resolution: {integrity: sha512-ugFTXCtDZunbzasqBxrK93Ik/DRYsO6S/fedkWEMKqt04xZ4csmnmwGDBAb07QWNaGMAmnTIemsYZCksjATwsA==}
 
@@ -1208,9 +1177,6 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
-
-  jpeg-js@0.4.4:
-    resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
 
   json-schema@0.4.0:
     resolution: {integrity: sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==}
@@ -1841,17 +1807,6 @@ packages:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
     engines: {node: '>= 10.0.0'}
 
-  unpdf@3.1.0:
-    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
-    peerDependencies:
-      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
-      pdfjs-dist: '*'
-    peerDependenciesMeta:
-      '@napi-rs/canvas':
-        optional: true
-      pdfjs-dist:
-        optional: true
-
   unzipper@0.12.5:
     resolution: {integrity: sha512-tXYOi9R57Uj/2Z25SOs5RRSzq886MBQj2gY8dPL+xl/kv6s6SvByoKfAtvfVeEuhntWDgjd2o9p2lb4TVPAz0A==}
 
@@ -2004,8 +1959,6 @@ snapshots:
       react: 19.3.0
       tslib: 2.8.1
 
-  '@echogarden/espeak-ng-emscripten@0.3.5': {}
-
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.8.1
@@ -2029,8 +1982,6 @@ snapshots:
       lodash.isnil: 4.0.0
       lodash.isundefined: 3.0.1
       lodash.uniq: 4.5.0
-
-  '@imagemagick/magick-wasm@0.0.47': {}
 
   '@img/colour@1.1.0': {}
 
@@ -2368,8 +2319,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - immer
-
-  '@resvg/resvg-wasm@2.6.2': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -2714,8 +2663,6 @@ snapshots:
 
   defu@6.1.7: {}
 
-  dejavu-fonts-ttf@2.37.3: {}
-
   destr@2.0.5: {}
 
   detect-gpu@5.0.70:
@@ -2936,8 +2883,6 @@ snapshots:
   jiti@1.21.7: {}
 
   jiti@2.7.0: {}
-
-  jpeg-js@0.4.4: {}
 
   json-schema@0.4.0: {}
 
@@ -3568,11 +3513,6 @@ snapshots:
       tiny-inflate: 1.0.3
 
   universalify@2.0.1: {}
-
-  unpdf@3.1.0(@napi-rs/canvas@0.1.80)(pdfjs-dist@5.4.296):
-    optionalDependencies:
-      '@napi-rs/canvas': 0.1.80
-      pdfjs-dist: 5.4.296
 
   unzipper@0.12.5:
     dependencies:
