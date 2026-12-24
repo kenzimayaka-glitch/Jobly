@@ -16,8 +16,11 @@ const reply=(status:number,data:Record<string,unknown>={ok:false})=>
 export async function POST(req:NextRequest){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if(url!=="https://ofqqrryamslxoqkklraw.supabase.co" || !key ||
-     process.env.VERCEL_ENV==="production" || process.env.NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED!=="true")return reply(503);
+  const production=process.env.VERCEL_ENV==="production";
+  const allowed=production
+    ? process.env.JOBLY_NATIVE_SIGNUP_ENABLED==="true" && url==="https://mpoyaegtwtmhookdzqdy.supabase.co"
+    : url==="https://ofqqrryamslxoqkklraw.supabase.co";
+  if(!allowed || !url || !key || process.env.NEXT_PUBLIC_JOBLY_IDENTITY_V2_ENABLED!=="true")return reply(503);
   if(!req.headers.get("content-type")?.startsWith("application/json"))return reply(415);
   try{
     const body=await req.json();
@@ -30,7 +33,7 @@ export async function POST(req:NextRequest){
     if(limited)return limited;
     const provider=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     if(start){
-      const sent=await provider.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:req.nextUrl.origin+"/auth/callback"}});
+      const sent=await provider.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:(production?"https://jobly-c0651.vercel.app":req.nextUrl.origin)+"/auth/callback"}});
       return sent.error?reply(422):reply(200,{requested:true});
     }
     const hash=body.tokenHash;

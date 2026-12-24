@@ -72,6 +72,12 @@ android {
                 "proguard-rules.pro"
             )
         }
+        create("nativeRc") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            // Kept unsigned until the publisher supplies the existing signing identity.
+            signingConfig = null
+        }
     }
 }
 

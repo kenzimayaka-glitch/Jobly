@@ -29,8 +29,8 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     }
 }
 
-@Composable internal fun SharedDocument(t:DeskLanguage,transport:JoblyTransport=JoblyApi,close:()->Unit){
-    var input by remember{mutableStateOf("")}
+@Composable internal fun SharedDocument(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialLink:String="",close:()->Unit){
+    var input by remember{mutableStateOf(initialLink)}
     var document by remember{mutableStateOf<JSONObject?>(null)}
     var category by remember{mutableStateOf("")}
     var loading by remember{mutableStateOf(false)}

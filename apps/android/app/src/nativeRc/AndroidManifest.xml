@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".MainActivity" tools:node="remove" />
+        <activity android:name=".JoblyDeskActivity" android:exported="true" tools:replace="android:exported"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Host/path registration is not proof of Digital Asset Links verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${joblyHost}" android:path="/jobs" />
+                <data android:pathPrefix="/jobs/" />
+                <data android:path="/join" />
+                <data android:pathPrefix="/offre/" />
+                <data android:pathPrefix="/cv/share/" />
+                <data android:pathPrefix="/pass/" />
+                <data android:pathPrefix="/public/recruitment-listing/" />
+                <data android:pathPrefix="/recruiter/discover/" />
+                <data android:pathPrefix="/shared/analytics/" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

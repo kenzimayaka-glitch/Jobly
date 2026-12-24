@@ -30,7 +30,11 @@ internal class JoblyDeskActivity: ComponentActivity(){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        setContent { AlphaDesignTheme("system",motion=false){ JoblyDesk(onExit={finish()}) } }
+        val incoming=if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_VIEW)
+            nativeEntry(intent.dataString) else null
+        intent.data=null
+        val motion=android.provider.Settings.Global.getFloat(contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
+        setContent { AlphaDesignTheme("system",motion=motion){ JoblyDesk(entry=incoming,onExit={finish()}) } }
     }
 }
 
@@ -46,12 +50,13 @@ internal class DeskLanguage(val english:Boolean){
         else->invoke("Réponse indisponible. Vérifiez votre connexion.","No response available. Check your connection.")
     }
 }
-@Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},onExit:()->Unit){
+@Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},entry:NativeEntry?=null,onExit:()->Unit){
     var en by remember{mutableStateOf(java.util.Locale.getDefault().language=="en")}
     val t=remember(en){DeskLanguage(en)}
-    var portal by remember{mutableStateOf("")}
+    var launch by remember{mutableStateOf(entry)}
+    var portal by remember{mutableStateOf(entry?.page.orEmpty())}
     var access by remember{mutableStateOf("")}
-    var shared by remember{mutableStateOf(false)}
+    var shared by remember{mutableStateOf(!entry?.share.isNullOrBlank())}
     var role by remember{mutableStateOf(session.role)}
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
@@ -59,11 +64,11 @@ internal class DeskLanguage(val english:Boolean){
     DisposableEffect(session){onDispose{session.close()}}
     Surface(Modifier.fillMaxSize()){
         if(portal.isNotEmpty()){
-            val done:()->Unit={portal=""}
+            val done:()->Unit={portal="";launch=null}
             BackHandler{done()}
             val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
-            when(portal){
-                "/join"->JoinJobly(t,close=done)
+            if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done) else when(portal){
+                "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),close=done)
                 "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/pass"->{
@@ -78,7 +83,7 @@ internal class DeskLanguage(val english:Boolean){
                 }
                 else->NativePublicPage(portal,done,Modifier.fillMaxSize(),t.english)
             }
-        }else if(shared)SharedDocument(t){shared=false}
+        }else if(shared)SharedDocument(t,initialLink=launch?.share.orEmpty()){shared=false;launch=null}
         else if(role.isBlank()){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
@@ -103,7 +108,12 @@ internal class DeskLanguage(val english:Boolean){
                         secret=""
                         error=""
                         scope.launch{
-                            try{session.login(login,pass,access);role=session.role;access=""}
+                            try{
+                                session.login(login,pass,access)
+                                launch?.applyTo(session)
+                                role=session.role
+                                access=""
+                            }
                             catch(e:CancellationException){throw e}
                             catch(e:Exception){error=t.error(e)}
                             finally{busy=false}
@@ -131,8 +141,9 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
             }
-        }else DeskWorkspace(session,t,{en=!en}){expired->
+        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true){expired->
             session.close()
+            launch=null
             role=""
             error=if(expired)t("Session expirée.","Session expired.") else ""
         }
@@ -143,7 +154,7 @@ internal class DeskLanguage(val english:Boolean){
     Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
 }
 
-@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,logout:(Boolean)->Unit){
+@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,logout:(Boolean)->Unit){
     if(session.institutionOnly){
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
@@ -164,7 +175,7 @@ internal class DeskLanguage(val english:Boolean){
     }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
-    var history by remember{mutableStateOf(listOf(home))}
+    var history by remember{mutableStateOf(if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
     val page=history.last()
     var menu by remember{mutableStateOf(false)}
     var dashboard by remember{mutableStateOf(home==Desk.HOME)}

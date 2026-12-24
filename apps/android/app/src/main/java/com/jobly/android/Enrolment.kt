@@ -87,11 +87,11 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     }
 }
 
-@Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,close:()->Unit){
+@Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialReferral:String="",close:()->Unit){
     val enrollment=remember(transport){Enrolment(transport)}
     val scope=rememberCoroutineScope()
     var email by remember{mutableStateOf("")}
-    var referral by remember{mutableStateOf("")}
+    var referral by remember{mutableStateOf(initialReferral)}
     var otp by remember{mutableStateOf("")}
     var password by remember{mutableStateOf("")}
     var confirmation by remember{mutableStateOf("")}

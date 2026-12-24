@@ -1,0 +1,58 @@
+name: Jobly Android native RC
+on:
+  push:
+    branches: [qa/jobly-bulk3-native-application-20261221]
+    paths: ['apps/android/**', '.github/workflows/jobly-native-rc.yml', 'scripts/native-rc/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    if: github.ref == 'refs/heads/qa/jobly-bulk3-native-application-20261221'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build optimized native candidate
+        working-directory: apps/android
+        run: |
+          gradle --no-daemon :app:assembleNativeRc
+          APK=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
+          test -s "$APK"
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging"
+          grep "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" "$RUNNER_TEMP/badging"
+          ! grep -q application-debuggable "$RUNNER_TEMP/badging" || exit 1
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/manifest"
+          if grep -E 'android[.]MainActivity|NativeQaEntryActivity|ExperiencePreviewActivity|jobly[.]test' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          cp "$APK" "$RUNNER_TEMP/Jobly-unsigned.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum Jobly-unsigned.apk > SHA256SUMS
+          # Ephemeral emulator signature, never exported or used for distribution.
+          keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ephemeral -keystore qa.p12 -storepass ephemeral
+          "$BT/apksigner" sign --ks qa.p12 --ks-pass pass:ephemeral --out smoke.apk Jobly-unsigned.apk
+          "$BT/apksigner" verify smoke.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/native-rc/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-nativeRc-unsigned
+          path: |
+            ${{ runner.temp }}/Jobly-unsigned.apk
+            ${{ runner.temp }}/SHA256SUMS
+            ${{ runner.temp }}/badging

@@ -65,3 +65,15 @@ test("public listing allowlist excludes source records",async()=>{
   assert.equal((await fetchListing("short")).status,404)
   assert.equal((await fetchListing("b".repeat(44))).status,404)
 })
+
+test("native signup binds the opt-in to the correct environment",async()=>{
+  const prod={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://mpoyaegtwtmhookdzqdy.supabase.co"}
+  for(const env of [prod,{...prod,VERCEL_ENV:"preview",JOBLY_NATIVE_SIGNUP_ENABLED:"true"},{...prod,NEXT_PUBLIC_SUPABASE_URL:url,JOBLY_NATIVE_SIGNUP_ENABLED:"true"}]){
+    const s=signup({env})
+    assert.equal((await s.call()).status,503)
+    assert.equal(s.updates.length,0)
+  }
+  const s=signup({env:{...prod,JOBLY_NATIVE_SIGNUP_ENABLED:"true"}})
+  assert.equal((await s.call()).status,200)
+  assert.equal(s.updates.length,1)
+})
