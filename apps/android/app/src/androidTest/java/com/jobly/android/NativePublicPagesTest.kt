@@ -35,6 +35,7 @@ class NativePublicPagesTest {
             web.loadUrl(BuildConfig.JOBLY_BASE_URL + "/download")
         }
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Jobly, partout avec vous.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
         compose.onNodeWithText("Ouvrir JOBLY").assertIsDisplayed().performClick()
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Jobly, partout avec vous.")).fetchSemanticsNodes().isEmpty() }
     }
@@ -47,6 +48,7 @@ class NativePublicPagesTest {
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Politique de confidentialité")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Politique de confidentialité").assertIsDisplayed()
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("← Retour à JOBLY")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
         compose.onNodeWithText("← Retour à JOBLY").assertIsDisplayed().performClick()
         compose.waitUntil(15000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Politique de confidentialité")).fetchSemanticsNodes().isEmpty() }
     }

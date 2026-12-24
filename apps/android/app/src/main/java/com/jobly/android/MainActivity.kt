@@ -1627,6 +1627,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun leaveNativePublicPage(back: Boolean = false) {
+        // A slow history update for the public page must not reopen it on exit.
+        webView.stopLoading()
         nativePublicRoute = null
         if (back && webView.canGoBack()) webView.goBack() else webView.loadUrl(baseUrl)
     }

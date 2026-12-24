@@ -91,6 +91,9 @@ class ExtraVisualTest {
                 if(button.fetchSemanticsNodes().isNotEmpty())button[0].performClick()
             }
             ui.waitForIdle()
+            if ((id==25 || id==27) && index==0) {
+                ui.onNodeWithText(if(en) "Candidates, " else "Chers talents, ", substring = true).assertExists()
+            }
             val bitmap=ui.onNodeWithTag("viewport").captureToImage().asAndroidBitmap()
             val thumb=Bitmap.createScaledBitmap(bitmap,540,540*bitmap.height/bitmap.width,true)
             val name="J-"+id.toString().padStart(3,'0')+"_"+(if(en)"en" else "fr")+"_"+index+".jpg"

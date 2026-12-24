@@ -60,7 +60,17 @@ private val phrases = listOf(
 
 // The invitation scene deliberately has a neutral backdrop until the approved email photo exists.
 // No credential, role or account data is collected by this visual component.
-@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false) {
+private val englishPhrases = listOf(
+    "find a job that matches your ambitions.", "discover the people who will shape your future.",
+    "your next opportunity awaits.", "invite candidates who make a difference.",
+    "unlock your full potential.", "meet candidates with the skills you need.",
+    "your skills open new doors.", "choose the team that will help you succeed.",
+    "bring your ambitions to life.", "build lasting partnerships.",
+    "enjoy your success. You earned it.", "welcome your new team members.",
+    "keep learning and growing.", "help your team grow."
+)
+@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false, language: String = "fr") {
+    val english = language == "en"
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(owner) {
@@ -77,7 +87,8 @@ private val phrases = listOf(
     var wallTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(resumed) { if (resumed) while (true) { wallTime = System.currentTimeMillis(); delay(1000) } }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val locale = configuration.locales[0] ?: java.util.Locale.getDefault()
+    val deviceLocale = configuration.locales[0] ?: java.util.Locale.getDefault()
+    val locale = if (language == deviceLocale.language) deviceLocale else java.util.Locale.forLanguageTag(language)
     val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
     val heroHeight = if (compact) 72.dp else 240.dp
@@ -100,9 +111,9 @@ private val phrases = listOf(
             val talent = index % 2 == 0
             Text(buildAnnotatedString {
                 withStyle(SpanStyle(color = (if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF)).copy(alpha = frame.alpha))) {
-                    append(if(talent) "Chers talents, " else "Chers recruteurs, ")
+                    append(if (english) (if (talent) "Candidates, " else "Recruiters, ") else if (talent) "Chers talents, " else "Chers recruteurs, ")
                 }
-                withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(phrases[index]) }
+                withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(if (english) englishPhrases[index] else phrases[index]) }
             }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
         }

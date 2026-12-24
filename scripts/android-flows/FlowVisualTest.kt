@@ -146,6 +146,9 @@ class FlowVisualTest {
                 80->{input(0,BuildConfig.JOBLY_BASE_URL+"/offre/demo?source=discovery");click(t("Ouvrir l’offre","View job"));checkText("QA Android")}
             }
             ui.waitForIdle()
+            if (id==28 && index==0) {
+                ui.onNodeWithText(if(en) "Candidates, " else "Chers talents, ", substring = true).assertExists()
+            }
             val bitmap=(if(id==60)ui.onNode(isDialog()) else ui.onNodeWithTag("viewport")).captureToImage().asAndroidBitmap()
             val thumb=Bitmap.createScaledBitmap(bitmap,540,540*bitmap.height/bitmap.width,true)
             val name="J-"+id.toString().padStart(3,'0')+"_"+(if(en)"en" else "fr")+"_"+index+".jpg"

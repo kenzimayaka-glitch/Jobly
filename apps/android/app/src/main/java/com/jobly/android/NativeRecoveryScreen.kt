@@ -182,7 +182,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val compact = maxHeight < 420.dp
             Column(Modifier.fillMaxSize()) {
-            NativeAuthHero(motion, compact = compact)
+            NativeAuthHero(motion, compact = compact, language = language)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stageScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NativeIdentityLanguageControl(language,changeLanguage,!busy)
