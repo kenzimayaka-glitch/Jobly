@@ -77,8 +77,21 @@ then
 fi
 
 # Dedicated offline API 35 lane on the same APKs. Preserve the normal suite above untouched.
+# The 201-test run leaves instrumented activities/IME state on the device.
+# Start with a fresh Android boot before exercising real system edge input.
 gesture_class=com.jobly.android.NativeCareerSystemGestureTest
 if [ "$rc" -eq 0 ]; then
+  adb shell am force-stop com.jobly.android
+  adb shell am force-stop com.jobly.android.test
+  adb reboot
+  timeout 120s adb wait-for-device
+  boot=""
+  for attempt in {1..120}; do
+    boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+    [ "$boot" = 1 ] && break
+    sleep 1
+  done
+  test "$boot" = 1
   adb shell cmd connectivity airplane-mode enable
   adb shell svc wifi disable
   adb shell svc data disable
@@ -101,7 +114,16 @@ if [ "$rc" -eq 0 ]; then
   test -n "$test_apk"
   adb install -r "$test_apk"
   # Keep Quickstep running; this is a real OS-dispatched gesture.
+  # Mirror the green isolated Android QA system-back preparation, including
+  # the test package and launcher focus, without retrying a test assertion.
   adb shell am force-stop com.jobly.android
+  adb shell am force-stop com.jobly.android.test
+  timeout 60s adb shell am wait-for-broadcast-idle
+  adb shell input keyevent KEYCODE_HOME
+  sleep 25
+  adb shell wm dismiss-keyguard
+  adb shell cmd statusbar collapse
+  adb shell dumpsys window > "$visual/career-system-preflight-window.log"
   adb logcat -c
   if timeout 90s adb shell am instrument -w -r -e class "$gesture_class" \
       com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$visual/career-system-gesture.log"; then
