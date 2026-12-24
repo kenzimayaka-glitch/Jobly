@@ -169,6 +169,20 @@ internal class DeskLanguage(val english:Boolean){
 }
 
 private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
+    Desk.EVENTS->data.rows("events")
+    Desk.GROUPS->data.rows("communities")
+    Desk.DEALS->data.rows("items")
+    Desk.CAMPUS->data.rows("items")
+    Desk.PROGRAMS->data.rows("programs")
+    Desk.RADAR->data.rows("topMatches")
+    Desk.JOURNEY->data.rows("goals")
+    Desk.LISTINGS->data.rows("recruitments")
+    Desk.PROCESS->data.rows("applications")
+    Desk.REPORTS->data.rows("reports")
+    Desk.CODES->data.rows("promoCodes")
+    Desk.MODERATION->data.rows("reports")
+    Desk.MANUAL->data.rows("submissions")
+    Desk.SMS->data.rows("configs")
     Desk.JOBS,Desk.OFFERS->data.rows("jobs")
     Desk.MATCH->data.rows("opportunities")
     Desk.INBOX,Desk.ATS,Desk.FILES->data.rows("applications")
@@ -181,6 +195,20 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
     else->emptyList()
 }
 private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
+    Desk.EVENTS->r.field("title")
+    Desk.GROUPS->r.field("name")
+    Desk.DEALS->r.field("title")
+    Desk.CAMPUS->r.field("title")
+    Desk.PROGRAMS->r.field("name")
+    Desk.RADAR->r.field("title")
+    Desk.JOURNEY->r.field("title")
+    Desk.LISTINGS->r.optJSONObject("job")?.field("title").orEmpty().ifBlank{r.field("title")}
+    Desk.PROCESS->r.field("id")
+    Desk.REPORTS->r.field("title")
+    Desk.CODES->r.field("label").ifBlank{r.field("code")}
+    Desk.MODERATION->r.field("reason")
+    Desk.MANUAL->r.field("id")
+    Desk.SMS->r.field("provider")
     Desk.INBOX,Desk.ATS->r.field("candidateName")
     Desk.PEOPLE->r.field("name")
     Desk.FILES->r.optJSONObject("job")?.field("title").orEmpty()
@@ -258,7 +286,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         return
     }
-    val searchable=page in listOf(Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
+    val searchable=page in listOf(Desk.EVENTS,Desk.GROUPS,Desk.DEALS,Desk.CAMPUS,Desk.PROGRAMS,Desk.RADAR,Desk.JOURNEY,Desk.LISTINGS,Desk.PROCESS,Desk.REPORTS,Desk.CODES,Desk.MODERATION,Desk.MANUAL,Desk.SMS,Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
     val shown=remember(query,filter,rows){
         rows.filter{r->
             val text=listOf(entryTitle(page,r),r.field("companyName"),r.field("jobTitle"),r.field("location"),r.field("headline"),r.field("body"))
@@ -274,6 +302,10 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
+        if(page==Desk.RADAR)item{
+            Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
+            if(current.optJSONObject("matching")?.optBoolean("unavailable")==true)DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
+        }
         if(searchable){
             item{
                 OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
@@ -284,7 +316,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     }
                 }
             }
-            if(shown.isEmpty())item{Text(t("Aucun résultat.","No results."))}
+            if(shown.isEmpty() && current.optJSONObject("matching")?.optBoolean("unavailable")!=true)item{Text(t("Aucun résultat.","No results."))}
             items(shown){r->
                 Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     val title=entryTitle(page,r).ifBlank{t.name(page)}
@@ -311,7 +343,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     TextButton(enabled=current.optBoolean("hasMore"),onClick={number++;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
                 }
             }
-        }else item{DeskSummary(page,current,t,open)}
+        }else item{DeskSummary(page,current,t,open,session,saving,write)}
     }
 }
 
@@ -418,6 +450,96 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     if(page==Desk.CASES){ThreadMessages(r,t);return}
     Text(entryTitle(page,r),style=MaterialTheme.typography.headlineSmall)
     when(page){
+        Desk.EVENTS->{
+            NamedValue(t("Lieu","Location"),r.field("location"))
+            NamedValue(t("Début","Start"),r.field("startAt"))
+            NamedValue(t("Fin","End"),r.field("endAt"))
+            NamedValue(t("Description","Description"),r.field("description"))
+            EventInfo(session,r,t)
+        }
+        Desk.GROUPS->{
+            NamedValue(t("Catégorie","Category"),r.field("category"))
+            NamedValue(t("Ville","City"),r.field("city"))
+            NamedValue(t("Pays","Country"),r.field("country"))
+            NamedValue(t("Description","Description"),r.field("description"))
+            CommunityInfo(session,r,t,busy,write)
+        }
+        Desk.DEALS->{
+            NamedValue(t("Lieu","Location"),r.field("location"))
+            NamedValue(t("Catégorie","Category"),r.field("category"))
+            NamedValue(t("Description","Description"),r.field("description"))
+
+        }
+        Desk.CAMPUS->{
+            NamedValue(t("Établissement","Institution"),r.field("institutionName"))
+            NamedValue(t("Lieu","Location"),r.field("location"))
+            NamedValue(t("Échéance","Deadline"),r.field("deadline"))
+            NamedValue(t("Description","Description"),r.field("description"))
+
+        }
+        Desk.PROGRAMS->{
+            NamedValue(t("Code","Code"),r.field("code"))
+            NamedValue(t("Début","Start"),r.field("startsAt"))
+            NamedValue(t("Fin","End"),r.field("endsAt"))
+            NamedValue(t("Description","Description"),r.field("description"))
+
+        }
+        Desk.RADAR->{
+            NamedValue(t("Lieu","Location"),r.field("location"))
+            NamedValue(t("Contrat","Contract"),r.field("contractType"))
+            NamedValue(t("Compatibilité (%)","Match (%)"),r.field("matchPercent"))
+
+        }
+        Desk.JOURNEY->{
+            NamedValue(t("Description","Description"),r.field("description"))
+            NamedValue(t("Poste visé","Target role"),r.field("targetRole"))
+            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+
+        }
+        Desk.LISTINGS->{
+            NamedValue(t("Création","Created"),r.field("createdAt"))
+            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue("Versions",r.optJSONArray("versions")?.length()?.toString().orEmpty())
+        }
+        Desk.PROCESS->{
+            NamedValue(t("Création","Created"),r.field("createdAt"))
+            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue(t("Lettre","Letter"),r.field("letterText"))
+
+        }
+        Desk.REPORTS->{
+            NamedValue(t("Rapport","Report"),r.field("reportType"))
+            NamedValue(t("Format","Format"),r.field("fileFormat"))
+            NamedValue(t("Création","Created"),r.field("createdAt"))
+            NamedValue(t("Fin du partage","Sharing expires"),r.field("shareExpiresAt"))
+
+        }
+        Desk.CODES->{
+            NamedValue(t("Code","Code"),r.field("code"))
+            NamedValue(t("Formule","Plan"),r.field("planCode"))
+            NamedValue(t("Début","Start"),r.field("validFrom"))
+            NamedValue(t("Expiration","Expiry"),r.field("expiresAt"))
+            NamedValue(t("Utilisations","Uses"),r.field("redemptionsCount"))
+            NamedValue(t("Limite","Limit"),r.field("maxRedemptions"))
+
+        }
+        Desk.MODERATION->{
+            NamedValue(t("Création","Created"),r.field("createdAt"))
+            NamedValue(t("Description","Description"),r.field("description"))
+            NamedValue(t("Communauté","Community"),r.optJSONObject("community")?.field("name").orEmpty())
+        }
+        Desk.MANUAL->{
+            NamedValue(t("Dépôt","Submitted"),r.field("submittedAt"))
+            NamedValue(t("Montant","Amount"),r.field("amount"))
+            NamedValue(t("Devise","Currency"),r.field("currency"))
+            NamedValue(t("Opérateur","Provider"),r.field("provider"))
+
+        }
+        Desk.SMS->{
+            NamedValue(t("Actif","Active"),r.field("isActive"))
+            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+
+        }
         Desk.JOBS->DetailOffer(session,t,r,expired)
         Desk.MATCH->{
             Text(r.field("location"))
@@ -551,7 +673,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     }
 }
 
-@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit){
+@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit){
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
@@ -586,8 +708,20 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
                 Text(profile?.field("headline").orEmpty())
                 Text(profile?.field("location").orEmpty())
                 Text(profile?.field("summary").orEmpty())
+                if(profile!=null)EditProfile(false,profile,t,session,busy,write)
                 Text(profile?.strings("targetRoles")?.joinToString(" · ").orEmpty())
                 if(data.optJSONArray("experiences")!=null)data.rows("experiences").forEach{Text(it.field("title")+" · "+it.field("company"))}
+            }
+            Desk.COMPANY->data.optJSONObject("profile")?.let{EditProfile(true,it,t,session,busy,write)}?:Text(missing)
+            Desk.GMAIL->{
+                Text(if(data.optBoolean("connected"))t("Compte connecté","Account connected") else t("Aucun compte connecté","No connected account"))
+                NamedValue("E-mail",data.field("email"))
+                NamedValue(t("Connexion","Connected"),data.field("connectedAt"))
+            }
+            Desk.PSET,Desk.KYC->{
+                NamedValue("KYC",data.field("kyc").ifBlank{missing})
+                NamedValue(t("Paiement","Payment"),data.field("payout"))
+                NamedValue(t("Conditions","Terms"),data.field("termsVersion"))
             }
             Desk.ID->SelectionContainer{Text(data.optJSONObject("user")?.field("username").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)}
             Desk.PLAN->{
@@ -626,5 +760,83 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             else->Unit
         }
+    }
+}
+
+@Composable private fun NamedValue(label:String,value:String){
+    if(value.isNotBlank()){
+        Text(label,style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
+        SelectionContainer{Text(value)}
+    }
+}
+
+@Composable private fun EventInfo(session:JoblySession,row:JSONObject,t:DeskLanguage){
+    var event by remember(row){mutableStateOf<JSONObject?>(null)}
+    var error by remember(row){mutableStateOf("")}
+    LaunchedEffect(row){
+        try{event=session.call("/events/"+localId(row.getString("id"))).getJSONObject("event")}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){error=t.error(e)}
+    }
+    if(error.isNotBlank())DeskNotice(error)
+    event?.let{e->
+        NamedValue(t("Lieu","Venue"),e.field("venue"))
+        NamedValue("Mode",e.field("mode"))
+        NamedValue(t("Organisateur","Organizer"),e.field("organizerName"))
+        NamedValue(t("Inscription","Registration"),e.field("registrationUrl"))
+        NamedValue(t("Clôture des inscriptions","Registration deadline"),e.field("registrationDeadline"))
+    }
+}
+
+@Composable private fun CommunityInfo(session:JoblySession,row:JSONObject,t:DeskLanguage,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    NamedValue(t("Membres","Members"),row.field("memberCount"))
+    if(row.field("membershipRole")=="BANNED"){DeskNotice(t("Accès suspendu.","Access suspended."));return}
+    if(!row.optBoolean("isMember")){
+        Button(enabled=!busy,onClick={write{
+            val result=session.call("/community/"+localId(row.getString("id"))+"/membership","POST",JSONObject())
+            check(result.getJSONObject("membership").field("id").isNotBlank())
+        }}){Text(t("Rejoindre la communauté","Join community"))}
+        return
+    }
+    var posts by remember(row){mutableStateOf<List<JSONObject>?>(null)}
+    var error by remember(row){mutableStateOf("")}
+    LaunchedEffect(row){
+        try{posts=session.call("/community/"+localId(row.getString("id"))+"/posts").rows("posts")}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){error=t.error(e)}
+    }
+    if(error.isNotBlank())DeskNotice(error)
+    posts?.let{entries->
+        Text(t("Publications","Posts"),style=MaterialTheme.typography.titleMedium)
+        if(entries.isEmpty())Text(t("Aucune publication.","No posts."))
+        entries.forEach{post->
+            HorizontalDivider()
+            Text(post.field("createdAt").take(10),style=MaterialTheme.typography.labelSmall)
+            Text(post.field("content"))
+        }
+    }
+}
+
+@Composable private fun EditProfile(company:Boolean,profile:JSONObject,t:DeskLanguage,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    val labels=if(company)mapOf("companyName" to t("Entreprise","Company"),"sector" to t("Secteur","Sector"),"website" to t("Site internet","Website"),"location" to t("Lieu","Location"),"phone" to t("Téléphone","Phone"))
+        else mapOf("headline" to t("Titre professionnel","Headline"),"summary" to t("Présentation","Summary"),"location" to t("Lieu","Location"),"phone" to t("Téléphone","Phone"))
+    var editing by remember(profile){mutableStateOf(false)}
+    val values=remember(profile){mutableStateMapOf<String,String>().apply{labels.keys.forEach{put(it,profile.field(it))}}}
+    if(!editing){
+        if(company)labels.forEach{(key,label)->NamedValue(label,profile.field(key))}
+        OutlinedButton(onClick={editing=true}){Text(t("Modifier le profil","Edit profile"))}
+    }else{
+        labels.forEach{(key,label)->
+            OutlinedTextField(values[key].orEmpty(),{values[key]=it},Modifier.fillMaxWidth(),enabled=!busy,label={Text(label)},singleLine=key!="summary")
+        }
+        Button(enabled=!busy && (!company || !values["companyName"].isNullOrBlank()),onClick={write{
+            val payload=JSONObject()
+            values.forEach{(key,value)->if(company || value!=profile.field(key))payload.put(key,value.trim())}
+            if(!company)payload.put("section","profil")
+            val result=session.call(if(company)"/recruiter/profile" else "/profile","PUT",payload)
+            if(company)check(result.getJSONObject("profile").field("companyName")==values["companyName"]?.trim())
+            else check(result.getBoolean("ok"))
+        }}){Text(t("Enregistrer","Save"))}
+        TextButton(enabled=!busy,onClick={labels.keys.forEach{values[it]=profile.field(it)};editing=false}){Text(t("Annuler","Cancel"))}
     }
 }

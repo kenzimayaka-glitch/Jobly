@@ -3,6 +3,24 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    EVENTS("/events","Événements","Events","/events"),
+    GROUPS("/communities","Communautés","Communities","/community"),
+    DEALS("/bons-plans","Bons plans","Deals","/bon-plans"),
+    CAMPUS("/campus","Campus","Campus","/campus/opportunities"),
+    PROGRAMS("/bons-plans/mobility/talent/programs","Programmes de mobilité","Mobility programs","/mobility/programs"),
+    RADAR("/opportunity-radar","Radar des offres","Opportunity radar","/career-journey/radar"),
+    JOURNEY("/career-journey","Parcours de carrière","Career journey","/career-journey"),
+    GMAIL("/candidatures/gmail","Connexion Gmail","Gmail connection","/talent/gmail/status"),
+    COMPANY("/recruiter/profile","Profil entreprise","Company profile","/recruiter/profile"),
+    LISTINGS("/recruiter/listings","Listes officielles","Official listings","/recruitment360/listings"),
+    PROCESS("/recruiter/applications360","Recrutement 360","Recruitment 360","/recruitment360/applications"),
+    REPORTS("/admin/analytics","Rapports","Reports","/admin/analytics/reports"),
+    CODES("/admin/promo-codes","Codes promotionnels","Promo codes","/admin/promo-codes"),
+    MODERATION("/admin/community","Signalements","Community reports","/admin/moderation/community"),
+    MANUAL("/admin/events/payments","Justificatifs événements","Event receipts","/admin/events/manual-payments"),
+    SMS("/admin/payments/sms","Comptes marchands","Merchant accounts","/payments/sms/config"),
+    PSET("/partner/settings","Compte partenaire","Partner account","/partner/native-referral?view=/partner/settings"),
+    KYC("/partner/kyc","Vérification KYC","KYC verification","/partner/native-referral?view=/partner/kyc"),
     HOME("/dashboard","Accueil","Home"),
     JOBS("/jobs","Offres","Jobs","/jobs"),
     MATCH("/opportunities","Pour moi","Matches","/opportunities"),
@@ -33,10 +51,10 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,MATCH,FILES,CAREER,PROFILE,BRAIN,ID,PLAN,ALERTS,SUPPORT,SECURITY)
-            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,ALERTS,SUPPORT,SECURITY)
-            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,SUPPORT,SECURITY)
-            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,CASES)
+            "talent" -> listOf(HOME,JOBS,MATCH,FILES,CAREER,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY)
+            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,SECURITY)
+            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PSET,KYC,SUPPORT,SECURITY)
+            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS)
             else -> emptyList()
         }
     }
