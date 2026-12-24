@@ -21,6 +21,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     require(parts.size==4 && parts.first().isEmpty())
     val token=localId(parts[3])
     return when(parts[1]+"/"+parts[2]){
+        "public/recruitment-listing"->{require(token.length in 20..100);"/public/recruitment-listing/"+token}
         "cv/share"->"/cv-share/"+token
         "recruiter/discover"->"/recruiter/discover/"+token
         "shared/analytics"->{require(token.length in 40..60);"/shared/analytics/"+token}
@@ -39,7 +40,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         TextButton(onClick=close){Text(t("Retour","Back"))}
         Text(t("Lien de partage Jobly","Shared Jobly link"),style=MaterialTheme.typography.headlineSmall)
-        Text(t("CV, sélection de talents ou rapport partagé","Shared résumé, talent shortlist or report"))
+        Text(t("CV, sélection de talents, liste officielle ou rapport partagé","Shared résumé, talent shortlist, official listing or report"))
         OutlinedTextField(input,{input=it.take(512);document=null;error=""},enabled=!loading,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien HTTPS","HTTPS link"))})
         Button(enabled=!loading && input.isNotBlank(),onClick={
             if(!loading){
@@ -63,6 +64,16 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
         if(error.isNotBlank())Text(error)
         document?.let{d->
             when(category){
+                "public"->{
+                    Text(d.field("companyName"),style=MaterialTheme.typography.titleLarge)
+                    Text(d.field("city")+" · "+d.field("stage")+" · v"+d.field("version"))
+                    d.rows("posts").forEach{post->
+                        Text(post.field("title"),style=MaterialTheme.typography.titleMedium)
+                        post.strings("entries").forEachIndexed{i,name->Text((i+1).toString()+". "+name)}
+                    }
+                    d.rows("errata").forEach{Text(it.field("summary")+" · "+it.field("details"))}
+                    Text(d.field("signerTitle"))
+                }
                 "cv-share"->{
                     Text(d.optJSONObject("user")?.field("displayName").orEmpty(),style=MaterialTheme.typography.titleLarge)
                     Text(d.optJSONObject("profile")?.field("headline").orEmpty())

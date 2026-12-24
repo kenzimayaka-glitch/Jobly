@@ -190,6 +190,13 @@ export async function POST(request: NextRequest) {
     const batchSize = Math.min(Math.max(Number(url.searchParams.get("limit") || 20), 1), 40);
     const offset = Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0);
     const supabase = adminClient();
+    if (mode === "reprocess-all" && authorization.kind === "user") {
+      const actor = await supabase.from("User").select("id,role").eq("authUserId",authorization.userId).maybeSingle();
+      if (actor.error || actor.data?.role !== "ADMIN") return NextResponse.json({message:"Accès administrateur requis."},{status:403});
+      const identity = await supabase.from("AdminIdentity").select("active").eq("authUserId",authorization.userId)
+        .eq("ownerUserId",actor.data.id).maybeSingle();
+      if (identity.error || identity.data?.active !== true) return NextResponse.json({message:"Identité administrateur inactive."},{status:403});
+    }
     const rateLimit = await enforceApiRateLimit(request, supabase, {
       scope: "job-source-ingest",
       identity: authorization.kind === "user" ? `user:${authorization.userId}` : "cron:job-source-ingest",

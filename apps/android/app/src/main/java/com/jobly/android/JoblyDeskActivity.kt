@@ -49,6 +49,8 @@ internal class DeskLanguage(val english:Boolean){
 @Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},onExit:()->Unit){
     var en by remember{mutableStateOf(java.util.Locale.getDefault().language=="en")}
     val t=remember(en){DeskLanguage(en)}
+    var portal by remember{mutableStateOf("")}
+    var access by remember{mutableStateOf("")}
     var shared by remember{mutableStateOf(false)}
     var role by remember{mutableStateOf(session.role)}
     var error by remember{mutableStateOf("")}
@@ -56,7 +58,27 @@ internal class DeskLanguage(val english:Boolean){
     val scope=rememberCoroutineScope()
     DisposableEffect(session){onDispose{session.close()}}
     Surface(Modifier.fillMaxSize()){
-        if(shared)SharedDocument(t){shared=false}
+        if(portal.isNotEmpty()){
+            val done:()->Unit={portal=""}
+            BackHandler{done()}
+            val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
+            when(portal){
+                "/join"->JoinJobly(t,done)
+                "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
+                "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
+                "/pass"->{
+                    var input by remember{mutableStateOf("")}
+                    var route by remember{mutableStateOf("")}
+                    if(route.isNotEmpty())NativePublicPassScreen(route,done)
+                    else Column(Modifier.safeDrawingPadding().padding(20.dp)){
+                        TextButton(onClick=done){Text(t("Retour","Back"))}
+                        OutlinedTextField(input,{input=it.trim().take(60)},label={Text(t("Code du pass","Pass code"))})
+                        Button(enabled=NativePublicPassContract.code("/pass/"+input)!=null,onClick={route="/pass/"+input}){Text(t("Consulter","View"))}
+                    }
+                }
+                else->NativePublicPage(portal,done,Modifier.fillMaxSize())
+            }
+        }else if(shared)SharedDocument(t){shared=false}
         else if(role.isBlank()){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
@@ -81,7 +103,7 @@ internal class DeskLanguage(val english:Boolean){
                         secret=""
                         error=""
                         scope.launch{
-                            try{session.login(login,pass);role=session.role}
+                            try{session.login(login,pass,access);role=session.role;access=""}
                             catch(e:CancellationException){throw e}
                             catch(e:Exception){error=t.error(e)}
                             finally{busy=false}
@@ -89,6 +111,17 @@ internal class DeskLanguage(val english:Boolean){
                     }
                 },enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
+                }
+                Row{
+                    listOf("partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution")).forEach{(key,label)->
+                        FilterChip(selected=access==key,onClick={access=if(access==key)"" else key},enabled=!busy,label={Text(label)})
+                    }
+                }
+                listOf("/join" to t("Créer un compte","Sign up"),"/auth/recovery" to t("Mot de passe oublié","Forgot password"),
+                    "/auth/activation" to t("Activer un compte","Activate account"),"/pass" to t("Vérifier un pass","Check a pass"),
+                    "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download"),
+                    "/legal/privacy" to t("Confidentialité","Privacy"),"/legal/terms" to t("Conditions","Terms")).forEach{(path,label)->
+                    TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
             }
         }else DeskWorkspace(session,t,{en=!en}){expired->
@@ -104,7 +137,7 @@ internal class DeskLanguage(val english:Boolean){
 }
 
 @Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,logout:(Boolean)->Unit){
-    val routes=remember(session.role){Desk.allowed(session.role)}
+    val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
     var history by remember{mutableStateOf(listOf(home))}
     val page=history.last()
@@ -223,9 +256,11 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     var revision by remember{mutableIntStateOf(0)}
-    var number by remember{mutableIntStateOf(1)}
-    var query by remember{mutableStateOf("")}
-    var filter by remember{mutableStateOf("")}
+    val saved=session.positions[page]
+    var number by remember{mutableIntStateOf(saved?.first?:1)}
+    var query by remember{mutableStateOf(saved?.second.orEmpty())}
+    var filter by remember{mutableStateOf(saved?.third.orEmpty())}
+    DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
     var data by remember{mutableStateOf<JSONObject?>(null)}
     var rows by remember{mutableStateOf(emptyList<JSONObject>())}
     var selected by remember{mutableStateOf<JSONObject?>(null)}
@@ -595,6 +630,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
             if(r.field("letterText").isNotBlank())Text(r.field("letterText"))
+            if(page==Desk.FILES && r.field("status") in setOf("USER_REVIEW","PREPARED"))ReviewFile(t,session,r.field("id"),expired)
             if(page==Desk.FILES && r.field("recruiterJobId").isNotBlank())RecruitmentFile(t,session,r,expired)
             if(page==Desk.ATS || page==Desk.INBOX){
                 for(next in listOf("INTERVIEW","OFFER","REJECTED").filter{it!=r.field("status")}){
@@ -704,6 +740,11 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
+            Desk.SETUP,Desk.INDEX,Desk.EXTENSION,Desk.PASS,Desk.REQUEST,Desk.PUBLISH,Desk.INSTITUTE,Desk.INST_MOB,Desk.PROVIDER,Desk.DEMAND,Desk.FOLDERS,Desk.FUND,Desk.HOUSING,Desk.TRIPS,Desk.CHECKS,Desk.STATS->DirectTools(page,data,t,session,open,expired)
+            Desk.HELPER->{
+                Text(t("Collez la question du formulaire. Relisez la suggestion avant de la copier dans le champ voulu.","Paste the form question. Review the suggestion before copying it into the intended field."))
+                CareerCoach(page,t,session,expired)
+            }
             Desk.START_COMPANY->{
                 Text(t("Renseignez les coordonnées de l’entreprise qui publie vos offres.","Enter the contact details of the company posting jobs."))
                 val profile=data.optJSONObject("profile")
@@ -1123,11 +1164,11 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
 }
 
 @Composable private fun CareerCoach(page:Desk,t:DeskLanguage,session:JoblySession,expired:()->Unit){
-    val operation=when(page){Desk.INTERVIEW->"INTERVIEW";Desk.LEARN->"LEARNING";Desk.SHARE_JOB,Desk.WRITER->"APPLICATION_COPILOT";else->"CAREER_COMPANION"}
+    val operation=when(page){Desk.INTERVIEW->"INTERVIEW";Desk.LEARN->"LEARNING";Desk.HELPER,Desk.SHARE_JOB,Desk.WRITER->"APPLICATION_COPILOT";else->"CAREER_COMPANION"}
     val fields=when(page){
         Desk.INTERVIEW->listOf("role" to t("Poste visé","Target role"),"answer" to t("Votre réponse","Your answer"))
         Desk.LEARN->listOf("goal" to t("Objectif","Goal"),"timePerWeek" to t("Disponibilité par semaine","Time per week"))
-        Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
+        Desk.HELPER,Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
         else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
     }
     val values=remember(page){mutableStateMapOf<String,String>()}

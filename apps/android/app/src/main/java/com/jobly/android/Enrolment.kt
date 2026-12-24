@@ -1,0 +1,140 @@
+package com.jobly.android
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.net.URI
+
+internal fun referralFrom(value:String,origin:String):String{
+    if(value.isBlank())return ""
+    if(value.matches(Regex("[A-Za-z0-9_-]{1,128}")))return value
+    val url=URI(value)
+    val base=URI(origin)
+    require(url.scheme=="https" && url.host!=null && url.host.equals(base.host,true) && url.port==base.port)
+    require(url.rawUserInfo==null && url.rawFragment==null && url.rawPath=="/join")
+    return requireNotNull(Regex("ref=([A-Za-z0-9_-]{1,128})").matchEntire(url.rawQuery.orEmpty())).groupValues[1]
+}
+
+internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
+    private var email=""
+    private var token=""
+    private var generation=0
+    fun clear(){generation++;email="";token=""}
+    suspend fun start(address:String){
+        clear()
+        val ticket=generation
+        val normalized=address.trim().lowercase(java.util.Locale.ROOT)
+        require(normalized.length<=254 && normalized.contains('@'))
+        val reply=transport.request("/auth/android-signup","POST",JSONObject().put("action","start").put("email",normalized),"")
+        check(ticket==generation && reply.getBoolean("requested"))
+        email=normalized
+    }
+    suspend fun confirm(otp:String,password:String,referral:String,accepted:Boolean){
+        check(email.isNotEmpty() && token.isEmpty())
+        require(accepted && otp.matches(Regex("[0-9]{6,10}")) && NativeRecoveryContract.password(password) && password.isNotBlank())
+        val ticket=generation
+        val code=referralFrom(referral.trim(),BuildConfig.JOBLY_BASE_URL)
+        val payload=JSONObject().put("action","confirm").put("email",email).put("code",otp)
+            .put("password",password).put("referral",code).put("privacyAccepted",true)
+        val access=transport.request("/auth/android-signup","POST",payload,"").getString("access_token")
+        check(ticket==generation && access.isNotBlank() && access.none{it.isWhitespace()})
+        token=access
+    }
+    suspend fun complete(fields:Map<String,String>):String{
+        check(token.isNotBlank())
+        val ticket=generation
+        val body=JSONObject().put("email",email).put("privacyAccepted",true)
+        for(key in listOf("firstName","lastName","phone","country","username")){
+            val value=fields[key].orEmpty().trim()
+            require(value.isNotBlank())
+            body.put(key,value)
+        }
+        val ack=transport.request("/auth/complete-signup","POST",body,token)
+        check(ticket==generation && ack.getBoolean("ok") && ack.field("userId").isNotEmpty())
+        val identity=transport.request("/auth/identity-status","GET",null,token)
+        check(ticket==generation && identity.field("userId")==ack.field("userId") && identity.getBoolean("hasUsername") && !identity.getBoolean("needsSetup"))
+        val username=ack.getString("username")
+        check(username.isNotBlank())
+        clear()
+        return username
+    }
+}
+
+@Composable internal fun JoinJobly(t:DeskLanguage,close:()->Unit){
+    val enrollment=remember{Enrolment()}
+    val scope=rememberCoroutineScope()
+    var email by remember{mutableStateOf("")}
+    var referral by remember{mutableStateOf("")}
+    var otp by remember{mutableStateOf("")}
+    var password by remember{mutableStateOf("")}
+    var confirmation by remember{mutableStateOf("")}
+    var consent by remember{mutableStateOf(false)}
+    var stage by remember{mutableIntStateOf(0)}
+    var busy by remember{mutableStateOf(false)}
+    var issue by remember{mutableStateOf("")}
+    var account by remember{mutableStateOf("")}
+    val fields=remember{mutableStateMapOf<String,String>()}
+    var privacy by remember{mutableStateOf(false)}
+    DisposableEffect(enrollment){onDispose{enrollment.clear()}}
+    BackHandler{if(privacy)privacy=false else if(!busy)close()}
+    if(privacy){NativePublicPage("/legal/privacy",{privacy=false},Modifier.fillMaxSize());return}
+    fun runTask(block:suspend ()->Unit){
+        if(busy)return
+        busy=true;issue=""
+        scope.launch{
+            try{block()}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){issue=when(e){
+                is IllegalArgumentException->t("Vérifiez les champs et le lien de parrainage.","Check your entries and referral link.")
+                is JoblyFailure->if(e.status==409)t("Compte existant ou identifiant indisponible.","Account exists or username unavailable.") else t.error(e)
+                else->t("Enregistrement non confirmé.","Could not confirm registration.")
+            }}finally{busy=false}
+        }
+    }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        TextButton(enabled=!busy,onClick=close){Text(t("Retour à la connexion","Back to sign in"))}
+        Text(t("Créer un compte","Create account"),style=MaterialTheme.typography.headlineMedium)
+        if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
+        if(issue.isNotBlank())Text(issue,color=MaterialTheme.colorScheme.error)
+        if(busy)LinearProgressIndicator()
+        when(stage){
+            0->{
+                OutlinedTextField(email,{email=it.take(254)},Modifier.fillMaxWidth(),label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy)
+                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
+                TextButton(onClick={privacy=true},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
+                Row{Checkbox(consent,{consent=it},enabled=!busy);Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))}
+                Button(enabled=!busy && consent && email.contains('@'),onClick={runTask{
+                    referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
+                    enrollment.start(email);stage=1
+                }}){Text(t("Recevoir mon code","Send my code"))}
+            }
+            1->{
+                Text(email)
+                OutlinedTextField(otp,{otp=it.filter{c->c in '0'..'9'}.take(10)},Modifier.fillMaxWidth(),label={Text("Code")},enabled=!busy,singleLine=true)
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                Button(enabled=!busy && password==confirmation && NativeRecoveryContract.password(password) && otp.length>=6,onClick={runTask{
+                    try{enrollment.confirm(otp,password,referral,consent);stage=2}
+                    finally{password="";confirmation="";otp=""}
+                }}){Text(t("Vérifier mon adresse","Verify email"))}
+                TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}
+            }
+            2->{
+                val labels=mapOf("firstName" to t("Prénom","First name"),"lastName" to t("Nom","Last name"),"phone" to t("Téléphone","Phone"),"country" to t("Code pays","Country code"),"username" to t("Identifiant JB-…","JB-… username"))
+                labels.forEach{(key,label)->OutlinedTextField(fields[key].orEmpty(),{fields[key]=it.take(if(key=="username")40 else 100)},Modifier.fillMaxWidth(),label={Text(label)},enabled=!busy,singleLine=true)}
+                Button(enabled=!busy && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{account=enrollment.complete(fields.toMap());stage=3}}){Text(t("Finaliser mon profil","Complete profile"))}
+            }
+            3->Text(t("Profil confirmé","Profile confirmed")+" · "+account,Modifier.testTag("native-account-confirmed"))
+        }
+    }
+}

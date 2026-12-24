@@ -88,14 +88,16 @@ internal object JoblyApi:JoblyTransport {
 }
 
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
+    val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
+    var canBootstrap=false; private set
     val recent=mutableMapOf<Desk,Pair<Long,List<String>>>()
     private var bearer=""
     private var generation=0L
     var role=""; private set
     var owner=""; private set
     var name=""; private set
-    fun close(){recent.clear();generation++;bearer="";role="";owner="";name=""}
-    suspend fun login(username:String,password:String){
+    fun close(){positions.clear();canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
         val ticket=generation
@@ -103,11 +105,24 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val access=reply.getString("access_token")
         require(access.isNotBlank() && access.none { it.isWhitespace() })
         check(generation==ticket)
-        val me=transport.request("/me","GET",null,access).getJSONObject("user")
+        val response=transport.request("/me","GET",null,access)
+        val me=response.getJSONObject("user")
         val next=me.field("role").lowercase(java.util.Locale.ROOT)
         if(next !in setOf("talent","recruiter","admin","partner"))throw JoblyFailure(403)
         val uid=localId(me.getString("authUserId"))
         check(generation==ticket)
+        when(scope){
+            "partner"->if(next!="partner")throw JoblyFailure(403)
+            "institution"->{
+                if(Desk.INSTITUTE !in Desk.allowed(next))throw JoblyFailure(403)
+                val membership=transport.request(Desk.INSTITUTE.api,"GET",null,access)
+                if((membership.optJSONArray("institutions")?.length()?:0)<1)throw JoblyFailure(403)
+            }
+            ""->Unit
+            else->throw JoblyFailure(403)
+        }
+        check(generation==ticket)
+        canBootstrap=response.optJSONObject("capabilities")?.optBoolean("canBootstrap")==true
         owner=uid
         name=me.field("firstName").ifBlank{me.field("displayName")}
         role=next

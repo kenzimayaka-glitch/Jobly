@@ -72,7 +72,7 @@ function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function safeName(candidate: OfficialListingCandidate): string {
+export function safeName(candidate: OfficialListingCandidate): string {
   if (candidate.consented) {
     const override = candidate.displayNameOverride?.trim();
     if (override) return override;

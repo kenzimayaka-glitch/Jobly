@@ -1,0 +1,292 @@
+package com.jobly.android
+
+import android.content.Intent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.util.UUID
+
+private val towns=mapOf("YAOUNDE" to "Yaoundé","DOUALA" to "Douala","BAFOUSSAM" to "Bafoussam","BAMENDA" to "Bamenda","GAROUA" to "Garoua","MAROUA" to "Maroua","BUEA" to "Buea","BERTOUA" to "Bertoua","EBOLOWA" to "Ebolowa","NGAOUNDERE" to "Ngaoundéré")
+private val domains=mapOf("EMPLOYMENT_RECRUITMENT" to "Emploi & Recrutement","EDUCATION_CAMPUS" to "Éducation & Campus","TECH_DIGITAL" to "Technologie & Numérique","AI" to "Intelligence artificielle","FINTECH" to "Finance & FinTech","TELECOM" to "Télécommunications","ENTREPRENEURSHIP" to "Entrepreneuriat & Startups","MOBILITY" to "Mobilité professionnelle & internationale","INSTITUTIONAL" to "Institutionnel & Développement","NGO_IMPACT" to "ONG & Impact social","INDUSTRY_ENGINEERING" to "Industrie & Ingénierie","HEALTH" to "Santé","AGRICULTURE" to "Agriculture & Agro-industrie","ENERGY_ENVIRONMENT" to "Énergie & Environnement","COMMERCE_MARKETING" to "Commerce & Marketing","CULTURE_CREATIVE" to "Culture & Industries créatives","SPORT_YOUTH" to "Sport & Jeunesse","RESEARCH_INNOVATION" to "Recherche & Innovation","OTHER" to "Autre")
+private fun JSONObject.items(k:String)=if(optJSONArray(k)==null) emptyList() else rows(k)
+private fun JSONObject.related(k:String)=optJSONObject(k)?:optJSONArray(k)?.optJSONObject(0)?:JSONObject()
+private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
+
+@Composable private fun Choice(label:String,values:Map<String,String>,selected:String,enabled:Boolean,set:(String)->Unit){
+    var expanded by remember{mutableStateOf(false)}
+    Box{
+        OutlinedButton(enabled=enabled,onClick={expanded=true}){Text(label+" · "+values[selected].orEmpty())}
+        DropdownMenu(expanded,{expanded=false},Modifier.heightIn(max=320.dp)){
+            values.forEach{(k,v)->DropdownMenuItem(text={Text(v)},onClick={expanded=false;set(k)})}
+        }
+    }
+}
+
+@Composable internal fun DirectTools(page:Desk,data:JSONObject,t:DeskLanguage,session:JoblySession,open:(Desk)->Unit,expired:()->Unit){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var busy by remember{mutableStateOf(false)}
+    var message by remember{mutableStateOf("")}
+    var prompt by remember{mutableStateOf("")}
+    var pending by remember{mutableStateOf<(suspend ()->String)?>(null)}
+    fun runTask(task:suspend ()->String){
+        if(busy)return
+        busy=true
+        message=""
+        scope.launch{
+            try{message=task()}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){
+                if(e is JoblyFailure && e.status==401)expired()
+                else message=t("Résultat non confirmé. Actualisez avant de réessayer. ","Unconfirmed. Refresh before retrying. ")+t.error(e)
+            }finally{busy=false}
+        }
+    }
+    fun confirm(label:String,task:suspend ()->String){if(!busy){prompt=label;pending=task}}
+    pending?.let{action->
+        AlertDialog(onDismissRequest={pending=null},title={Text(prompt)},confirmButton={
+            Button(onClick={pending=null;runTask(action)}){Text(t("Confirmer","Confirm"))}
+        },dismissButton={TextButton(onClick={pending=null}){Text(t("Annuler","Cancel"))}})
+    }
+    if(busy)LinearProgressIndicator()
+    if(message.isNotBlank())Text(message)
+    val empty=t("Aucun élément disponible.","No items available.")
+    when(page){
+        Desk.SETUP,Desk.INDEX->{
+            val setup=page==Desk.SETUP
+            var offset by remember{mutableIntStateOf(0)}
+            var complete by remember{mutableStateOf(false)}
+            val label=if(setup)t("Activer le compte administrateur","Activate admin account") else t("Réindexer jusqu’à 10 offres à partir de ","Reindex up to 10 jobs from ")+offset
+            if(if(setup)session.canBootstrap else session.role=="admin"){
+                Button(enabled=!busy&&!complete,onClick={confirm(label){
+                    if(setup){
+                        val result=session.call("/admin/bootstrap","POST",JSONObject())
+                        check(result.getBoolean("ok")&&result.field("mode")=="ADMIN")
+                        complete=true
+                        t("Activation confirmée. Reconnectez-vous.","Activated. Sign back in.")
+                    }else{
+                        val r=session.call("/jobs/ingest/sources?mode=reprocess-all&limit=10&offset="+offset,"POST",JSONObject())
+                        check(r.getBoolean("ok") && r.field("mode")=="reprocess-all" && r.getInt("offset")==offset)
+                        val next=r.getInt("nextOffset")
+                        check(next in offset..offset+10 && (!r.getBoolean("hasMore")||next>offset))
+                        offset=next
+                        complete=!r.getBoolean("hasMore")
+                        t("Traitées / mises à jour / ignorées / désactivées","Processed / updated / skipped / disabled")+"\n"+r.line("processed","updated","skipped","deactivated")
+                    }
+                }}){Text(label)}
+            }else Text(t("Accès restreint","Restricted access"))
+        }
+        Desk.EXTENSION->{
+            val link=BuildConfig.JOBLY_BASE_URL+"/api/jia/extension/download"
+            Text(t("Transférez ce lien vers votre ordinateur pour télécharger l’extension.","Send the link to your desktop to download the extension."))
+            SelectionContainer{Text(link)}
+            OutlinedButton(onClick={
+                val send=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,link)}
+                try{context.startActivity(Intent.createChooser(send,null))}catch(_:android.content.ActivityNotFoundException){message=empty}
+            }){Text(t("Partager le lien","Share link"))}
+        }
+        Desk.PASS->{
+            val pass=data.optJSONObject("pass")
+            if(pass==null)Text(empty) else {
+                SelectionContainer{Text(pass.line("passCode","status","expiresAt"))}
+                pass.items("passUsages").forEach{Text(it.line("usedAt","createdAt","status"))}
+            }
+            OutlinedButton(onClick={open(Desk.REQUEST)}){Text(t.name(Desk.REQUEST))}
+        }
+        Desk.REQUEST->{
+            val id=data.optJSONObject("application")?.field("id").orEmpty()
+            if(id.isBlank())Text(t("Une candidature acceptée est requise.","An accepted application is required.")) else{
+                var from by remember{mutableStateOf("YAOUNDE")}
+                var to by remember{mutableStateOf("DOUALA")}
+                var type by remember{mutableStateOf("CHAMBRE")}
+                var done by remember{mutableStateOf(false)}
+                val request=remember(id,from,to,type){UUID.randomUUID().toString()}
+                Choice(t("Départ","From"),towns,from,!busy&&!done){from=it}
+                Choice(t("Arrivée","To"),towns,to,!busy&&!done){to=it}
+                Choice(t("Logement","Housing"),mapOf("CHAMBRE" to t("Chambre","Room"),"STUDIO" to "Studio","APPART" to t("Appartement","Apartment")),type,!busy&&!done){type=it}
+                Button(enabled=!busy&&!done&&from!=to,onClick={confirm(t.name(page)+" · "+towns[from]+" → "+towns[to]){
+                    val body=JSONObject().put("requestId",request).put("applicationId",id).put("departKey",from).put("arriveeKey",to).put("typeLocal",type)
+                    val reply=session.call("/mobility/request","POST",body).getJSONObject("request")
+                    check(reply.field("id")==request)
+                    done=true
+                    reply.line("id","status")
+                }}){Text(t("Déposer la demande","Submit request"))}
+            }
+        }
+        Desk.PUBLISH->PublishEvent(t,session,busy,::confirm,::runTask)
+        Desk.INSTITUTE,Desk.INST_MOB->{
+            val schools=data.items("institutions")
+            if(schools.isEmpty())Text(empty)
+            schools.forEach{Text(it.line("name","type","city"))}
+            if(page==Desk.INSTITUTE)OutlinedButton(onClick={open(Desk.INST_MOB)}){Text(t.name(Desk.INST_MOB))}
+            else{
+                data.optJSONObject("kpis")?.let{
+                    Text(t("Programmes / demandes / éligibles / affectations / engagements","Programs / requests / eligible / allocations / committed"))
+                    Text(it.line("programCount","requestCount","eligibleCount","allocationCount","committedAmount"))
+                }
+                listOf("programs","requests","allocations").forEach{k->data.items(k).forEach{Text(it.line("name","title","departCity","arriveeCity","status","amount","currency"))}}
+            }
+        }
+        Desk.PROVIDER->{
+            Text(data.optJSONObject("provider")?.line("legalName","providerType","status","kycStatus")?:empty)
+            listOf(Desk.DEMAND,Desk.FOLDERS,Desk.TRIPS,Desk.HOUSING,Desk.FUND,Desk.CHECKS,Desk.STATS).forEach{p->
+                OutlinedButton(onClick={open(p)}){Text(t.name(p))}
+            }
+        }
+        Desk.FUND,Desk.HOUSING,Desk.STATS->{
+            val reports=page==Desk.STATS
+            val entries=if(reports)data.items("rows") else data.items("services").filter{it.field("serviceType")==if(page==Desk.HOUSING)"HOUSING" else "FINANCING"}
+            if(entries.isEmpty())Text(empty)
+            entries.forEach{Text(it.line("title","city","description","departCity","arriveeCity","status","costTotal","priceAmount","currency","serviceCapacity"))}
+        }
+        else->{
+            val entries=data.items("assignments").filter{
+                val transport=it.related("MobilityProviderService").field("serviceType")=="TRANSPORT"
+                when(page){
+                    Desk.CHECKS->transport&&it.field("status")=="IN_PROGRESS"
+                    Desk.TRIPS->transport
+                    Desk.DEMAND->it.field("status")=="PROPOSED"
+                    else->true
+                }
+            }
+            if(entries.isEmpty())Text(empty)
+            entries.forEach{item->key(item.field("id")){
+                val id=item.field("id")
+                var state by remember(item){mutableStateOf(item.field("status"))}
+                HorizontalDivider()
+                Text(item.related("MobilityProviderService").line("title","city")+" · "+state)
+                Text(item.related("MobilityRequest").line("departCity","arriveeCity","distanceKm"))
+                Text(item.line("agreedAmount","currency"))
+                if(page==Desk.CHECKS){
+                    var pass by remember{mutableStateOf("")}
+                    OutlinedTextField(pass,{pass=it.trim().take(42)},enabled=!busy,label={Text(t("Code du pass","Pass code"))})
+                    Button(enabled=!busy&&pass.matches(Regex("JOBLY-MOB-[a-f0-9]{32}")),onClick={confirm(t("Contrôler ce pass","Validate this pass")){
+                        val usage=session.call(page.api,"POST",JSONObject().put("assignmentId",localId(id)).put("passCode",pass)).getJSONObject("usage")
+                        pass=""
+                        (if(usage.getBoolean("reused"))t("Déjà contrôlé","Already validated") else t("Pass validé","Validated"))+" · "+usage.field("remaining")
+                    }}){Text(t("Vérifier","Check"))}
+                }else{
+                    val choices=when(state){
+                        "PROPOSED"->mapOf("ACCEPTED" to t("Accepter","Accept"),"DECLINED" to t("Refuser","Decline"))
+                        "ACCEPTED"->mapOf("IN_PROGRESS" to t("Démarrer","Start"))
+                        "IN_PROGRESS"->mapOf("COMPLETED" to t("Terminer","Complete"))
+                        else->emptyMap()
+                    }
+                    choices.forEach{(next,label)->OutlinedButton(enabled=!busy,onClick={confirm(label+" · "+item.related("MobilityProviderService").field("title")){
+                        val answer=session.call(page.api,"PATCH",JSONObject().put("assignmentId",localId(id)).put("status",next)).getJSONObject("assignment")
+                        check(answer.field("id")==id && answer.field("status")==next)
+                        state=next
+                        t("Changement confirmé","Change confirmed")
+                    }}){Text(label)}}
+                }
+            }}
+        }
+    }
+}
+
+internal fun eventTime(value:String):Long?{
+    if(!Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}").matches(value))return null
+    val format=java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm",java.util.Locale.ROOT)
+    format.isLenient=false
+    format.timeZone=java.util.TimeZone.getTimeZone("UTC")
+    return try{format.parse(value)?.time}catch(_:java.text.ParseException){null}
+}
+
+@Composable private fun PublishEvent(t:DeskLanguage,session:JoblySession,busy:Boolean,confirm:(String,suspend ()->String)->Unit,runTask:(suspend ()->String)->Unit){
+    val form=remember{mutableStateMapOf<String,String>()}
+    var domain by remember{mutableStateOf("EMPLOYMENT_RECRUITMENT")}
+    var rights by remember{mutableStateOf(false)}
+    var safety by remember{mutableStateOf(false)}
+    var receipt by remember{mutableStateOf<JSONObject?>(null)}
+    val ack=receipt
+    if(ack!=null){
+        Text(ack.line("eventId","status"))
+        ack.optJSONObject("payment")?.let{payment->
+            Text(payment.line("amount","currency"))
+            OutlinedButton(enabled=!busy,onClick={runTask{
+                val id=localId(payment.getString("id"))
+                val result=session.call("/events/payments/"+id+"/manual").getJSONObject("payment")
+                check(result.field("id")==id)
+                result.line("amount","currency","status")
+            }}){Text(t("Consulter le paiement","Check payment status"))}
+        }
+        return
+    }
+    Choice(t("Domaine","Field"),domains,domain,!busy){domain=it}
+    mapOf("title" to t("Titre","Title"),"description" to "Description","city" to t("Ville","City"),"venue" to t("Lieu","Venue"),
+        "startAt" to t("Début UTC","Start UTC"),"endAt" to t("Fin UTC","End UTC")).forEach{(key,label)->
+        OutlinedTextField(form[key].orEmpty(),{form[key]=it.take(if(key=="description")12000 else 180)},enabled=!busy,
+            modifier=Modifier.fillMaxWidth(),label={Text(label+if(key.endsWith("At"))" · 2027-01-30T14:30" else "")})
+    }
+    val start=eventTime(form["startAt"].orEmpty())
+    val end=eventTime(form["endAt"].orEmpty())
+    val valid=start!=null&&end!=null&&start>System.currentTimeMillis()&&end-start in 1L..7776000000L
+    if(!valid)Text(t("Dates futures en UTC, durée maximale de 90 jours.","Use future UTC dates, up to 90 days."))
+    Row{Checkbox(rights,{rights=it},enabled=!busy);Text(t("Je détiens les droits sur le contenu.","I own the content rights."))}
+    Row{Checkbox(safety,{safety=it},enabled=!busy);Text(t("J’accepte les règles de publication.","I accept the publication rules."))}
+    Button(enabled=!busy&&valid&&rights&&safety&&form["title"].orEmpty().trim().length>=4&&form["description"].orEmpty().trim().length>=20&&
+        !form["venue"].isNullOrBlank()&&!form["city"].isNullOrBlank(),onClick={
+        val body=JSONObject()
+        form.forEach{(key,value)->body.put(key,if(key.endsWith("At"))value+":00Z" else value.trim())}
+        body.put("country","CM").put("mode","PHYSICAL").put("domain",domain).put("registrationMode","NONE").put("rightsAccepted",rights).put("safetyAccepted",safety)
+        confirm(t("Créer cet événement au Cameroun avec publication immédiate si gratuite ?","Create this event in Cameroon and publish now if free?")){
+            val response=session.call("/events","POST",body)
+            check(response.field("eventId").isNotBlank()&&response.field("status") in setOf("PUBLISHED","PENDING_PAYMENT"))
+            receipt=response
+            t("Création confirmée","Creation confirmed")
+        }
+    }){Text(t("Créer","Create"))}
+}
+
+@Composable internal fun ReviewFile(t:DeskLanguage,session:JoblySession,id:String,expired:()->Unit){
+    var review by remember(id){mutableStateOf<JSONObject?>(null)}
+    var letter by remember(id){mutableStateOf("")}
+    var result by remember(id){mutableStateOf("")}
+    var busy by remember(id){mutableStateOf(false)}
+    var confirm by remember(id){mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
+    fun request(send:Boolean){
+        if(busy)return
+        busy=true
+        result=""
+        scope.launch{
+            try{
+                val path="/applications/"+localId(id)+"/submit"
+                if(send){
+                    val recipient=review?.field("recipient")
+                    review=null
+                    val r=session.call(path,"POST",JSONObject().put("letterText",letter).put("expectedRecipient",recipient))
+                    val proof=r.getJSONObject("proof")
+                    check(r.getBoolean("submitted")&&r.getJSONObject("application").field("id")==id&&proof.field("provider")=="GMAIL"&&proof.field("to")==recipient&&proof.field("messageId").isNotBlank())
+                    result=t("Envoi confirmé · ","Sent · ")+proof.field("messageId")
+                }else{
+                    val r=session.call(path)
+                    val a=r.getJSONObject("application")
+                    check(a.field("id")==id && a.field("status") in setOf("PREPARED","USER_REVIEW"))
+                    letter=a.field("letterText")
+                    review=r
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else result=if(send)t("Vérifiez le dossier et les envois Gmail avant toute nouvelle tentative.","Check the file and Gmail sent folder before retrying.") else t.error(e)}
+            finally{busy=false}
+        }
+    }
+    if(result.isNotBlank())Text(result)
+    if(review==null && result.isEmpty())OutlinedButton(enabled=!busy,onClick={request(false)}){Text(t("Relire le dossier","Review application"))}
+    review?.let{r->
+        Text(r.line("subject","recipient","channel"))
+        Text(r.related("application").field("tailoredCvText"))
+        OutlinedTextField(letter,{letter=it.take(30000)},enabled=!busy,label={Text(t("Lettre","Cover letter"))})
+        Button(enabled=!busy&&letter.isNotBlank()&&r.field("recipient").isNotBlank(),onClick={confirm=true}){Text(t("Envoyer par Gmail","Send via Gmail"))}
+        if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(t("Confirmer l’envoi à ","Confirm delivery to ")+r.field("recipient"))},
+            confirmButton={Button(onClick={confirm=false;request(true)}){Text(t("Envoyer","Send"))}},
+            dismissButton={TextButton(onClick={confirm=false}){Text(t("Annuler","Cancel"))}})
+    }
+}

@@ -42,6 +42,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         manifestPlaceholders["joblyHost"] = joblyHost
+        manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !joblyHost.equals("jobly-c0651.vercel.app",true))).toString()
         buildConfigField("String", "JOBLY_BASE_URL", "\"$joblyBaseUrl\"")
     }
 

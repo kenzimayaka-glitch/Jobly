@@ -202,6 +202,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const recipient = profileValue(applicationProfile, ["applicationEmail", "email", "recipientEmail", "recipient"]);
+    if (body?.expectedRecipient!==undefined && body.expectedRecipient!==recipient) throw new Error("Le destinataire a changé. Relisez votre candidature.");
     if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new Error("L'offre ne fournit pas d'adresse email de candidature vérifiable.");
 
     const { data: gmail, error: gmailError } = await supabase.from("CandidateGmailConnection").select("*").eq("userId", user.id).maybeSingle();

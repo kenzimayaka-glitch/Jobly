@@ -3,6 +3,23 @@ package com.jobly.android
 import org.json.JSONObject
 
 internal enum class Desk(val route:String,val fr:String,val en:String,val api:String=""){
+    SETUP("/admin-setup","Activation administrateur","Admin setup"),
+    INDEX("/admin/jobs/reprocess","Réindexation","Reindex jobs"),
+    HELPER("/jia/android-assist","Assistance formulaire","Form assistant"),
+    EXTENSION("/jia/extension","Extension ordinateur","Desktop extension"),
+    PASS("/bons-plans/mobility/talent/pass","Mon pass","My pass","/mobility/pass"),
+    REQUEST("/bons-plans/mobility/talent/request","Demander une aide","Request assistance","/matches/last-accepted"),
+    PUBLISH("/events/create","Créer un événement","Create event"),
+    INSTITUTE("/institution","Établissements","Institutions","/institution/mobility/dashboard"),
+    INST_MOB("/institution/mobility","Mobilité institutionnelle","Institution mobility","/institution/mobility/dashboard"),
+    PROVIDER("/bons-plans/mobility/partner/dashboard","Prestataire mobilité","Mobility provider","/mobility/partner/me"),
+    DEMAND("/bons-plans/mobility/partner/demandes","Demandes","Requests","/mobility/partner/assignments"),
+    FOLDERS("/bons-plans/mobility/partner/dossiers","Dossiers affectés","Assigned files","/mobility/partner/assignments"),
+    FUND("/bons-plans/mobility/partner/financements","Financements","Financing","/mobility/partner/services"),
+    HOUSING("/bons-plans/mobility/partner/logements","Logements","Housing","/mobility/partner/services"),
+    TRIPS("/bons-plans/mobility/partner/trajets","Trajets","Trips","/mobility/partner/assignments"),
+    CHECKS("/bons-plans/mobility/partner/validations","Valider un pass","Validate pass","/mobility/partner/assignments"),
+    STATS("/bons-plans/mobility/partner/rapports","Bilans mobilité","Mobility reports","/mobility/partner/reports?format=json"),
     START_COMPANY("/recruiter/onboarding","Configurer l’entreprise","Company setup","/recruiter/profile"),
     SHARE_JOB("/jia/share","Analyser une annonce","Review a posting"),
     TRANSVERSAL("/admin/jia","Pilotage J’IA","J’IA insights","/admin/jia/intelligence"),
@@ -75,10 +92,10 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
     companion object {
         fun allowed(role:String):List<Desk> = when(role){
-            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,SHARE_JOB,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY,OFFLINE)
-            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,START_COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET,OFFLINE)
-            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PARTNER_START,PSET,KYC,SUPPORT,SECURITY,OFFLINE)
-            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA,TRANSVERSAL,CREATE_PARTNER,OFFLINE)
+            "talent" -> listOf(HOME,JOBS,JIA,FILES,CAREER,MATCH,GPS,GAP,READY,MARKET,CVS,ORIGINAL,CV,MOBILITY,STATUS,INTERVIEW,LEARN,WRITER,SHARE_JOB,VISIBILITY,PROFILE,BRAIN,ID,PLAN,EVENTS,GROUPS,DEALS,CAMPUS,PROGRAMS,RADAR,JOURNEY,GMAIL,ALERTS,SUPPORT,SECURITY,HELPER,EXTENSION,REQUEST,PASS,PUBLISH,INSTITUTE,INST_MOB,SETUP,OFFLINE)
+            "recruiter" -> listOf(EMPLOYER,OFFERS,PEOPLE,INBOX,ATS,NEW,AGREEMENT,COMPANY,START_COMPANY,LISTINGS,PROCESS,ALERTS,SUPPORT,RSET,EXTENSION,PUBLISH,INSTITUTE,INST_MOB,SETUP,OFFLINE)
+            "partner" -> listOf(PARTNER,REFERRAL,PAY,BUSINESS,ALERTS,PARTNER_START,PSET,KYC,SUPPORT,SECURITY,PROVIDER,DEMAND,FOLDERS,FUND,HOUSING,TRIPS,CHECKS,STATS,SETUP,OFFLINE)
+            "admin" -> listOf(ADMIN,ACCOUNTS,SPACES,FINANCE,REPORTS,CASES,CODES,MODERATION,MANUAL,SMS,AMOB,AJIA,TRANSVERSAL,CREATE_PARTNER,INDEX,INSTITUTE,INST_MOB,OFFLINE)
             else -> emptyList()
         }
     }

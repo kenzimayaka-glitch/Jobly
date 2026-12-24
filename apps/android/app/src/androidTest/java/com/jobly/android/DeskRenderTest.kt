@@ -41,6 +41,34 @@ class DeskRenderTest {
             assertTrue(runCatching{shareApi(url,h)}.isFailure)
     }
 
+    @Test fun protectedLinksAndDates(){
+        val host="https://jobly.test"
+        val token="b".repeat(32)
+        assertEquals("/public/recruitment-listing/"+token,shareApi(host+"/public/recruitment-listing/"+token,host))
+        assertTrue(runCatching{shareApi(host+"/public/recruitment-listing/a",host)}.isFailure)
+        assertEquals("QA_1",referralFrom(host+"/join?ref=QA_1",host))
+        assertTrue(runCatching{referralFrom(host+".example.org/join?ref=QA_1",host)}.isFailure)
+        assertNotNull(eventTime("2028-02-29T13:05"))
+        assertNull(eventTime("2027-02-29T13:05"))
+        assertNull(eventTime("2027-01-01T25:05"))
+    }
+
+    @Test fun wrongScopeAndSessionPurge(){
+        val session=JoblySession(ReadOnly("talent"))
+        runBlocking{
+            for(scope in listOf("partner","institution","invalid")){
+                assertTrue(runCatching{session.login("fixture","local",scope)}.isFailure)
+                assertEquals("",session.role)
+                assertTrue(runCatching{session.call("/me")}.isFailure)
+            }
+            session.login("fixture","local")
+            session.positions[Desk.JOBS]=Triple(2,"developer","open")
+            session.close()
+            assertTrue(session.positions.isEmpty())
+            assertFalse(session.canBootstrap)
+        }
+    }
+
     @Test fun talent()=renderRole("talent")
     @Test fun recruiter()=renderRole("recruiter")
     @Test fun admin()=renderRole("admin")
