@@ -2195,6 +2195,31 @@
       "route": "/api/webhooks/iclan",
       "source": "app/api/webhooks/iclan/route.ts",
       "blob": "d3d512a285eec06c25d47ef537afd6befc4f79af"
+    },
+    {
+      "route": "/api/auth/android-signup",
+      "source": "app/api/auth/android-signup/route.ts",
+      "blob": "95e34f6f2234b3cdc63b773a70010125c3a00a42"
+    },
+    {
+      "route": "/api/cron/jobly-notifications",
+      "source": "app/api/cron/jobly-notifications/route.ts",
+      "blob": "31d4766a2b15ffc89d553c1db86fede276a33dcb"
+    },
+    {
+      "route": "/api/notifications/device",
+      "source": "app/api/notifications/device/route.ts",
+      "blob": "0c8ace286c7c302d775db4a333533d0555a38a1f"
+    },
+    {
+      "route": "/api/notifications/preferences",
+      "source": "app/api/notifications/preferences/route.ts",
+      "blob": "b4474a222e22a40cde23426b5a1c913eb1cc04f0"
+    },
+    {
+      "route": "/api/public/recruitment-listing/[token]",
+      "source": "app/api/public/recruitment-listing/[token]/route.ts",
+      "blob": "5d0bf4baeff435b753d67b47b12c26ea01fa3574"
     }
   ],
   "assets": [

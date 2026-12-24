@@ -27,6 +27,7 @@ class NativeRouteAdmissionTest(private val declared:String,private val route:Str
      assertTrue(nav.matchesB6Owner("fixture-owner",route))
      assertFalse(nav.matchesB6Owner("other-owner",route))
     }else when(declared){
+     "/recruiter/jobs"->{assertTrue(nav.matchesRecruiter("fixture-owner"));assertFalse(nav.matchesRecruiter("other-owner"))}
      "/dashboard"->{assertTrue(nav.matchesOwner("fixture-owner"));assertFalse(nav.matchesOwner("other-owner"))}
      "/jobs"->{assertTrue(nav.matchesJobsOwner("fixture-owner"));assertFalse(nav.matchesJobsOwner("other-owner"))}
      "/jobs/[id]"->{assertTrue(nav.matchesDetailOwner("fixture-owner",route));assertFalse(nav.matchesDetailOwner("other-owner",route))}
@@ -84,6 +85,7 @@ class NativeRouteAdmissionTest(private val declared:String,private val route:Str
    arrayOf("/legal/privacy","/legal/privacy","talent","public"),
    arrayOf("/legal/terms","/legal/terms","talent","public"),
    arrayOf("/opportunity-radar","/opportunity-radar","talent","navigation"),
+   arrayOf("/recruiter/jobs","/recruiter/jobs","recruiter","recruiter"),
    arrayOf("/","/","talent","login"),
    arrayOf("/partner/kyc","/partner/kyc","partner","b6"),
    arrayOf("/partner/login","/partner/login","talent","login"),
