@@ -85,7 +85,7 @@ jobs:
           if '${{ matrix.suite }}' == 'system-back':
               assert len(cases) == len(controls) == 1
           else:
-              assert not controls and len(cases) >= 196, len(cases)
+              assert not controls and len(cases) >= 198, len(cases)
           assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
           print('Verified', len(cases), 'instrumentation tests')
           PY

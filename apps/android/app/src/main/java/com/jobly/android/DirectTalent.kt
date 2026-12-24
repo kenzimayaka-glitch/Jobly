@@ -1,0 +1,98 @@
+package com.jobly.android
+
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URI
+import javax.net.ssl.HttpsURLConnection
+
+internal fun ownerPortrait(raw:String,owner:String):URI{
+    val uri=URI(raw)
+    require(uri.scheme=="https" && uri.host=="ofqqrryamslxoqkklraw.supabase.co" && uri.port==-1 && uri.rawUserInfo==null && uri.rawFragment==null)
+    require(uri.rawQuery?.matches(Regex("token=[A-Za-z0-9_.-]+"))==true)
+    val path=uri.rawPath
+    require(path.startsWith("/storage/v1/object/sign/profile-photos-private/"+localId(owner)+"/"))
+    require(path.substringAfterLast('/').matches(Regex("[A-Fa-f0-9-]{36}[.](jpg|png|webp)([.]hero[.]png)?")))
+    require(path.count{it=='/'}==7)
+    return uri
+}
+
+private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(Dispatchers.IO){
+    if(raw.isBlank())return@withContext null
+    val connection=ownerPortrait(raw,owner).toURL().openConnection() as HttpsURLConnection
+    try{
+        connection.instanceFollowRedirects=false
+        connection.useCaches=false
+        connection.setRequestProperty("Cookie","")
+        connection.connectTimeout=5000
+        connection.readTimeout=8000
+        if(connection.responseCode!=200)return@withContext null
+        val out=java.io.ByteArrayOutputStream()
+        connection.inputStream.use{stream->
+            val buffer=ByteArray(8192)
+            while(true){
+                val count=stream.read(buffer)
+                if(count<0)break
+                require(out.size()+count<=4*1024*1024)
+                out.write(buffer,0,count)
+            }
+        }
+        val bytes=out.toByteArray()
+        val options=BitmapFactory.Options().apply{inSampleSize=1;inJustDecodeBounds=true}
+        BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
+        require(options.outWidth in 1..8192 && options.outHeight in 1..8192)
+        options.inJustDecodeBounds=false
+        while(maxOf(options.outWidth,options.outHeight)/options.inSampleSize>900)options.inSampleSize*=2
+        BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)?.asImageBitmap()
+    }finally{connection.disconnect()}
+}
+
+@Composable internal fun DirectTalent(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit,
+    showAll:()->Unit,switch:()->Unit,expired:()->Unit){
+    var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true))}
+    LaunchedEffect(session){
+        suspend fun read(page:Desk):JSONObject?=try{session.readDesk(page)}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){if(e is JoblyFailure && e.status==401)expired();null}
+        launch{
+            val jobs=read(Desk.JOBS)
+            val recommendations=jobs?.takeIf{it.optJSONArray("jobs")!=null}?.rows("jobs")?.mapNotNull{row->
+                val item=NativeTalentOffer(row.field("id"),row.field("source"),row.field("title"),
+                    row.optJSONObject("company")?.field("name"),row.field("location"),
+                    row.optInt("matchPercent",-1).takeIf{it in 0..100})
+                item.takeIf{it.title.isNotBlank() && NativeTalentHomeContract.offerRoute(it)!=null}
+            }?.take(3)
+            model=model.copy(loading=false,offers=jobs?.optInt("totalAvailable",-1)?.takeIf{it>=0},recommendations=recommendations)
+        }
+        launch{val count=read(Desk.FILES)?.optJSONArray("applications")?.length();model=model.copy(applications=count)}
+        launch{
+            val user=read(Desk.PROFILE)?.optJSONObject("user")?:return@launch
+            for(name in listOf("heroPhotoUrl","profilePhotoUrl")){
+                val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}
+                if(image!=null){model=model.copy(portrait=image,cutout=name=="heroPhotoUrl");break}
+            }
+        }
+    }
+    NativeTalentHomeScreen(model,if(t.english)"en" else "fr",onNavigate={route->
+        when{
+            route=="/ecosystem?mode=switcher"->switch()
+            route=="/jobs?focus=match"->open(Desk.MATCH)
+            route.startsWith("/jobs/")->{
+                val parsed=parseJobLink(BuildConfig.JOBLY_BASE_URL+route,BuildConfig.JOBLY_BASE_URL)
+                session.pendingOffer=JSONObject().put("id",parsed.first).put("source",parsed.second)
+                open(Desk.JOBS)
+            }
+            else->routes.find{it.route==route}?.let(open)?:showAll()
+        }
+    },onSearch={query->session.positions[Desk.JOBS]=Triple(1,query,"");open(Desk.JOBS)},onDismissBonus={},
+    modifier=Modifier.testTag("native-talent-direct"),onClose=showAll,
+    motion=android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled())
+}

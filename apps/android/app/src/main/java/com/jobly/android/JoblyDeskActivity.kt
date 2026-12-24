@@ -167,6 +167,7 @@ internal class DeskLanguage(val english:Boolean){
     var history by remember{mutableStateOf(listOf(home))}
     val page=history.last()
     var menu by remember{mutableStateOf(false)}
+    var dashboard by remember{mutableStateOf(home==Desk.HOME)}
     var switchSpace by remember{mutableStateOf(false)}
     var confirmExit by remember{mutableStateOf(false)}
     val open:(Desk)->Unit={next->
@@ -182,6 +183,10 @@ internal class DeskLanguage(val english:Boolean){
     if(confirmExit)AlertDialog(onDismissRequest={confirmExit=false}, title={Text(t("Fermer cette session ?","End this session?"))},
         confirmButton={TextButton(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
         dismissButton={TextButton(onClick={confirmExit=false}){Text(t("Annuler","Cancel"))}})
+    if(page==Desk.HOME && dashboard){
+        DirectTalent(session,t,routes,open,{dashboard=false},{switchSpace=true},{logout(true)})
+        return
+    }
     Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
         topBar={
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
@@ -190,6 +195,7 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
                     DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                         DropdownMenuItem(text={Text(t("Changer d’espace","Switch workspace"))},onClick={menu=false;switchSpace=true})
+                        if(home==Desk.HOME)DropdownMenuItem(text={Text(t("Accueil Talent","Talent home"))},onClick={menu=false;dashboard=true;open(home)})
                         routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
                         HorizontalDivider()
                         DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
@@ -293,7 +299,8 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
     var data by remember{mutableStateOf<JSONObject?>(null)}
     var rows by remember{mutableStateOf(emptyList<JSONObject>())}
-    var selected by remember{mutableStateOf<JSONObject?>(null)}
+    var selected by remember{mutableStateOf<JSONObject?>(if(page==Desk.JOBS)session.pendingOffer else null)}
+    LaunchedEffect(page){if(page==Desk.JOBS)session.pendingOffer=null}
     var error by remember{mutableStateOf("")}
     var notice by remember{mutableStateOf("")}
     var saving by remember{mutableStateOf(false)}

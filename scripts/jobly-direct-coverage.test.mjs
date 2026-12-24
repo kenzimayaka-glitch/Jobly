@@ -55,7 +55,7 @@ test("each declared role has five distinct primary tabs and documented access",(
 });
 
 test("direct workspace does not use the WebView bridge or local credential storage",()=>{
-  for(const path of ["JoblyDeskActivity.kt","JoblySession.kt","Desk.kt","SharedDocument.kt","DirectTools.kt","Enrolment.kt"]){
+  for(const path of ["JoblyDeskActivity.kt","JoblySession.kt","Desk.kt","SharedDocument.kt","DirectTools.kt","DirectTalent.kt","Enrolment.kt"]){
     const source=read(root+path);
     assert.doesNotMatch(source,/android\.webkit|evaluateJavascript\(|getSharedPreferences\(|CookieManager|JavascriptInterface/);
   }

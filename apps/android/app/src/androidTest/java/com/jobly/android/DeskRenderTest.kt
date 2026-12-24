@@ -15,7 +15,7 @@ class DeskRenderTest {
     @get:Rule val ui=createComposeRule()
 
     private class ReadOnly(val role:String):JoblyTransport {
-        val requests=mutableListOf<String>()
+        val requests=java.util.concurrent.CopyOnWriteArrayList<String>()
         override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
             if(path=="/auth/username/login")return JSONObject().put("access_token","test")
             check(method=="GET" && bearer=="test")
@@ -141,6 +141,26 @@ class DeskRenderTest {
         ui.onNodeWithTag("native-signup-close").performClick()
         ui.onNodeWithTag("desk-user").assertExists()
         ui.runOnIdle{assertTrue(fixture.requests.isEmpty());assertEquals("",session.role)}
+    }
+
+    @Test fun portraitIsPrivateAndOwned(){
+        val owner="12345678-1234-1234-1234-123456789123"
+        val url="https://ofqqrryamslxoqkklraw.supabase.co/storage/v1/object/sign/profile-photos-private/"+owner+"/"+owner+".png.hero.png?token=abc.def.xyz"
+        assertEquals(url,ownerPortrait(url,owner).toString())
+        assertTrue(runCatching{ownerPortrait(url,"other")}.isFailure)
+        for(bad in listOf(url.replace("https:","http:"),url.replace("private","public"),url+"#foreign",url.replace(".co/",".co.example.invalid/"),url.replace(".png.hero.png","/bad.png")))
+            assertTrue(runCatching{ownerPortrait(bad,owner)}.isFailure)
+    }
+
+    @Test fun talentDashboardLoadsRealSessionSources(){
+        val fixture=ReadOnly("talent")
+        val session=JoblySession(fixture)
+        runBlocking{session.login("fixture","local")}
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        ui.waitUntil(10000){ui.onAllNodesWithTag("native-talent-direct").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("native-talent-direct").assertIsDisplayed()
+        ui.waitUntil(10000){listOf("/profile","/jobs?page=1&limit=20","/applications").all{it in fixture.requests}}
+        ui.onNodeWithText("QA",substring=true).assertExists()
     }
 
     @Test fun talent()=renderRole("talent")

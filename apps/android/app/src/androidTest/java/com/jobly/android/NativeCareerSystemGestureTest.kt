@@ -53,15 +53,23 @@ class NativeCareerSystemGestureTest {
             }
         }
         compose.onNodeWithText("Accueil Carrière de recette").assertIsDisplayed()
-        // Let the previous test's IME and dialogs leave before capturing the activity window.
+        // Inspect actual input focus on the UI thread. The active accessibility
+        // root may be stale or null when UiAutomation attaches after launch.
+        fun focusedToken(): android.os.IBinder? = compose.runOnIdle {
+            android.view.inspector.WindowInspector.getGlobalWindowViews()
+                .singleOrNull { view ->
+                    view.isAttachedToWindow && view.isShown && view.hasWindowFocus() &&
+                        view.context.packageName == instrumentation.targetContext.packageName
+                }?.windowToken
+        }
         instrumentation.waitForIdleSync()
         compose.runOnIdle { compose.activity.window.decorView.requestFocus() }
         instrumentation.uiAutomation.waitForIdle(150L, 5_000L)
+        val activityToken = compose.runOnIdle { checkNotNull(compose.activity.window.decorView.windowToken) }
         compose.waitUntil(15_000) {
-            val focused = instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
-            focused == instrumentation.targetContext.packageName && compose.runOnIdle { compose.activity.hasWindowFocus() }
+            focusedToken() == activityToken && compose.runOnIdle { compose.activity.hasWindowFocus() }
         }
-        val activityWindowId = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow).windowId
+        println("JOBLY_FOCUS_ACTIVITY=true")
         val bounds = compose.activity.windowManager.currentWindowMetrics.bounds
         val gesture = EdgeGesture(instrumentation.uiAutomation, bounds.width(), bounds.height())
         val control = compose.activity.onBackInvokedDispatcher
@@ -111,10 +119,10 @@ class NativeCareerSystemGestureTest {
         val title = compose.onNodeWithText("Career Readiness")
         title.assertIsDisplayed()
         compose.waitUntil(15_000) {
-            val active = instrumentation.uiAutomation.rootInActiveWindow
-            active != null && active.windowId != activityWindowId &&
-                active.packageName?.toString() == instrumentation.targetContext.packageName
+            val dialogToken = focusedToken()
+            dialogToken != null && dialogToken != activityToken && compose.runOnIdle { !compose.activity.hasWindowFocus() }
         }
+        println("JOBLY_FOCUS_DIALOG=true")
         val disclosure = "Voir les éléments pris en compte"
         list.performScrollToNode(hasText(disclosure))
         compose.onNodeWithText(disclosure).performClick()
