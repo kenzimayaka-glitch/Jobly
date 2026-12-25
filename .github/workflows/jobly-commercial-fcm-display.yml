@@ -1,0 +1,55 @@
+name: Jobly • R03 • Affichage local, confidentialité et retrait sur Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r03-display/**', '.github/workflows/jobly-commercial-fcm-display.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  display:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Construire uniquement sur le runner avec la configuration cliente Jobly
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          install -D ../../scripts/release/r03-display/JoblyAlertDisplayTest.kt app/src/androidTest/java/com/jobly/android/JoblyAlertDisplayTest.kt
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
+          log="$RUNNER_TEMP/r03-build.private"
+          umask 077
+          if ! gradle --no-daemon --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest >"$log" 2>&1; then
+            if grep -q '429 Too Many Requests' "$log"; then echo '::error::Maven 429'; fi
+            grep -oE 'JoblyAlertDisplayTest.kt:[0-9]+:[0-9]+' "$log" | head -n 5 || true
+            exit 1
+          fi
+          grep -q 'JOBLY_FCM_ENABLED = true;' app/build/generated/source/buildConfig/debug/com/jobly/android/BuildConfig.java
+          sudo chmod 666 /dev/kvm
+      - name: Vérifier les notifications en mode avion sans émetteur distant
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/release/r03-display/display.sh
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/r03-build.private"
