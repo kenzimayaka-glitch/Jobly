@@ -54,14 +54,24 @@ jobs:
             adb install -r -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
             /usr/bin/python3 scripts/release/r08-video/record.py
       - name: Décoder les six films et contrôler les changements des écrans
+        id: board
         run: /usr/bin/python3 scripts/release/r08-video/board.py
+      - name: Conserver uniquement les vidéos nettoyées pour diagnostic
+        if: failure() && steps.board.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-r08-diagnostic
+          path: motion-silent/*.mp4
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
           name: jobly-r08-six-sequences
           path: |
-            motion-evidence/*.mp4
-            motion-evidence/*.jpg
-            motion-evidence/index.json
+            motion-silent/*.mp4
+            motion-silent/*.jpg
+            motion-silent/index.json
           if-no-files-found: error
           retention-days: 3
           compression-level: 0

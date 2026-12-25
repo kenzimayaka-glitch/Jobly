@@ -80,8 +80,13 @@ class JoblyMotionSequencesTest {
     private fun start() { signal("movieReady", "movieGo"); hold() }
     private fun hold() { ui.waitForIdle(); SystemClock.sleep(1150) }
     private fun end() { hold(); signal("movieDone", "movieStop") }
+    private val night = mutableStateOf(false)
+    private fun switchTheme(dark: Boolean) {
+        ui.runOnIdle { night.value = dark }
+        ui.waitForIdle()
+    }
     private fun show(content: @Composable () -> Unit) {
-        ui.setContent { AlphaDesignTheme("light", motion = true) {
+        ui.setContent { AlphaDesignTheme(if (night.value) "dark" else "light", motion = true) {
             Surface(Modifier.fillMaxSize()) { Box(Modifier.safeDrawingPadding()) { content() } }
         } }
     }
@@ -151,6 +156,10 @@ class JoblyMotionSequencesTest {
         row(Desk.JOBS, "Analyste QA").performClick()
         visible("Atelier QA")
         hold()
+        switchTheme(true)
+        visible("Atelier QA")
+        hold()
+        switchTheme(false)
         visible("CV · CV-QA.pdf · 2026-12-21")
         visible("Ce PDF sera envoyé au recruteur de cette offre.")
         assertFalse("apply" in transport.submitted)
@@ -170,6 +179,10 @@ class JoblyMotionSequencesTest {
         row(Desk.OFFERS, "Vues · 0").performClick()
         visible("Candidatures · Indisponible")
         hold()
+        switchTheme(true)
+        visible("Vues · 0")
+        hold()
+        switchTheme(false)
         visible("Retour à la liste").performClick()
         row(Desk.OFFERS, "Vues · Indisponible")
         hold()
@@ -195,7 +208,13 @@ class JoblyMotionSequencesTest {
         visible("Processus · 4/5")
         visible("Expérience · 3/5")
         hold()
+        switchTheme(true)
         visible("Jobly · 5/5")
+        ui.onNode(hasSetTextAction()).assertTextContains("Commentaire QA")
+        visible("Envoyer mon avis").assertIsEnabled()
+        hold()
+        switchTheme(false)
+        ui.onNode(hasSetTextAction()).assertTextContains("Commentaire QA")
         visible("Envoyer mon avis").assertIsEnabled()
         end()
     }
@@ -217,6 +236,11 @@ class JoblyMotionSequencesTest {
         visible("PENDING")
         visible("2026-12-19")
         hold()
+        switchTheme(true)
+        visible("2500 · XAF")
+        visible("PENDING")
+        hold()
+        switchTheme(false)
         visible("Revenir au formulaire").performClick()
         visible("Créer").assertIsNotEnabled()
         ui.onNodeWithText("2500 · XAF").assertDoesNotExist()

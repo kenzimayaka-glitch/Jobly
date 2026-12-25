@@ -7,20 +7,22 @@ import os
 import re
 import subprocess as sp
 
-OUT = Path('motion-evidence')
+RAW = Path('motion-evidence')
+OUT = Path('motion-silent')
+OUT.mkdir(exist_ok=True)
 SCENES = {
     'welcome': ('Accueil et pass', [4,8,11], 'Choix d’un espace, accès au pass et retour. Aucun pass validé.'),
     'talent': ('Tableau Talent', [6,9,21,24], 'Thèmes clair et sombre, saisie, défilement et sélection. Recherche simulée.'),
     'application': ('Candidature', [1,17,23], 'Liste, détail, nom du CV, consentement et reçu simulé. Aucun PDF ouvert.'),
     'recruiter': ('Offres du recruteur', [8,13,16], 'Retour à la liste, zéro vue et nombre indisponible.'),
-    'review': ('Dossier clôturé', [7,13], 'Consultation d’un dossier et de ses notes. Aucun avis transmis.'),
+    'review': ('Dossier clôturé', [6,7,13], 'Consultation des notes en clair et sombre, conservation du brouillon. Aucun avis transmis.'),
     'payment': ('Paiement en attente', [12,17], 'Recherche, montant, statut et retour au formulaire. Aucun paiement réalisé.'),
 }
 register = Path('docs/design/JOBLY-BULKS-20261224.md').read_text()
 refs = {int(n): {'titre':name.strip(),'prefixe':short} for n,name,short in
         re.findall(r'^\| (\d\d) ([^|]+?) \| `([0-9a-f]{12})` \|',register,re.M)}
 assert set(refs) == set(range(1,25)), 'Missing reference in register'
-assert {p.stem for p in OUT.glob('*.mp4')} == set(SCENES)
+assert {p.stem for p in RAW.glob('*.mp4')} == set(SCENES)
 board = Image.new('RGB',(960, 1680),'#081b33')
 draw = ImageDraw.Draw(board)
 def font(size,bold=False):
@@ -31,8 +33,8 @@ draw.text((24,58),'Six parcours simulés   •   Images extraites des vidéos   
 manifest = {'commit':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],
     'limites':'Extraits du client Android sur émulateur avec données synthétiques. Les références indiquent les motifs abordés, sans mesure de conformité visuelle ni de fluidité sur téléphone.',
     'sequences':{},'references':refs}
-for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
-    p = OUT / (name+'.mp4')
+for name in SCENES:
+    p = RAW / (name+'.mp4')
     assert 4000 < p.stat().st_size < 8500000, name
     def probe(path):
         return json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(path)]))['streams']
@@ -41,13 +43,16 @@ for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
     kinds = [s['codec_type'] for s in probe(p)]
     print(name,'recorded tracks:',kinds,flush=True)
     assert kinds.count('video') == 1 and 'audio' not in kinds, (name,kinds)
-    clean = OUT / (name+'.clean.mp4')
+    clean = RAW / (name+'.clean.mp4')
     sp.run(['ffmpeg','-v','error','-xerror','-y','-i',str(p),'-map','0:v:0','-map_metadata','-1',
             '-an','-sn','-dn','-c:v','copy','-movflags','+faststart',str(clean)],check=True)
-    clean.replace(p)
-    streams = probe(p)
+    streams = probe(clean)
     assert len(streams)==1 and streams[0]['codec_type']=='video', (name,[s['codec_type'] for s in streams])
-    stream = streams[0]
+    clean.replace(OUT / p.name)
+assert {p.stem for p in OUT.glob('*.mp4')} == set(SCENES)
+for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
+    p = OUT / (name+'.mp4')
+    stream = probe(p)[0]
     duration = float(stream['duration'])
     assert 1.5 <= duration <= 31 and int(stream['nb_frames']) >= 4, (name, duration,stream.get('nb_frames'))
     raw = sp.check_output(['ffmpeg','-v','error','-xerror','-i',str(p),'-vf','fps=4,scale=180:400',
@@ -66,6 +71,11 @@ for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
             min(distance(j,k) for k in picks)+min(abs(j-k) for k in picks)*0.08))
     picks.sort()
     difference = max(distance(a,b) for a in picks for b in picks)
+    # Measure the strongest local change as well as global variation.
+    local = max(ImageStat.Stat(ImageChops.difference(body[a],body[b]).crop(
+        (x,y,x+18,y+21))).mean[0] for a in picks for b in picks if a<b
+        for x in range(0,54,18) for y in range(0,105,21))
+    print(name, 'whole frame and local changes:', round(difference,2),round(local,2),flush=True)
     assert difference > 2, (name, 'no material change',difference)
     y = 100 + i*261
     draw.rounded_rectangle((16,y,943,y+246),14,fill='#142f50')
@@ -76,6 +86,7 @@ for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
         board.paste(frames[j].resize((100,222),Image.Resampling.LANCZOS),(244+180*k,y+11))
         draw.text((350+180*k,y+110),f'{j/4:.2f} s',font=font(12),fill='#cee3ff')
     manifest['sequences'][name]={'titre':title,'references':ids,'portee':scope,
+        'variation_globale':round(difference,2), 'variation_locale':round(local,2),
         'secondes':duration,'images':int(stream['nb_frames']),'instants':[j/4 for j in picks],
         'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
     print(name,duration,'s',stream['nb_frames'],'frames', 'reference themes',ids)
