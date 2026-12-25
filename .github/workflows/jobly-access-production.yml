@@ -1,0 +1,105 @@
+name: Jobly • R03 et R10 • Inventaire des accès de production
+
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-access-production.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scope:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+    outputs:
+      target: ${{ steps.check.outputs.target }}
+    steps:
+      - name: Repérer les nouveaux paramètres du dépôt
+        env: &presence
+          E2E_TEAM_MAILBOX: ${{ secrets.JOBLY_QA_MAILBOX != '' || secrets.JOBLY_PILOT_EMAIL != '' || secrets.JOBLY_E2E_EMAIL != '' || secrets.JOBLY_E2E_MAILBOX_TOKEN != '' }}
+          GMAIL_TEST: ${{ secrets.JOBLY_GMAIL_TEST_REFRESH_TOKEN != '' || secrets.JOBLY_GMAIL_REFRESH_TOKEN != '' || secrets.GMAIL_TEST_REFRESH_TOKEN != '' }}
+          AI_TEST: ${{ secrets.JOBLY_GEMINI_API_KEY != '' || secrets.GEMINI_API_KEY != '' || secrets.JOBLY_GEMINI_TEST_KEY != '' }}
+          FCM_WIF_MODE: ${{ vars.JOBLY_FCM_AUTH_MODE != '' || secrets.JOBLY_FCM_AUTH_MODE != '' }}
+          FCM_WIF_PROJECT: ${{ vars.JOBLY_FCM_WIF_PROJECT_ID != '' || secrets.JOBLY_FCM_WIF_PROJECT_ID != '' }}
+          FCM_WIF_NUMBER: ${{ vars.JOBLY_FCM_WIF_PROJECT_NUMBER != '' || secrets.JOBLY_FCM_WIF_PROJECT_NUMBER != '' }}
+          FCM_VALIDATION_READY_FLAG: ${{ vars.JOBLY_FCM_VALIDATION_READY != '' }}
+          FCM_VALIDATION_SECRET: ${{ secrets.JOBLY_FCM_VALIDATION_SECRET != '' }}
+          FCM_ADMIN_CANDIDATE: ${{ secrets.JOBLY_FIREBASE_ADMIN_JSON != '' || secrets.JOBLY_FIREBASE_ADMIN_SDK_JSON != '' || secrets.JOBLY_FCM_SERVICE_ACCOUNT_BASE64 != '' || secrets.JOBLY_FIREBASE_SERVICE_ACCOUNT_JSON_B64 != '' }}
+          PUBLISHER_UPLOAD_STORE: ${{ secrets.JOBLY_UPLOAD_KEYSTORE_BASE64 != '' || secrets.JOBLY_UPLOAD_KEYSTORE_B64 != '' || secrets.JOBLY_RELEASE_KEYSTORE != '' || secrets.JOBLY_KEYSTORE_JKS_BASE64 != '' }}
+          PUBLISHER_ALIAS_VAR: ${{ vars.JOBLY_ALIAS != '' || vars.JOBLY_KEY_ALIAS != '' || vars.JOBLY_ANDROID_KEY_ALIAS != '' || vars.JOBLY_UPLOAD_KEY_ALIAS != '' }}
+          PUBLISHER_STORE_PASSWORD: ${{ secrets.JOBLY_KEYSTORE_PASSWORD != '' || secrets.JOBLY_ANDROID_KEYSTORE_PASSWORD != '' || secrets.JOBLY_STORE_PASSWORD != '' || secrets.JOBLY_RELEASE_STORE_PASSWORD != '' || secrets.JOBLY_UPLOAD_STORE_PASSWORD != '' }}
+          PUBLISHER_KEY_PASSWORD: ${{ secrets.JOBLY_KEY_PASSWORD != '' || secrets.JOBLY_ANDROID_KEY_PASSWORD != '' || secrets.JOBLY_RELEASE_KEY_PASSWORD != '' || secrets.JOBLY_UPLOAD_KEY_PASSWORD != '' }}
+        run: &report |
+          set -eu
+          for key in E2E_TEAM_MAILBOX GMAIL_TEST AI_TEST FCM_WIF_MODE FCM_WIF_PROJECT FCM_WIF_NUMBER FCM_VALIDATION_READY_FLAG FCM_VALIDATION_SECRET FCM_ADMIN_CANDIDATE PUBLISHER_UPLOAD_STORE PUBLISHER_ALIAS_VAR PUBLISHER_STORE_PASSWORD PUBLISHER_KEY_PASSWORD; do
+            case "${!key}" in
+              true) status=present ;;
+              false) status=absent ;;
+              *) exit 1 ;;
+            esac
+            printf '%s=%s\n' "$key" "$status"
+          done
+          echo "Présence uniquement. Ni autorisation IAM ni certificat vérifiés."
+      - name: Vérifier que production existe et ne requiert aucune approbation
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+          url = "https://api.github.com/repos/kenzimayaka-glitch/Jobly/environments/production"
+          req = urllib.request.Request(url, headers={
+              "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+              "Accept": "application/vnd.github+json",
+          })
+          try:
+              with urllib.request.urlopen(req, timeout=15) as response:
+                  metadata = json.load(response)
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise SystemExit(f"Lecture de l’environnement impossible (HTTP {error.code})")
+              print("::warning::Environnement production absent ou invisible. Aucun inventaire de cet environnement.")
+              raise SystemExit(0)
+          if metadata.get("name", "").casefold() != "production":
+              raise SystemExit("Identité de l’environnement inattendue")
+          if metadata.get("protection_rules") or metadata.get("deployment_branch_policy"):
+              print("::warning::Environnement protégé. Inventaire limité au dépôt, sans demande de dérogation.")
+              raise SystemExit(0)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print("target=production", file=f)
+          print("Environnement production existant, sans règle de protection annoncée.")
+          PY
+
+  production:
+    needs: scope
+    if: needs.scope.outputs.target == 'production'
+    environment:
+      name: ${{ needs.scope.outputs.target }}
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Contrôler les noms spécifiques disponibles dans le contexte production
+        env: *presence
+        run: *report
+      - name: Vérifier les familles de noms connues dans le contexte production
+        env:
+          FCM_SENDER: ${{ secrets.JOBLY_FCM_SERVICE_ACCOUNT_JSON != '' || secrets.JOBLY_FCM_SERVICE_ACCOUNT_JSON_B64 != '' || secrets.JOBLY_FIREBASE_SERVICE_ACCOUNT_JSON != '' || secrets.FCM_SERVICE_ACCOUNT_JSON != '' || secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' || secrets.FIREBASE_SERVICE_ACCOUNT != '' || secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON != '' }}
+          PUBLISHER_STORE: ${{ secrets.JOBLY_KEYSTORE_BASE64 != '' || secrets.JOBLY_ANDROID_KEYSTORE_B64 != '' || secrets.ANDROID_KEYSTORE_BASE64 != '' || secrets.JOBLY_RELEASE_KEYSTORE_B64 != '' || secrets.JOBLY_KEYSTORE_B64 != '' || secrets.JOBLY_ANDROID_KEYSTORE_BASE64 != '' || secrets.ANDROID_KEYSTORE_B64 != '' || secrets.JOBLY_RELEASE_KEYSTORE_BASE64 != '' || secrets.KEYSTORE_BASE64 != '' || secrets.JOBLY_KEYSTORE != '' }}
+          PUBLISHER_ALIAS: ${{ secrets.JOBLY_ALIAS != '' || secrets.JOBLY_KEY_ALIAS != '' || secrets.JOBLY_ANDROID_KEY_ALIAS != '' || secrets.JOBLY_UPLOAD_KEY_ALIAS != '' || secrets.ANDROID_KEY_ALIAS != '' || secrets.KEY_ALIAS != '' }}
+        run: |
+          set -eu
+          for key in FCM_SENDER PUBLISHER_STORE PUBLISHER_ALIAS; do
+            case "${!key}" in
+              true) status=present ;;
+              false) status=absent ;;
+              *) exit 1 ;;
+            esac
+            printf '%s=%s\n' "$key" "$status"
+          done
+          echo "Le contexte production inclut les paramètres hérités du dépôt."
