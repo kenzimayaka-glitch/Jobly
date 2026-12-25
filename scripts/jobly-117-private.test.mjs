@@ -3,7 +3,7 @@ import {stripTypeScriptTypes} from 'node:module'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {assignmentFolder,evidenceBytes,evidenceFile} from '../lib/mobilityDesk.ts'
+import {assignmentFolder,evidenceBytes,evidenceFile,housingUpdate} from '../lib/mobilityDesk.ts'
 
 function load(path,verb,db,actor) {
   const raw=readFileSync('app/api/'+path+'/route.ts','utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')
