@@ -8,13 +8,27 @@ proof="$RUNNER_TEMP/speech-proof.txt"
 : > "$proof"
 report(){ printf '%s\n' "$*" | tee -a "$proof"; }
 markers(){ adb logcat -b main -d -v raw -s JoblyTB:I '*:S' | tr -d '\r'; }
+diagnose(){
+  markers | grep -E '^(READY (fr|en)|CALLER_VALID|OTHER_CALLER|READER_PACKAGE_MISSING|ENGINE_STARTED|HOVER_ENTER|DIRECT_TOUCH|FOCUS [0-9 ]+|REQUEST (emplois|carrière|candidatures|jobs|career|applications)|TARGETS (fr|en) [0-9 ]+|OPENED (fr|en))$' | tail -18 || true
+}
+gesture(){
+  local mode=$1 x=$2
+  if "$RUNNER_TEMP/input/bin/python" scripts/release/r08-talkback/gesture.py "$mode" "$x" "$y"; then
+    echo "AVD touchscreen · $mode"
+  elif [[ $mode == double ]]; then
+    adb shell "cmd input tap $x $y; cmd input tap $x $y"
+  else
+    adb shell input touchscreen swipe "$x" "$y" "$x" "$y" 750
+  fi
+}
 cleanup(){
   result=$?
   set +e
   if (( result )); then
     echo '::error::TalkBack, speech request or gesture could not be confirmed.'
-    markers | grep -E '^(READY (fr|en)|CALLER_VALID|REQUEST (emplois|carrière|candidatures|jobs|career|applications)|TARGETS (fr|en) [0-9 ]+|OPENED (fr|en))$' | tail -14
-    adb shell dumpsys window windows | grep -m1 'mCurrentFocus=' | cut -c1-130
+    diagnose
+    adb shell dumpsys window | grep -m1 'mCurrentFocus=' | cut -c1-130
+    adb shell dumpsys activity services com.jobly.android | grep -E 'SpeechProbe|com.android.talkback' | cut -c1-140 | head -8
     adb logcat -d -b crash -v raw | grep -E '^(Process: (com.android.talkback|com.jobly.android)|[a-z.]+[A-Za-z]+(Error|Exception):|Caused by: )' | cut -d: -f1-2 | tail -10
   fi
   adb shell settings put secure accessibility_enabled 0 >/dev/null
@@ -37,8 +51,9 @@ await_line(){
 focus_tab(){
   local x=$1 label=$2
   adb logcat -b main -c
-  adb shell input touchscreen tap "$x" "$y"
+  gesture explore "$x"
   await_line "REQUEST $label"
+  diagnose
   markers | grep -Fx CALLER_VALID >/dev/null
   if markers | grep -Fx "OPENED $lang" >/dev/null; then
     echo 'Unexpected activation during single-touch exploration'
@@ -57,15 +72,19 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell getprop ro.product.cpu.abilist
 adb install "$RUNNER_TEMP/reader.apk"
 adb install apps/android/app/build/outputs/apk/debug/app-debug.apk
+adb logcat -b main -c
 # A newly installed package starts stopped. Bring up the isolated surface once
 # so the framework can bind its TTS service before enabling the screen reader.
 adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang fr
 adb shell input keyevent KEYCODE_HOME
 adb shell settings put secure tts_default_synth "$app"
+adb shell settings get secure tts_default_synth | tr -d '\r' | grep -Fx "$app"
+adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep 'com.jobly.android'
 adb shell settings put secure enabled_accessibility_services "$component"
 adb shell settings put secure accessibility_enabled 1
 # Let Google finish its first-run onboarding before bringing our isolated fixture forward.
 sleep 15
+diagnose
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 report "Google TalkBack 229212fdf5842191d0a93fc95d9ca1423b346866 · API 35 · trace of synthesis requests only"
@@ -74,6 +93,7 @@ for lang in fr en; do
   adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
   await_line "READY $lang"
   sleep 3
+  diagnose
   read -r jobs career files y < <(markers | awk -v lang="$lang" '$1=="TARGETS" && $2==lang {print $3,$4,$5,$6}' | tail -1)
   [[ "$jobs $career $files $y" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]
   report "Google TalkBack active · touch exploration enabled · $lang"
@@ -86,7 +106,7 @@ for lang in fr en; do
     focus_tab "$career" career
     focus_tab "$files" applications
   fi
-  adb shell "cmd input tap $files $y; cmd input tap $files $y"
+  gesture double "$files"
   await_line "OPENED $lang"
   [[ $(markers | grep -Fxc "OPENED $lang") == 1 ]]
   report "Double tap · /candidatures · $lang"

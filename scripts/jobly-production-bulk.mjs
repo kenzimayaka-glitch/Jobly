@@ -124,3 +124,17 @@ test("The deployed referral page builds shared links for the nativeRc app host",
   // A configured host can coexist with lib/site.ts's dormant build fallback.
   assert.ok(sources.some(src=>src.includes(origin)),"Missing nativeRc domain in the shared link builder");
 });
+
+// All remaining metered operations use the same gateway as CAREER_COMPANION.
+// Anonymous input must be denied before profile lookup, a reservation or a model call.
+for(const op of ["OFFER_INTELLIGENCE","CV_INTELLIGENCE","MATCHING","APPLICATION_COPILOT","APPLICATION_STRATEGY","LEARNING","INTERVIEW","NOTIFICATION"]){
+  test("No unauthenticated AI reservation for "+op,async()=>{
+    const r=await request("/api/ai/"+op,{});
+    assert.equal(r.status,401);
+    assert.match(r.headers.get("content-type")||"",/application\/json/);
+    const data=await r.json();
+    assert.equal(data.ok,false);
+    assert.equal(data.status,401);
+    for(const key of ["output","credits","remaining","provider"])assert.equal(Object.hasOwn(data,key),false);
+  });
+}

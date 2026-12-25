@@ -12,9 +12,15 @@ import java.util.regex.Pattern;
 // A silent TTS sink, never an accessibility service. Only Google's TalkBack UID
 // can produce evidence. Neither free-form requests nor device logs are exported.
 public final class SpeechProbe extends TextToSpeechService {
+    @Override public void onCreate(){
+        super.onCreate();
+        Log.i("JoblyTB","ENGINE_STARTED");
+    }
     @Override protected String[] onGetLanguage(){ return new String[]{"eng","USA",""}; }
     @Override protected int onIsLanguageAvailable(String language,String country,String variant){
-        return TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE;
+        if(variant!=null && !variant.isEmpty())return TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE;
+        if(country!=null && !country.isEmpty())return TextToSpeech.LANG_COUNTRY_AVAILABLE;
+        return TextToSpeech.LANG_AVAILABLE;
     }
     @Override protected int onLoadLanguage(String language,String country,String variant){
         return onIsLanguageAvailable(language,country,variant);
@@ -30,8 +36,10 @@ public final class SpeechProbe extends TextToSpeechService {
                     String pattern="(?<![\\p{L}\\p{N}])"+label+"(?![\\p{L}\\p{N}])";
                     if(Pattern.compile(pattern).matcher(phrase).find())Log.i("JoblyTB","REQUEST "+label);
                 }
-            }
-        } catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+            } else Log.i("JoblyTB","OTHER_CALLER");
+        } catch(android.content.pm.PackageManager.NameNotFoundException ignored){
+            Log.i("JoblyTB","READER_PACKAGE_MISSING");
+        }
         if(callback.start(16000,AudioFormat.ENCODING_PCM_16BIT,1)==TextToSpeech.SUCCESS){
             byte[] silence=new byte[Math.min(callback.getMaxBufferSize(),1600)];
             callback.audioAvailable(silence,0,silence.length);

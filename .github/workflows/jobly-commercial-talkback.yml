@@ -31,7 +31,14 @@ jobs:
         with:
           gradle-version: '8.13'
           cache-disabled: true
+      - name: Restore this pinned Google build only
+        id: reader
+        uses: actions/cache/restore@v4
+        with:
+          key: jobly-reader-ubuntu24-j17-gradle813-229212fdf5842191d0a93fc95d9ca1423b346866
+          path: ${{ runner.temp }}/reader.apk
       - name: Build official Google TalkBack 16.2 phone service
+        if: steps.reader.outputs.cache-hit != 'true'
         working-directory: reader-google
         run: |
           set -euo pipefail
@@ -39,10 +46,33 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx4g :assemblePhoneDebug
           cp build/outputs/apk/phone/debug/*.apk "$RUNNER_TEMP/reader.apk"
-          sha256sum "$RUNNER_TEMP/reader.apk"
+      - uses: actions/cache/save@v4
+        if: steps.reader.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.reader.outputs.cache-primary-key }}
+          path: ${{ runner.temp }}/reader.apk
+      - name: Restore only a matching isolated Jobly debug build
+        id: surface
+        uses: actions/cache/restore@v4
+        with:
+          key: jobly-talkback-debug-v1-${{ hashFiles('apps/android/**', 'public/jia/outfits/**', 'assets/ecosystem/**', 'scripts/release/r08-talkback/*.kt', 'scripts/release/r08-talkback/*.java', 'scripts/release/r08-talkback/*.xml', 'scripts/release/r08-talkback/prepare.sh') }}
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Build isolated Jobly debug surface and silent TTS observer
+        if: steps.surface.outputs.cache-hit != 'true'
         run: |
           bash scripts/release/r08-talkback/prepare.sh
+      - uses: actions/cache/save@v4
+        if: steps.surface.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.surface.outputs.cache-primary-key }}
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Prepare the local virtual touchscreen and record APK digests
+        run: |
+          sha256sum "$RUNNER_TEMP/reader.apk" apps/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 -m venv "$RUNNER_TEMP/input"
+          "$RUNNER_TEMP/input/bin/pip" install -q grpcio-tools==1.74.0
+          cd scripts/release/r08-talkback
+          "$RUNNER_TEMP/input/bin/python" -m grpc_tools.protoc -I. --python_out=. touch.proto
           sudo chmod 666 /dev/kvm
       - name: Exercise touch exploration on Android 15 with the actual screen reader
         uses: reactivecircus/android-emulator-runner@v2
@@ -54,7 +84,7 @@ jobs:
           force-avd-creation: true
           disable-animations: false
           disk-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data -grpc-use-token
           script: bash scripts/release/r08-talkback/verify.sh
       - uses: actions/upload-artifact@v4
         with:
