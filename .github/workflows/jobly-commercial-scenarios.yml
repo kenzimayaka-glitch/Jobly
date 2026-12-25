@@ -1,0 +1,35 @@
+name: Jobly • R05 • 14 scénarios API et PostgreSQL
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/scenarios/**', '.github/workflows/jobly-commercial-scenarios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  application-scenarios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify Jobly routes together via PostgREST with a private, temporary database
+        run: |
+          echo 'alter table public."User" add "firstName" text, add "lastName" text, add "displayName" text, add "profilePhotoUrl" text, add "pitchVideoUrl" text, add "pitchVideoDurationMs" integer;' >> scripts/release/r05/connected.sql
+          sed '/^nohup node/,$d' scripts/release/r05/start.sh | bash
+          sed '/^const actions=/,$d' scripts/release/r05/server.mjs > scripts/release/scenarios/harness.mjs
+          cat scripts/release/scenarios/cases.inc.mjs >> scripts/release/scenarios/harness.mjs
+          node scripts/release/scenarios/harness.mjs
+      - if: always()
+        run: |
+          docker rm -f r05-rest r05-db || true
+          docker network rm r05-net || true
