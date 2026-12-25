@@ -1,0 +1,71 @@
+name: Jobly • R06 • Réception SMS sur Android, reprise et reçus SQL
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r06-wire/**', '.github/workflows/jobly-commercial-sms-wire.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  merchant-receiver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Attach loopback-only test configuration to the disposable debug source set
+        run: |
+          cp scripts/release/r06-wire/MerchantSmsWireTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
+          mkdir -p app/src/debug/res/xml app/src/debug/res/raw
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout "$RUNNER_TEMP/wire.key" -out "$RUNNER_TEMP/wire.pem" 2>/dev/null
+          cp "$RUNNER_TEMP/wire.pem" app/src/debug/res/raw/runner_ca.pem
+          echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="false"><domain>127.0.0.1</domain><trust-anchors><certificates src="@raw/runner_ca"/></trust-anchors></domain-config></network-security-config>' > app/src/debug/res/xml/r06_loopback.xml
+          sed -i 's|<application |<application android:networkSecurityConfig="@xml/r06_loopback" |' app/src/debug/AndroidManifest.xml
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://127.0.0.1:18777
+      - name: Prepare synthetic MTN and Orange checkouts and private HTTPS receiver
+        run: bash scripts/release/r06-wire/start.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb reverse tcp:18777 tcp:18777
+            adb install -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            adb shell pm grant com.jobly.android android.permission.RECEIVE_SMS
+            python3 scripts/release/r06-wire/receive.py
+      - name: Dispose of private payment fixtures
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/r06-pid" ]; then kill "$(cat "$RUNNER_TEMP/r06-pid")" || true; fi
+          if [ -f "$RUNNER_TEMP/r06-output" ]; then grep -E '^(PASS |STEP |FAIL |[a-zA-Z]+Error:)' "$RUNNER_TEMP/r06-output" | cut -c1-150 || true; fi
+          if [ -f "$RUNNER_TEMP/r06-project" ]; then
+            docker compose --env-file /dev/null -p "$(cat "$RUNNER_TEMP/r06-project")" -f scripts/release/r06/ingest/compose.yaml down --volumes --timeout 4
+          fi
+          rm -f "$RUNNER_TEMP/wire.key" "$RUNNER_TEMP/r06-output"
