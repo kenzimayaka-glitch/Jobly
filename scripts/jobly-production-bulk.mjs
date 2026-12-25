@@ -87,3 +87,40 @@ for (const path of ["/legal/privacy","/legal/terms"]) {
       console.log("Open commercial text item",path);
   });
 }
+
+test("Native partner referral is private and join retains a test code on the registered host",async()=>{
+  const gate=await fetch(origin+"/api/partner/native-referral",{redirect:"error",signal:AbortSignal.timeout(20000)});
+  assert.equal(gate.status,401);
+  assert.match(gate.headers.get("cache-control")||"",/no-store/);
+  await gate.body?.cancel();
+  const query="?ref=JOBLY_QA-091";
+  const r=await fetch(origin+"/join"+query,{redirect:"manual",signal:AbortSignal.timeout(20000)});
+  const dest=new URL(r.headers.get("location"),origin);
+  await r.body?.cancel();
+  assert.equal(r.status,307);
+  assert.equal(dest.href,origin+"/"+query);
+  assert.ok(readFileSync("apps/android/app/build.gradle.kts","utf8").includes('.orElse("'+origin+'")'));
+  assert.ok(readFileSync("apps/android/app/src/nativeRc/AndroidManifest.xml","utf8").includes('android:path="/join"'));
+});
+test("The deployed referral page builds shared links for the nativeRc app host",async()=>{
+  const page=await request("/partner/referral");
+  assert.equal(page.status,200);
+  const html=await page.text();
+  const paths=[...new Set([...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>new URL(m[1].replaceAll("&amp;","&"),origin)).filter(u=>u.origin===origin && u.pathname.startsWith("/_next/static/chunks/") && u.pathname.endsWith(".js")).map(u=>u.pathname+u.search))];
+  assert.ok(paths.length>0 && paths.length<100);
+  const sources=[];
+  for(let start=0;start<paths.length;start+=4) {
+    const chunks=await Promise.all(paths.slice(start,start+4).map(async path=>{
+      const r=await request(path);
+      assert.equal(r.status,200);
+      return await r.text();
+    }));
+    for(const src of chunks) for(const m of src.matchAll(/\/join\?ref=/g)) {
+      const fragment=src.slice(Math.max(0,m.index-1200),m.index+1200);
+      if(fragment.includes("encodeURIComponent"))sources.push(fragment);
+    }
+  }
+  console.log("Referral templates",sources.length,"with registered origin",sources.filter(src=>src.includes(origin)).length);
+  // A configured host can coexist with lib/site.ts's dormant build fallback.
+  assert.ok(sources.some(src=>src.includes(origin)),"Missing nativeRc domain in the shared link builder");
+});
