@@ -1,0 +1,61 @@
+name: Jobly • R05 • Vues et candidatures Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/android-offers/**', '.github/workflows/jobly-commercial-offers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile isolated VUE and APPLY tests
+        run: |
+          cp scripts/android-offers/NativeOfferInteractionTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: apps/android
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.NativeOfferInteractionTest
+      - name: Require all 14 distinct scenarios without skips
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases=[case for f in Path('apps/android/app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml') for case in ET.parse(f).iter('testcase')]
+          expected={f'{name}{i:02d}' for name,n in (('vue',6),('apply',8)) for i in range(1,n+1)}
+          assert len(cases)==14 and {c.get('name').split('_')[0].lower() for c in cases}==expected,[c.get('name') for c in cases]
+          assert all(c.get('classname')=='com.jobly.android.NativeOfferInteractionTest' and not any(c.find(k) is not None for k in ['error','failure','skipped']) for c in cases)
+          print('6 VUE and 8 APPLY Compose scenarios passed on an isolated transport')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-android-14-results
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: error
+          retention-days: 7
