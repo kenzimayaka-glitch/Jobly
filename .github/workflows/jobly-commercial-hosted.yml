@@ -1,0 +1,21 @@
+name: Jobly • Admission en production sans écriture métier
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/jobly-production-bulk.mjs', '.github/workflows/jobly-commercial-hosted.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  production-boundaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify official domain, identity, job gate and application links
+        run: node --test --test-reporter=spec scripts/jobly-production-bulk.mjs
