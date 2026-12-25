@@ -1,0 +1,66 @@
+name: Jobly • R01 à R10 — contrats et intégrations
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - '.github/workflows/jobly-commercial.yml'
+      - 'lib/**'
+      - 'app/api/**'
+      - 'scripts/jobly-commercial/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: R01-R03
+            tests: scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-notifications-360.test.mjs scripts/jobly-push-delivery.test.mjs
+          - scope: R02-R04-R05
+            tests: scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs scripts/jobly-native-immersive.test.mjs
+          - scope: R06
+            tests: scripts/billing-lifecycle.test.mjs scripts/payment-sms-*.test.mjs scripts/security-entitlements.test.mjs
+          - scope: R07
+            tests: scripts/jia-access.test.mjs scripts/jia-conversation-write-guard.test.mjs scripts/jia-session-isolation-integration.test.mjs scripts/recruiter-pdf-runtime.test.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Run targeted suites
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results.xml ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-${{ matrix.scope }}-junit
+          path: results.xml
+          if-no-files-found: error
+          retention-days: 7
+  timed-voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile actual speech provider
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libespeak-ng-dev espeak-ng
+          bash scripts/jia-voice/provision.sh "$RUNNER_TEMP/jia-timed-voice"
+      - name: Validate WAV and phoneme clock through actual runtime adapter
+        run: JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/jia-timed-voice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs

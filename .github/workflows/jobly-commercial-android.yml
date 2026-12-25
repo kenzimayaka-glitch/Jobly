@@ -1,0 +1,227 @@
+name: Jobly • R09 — candidat Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['apps/android/**', '.github/workflows/jobly-commercial-android.yml', 'scripts/native-rc/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server-contracts:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs
+      - run: node --test --test-name-pattern='five primary|Native job detail offers' scripts/jobly-native-immersive.test.mjs
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Keep the predictive back test on a fresh emulator, independent of IME/dialog state.
+    # Both complementary instrumentation selections must pass.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: system-back
+            selection: class
+          - suite: remaining
+            selection: notClass
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - working-directory: apps/android
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest -PjoblyBaseUrl=https://jobly.test
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'remaining'
+        with:
+          name: jobly-debug-fixture-only
+          path: apps/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 3
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          working-directory: apps/android
+          disable-animations: false
+          script: |
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            adb shell settings put global enable_back_animation 1
+            adb shell settings put global animator_duration_scale 1
+            adb shell settings get secure navigation_mode
+            adb shell cmd overlay list | grep navbar
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell dumpsys window policy | grep -i gesture || true
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            if [ "${{ matrix.suite }}" = system-back ]; then adb shell am wait-for-broadcast-idle && adb shell input keyevent KEYCODE_HOME && sleep 25 && adb shell wm dismiss-keyguard && adb shell cmd statusbar collapse; fi
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.${{ matrix.selection }}=com.jobly.android.NativeCareerSystemGestureTest
+      - name: Verify instrumentation selection and results
+        working-directory: apps/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          cases = [c for f in Path('app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml')
+                   for c in ElementTree.parse(f).iter('testcase')]
+          controls = [c for c in cases if c.get('classname') == 'com.jobly.android.NativeCareerSystemGestureTest']
+          if '${{ matrix.suite }}' == 'system-back':
+              assert len(cases) == len(controls) == 1
+          else:
+              assert not controls and len(cases) >= 202, len(cases)
+          assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
+          print('Verified', len(cases), 'instrumentation tests')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-qa-reports-${{ matrix.suite }}
+          path: |
+            apps/android/app/build/reports/
+            apps/android/app/build/outputs/androidTest-results/connected/
+          retention-days: 7
+
+  release-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    if: github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build optimized native candidate
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -z "$JOBLY_GOOGLE_SERVICES_JSON_B64" ]; then
+            unset JOBLY_GOOGLE_SERVICES_JSON_B64
+            echo '::warning::Firebase client configuration missing. This build is for QA only.'
+          fi
+          gradle --no-daemon :app:assembleNativeRc
+          APK=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
+          test -s "$APK"
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging"
+          grep "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" "$RUNNER_TEMP/badging"
+          ! grep -q application-debuggable "$RUNNER_TEMP/badging" || exit 1
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/manifest"
+          if grep -E 'android[.]MainActivity|NativeQaEntryActivity|ExperiencePreviewActivity|jobly[.]test' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          cp "$APK" "$RUNNER_TEMP/Jobly-unsigned.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum Jobly-unsigned.apk > SHA256SUMS
+          # Ephemeral emulator signature, never exported or used for distribution.
+          keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ephemeral -keystore qa.p12 -storepass ephemeral
+          "$BT/apksigner" sign --ks qa.p12 --ks-pass pass:ephemeral --out smoke.apk Jobly-unsigned.apk
+          "$BT/apksigner" verify smoke.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/native-rc/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-nativeRc-unsigned
+          path: |
+            ${{ runner.temp }}/Jobly-unsigned.apk
+            ${{ runner.temp }}/SHA256SUMS
+            ${{ runner.temp }}/badging
+
+  android-emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "emulator platform-tools platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Compile both APKs before starting the emulator
+        run: |
+          log="$RUNNER_TEMP/jobly-compile.log"
+          mkdir -p "$RUNNER_TEMP/jobly-diagnostics"
+          for attempt in 1 2 3; do
+            if timeout 16m gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace >"$log" 2>&1; then
+              tail -n 100 "$log" | tee "$RUNNER_TEMP/jobly-diagnostics/compile-tail.log"
+              exit 0
+            else
+              status=$?
+            fi
+            tail -n 140 "$log" | tee "$RUNNER_TEMP/jobly-diagnostics/compile-tail.log"
+            if [ "$status" -ne 124 ] && [ "$attempt" -lt 3 ] && grep -Eq 'Received status code 429|429 Too Many Requests' "$log"; then
+              sleep "$((attempt * 30))"
+            else
+              printf 'Gradle APK compilation failed (exit %s)\n' "$status"
+              exit "$status"
+            fi
+          done
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Validate instrumentation runner syntax
+        run: bash -n apps/android/scripts/connected-instrumentation.sh
+      - name: Run Android instrumentation test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: |
+            adb shell settings put system font_scale 1.5
+            adb shell settings get system font_scale | tr -d '\r' | grep -Fxq 1.5
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell cmd connectivity airplane-mode | tr -d '\r' | grep -Fxq enabled
+            gradle -p apps/android --no-daemon --console=plain --max-workers=2 -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.NativeApplicationBulk3Test,com.jobly.android.NativeJobsScreenTest,com.jobly.android.NativeApplicationCatalogTest :app:connectedDebugAndroidTest
+      - name: Upload qualification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobly-bulk3-local-fixture-results
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          retention-days: 14
+
