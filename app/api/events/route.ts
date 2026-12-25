@@ -102,6 +102,8 @@ export async function POST(request:NextRequest){
         return parsed.toString();
       }catch{return null;}
     };
+    const capacity=body.registrationCapacity;
+    if(capacity!=null && (registrationMode!=="INTERNAL" || !Number.isSafeInteger(capacity) || capacity<1 || capacity>1000000))return fail("Capacité invalide.");
     const registrationUrl=safeUrl(body.registrationUrl);
     const internalMedia=eventMediaPath(body.mediaUrl);
     const mediaUrl=internalMedia?body.mediaUrl:safeUrl(body.mediaUrl);
@@ -148,7 +150,7 @@ export async function POST(request:NextRequest){
       startAt:startAt.toISOString(),endAt:endAt.toISOString(),campaignStartAt:now,campaignEndAt:endAt.toISOString(),
       mode,venue:body.venue?String(body.venue).trim().slice(0,300):null,
       city:body.city?String(body.city).trim().slice(0,120):null,country,
-      registrationMode,registrationUrl,audience,
+      registrationMode,registrationUrl,audience,...(capacity==null?{}:{registrationCapacity:capacity}),
       mediaType,mediaUrl,mediaSizeBytes,mediaDurationSeconds,
       status:free?"PUBLISHED":"PENDING_PAYMENT",
       publicationSource:free?(user.role==="ADMIN"?"JOBLY":"PARTNER_CONVENTION"):"STANDARD",

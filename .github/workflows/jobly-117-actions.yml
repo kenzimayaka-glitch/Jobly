@@ -1,0 +1,48 @@
+name: JOBLY • réserves Android et inscriptions sur PostgreSQL jetable
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - '.github/workflows/jobly-117-actions.yml'
+      - 'scripts/jobly-117-*.test.mjs'
+      - 'scripts/jobly-events-isolated.sql'
+      - 'supabase/migrations/*jobly_internal_event_booking.sql'
+      - 'app/api/events/**'
+      - 'app/api/career-journey/**'
+      - 'app/api/mobility/partner/**'
+      - 'app/api/subscription/**'
+      - 'app/api/admin/accounts/**'
+      - 'lib/mobilityDesk.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/jobly-117-*.test.mjs
+  reservation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: jobly-isolated
+          POSTGRES_DB: bookings_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d bookings_test" --health-interval 3s --health-timeout 4s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: psql -X -h 127.0.0.1 -U postgres -d bookings_test -v ON_ERROR_STOP=1 -f scripts/jobly-events-isolated.sql
+        env:
+          PGPASSWORD: jobly-isolated

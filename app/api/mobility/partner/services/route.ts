@@ -1,3 +1,4 @@
+import { housingUpdate } from "../../../../../lib/mobilityDesk";
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, authUser, ensureUser } from "../../../../../lib/mobilityB4Server";
 
@@ -115,4 +116,29 @@ export async function DELETE(req: NextRequest) {
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Archivage impossible." }, { status: 500 });
   }
+}
+
+export async function PATCH(req:NextRequest){
+  const result=(data:object,status:number)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+  try{
+    const auth=await authUser(req);
+    if(!auth)return result({message:"Session requise."},401);
+    const db=adminClient();
+    const user=await ensureUser(db,auth);
+    const provider=await db.from("MobilityServiceProvider").select("id")
+      .eq("userId",user.id).eq("providerType","HOUSING").eq("kycStatus","VERIFIED").eq("status","ACTIVE").maybeSingle();
+    if(provider.error)throw Error();
+    if(!provider.data)return result({message:"Prestataire logement requis."},403);
+    const body=await req.json().catch(()=>null);
+    const update=body&&typeof body==="object"?housingUpdate(body):null;
+    if(!update)return result({message:"Modification invalide."},422);
+    const service=await db.from("MobilityProviderService")
+      .update({...update.patch,updatedAt:new Date().toISOString()})
+      .eq("id",update.id).eq("providerId",provider.data.id).eq("serviceType","HOUSING")
+      .eq("currency","XAF").in("status",["ACTIVE","PAUSED"]).eq("updatedAt",update.updatedAt)
+      .select("id,serviceType,title,description,city,priceAmount,currency,serviceCapacity,status,createdAt,updatedAt").maybeSingle();
+    if(service.error)throw Error();
+    if(!service.data)return result({message:"Logement indisponible ou changé. Actualisez."},409);
+    return result({service:service.data},200);
+  }catch{return result({message:"Modification impossible."},500)}
 }

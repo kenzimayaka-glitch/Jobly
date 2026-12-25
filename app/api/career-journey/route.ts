@@ -40,6 +40,25 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const ctx = await getOrCreateJourney(request);
+    if(body?.action==="EDIT_GOAL"){
+      if(Object.keys(body).some(k=>!["action","goalId","expectedUpdatedAt","title","description","horizonMonths"].includes(k))
+         || typeof body.goalId!=="string" || !/^[A-Za-z0-9_-]{1,160}$/.test(body.goalId)
+         || typeof body.title!=="string" || !body.title.trim() || body.title.length>160
+         || typeof body.description!=="string" || body.description.length>2000
+         || typeof body.expectedUpdatedAt!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?$/.test(body.expectedUpdatedAt)
+         || (body.horizonMonths!==null && (!Number.isInteger(body.horizonMonths)||body.horizonMonths<1||body.horizonMonths>60)))
+        return NextResponse.json({message:"Objectif invalide."},{status:400});
+      const previous=Date.parse(body.expectedUpdatedAt.endsWith("Z")||/[+-]\d\d:\d\d$/.test(body.expectedUpdatedAt)?body.expectedUpdatedAt:body.expectedUpdatedAt+"Z");
+      if(!Number.isFinite(previous))return NextResponse.json({message:"Version invalide."},{status:400});
+      const patch={title:body.title.trim(),description:body.description.trim()||null,horizonMonths:body.horizonMonths,
+                   updatedAt:new Date(Math.max(Date.now(),previous+1)).toISOString()};
+      const {data,error}=await ctx.supabase.from("CareerGoal").update(patch).eq("userId",ctx.user.id)
+        .eq("journeyId",ctx.journey.id).eq("id",body.goalId).eq("updatedAt",body.expectedUpdatedAt)
+        .select("*").maybeSingle();
+      if(error)return NextResponse.json({message:"Modification indisponible."},{status:503});
+      if(!data)return NextResponse.json({message:"Objectif modifié ou indisponible. Actualisez le parcours."},{status:409});
+      return NextResponse.json({ok:true,goal:data});
+    }
     if(body.action==="ADD_EVIDENCE"&&body.requestId!==undefined&&["targetRole","targetDescription","targetHorizonMonths","consentFollowUp","reviewFrequency","status"].some(k=>body[k]!==undefined))return NextResponse.json({message:"Action de preuve isolée requise."},{status:400});
     // Explicit native preference action: no mixed patches and no stale consent/frequency overwrite.
     if(body.action==="REVIEW_FREQUENCY"){

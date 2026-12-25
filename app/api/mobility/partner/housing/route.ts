@@ -1,1 +1,1 @@
-export { GET, POST, DELETE } from "../services/route";
+export { GET, POST, PATCH, DELETE } from "../services/route";

@@ -190,13 +190,25 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                         t("Service publié. Actualisez la liste.","Service published. Refresh the list.")
                     }
                 }){Text(t("Publier","Publish"))}
-                entries.forEach{item->
+                val changes=remember(data){mutableStateMapOf<String,JSONObject>()}
+                entries.forEach{original->
+                    val item=changes[original.field("id")]?:original
                     HorizontalDivider()
                     Text(item.line("title","city","description","priceAmount","currency","serviceCapacity"))
                     val id=item.field("id")
                     if(id in archived)Text(t("Archivé","Archived"))
                     else {
                         Text(item.field("status"))
+                        if(page==Desk.HOUSING && id.isNotBlank())key(id){
+                            HousingEditor(t,item,busy){payload->
+                                confirm(t("Confirmer la modification","Confirm changes")+" · "+payload.field("title")){
+                                    val saved=session.call(page.api,"PATCH",payload).getJSONObject("service")
+                                    check(saved.field("id")==id && saved.field("serviceType")=="HOUSING" && saved.field("status")==payload.field("status"))
+                                    changes[id]=saved
+                                    t("Logement mis à jour.","Housing updated.")
+                                }
+                            }
+                        }
                         if(item.field("status")=="ACTIVE" && id.isNotBlank())OutlinedButton(enabled=!busy,onClick={
                             confirm(t("Archiver ce service","Archive service")+" · "+item.line("title","city")){
                                 val result=session.call(page.api+"?id="+localId(id),"DELETE").getJSONObject("service")
@@ -210,6 +222,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
             }
         }
         else->{
+            var tracking by remember(data){mutableStateOf<String?>(null)}
             val entries=data.items("assignments").filter{
                 val service=it.related("MobilityProviderService").field("serviceType")
                 if(service!=data.field("verifiedService"))return@filter false
@@ -234,8 +247,10 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                     Text(t("État et coût du dossier","Request status and cost")+" · "+request.line("status","costTotal"))
                     Text(t("Affectation","Assignment")+" · "+item.line("createdAt","acceptedAt","completedAt"))
                     if(item.field("notes").isNotBlank())Text(item.field("notes"))
+                    AssignmentFiles(session,t,id,state,expired)
                 }
                 if(page==Desk.TRIPS){
+                    if(state=="IN_PROGRESS" && id.isNotBlank())TripGps(t,id,tracking==id){tracking=it}
                     val destination=item.related("MobilityRequest").field("arriveeCity")
                     if(destination.isNotBlank())OutlinedButton(enabled=!busy,onClick={
                         val location=android.net.Uri.parse("geo:0,0?q="+android.net.Uri.encode(destination))
@@ -261,6 +276,10 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                     choices.forEach{(next,label)->OutlinedButton(enabled=!busy,onClick={confirm(label+" · "+item.related("MobilityProviderService").field("title")){
                         val answer=session.call(page.api,"PATCH",JSONObject().put("assignmentId",localId(id)).put("status",next)).getJSONObject("assignment")
                         check(answer.field("id")==id && answer.field("status")==next)
+                        if(page==Desk.TRIPS && next=="COMPLETED"){
+                            if(tracking==id)tracking=null
+                            context.getSharedPreferences("trip_distance",android.content.Context.MODE_PRIVATE).edit().remove(id).apply()
+                        }
                         state=next
                         t("Changement confirmé","Change confirmed")
                     }}){Text(label)}}
@@ -328,17 +347,26 @@ internal fun eventTime(value:String):Long?{
         OutlinedTextField(form[key].orEmpty(),{form[key]=it.take(if(key=="description")12000 else 180)},enabled=!busy,
             modifier=Modifier.fillMaxWidth(),label={Text(label+if(key.endsWith("At"))" · 2027-01-30T14:30" else "")})
     }
+    var internalRegistration by remember{mutableStateOf(false)}
+    var capacity by remember{mutableStateOf("")}
+    Row{Checkbox(internalRegistration,{internalRegistration=it},enabled=!busy);Text(t("Inscriptions dans Jobly","Registration in Jobly"))}
+    val seats=capacity.toIntOrNull()
+    val invalidSeats=internalRegistration && capacity.isNotEmpty() && (seats==null || seats !in 1..1000000)
+    if(internalRegistration)OutlinedTextField(capacity,{capacity=it.filter{c->c in '0'..'9'}.take(7)},enabled=!busy,
+        modifier=Modifier.fillMaxWidth(),isError=invalidSeats,singleLine=true,
+        label={Text(t("Places (vide si illimité)","Seats (blank if unlimited)"))})
     val start=eventTime(form["startAt"].orEmpty())
     val end=eventTime(form["endAt"].orEmpty())
     val valid=start!=null&&end!=null&&start>System.currentTimeMillis()&&end-start in 1L..7776000000L
     if(!valid)Text(t("Dates futures en UTC, durée maximale de 90 jours.","Use future UTC dates, up to 90 days."))
     Row{Checkbox(rights,{rights=it},enabled=!busy);Text(t("Je détiens les droits sur le contenu.","I own the content rights."))}
     Row{Checkbox(safety,{safety=it},enabled=!busy);Text(t("J’accepte les règles de publication.","I accept the publication rules."))}
-    Button(enabled=!busy&&valid&&rights&&safety&&form["title"].orEmpty().trim().length>=4&&form["description"].orEmpty().trim().length>=20&&
+    Button(enabled=!busy&&valid&&!invalidSeats&&rights&&safety&&form["title"].orEmpty().trim().length>=4&&form["description"].orEmpty().trim().length>=20&&
         !form["venue"].isNullOrBlank()&&!form["city"].isNullOrBlank(),onClick={
         val body=JSONObject()
         form.forEach{(key,value)->body.put(key,if(key.endsWith("At"))value+":00Z" else value.trim())}
-        body.put("country","CM").put("mode","PHYSICAL").put("domain",domain).put("registrationMode","NONE").put("rightsAccepted",rights).put("safetyAccepted",safety)
+        body.put("country","CM").put("mode","PHYSICAL").put("domain",domain).put("registrationMode",if(internalRegistration)"INTERNAL" else "NONE").put("rightsAccepted",rights).put("safetyAccepted",safety)
+        if(internalRegistration && seats!=null)body.put("registrationCapacity",seats)
         confirm(t("Créer cet événement au Cameroun avec publication immédiate si gratuite ?","Create this event in Cameroon and publish now if free?")){
             val response=session.call("/events","POST",body)
             check(response.field("eventId").isNotBlank()&&response.field("status") in setOf("PUBLISHED","PENDING_PAYMENT"))

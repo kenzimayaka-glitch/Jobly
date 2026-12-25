@@ -79,7 +79,7 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
     NEW("/recruiter/jobs/new","Créer une offre","Create job"),
     PARTNER("/partner","Accueil","Home"),
     REFERRAL("/partner/referral","Parrainage","Referrals","/partner/native-referral"),
-    PAY("/partner/payment","Paiements","Payments","/partner/commissions"),
+    PAY("/partner/payment","Paiements","Payments","/partner/native-referral?view=/partner/payment"),
     BUSINESS("/partner/profile","Profil","Profile","/partner/profile"),
     ADMIN("/admin","Accueil","Home"),
     ACCOUNTS("/admin/accounts","Comptes","Accounts","/admin/accounts"),
@@ -107,6 +107,7 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
     val suffix=when{
         tab==Desk.JOBS->"?page=$page&limit=20"+if(talentSearch.isBlank())"" else "&q="+java.net.URLEncoder.encode(talentSearch,"UTF-8")
         tab==Desk.PEOPLE->"?nativePage=$page"+if(talentSearch.isBlank())"" else "&search="+java.net.URLEncoder.encode(talentSearch,"UTF-8")
+        tab==Desk.PAY->"&page=$page"
         tab==Desk.STATS->"&nativePage=$page"
         tab==Desk.CHECKS->"?nativePage=$page&validation=1"
         tab in providerPages || tab==Desk.PROGRAMS->"?nativePage=$page"
@@ -129,6 +130,13 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
             check(paging.opt("hasNext") is Boolean && n<=50 && (!paging.optBoolean("hasNext")||n==50))
         } else if(tab in providerPages)throw JoblyFailure(503)
     }
+    if(tab==Desk.PAY){
+        val ledger=data.getJSONArray("history")
+        check(data.field("route")==tab.route && data.getInt("page")==page && data.getBoolean("hasPrevious")==(page>1))
+        check(ledger.length()<=50 && (!data.getBoolean("hasNext") || ledger.length()==50))
+        check(data.rows("history").all{it.field("currency")=="XAF" && it.getDouble("amount")>=0})
+        data.put("pagination",JSONObject().put("page",page).put("hasPrevious",page>1).put("hasNext",data.getBoolean("hasNext")))
+    }
     if(tab==Desk.OFFERS){
         val counts=try{call(Desk.INBOX.api).rows("applications").groupingBy{it.field("recruiterJobId")}.eachCount()}
         catch(e:JoblyFailure){if(e.status==401)throw e else null}
@@ -141,6 +149,7 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
             if(title.isBlank())null else listOf(title.take(160),item.field("status")).filter{it.isNotBlank()}.joinToString(" · ")
         }
         recent[tab]=System.currentTimeMillis() to labels
+        persistLists()
     }
     return data
 }

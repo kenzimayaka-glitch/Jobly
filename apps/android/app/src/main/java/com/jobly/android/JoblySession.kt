@@ -159,7 +159,32 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var role=""; private set
     var owner=""; private set
     var name=""; private set
-    fun close(){pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    private var offline:DeskOffline?=null
+    suspend fun restoreLists(context:android.content.Context){
+        if(institutionOnly || owner.isBlank() || role.isBlank())return
+        val ticket=generation
+        val id=owner
+        val scope=role
+        val storage=withContext(Dispatchers.IO){
+            runCatching{DeskOffline(context.applicationContext,id,scope)}.getOrNull()
+        }?:return
+        val lists=withContext(Dispatchers.IO){storage.load()}
+        check(generation==ticket)
+        offline=storage
+        recent.putAll(lists)
+    }
+    suspend fun persistLists(){
+        val storage=offline?:return
+        val copy=recent.toMap()
+        withContext(Dispatchers.IO){runCatching{storage.save(copy)}}
+    }
+    suspend fun forgetLists(){
+        val storage=offline
+        offline=null
+        recent.clear()
+        if(storage!=null)withContext(Dispatchers.IO+kotlinx.coroutines.NonCancellable){runCatching{storage.erase()}}
+    }
+    fun close(){offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())

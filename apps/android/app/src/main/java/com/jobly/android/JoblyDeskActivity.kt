@@ -31,19 +31,25 @@ internal class JoblyDeskActivity: ComponentActivity(){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val selectedField=if(savedInstanceState==null)SelectedField.read(this) else null
+        if(intent.action==android.content.Intent.ACTION_PROCESS_TEXT && selectedField==null){
+            setResult(android.app.Activity.RESULT_CANCELED)
+            finish()
+            return
+        }
         val incoming=if(savedInstanceState==null && intent.action==JoblyPush.ACTION) NativeEntry(alerts=true)
             else if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_SEND && intent.type=="text/plain"){
                 val posting=runCatching{intent.getStringExtra(android.content.Intent.EXTRA_TEXT)}.getOrNull()
                 NativeEntry(posting=checkedPosting(posting).orEmpty())
             }
             else if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_VIEW) nativeEntry(intent.dataString) else null
-        if(intent.action==android.content.Intent.ACTION_SEND){
+        if(intent.action==android.content.Intent.ACTION_SEND || selectedField!=null){
             intent.replaceExtras(null as Bundle?)
             intent.clipData=null
         }
         intent.data=null
         val motion=android.provider.Settings.Global.getFloat(contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
-        setContent { AlphaDesignTheme("system",motion=motion){ JoblyDesk(entry=incoming,onExit={finish()}) } }
+        setContent { AlphaDesignTheme("system",motion=motion){ CompositionLocalProvider(LocalSelectedField provides selectedField){JoblyDesk(entry=incoming,onExit={finish()})} } }
     }
 }
 
@@ -128,6 +134,7 @@ internal class DeskLanguage(val english:Boolean){
                         scope.launch{
                             try{
                                 session.login(login,pass,access)
+                                session.restoreLists(context)
                                 launch?.applyTo(session)
                                 role=session.role
                                 access=""
@@ -159,10 +166,17 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
             }
+        }else if(LocalSelectedField.current!=null && (session.role!="talent" || session.institutionOnly)){
+            val request=LocalSelectedField.current
+            Column(Modifier.safeDrawingPadding().padding(20.dp)){
+                Text(t("Cette action nécessite un compte talent.","This action requires a talent account."))
+                TextButton(onClick={request?.cancel()}){Text(t("Retour","Back"))}
+            }
         }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty()){expired->
             JoblyPush.clearLocal(context)
             scope.launch {
                 if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
+                session.forgetLists()
                 session.close()
                 launch=null
                 role=""
@@ -202,6 +216,18 @@ private val LocalJobPosting = compositionLocalOf { "" }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
     val feed=remember(session.owner){JobFeedOptions()}
+    val selectedField=LocalSelectedField.current
+    if(selectedField!=null){
+        BackHandler{selectedField.cancel()}
+        Column(Modifier.safeDrawingPadding().fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            TextButton(onClick={selectedField.cancel()}){Text(t("Annuler et revenir","Cancel and return"))}
+            Text(t("Un seul champ de ","One field in ")+selectedField.caller,style=MaterialTheme.typography.titleMedium)
+            Text(t("Retirez les données privées avant de demander une suggestion. Aucune insertion sans votre confirmation.",
+                "Remove private information before requesting a suggestion. Nothing is inserted without confirmation."))
+            CareerCoach(Desk.HELPER,t,session){selectedField.cancel()}
+        }
+        return
+    }
     var pendingPosting by remember(session.owner){ mutableStateOf(if(session.role=="talent")posting else "") }
     var history by remember{mutableStateOf(if(pendingPosting.isNotBlank() && Desk.SHARE_JOB in routes)listOf(home,Desk.SHARE_JOB) else if(startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS)listOf(home,Desk.ALERTS) else if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
     val page=history.last()
@@ -532,7 +558,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 }
             }
         }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
-        if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE) && current.optJSONObject("pagination")!=null)item{
+        if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE || page==Desk.PAY) && current.optJSONObject("pagination")!=null)item{
             val paging=current.getJSONObject("pagination")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(enabled=number>1 && !saving,onClick={number--;query="";filter="";scope.launch{state.scrollToItem(0)}}){Text(t("Précédent","Previous"))}
@@ -675,7 +701,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue(t("Début","Start"),r.field("startAt"))
             NamedValue(t("Fin","End"),r.field("endAt"))
             NamedValue(t("Description","Description"),r.field("description"))
-            EventInfo(session,r,t)
+            EventInfo(session,r,t,expired)
         }
         Desk.GROUPS->{
             NamedValue(t("Catégorie","Category"),r.field("category"))
@@ -729,6 +755,11 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue(t("Description","Description"),r.field("description"))
             NamedValue(t("Poste visé","Target role"),r.field("targetRole"))
             NamedValue(t("Échéance en mois","Months to goal"),r.field("horizonMonths"))
+            var editing by remember(r){mutableStateOf(false)}
+            OutlinedButton(enabled=!busy,onClick={editing=!editing}){
+                Text(if(editing)t("Annuler la modification","Cancel changes") else t("Modifier l’objectif","Edit goal"))
+            }
+            if(editing)DeskGoalForm(session,t,busy,write,r)
             NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
 
         }
@@ -736,12 +767,13 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue(t("Création","Created"),r.field("createdAt"))
             NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
             NamedValue("Versions",r.optJSONArray("versions")?.length()?.toString().orEmpty())
+            ListingExport(session,t,r,expired)
         }
         Desk.PROCESS->{
             NamedValue(t("Création","Created"),r.field("createdAt"))
             NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
             NamedValue(t("Lettre","Letter"),r.field("letterText"))
-
+            RecruitmentSelection(session,t,r,busy,write)
         }
         Desk.REPORTS->{
             NamedValue(t("Rapport","Report"),r.field("reportType"))
@@ -976,7 +1008,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 CareerCoach(page,t,session,expired)
             }
             Desk.OFFLINE->{
-                Text(t("Dernières listes consultées dans cette session. Lecture seule, effacement à la déconnexion.","Last lists viewed in this session. Read-only, cleared on sign-out."))
+                Text(t("Listes en lecture seule. Restauration sur cet appareil après connexion au même compte, pendant sept jours. Effacement à la déconnexion.","Read only. Lists can be restored on this device for seven days after signing in to the same account. Cleared on sign-out."))
                 if(session.recent.isEmpty())Text(t("Aucune liste consultée.","No lists viewed."))
                 session.recent.forEach{(dest,snapshot)->
                     Text(t.name(dest),style=MaterialTheme.typography.titleLarge)
@@ -1245,9 +1277,20 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 val totals=data.optJSONObject("totals")
                 for((key,label) in mapOf("payable" to t("À payer","Payable"),"paid" to t("Déjà payé","Paid"),"pending" to t("En attente","Pending"))){
                     Text(label)
-                    Text(totals?.field(key).orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
+                    Text(totals?.field(key).orEmpty().let{if(it.isBlank())missing else "$it XAF"},style=MaterialTheme.typography.headlineMedium)
                 }
-                if(data.optJSONArray("commissions")!=null)data.rows("commissions").forEach{Text(listOf(it.field("createdAt").take(10),it.field("amount"),it.field("status")).joinToString(" · "))}
+                val payout=data.optJSONObject("payoutDetails")
+                val phone=payout?.field("phone").orEmpty()
+                if(phone.length>=4)Text(payout?.field("provider").orEmpty()+" · •••• "+phone.takeLast(4))
+                OutlinedButton(onClick={open(Desk.BUSINESS)}){Text(t("Coordonnées de versement","Payout details"))}
+                Text(t("Historique des commissions","Commission history"),style=MaterialTheme.typography.titleLarge)
+                val payments=data.rows("history")
+                if(payments.isEmpty())Text(t("Aucune commission enregistrée.","No commissions recorded."))
+                for(payment in payments){
+                    Text(payment.field("event")+" · "+payment.field("createdAt").take(10))
+                    Text(payment.field("amount")+" XAF · "+statusLabel(payment.field("status"),t))
+                    HorizontalDivider()
+                }
             }
             Desk.REFERRAL->{
                 SelectionContainer{Text(data.field("code"),style=MaterialTheme.typography.headlineMedium)}
@@ -1314,7 +1357,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
 }
 
-@Composable private fun EventInfo(session:JoblySession,row:JSONObject,t:DeskLanguage){
+@Composable private fun EventInfo(session:JoblySession,row:JSONObject,t:DeskLanguage,expired:()->Unit){
     var event by remember(row){mutableStateOf<JSONObject?>(null)}
     var error by remember(row){mutableStateOf("")}
     LaunchedEffect(row){
@@ -1328,7 +1371,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         NamedValue("Mode",e.field("mode"))
         NamedValue(t("Organisateur","Organizer"),e.field("organizerName"))
         NamedValue(t("Inscription","Registration"),e.field("registrationUrl"))
-        DeskEventRegistration(e,t)
+        DeskEventRegistration(e,t,session,expired)
         NamedValue(t("Clôture des inscriptions","Registration deadline"),e.field("registrationDeadline"))
     }
 }
@@ -1545,9 +1588,12 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
         else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
     }
+    val selectedField=if(page==Desk.HELPER)LocalSelectedField.current else null
+    var suggestion by remember(selectedField){mutableStateOf("")}
     val sharedPosting=if(page==Desk.SHARE_JOB)LocalJobPosting.current else ""
     val values=remember(page){mutableStateMapOf<String,String>().apply{
         if(sharedPosting.isNotBlank())put("jobDescription",sharedPosting)
+        if(selectedField!=null)put("jobDescription",selectedField.question)
     }}
     if(sharedPosting.isNotBlank()){
         Text(t("Relisez cette annonce avant tout envoi. Les liens ne sont pas ouverts. Ajoutez le texte de l’offre si nécessaire.",
@@ -1561,7 +1607,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     var difficulty by remember{mutableStateOf("MEDIUM")}
     val scope=rememberCoroutineScope()
     fields.forEach{(key,label)->
-        OutlinedTextField(values[key].orEmpty(),{values[key]=it.take(6000)},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(values[key].orEmpty(),{values[key]=it.take(6000);suggestion=""},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
     }
     if(page==Desk.INTERVIEW)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
         mapOf("EASY" to t("Facile","Easy"),"MEDIUM" to t("Moyen","Medium"),"HARD" to t("Difficile","Hard")).forEach{(key,label)->
@@ -1572,6 +1618,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         if(!busy){
             busy=true
             answer=""
+            suggestion=""
             val body=JSONObject()
             values.forEach{(k,v)->body.put(k,v.trim())}
             if(page==Desk.HELPER){
@@ -1586,6 +1633,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                     check(res.getBoolean("ok") && res.field("operation")==operation)
                     val output=readableOutput(res.opt("output"))
                     check(output.isNotBlank())
+                    if(selectedField!=null)suggestion=output.take(6000)
                     answer=output+"\n\n"+t("Crédits restants","Remaining credits")+" · "+res.field("remaining")
                 }catch(e:CancellationException){throw e}
                 catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else answer=t.error(e)}
@@ -1595,6 +1643,13 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     }
     if(busy)LinearProgressIndicator()
     if(answer.isNotBlank())SelectionContainer{Text(answer)}
+    if(selectedField!=null && answer.isNotBlank() && !busy){
+        OutlinedTextField(suggestion,{suggestion=it.take(6000)},modifier=Modifier.fillMaxWidth(),
+            label={Text(t("Réponse à insérer","Text to insert"))})
+        ConfirmAction(t,t("Remplacer le texte sélectionné","Replace selected text"),
+            t("Seule la réponse relue sera transmise à ","Only the reviewed response will be returned to ")+selectedField.caller,
+            suggestion.isBlank()){selectedField.complete(suggestion)}
+    }
 }
 
 @Composable internal fun RecruitmentFile(t:DeskLanguage,session:JoblySession,r:JSONObject,expired:()->Unit){

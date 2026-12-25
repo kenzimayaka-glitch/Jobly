@@ -272,6 +272,7 @@ test("toutes les routes Mobility historiques utilisent le raccordement B4 et non
   "app/api/mobility/estimate/route.ts",
   "app/api/mobility/jia/intelligence/route.ts",
   "app/api/mobility/partner/assignments/route.ts",
+  "app/api/mobility/partner/evidence/route.ts",
   "app/api/mobility/partner/housing/route.ts",
   "app/api/mobility/partner/kyc-document/route.ts",
   "app/api/mobility/partner/me/route.ts",
@@ -294,7 +295,7 @@ test("toutes les routes Mobility historiques utilisent le raccordement B4 et non
   assert.doesNotMatch(code,/\/lib\/mobilityServer["']/);
   if(!exceptions.has(file)){assert.ok(code.includes("/lib/mobilityB4Server"),file+" : raccordement canonique obligatoire");routed++;}
  }
- assert.equal(routed,27);
+ assert.equal(routed,28);
 });
 
 
