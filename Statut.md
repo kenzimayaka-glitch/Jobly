@@ -1,3 +1,13 @@
+# 25/12/2026 — JOBLY Android • Diffusion commerciale suspendue
+
+[Décision et preuves par réserve](docs/design/JOBLY-CLOTURE-20261225.md) · [Registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md)
+
+Le serveur `8a54e627` fournit les réponses de secours de J’IA sans débiter de crédit et préserve les débits antérieurs. Les adresses de parrainage et de consultation des listes de recrutement utilisent le domaine Android. Les 318 tests serveur, 18 contrôles complémentaires, 13 cas ciblés J’IA et 48 contrôles de production ont réussi. Les validations Android acquises sur `879a9861` sont conservées. Les nouvelles preuves portent sur le parrainage, les formulaires recruteur, l’affichage local des notifications, les partages, les partenaires, la reprise de SMS synthétiques après interruption, la transmission privée d’un PDF les 14 vidéos de recette et l’exploration au clavier et au toucher avec TalkBack sur trois onglets de l’accueil Talent. Le contrôle mesure les demandes de synthèse sans écouter de voix.
+
+R05 et R09 sont validées dans le périmètre du registre. R01, R02, R04, R06, R07 et R08 restent partielles. R03 et R10 sont bloquées par les identités d’émission et de signature. L’accès à la préversion a échoué et JOBLY-E2E reste inactif. Il manque aussi les informations de l’exploitant et une formule d’hébergement compatible avec l’activité commerciale. R11 reste le test physique du propriétaire.
+
+## Historique de la campagne
+
 # 25/12/2026 — JOBLY Android • État de diffusion
 
 [Réserves et preuves GitHub Actions](docs/design/JOBLY-CLOTURE-20261225.md) · [117 destinations](docs/design/JOBLY-117-QA-20261224.md)
