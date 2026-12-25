@@ -1,0 +1,36 @@
+name: Jobly • R01 R04 • Récupération, sessions et retour de connexion
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/recovery/**', '.github/workflows/jobly-commercial-recovery.yml', 'app/api/auth/recovery/route.ts', 'lib/server-recovery.ts']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.28.0'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Verify code and password lifecycle in disposable Auth and Mailpit
+        run: bash scripts/release/recovery/start.sh
+      - if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/jobly_ci/supabase" ]; then
+            cd "$RUNNER_TEMP/jobly_ci"
+            supabase stop --no-backup
+            rm -f services.env start.log
+          fi
