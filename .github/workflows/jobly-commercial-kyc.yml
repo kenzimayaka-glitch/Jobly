@@ -1,0 +1,38 @@
+name: Jobly • R04 • J085 J087 dossier BA sur stockage privé
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-commercial-kyc.yml', 'scripts/release/kyc/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-kyc:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Déposer deux PNG abstraits, relire le dossier et vérifier les refus
+        run: bash scripts/release/kyc/start.sh
+      - name: Supprimer les deux images, les comptes et le stockage de test
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/jobly_ci/supabase" ]; then
+            cd "$RUNNER_TEMP/jobly_ci"
+            supabase stop --no-backup
+            rm -f services.env start.log
+          fi
