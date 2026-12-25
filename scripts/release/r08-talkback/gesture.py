@@ -29,6 +29,8 @@ def connection():
             for line in f.read_text().splitlines():
                 k, _, v = line.partition('=')
                 d[k.strip()] = v.strip()
+            print('AVD controller metadata present, local port:', bool(d.get('grpc.port')),
+                  'authenticated:', bool(d.get('grpc.token')))
             if d.get('avd.name', 'test') != 'test' or d.get('port.serial', '5554') != '5554':
                 continue
             if d.get('grpc.port', '').isdigit() and d.get('grpc.token'):
@@ -56,38 +58,64 @@ def gesture(mode, x, y):
                 contact(0)
 
 
-def console_touch(mode, x, y):
-    # Official emulator console, not 'adb shell input' which injects events
-    # after Android's touch exploration filter. Use the virtual panel's units.
-    size = adb('shell', 'wm', 'size')
-    w, h = map(int, re.findall(r'(\d+)x(\d+)', size)[-1])
+def panel_touch(mode, x, y):
+    # Use the primary AVD's virtual multitouch panel, ahead of Android's
+    # accessibility input filter. No root, permission or SELinux changes.
+    w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
     if not (0 < x < w and 0 < y < h):
         raise ValueError('Target outside display')
-    source = adb('shell', 'getevent', '-lp')
-    for device in source.split('add device '):
+    if mode not in ('explore', 'double'):
+        raise ValueError('Invalid mode')
+    candidates = []
+    mapper = re.split(r'^\s*Device \d+:\s*', adb('shell','dumpsys','input'), flags=re.M)
+    for device in adb('shell', 'getevent', '-lp').split('add device '):
+        path = re.search(r'(/dev/input/event\d+)\b', device)
+        name = re.search(r'name:\s*"([a-zA-Z0-9 _.-]+)"', device)
         mx = re.search(r'ABS_MT_POSITION_X[^\n]*max (\d+)', device)
         my = re.search(r'ABS_MT_POSITION_Y[^\n]*max (\d+)', device)
-        if mx and my and 'ABS_MT_TRACKING_ID' in device:
-            x = round(x * int(mx.group(1)) / (w-1))
-            y = round(y * int(my.group(1)) / (h-1))
-            print("Virtual panel ranges", mx.group(1), my.group(1))
-            break
-
-    def send(*events):
-        reply = adb('emu', 'event', 'send', *events, 'EV_SYN:0:0')
-        if 'KO' in reply or 'OK' not in reply:
-            raise RuntimeError('Emulator rejected touch event')
-
+        if not (path and name and mx and my and 'ABS_MT_TRACKING_ID' in device):
+            continue
+        label = name.group(1)
+        if 'touch' not in label.lower() or 'pad' in label.lower():
+            continue
+        primary = any(section.splitlines()[0].strip() == label and
+                      re.search(r'Viewport[^\n]*\bdisplayId=0\b', section, re.I)
+                      for section in mapper if section)
+        print('AVD multitouch:', label, path.group(1), 'display0:', primary,
+              'pressure:', 'ABS_MT_PRESSURE' in device)
+        if primary or label in ('virtio_input_multi_touch_1', 'virtio_input_multi_touch'):
+            candidates.append((primary, label, path.group(1), device, int(mx.group(1)), int(my.group(1))))
+    if not candidates:
+        raise RuntimeError('No primary virtual touchscreen')
+    _, label, panel, props, xmax, ymax = max(candidates)
+    x, y = round(x*xmax/(w-1)), round(y*ymax/(h-1))
+    print('Primary AVD panel', label, panel, 'raw point', x, y)
+    commands = ['set -e']
+    def ev(event, code, value):
+        commands.append(f'sendevent {panel} {event} {code} {value}')
     for i in range(2 if mode == 'double' else 1):
         if i:
-            time.sleep(.06)
-        send('EV_ABS:ABS_MT_SLOT:0', 'EV_ABS:ABS_MT_TRACKING_ID:'+str(i+1),
-             'EV_ABS:ABS_MT_POSITION_X:'+str(x), 'EV_ABS:ABS_MT_POSITION_Y:'+str(y),
-             'EV_KEY:BTN_TOUCH:1')
-        try:
-            time.sleep(.045 if mode == 'double' else .75)
-        finally:
-            send('EV_ABS:ABS_MT_TRACKING_ID:-1', 'EV_KEY:BTN_TOUCH:0')
+            commands.append('sleep 0.065')
+        if 'ABS_MT_SLOT' in props:
+            ev(3,47,0)
+        ev(3,57,10+i)
+        ev(3,53,x)
+        ev(3,54,y)
+        if 'ABS_MT_PRESSURE' in props:
+            ev(3,58,64)
+        if 'ABS_MT_TOUCH_MAJOR' in props:
+            ev(3,48,8)
+        if 'BTN_TOUCH' in props:
+            ev(1,330,1)
+        ev(0,0,0)
+        commands.append('sleep 0.05' if mode=='double' else 'sleep 0.75')
+        if 'ABS_MT_PRESSURE' in props:
+            ev(3,58,0)
+        ev(3,57,-1)
+        if 'BTN_TOUCH' in props:
+            ev(1,330,0)
+        ev(0,0,0)
+    adb('shell', '; '.join(commands))
 
 
 if (os.getenv('GITHUB_ACTIONS') != 'true' or
@@ -97,9 +125,9 @@ if (os.getenv('GITHUB_ACTIONS') != 'true' or
     sys.exit('Expected the temporary test AVD on API 35')
 mode, x, y = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 try:
+    panel_touch(mode, x, y)
+    print('Primary Android AVD touch ·', mode)
+except (RuntimeError, subprocess.CalledProcessError) as exc:
+    print('AVD panel unavailable:', type(exc).__name__)
     gesture(mode, x, y)
     print('Android EmulatorController ·', mode)
-except (grpc.RpcError, RuntimeError) as exc:
-    print('Local touch controller unavailable:', exc.code().name if isinstance(exc,grpc.RpcError) else type(exc).__name__)
-    console_touch(mode, x, y)
-    print('Android emulator console ·', mode)
