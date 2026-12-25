@@ -1,0 +1,86 @@
+name: Jobly • R02 R05 • Auth, sessions, CV privé, 14 scénarios et Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/fullstack/**', 'scripts/release/scenarios/cases.inc.mjs', '.github/workflows/jobly-commercial-fullstack.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connected-receipt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Run isolated GoTrue, device guards, private Storage and 14 application scenarios
+        run: bash scripts/release/fullstack/start.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Attach loopback-only test configuration to the disposable debug source set
+        run: |
+          cp scripts/release/r05/NativeOfferConnectedTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          mkdir -p app/src/debug/res/xml
+          echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/debug/res/xml/r05_loopback.xml
+          sed -i 's|<application |<application android:networkSecurityConfig="@xml/r05_loopback" |' app/src/debug/AndroidManifest.xml
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: apps/android
+          script: |
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb reverse tcp:18777 tcp:18777
+            gradle --console=plain :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.NativeOfferConnectedTest
+      - name: Check persisted view, application, notification, recruiter PDF and tenant separation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cs=[c for f in Path('apps/android/app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml') for c in ET.parse(f).iter('testcase')]
+          assert len(cs)==1 and cs[0].get('name')=='visibleOfferPostsOnceThenReopensItsServerReceipt'
+          assert not any(cs[0].find(k) is not None for k in ('error','failure','skipped'))
+          PY
+          curl -fsS --max-time 10 http://127.0.0.1:18777/result | jq -e '.ok == true'
+      - name: Diagnostics and disposal
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/r05.log" ]; then cat "$RUNNER_TEMP/r05.log"; fi
+          if [ -f "$RUNNER_TEMP/r05.pid" ]; then kill "$(cat "$RUNNER_TEMP/r05.pid")" || true; fi
+          if [ -d "$RUNNER_TEMP/jobly_ci/supabase" ]; then
+            cd "$RUNNER_TEMP/jobly_ci"
+            supabase stop --no-backup
+            rm -f services.env start.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-fullstack-android
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          retention-days: 7
