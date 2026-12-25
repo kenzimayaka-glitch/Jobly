@@ -1,0 +1,44 @@
+name: JOBLY • Disponibilité des dépendances Android sur JOBLY-E2E
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-117-hosted-read.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  availability:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Auth, schéma et compartiment privé de recette en lecture seule
+        env:
+          E2E_KEY: ${{ secrets.JOBLY_E2E_SERVER_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          const ref="ofqqrryamslxoqkklraw", base="https://"+ref+".supabase.co"
+          const key=process.env.E2E_KEY||""
+          const jwt=key.startsWith("eyJ")
+          if(jwt){
+            const claims=JSON.parse(Buffer.from(key.split(".")[1],"base64url"))
+            if(claims.role!=="service_role" || claims.ref!==ref)throw Error("Unexpected test identity")
+          }else if(!key.startsWith("sb_secret_"))throw Error("E2E server identity unavailable")
+          const headers={apikey:key,...(jwt?{Authorization:"Bearer "+key}:{})}
+          async function probe(name,path){
+            try{
+              const r=await fetch(base+path,{headers,redirect:"error",signal:AbortSignal.timeout(12000)})
+              let ok=r.ok && r.headers.get("content-type")?.includes("application/json")
+              if(ok && name==="storage")ok=(await r.json()).public===false
+              else await r.body?.cancel()
+              console.log(name,"status",r.status,ok?"available":"unavailable")
+              return Boolean(ok)
+            }catch{console.log(name,"test project unreachable");return false}
+          }
+          if(!await probe("auth","/auth/v1/health"))throw Error("E2E health check unavailable. Stopped before schema checks.")
+          const result=await Promise.all([["booking","/rest/v1/JoblyEventBooking?select=eventId&limit=0"],
+            ["events","/rest/v1/Event?select=id,registrationCapacity&limit=0"],
+            ["mobility","/rest/v1/MobilityProviderAssignment?select=id&limit=0"],
+            ["career","/rest/v1/CareerGoal?select=id,updatedAt&limit=0"],
+            ["storage","/storage/v1/bucket/mobility-provider-documents"]].map(args=>probe(...args)))
+          if(result.includes(false))throw Error("Missing hosted test dependencies")
+          NODE
