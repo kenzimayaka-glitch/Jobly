@@ -1,7 +1,8 @@
 package com.jobly.android
 
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.UiAutomation
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import org.junit.Test
 class JoblyAccessibleNavigationTest {
     @get:Rule val ui = createComposeRule()
     private val device = InstrumentationRegistry.getInstrumentation()
+    private lateinit var owner: View
     private val events = mutableListOf<String>()
     private val density get() = device.targetContext.resources.displayMetrics.density
 
@@ -32,9 +34,10 @@ class JoblyAccessibleNavigationTest {
         val sample = NativeTalentHomeData(firstName = "Sam", offers = 5, applications = 2,
             completion = 87, recommendations = listOf(
                 NativeTalentOffer("p17", "recruiter", "Analyst", "Agence", "Douala", 93),
-                NativeTalentOffer("../invalid", "recruiter", "Invalid entry", null, null, null),
-                NativeTalentOffer("d19", "discovery", "Designer", "Studio", null, 81)))
+                NativeTalentOffer("../invalid", "recruiter", "Invalid entry", "", "   ", null),
+                NativeTalentOffer("d19", "discovery", "Designer", "Studio", "", 81)))
         ui.setContent {
+            owner = LocalView.current
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
                 AlphaDesignTheme(if (en) "light" else "dark", motion = motion) {
                     Box(Modifier.size(360.dp, 640.dp)) {
@@ -59,25 +62,28 @@ class JoblyAccessibleNavigationTest {
         assertTrue("Expected a real scroll of $dp dp, got $change px", kotlin.math.abs(change - dp * density) <= 2f)
     }
 
-    // Read the platform tree provided to Android accessibility services, including
-    // label children whose click target lives on the enclosing navigation item.
-    private fun tabNode(auto: UiAutomation, label: String): AccessibilityNodeInfo? {
-        val root = auto.rootInActiveWindow ?: return null
-        if (root.packageName?.toString() != device.targetContext.packageName) return null
-        fun visit(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-            if (node.contentDescription?.toString() == label && node.isVisibleToUser) {
-                var target: AccessibilityNodeInfo? = node
-                while (target != null && !target.isClickable) target = target.parent
-                if (target != null && target.isVisibleToUser && target.isEnabled) return target
-            }
-            for (i in 0 until node.childCount) {
-                val child = node.getChild(i) ?: continue
-                val found = visit(child)
-                if (found != null) return found
-            }
-            return null
+    // Address the Android virtual nodes using the view that owns this Compose tree.
+    // UiAutomation.rootInActiveWindow can point to a different window on Android 15.
+    // Inspect the real AccessibilityNodeInfo and invoke the Android provider's actions.
+    private fun androidTab(label: String) {
+        val target = ui.onNodeWithContentDescription(label).fetchSemanticsNode().id
+        val labelId = ui.onNodeWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNode().id
+        ui.runOnIdle {
+            val provider = checkNotNull(owner.accessibilityNodeProvider) { "Missing Android node provider" }
+            fun node() = checkNotNull(provider.createAccessibilityNodeInfo(target)) { "Missing tab node $target" }
+            val item = node()
+            val info = listOfNotNull(item, provider.createAccessibilityNodeInfo(labelId))
+            val names = info.flatMap { listOfNotNull(it.contentDescription?.toString(), it.text?.toString()) }
+            assertTrue("Accessible label '$label' missing from $names", names.contains(label))
+            assertTrue("Tab is not visible", item.isVisibleToUser)
+            assertTrue("Tab is disabled", item.isEnabled)
+            assertTrue("Tab is not clickable", item.isClickable)
+            assertTrue("Click action missing", item.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
+            if (!item.isAccessibilityFocused)
+                assertTrue("Focus action rejected", provider.performAction(target, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+            assertTrue("Accessibility focus did not move to the tab", node().isAccessibilityFocused)
+            assertTrue("Click action rejected", provider.performAction(target, AccessibilityNodeInfo.ACTION_CLICK, null))
         }
-        return visit(root)
     }
 
     private fun androidNavigation(en: Boolean) {
@@ -108,13 +114,7 @@ class JoblyAccessibleNavigationTest {
             scroll(96)
             val label = labels[3]
             ui.onNodeWithContentDescription(label).assertIsDisplayed()
-            ui.waitUntil(12000) { tabNode(auto, label) != null }
-            val node = checkNotNull(tabNode(auto, label))
-            assertTrue(node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
-            if (!node.isAccessibilityFocused)
-                assertTrue(node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-            ui.waitUntil(10000) { tabNode(auto, label)?.isAccessibilityFocused == true }
-            assertTrue(checkNotNull(tabNode(auto, label)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            androidTab(label)
             ui.waitForIdle()
             ui.runOnIdle { assertEquals(listOf("/candidatures"), events) }
         } finally {
@@ -151,6 +151,7 @@ class JoblyAccessibleNavigationTest {
             .performTouchInput { click() }
         ui.runOnIdle { assertEquals(listOf("/jobs/p17?source=recruiter"), events) }
         ui.onNodeWithText("Invalid entry").performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+            .assertTextContains(if (en) "Details in listing" else "Détails dans l’offre")
             .performTouchInput { click() }
         ui.runOnIdle { assertEquals(1, events.size) }
         ui.onNodeWithText("Designer").performScrollTo().assertIsDisplayed()
