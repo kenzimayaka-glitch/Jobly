@@ -1,0 +1,66 @@
+name: Jobly • R08 • Accessibilité Android et mouvements
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r08-accessibility/**', '.github/workflows/jobly-commercial-accessibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile accessibility, animation and populated role checks
+        run: |
+          cp scripts/release/r08-accessibility/JoblyAccessibleNavigationTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          working-directory: apps/android
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell settings put global animator_duration_scale 1
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.JoblyAccessibleNavigationTest
+      - name: Require six independent passing scenarios with no skips
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases=[case for f in Path('apps/android/app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml') for case in ET.parse(f).iter('testcase')]
+          expected={'androidFrench','androidEnglish','animatedScroll','reducedScroll','offersFrench','offersEnglish'}
+          got={c.get('name') for c in cases}
+          assert len(cases)==len(expected) and got==expected, got
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          print('Verified Android accessibility actions, moving and static tabs, populated offers in both languages')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-accessibility-results
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: error
+          retention-days: 7
