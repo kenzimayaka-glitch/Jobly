@@ -1,5 +1,7 @@
 """Drive only this CI job's local Android emulator through its authenticated touch API."""
 import os
+import base64
+import struct
 from pathlib import Path
 import re
 import subprocess
@@ -91,11 +93,28 @@ def panel_touch(mode, x, y):
     x, y = round(x*xmax/(w-1)), round(y*ymax/(h-1))
     print('Primary AVD panel', label, panel, 'raw point', x, y)
     commands = ['set -e']
+    # On a slow emulator, spawning a command per axis makes two taps look like
+    # separate holds. Batch a complete input frame for each press and release.
+    frame=bytearray()
+    prepared=[]
+    if mode=='double':
+        assert adb('shell','getprop','ro.product.cpu.abi') == 'x86_64'
+        assert adb('shell','id','-u')=='0' and adb('shell','getprop','ro.debuggable')=='1'
+        prepared=['set -e', 'd=$(mktemp -d /data/local/tmp/jobly-screen.XXXXXX)', 'trap \'rm -rf "$d"\' EXIT']
     def ev(event, code, value):
-        commands.append(f'sendevent {panel} {event} {code} {value}')
+        if mode!='double':
+            commands.append(f'sendevent {panel} {event} {code} {value}')
+            return
+        frame.extend(struct.pack('<qqHHi',0,0,event,code,value))
+        if event==0:
+            name='f'+str(len(prepared))
+            encoded=base64.b64encode(frame).decode('ascii')
+            prepared.append(f'echo {encoded} | base64 -d > "$d/{name}"')
+            commands.append(f'cat "$d/{name}" > {panel}')
+            frame.clear()
     for i in range(2 if mode == 'double' else 1):
         if i:
-            commands.append('sleep 0.065')
+            commands.append('sleep 0.045')
         if 'ABS_MT_SLOT' in props:
             ev(3,47,0)
         ev(3,57,10+i)
@@ -108,7 +127,7 @@ def panel_touch(mode, x, y):
         if 'BTN_TOUCH' in props:
             ev(1,330,1)
         ev(0,0,0)
-        commands.append('sleep 0.05' if mode=='double' else 'sleep 0.75')
+        commands.append('sleep 0.04' if mode=='double' else 'sleep 0.75')
         if 'ABS_MT_PRESSURE' in props:
             ev(3,58,0)
         ev(3,57,-1)
@@ -116,7 +135,7 @@ def panel_touch(mode, x, y):
             ev(1,330,0)
         ev(0,0,0)
     try:
-        adb('shell', '; '.join(commands))
+        adb('shell', '; '.join(prepared+commands))
     except subprocess.CalledProcessError as error:
         for reason in ['Permission denied', 'Read-only', 'not found', 'Invalid argument']:
             if reason in (error.output or ''):
