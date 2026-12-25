@@ -60,7 +60,7 @@ def gesture(mode, x, y):
 
 def panel_touch(mode, x, y):
     # Use the primary AVD's virtual multitouch panel, ahead of Android's
-    # accessibility input filter. No root, permission or SELinux changes.
+    # accessibility input filter on the runner’s disposable API 35 AVD.
     w, h = map(int, re.findall(r'(\d+)x(\d+)', adb('shell', 'wm', 'size'))[-1])
     if not (0 < x < w and 0 < y < h):
         raise ValueError('Target outside display')
@@ -87,7 +87,7 @@ def panel_touch(mode, x, y):
             candidates.append((primary, label, path.group(1), device, int(mx.group(1)), int(my.group(1))))
     if not candidates:
         raise RuntimeError('No primary virtual touchscreen')
-    _, label, panel, props, xmax, ymax = max(candidates)
+    _, label, panel, props, xmax, ymax = max(candidates, key=lambda c: (c[1]=='virtio_input_multi_touch_1',c[0]))
     x, y = round(x*xmax/(w-1)), round(y*ymax/(h-1))
     print('Primary AVD panel', label, panel, 'raw point', x, y)
     commands = ['set -e']
@@ -115,7 +115,13 @@ def panel_touch(mode, x, y):
         if 'BTN_TOUCH' in props:
             ev(1,330,0)
         ev(0,0,0)
-    adb('shell', '; '.join(commands))
+    try:
+        adb('shell', '; '.join(commands))
+    except subprocess.CalledProcessError as error:
+        for reason in ['Permission denied', 'Read-only', 'not found', 'Invalid argument']:
+            if reason in (error.output or ''):
+                print('AVD input error:', reason)
+        raise
 
 
 if (os.getenv('GITHUB_ACTIONS') != 'true' or

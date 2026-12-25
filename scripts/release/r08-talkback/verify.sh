@@ -32,6 +32,10 @@ cleanup(){
   adb shell settings put secure accessibility_enabled 0 >/dev/null
   adb shell settings delete secure enabled_accessibility_services >/dev/null
   adb shell settings delete secure tts_default_synth >/dev/null
+  if [[ ${debug_adb:-0} == 1 ]]; then
+    adb -s emulator-5554 unroot >/dev/null
+    adb -s emulator-5554 wait-for-device
+  fi
   adb uninstall "$reader" >/dev/null
   adb uninstall "$app" >/dev/null
   exit "$result"
@@ -91,13 +95,25 @@ focus_tab(){
   sleep .8
 }
 method=panel
-# sys.boot_completed can precede both telephony registration and user unlock.
+# sys.boot_completed can precede both telephony registration and connectivity.
 for _ in {1..90}; do
   if adb shell service check phone | grep -F 'phone: found' >/dev/null &&
     adb shell service check connectivity | grep -F 'connectivity: found' >/dev/null; then break; fi
   sleep 1
 done
 adb shell service check phone | grep -F 'phone: found'
+# Use only the emulator's supported engineering mode for physical touch input.
+# Both apps continue to run with their ordinary application UIDs.
+[[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_ACTIONS" == true ]]
+[[ $(adb get-serialno) == emulator-5554 ]]
+[[ $(adb shell getprop ro.build.version.sdk | tr -d '\r') == 35 ]]
+[[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]]
+adb emu avd name | tr -d '\r' | grep -Fx test
+if [[ $(adb shell getprop ro.debuggable | tr -d '\r') == 1 ]]; then
+  adb -s emulator-5554 root
+  adb -s emulator-5554 wait-for-device
+  debug_adb=1
+fi
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell cmd statusbar collapse
