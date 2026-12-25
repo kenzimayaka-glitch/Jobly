@@ -1,0 +1,27 @@
+name: Jobly • R04 • Liens privés, consentement, révocation et mobilité
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r04-links/**', '.github/workflows/jobly-commercial-share-links.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  links:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Tester cinq lecteurs de liens sur PostgreSQL et PostgREST isolés
+        run: bash scripts/release/r04-links/start.sh
