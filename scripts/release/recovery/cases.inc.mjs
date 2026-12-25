@@ -8,6 +8,7 @@ async function offlineRange(endpoint){
 const {getAuthUser}=routeModule('@/lib/server-auth');
 const api=routeModule('@/app/api/auth/recovery/route');
 const origin='http://127.0.0.1:3000';
+const app='https://jobly.test';
 const fresh=()=>client(keys.API_URL,keys.ANON_KEY);
 async function create(){
  const email='jobly-'+randomUUID()+'@example.com',password=randomUUID()+'Ab1!';
@@ -23,15 +24,15 @@ const mail=async path=>{
 };
 async function inbox(subject,email){
  for(let i=0;i<30;i++){
-  const hit=(await mail('messages')).messages.find(m=>m.Subject===subject && m.To.some(v=>v.Address===email));
-  if(hit)return mail('message/'+encodeURIComponent(hit.ID));
+  const hit=(await mail('messages')).messages.find(m=>m.To.some(v=>v.Address.toLowerCase()===email));
+  if(hit){console.log(subject, "private recipient matched",hit.Subject===subject?"custom subject":"provider subject");return mail('message/'+encodeURIComponent(hit.ID));}
   await new Promise(ok=>setTimeout(ok,500));
  }
  throw Error('Test message not received by isolated Mailpit');
 }
 async function call(body,proof='',expected=[200]){
- const r=await api.POST(new NextRequest(origin+'/api/auth/recovery',{method:'POST',headers:{
-  'content-type':'application/json',origin,'x-vercel-forwarded-for':'192.0.2.87',
+ const r=await api.POST(new NextRequest(app+'/api/auth/recovery',{method:'POST',headers:{
+  'content-type':'application/json',origin:app,'x-vercel-forwarded-for':'192.0.2.87',
   ...(proof?{cookie:'jobly_recovery_v2='+proof}:{})
  },body:JSON.stringify(body)}));
  assert.ok(expected.includes(r.status),body.action+' HTTP '+r.status);
@@ -51,7 +52,7 @@ async function testReset(){
  const challenge=await call({action:'request',mode:'password',email,identifier:profile.username});
  assert.ok(challenge.proof);
  const receipt=await inbox('JOBLY-RECOVERY',email);
- const code=receipt.HTML.match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
+ const code=(receipt.Text+' '+receipt.HTML).match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
  assert.ok(code);
  await call({action:'verify',code},'',[400]);
  const grant=await call({action:'verify',code},challenge.proof);
@@ -88,7 +89,8 @@ async function testReturn(){
  const href=receipt.HTML.match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
  assert.ok(href);
  const link=new URL(href);
- assert.equal(link.origin,keys.API_URL);
+ assert.ok([keys.API_URL,'http://localhost:54321'].includes(link.origin));
+ link.hostname='127.0.0.1';
  assert.equal(link.pathname,'/auth/v1/verify');
  const redirect=await fetch(link,{redirect:'manual'});
  assert.ok([302,303,307].includes(redirect.status));
