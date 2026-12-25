@@ -2164,7 +2164,7 @@
     {
       "route": "/api/talent/cv/original",
       "source": "app/api/talent/cv/original/route.ts",
-      "blob": "f0c881900407047432e26befa02bd8abac098b25"
+      "blob": "9d1a09ee052d735ecb07131dc297052eb37bfebd"
     },
     {
       "route": "/api/talent/cv/payment",

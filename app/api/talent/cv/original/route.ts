@@ -10,6 +10,10 @@ function ownsOriginalCvPath(path: unknown, authUserId: string): path is string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/i.test(path.slice(authUserId.length+1));
 }
 
+function cvChanged() {
+  return NextResponse.json({ error: "CV_CHANGED", message: "Le CV a changé. Rechargez le dossier avant de continuer." }, { status: 409 });
+}
+
 async function hasPrivateCvBucket(admin: SupabaseClient) {
   const config = await admin.storage.getBucket("talent-cvs");
   return !config.error && config.data?.public === false;
@@ -53,24 +57,35 @@ export async function POST(request: NextRequest) {
     const { data: user, error: userError } = await admin.from("User").select("id,cvOriginalStoragePath").eq("authUserId", auth.id).maybeSingle();
     if (userError || !user?.id) { await admin.storage.from("talent-cvs").remove([storagePath]); throw new Error(userError?.message || "Profil Jobly introuvable."); }
     const previousStoragePath = typeof user.cvOriginalStoragePath === "string" ? user.cvOriginalStoragePath : null;
-    const { error: updateError } = await admin.from("User").update({
+    const replace = admin.from("User").update({
       cvOriginalStoragePath: storagePath,
       cvOriginalFileName: canonicalFileName,
       cvOriginalPageCount: Number(form.get("pages") || 0) || null,
       cvOriginalUploadedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    }).eq("id", user.id);
+    }).eq("id", user.id).eq("authUserId", auth.id);
+    const { data: saved, error: updateError } = await (previousStoragePath === null
+      ? replace.is("cvOriginalStoragePath", null)
+      : replace.eq("cvOriginalStoragePath", previousStoragePath)).select("id").maybeSingle();
     if (updateError) {
+      // A lost response can hide a successful commit. Never remove a referenced file.
+      const check = await admin.from("User").select("cvOriginalStoragePath").eq("id", user.id).maybeSingle();
+      if (!check.error && check.data && check.data.cvOriginalStoragePath !== storagePath) {
+        await admin.storage.from("talent-cvs").remove([storagePath]);
+      }
+      return NextResponse.json({ error: "CV_ORIGINAL_SAVE_FAILED", message: "Enregistrement non confirmé. Rechargez le dossier." }, { status: 503 });
+    }
+    if (!saved) {
       await admin.storage.from("talent-cvs").remove([storagePath]);
-      throw new Error(updateError.message);
+      return cvChanged();
     }
     // L'ancien fichier n'est retiré qu'après persistance du nouveau chemin.
     if (ownsOriginalCvPath(previousStoragePath, auth.id) && previousStoragePath !== storagePath) {
       await admin.storage.from("talent-cvs").remove([previousStoragePath]);
     }
     return NextResponse.json({ ok: true, stored: true, storagePath, fileName: canonicalFileName });
-  } catch (error) {
-    return NextResponse.json({ error: "CV_ORIGINAL_SAVE_FAILED", message: error instanceof Error ? error.message : "Impossible d’enregistrer le CV original." }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "CV_ORIGINAL_SAVE_FAILED", message: "Impossible d’enregistrer le CV original." }, { status: 500 });
   }
 }
 
@@ -86,15 +101,17 @@ export async function DELETE(request: NextRequest) {
     if (error) throw new Error(error.message);
     if (!user?.id) return NextResponse.json({ error: "USER_NOT_FOUND", message: "Profil Jobly introuvable." }, { status: 404 });
     if (user.cvOriginalStoragePath && !ownsOriginalCvPath(user.cvOriginalStoragePath, auth.id)) return NextResponse.json({ error: "CV_PATH_INVALID", message: "Référence du CV à vérifier." }, { status: 409 });
-    if (user.cvOriginalStoragePath) {
-      const removed = await admin.storage.from("talent-cvs").remove([user.cvOriginalStoragePath]);
-      if (removed.error) return NextResponse.json({ error: "CV_ORIGINAL_DELETE_FAILED", message: "Suppression du fichier non confirmée." }, { status: 503 });
-    }
-    const { error: updateError } = await admin.from("User").update({ cvOriginalStoragePath: null, cvOriginalFileName: null, cvOriginalPageCount: null, cvOriginalUploadedAt: null, updatedAt: new Date().toISOString() }).eq("id", user.id);
+    if (!user.cvOriginalStoragePath) return NextResponse.json({ ok: true });
+    const removed = await admin.storage.from("talent-cvs").remove([user.cvOriginalStoragePath]);
+    if (removed.error) return NextResponse.json({ error: "CV_ORIGINAL_DELETE_FAILED", message: "Suppression du fichier non confirmée." }, { status: 503 });
+    const { data: cleared, error: updateError } = await admin.from("User").update({ cvOriginalStoragePath: null, cvOriginalFileName: null, cvOriginalPageCount: null, cvOriginalUploadedAt: null, updatedAt: new Date().toISOString() })
+      .eq("id", user.id).eq("authUserId", auth.id).eq("cvOriginalStoragePath", user.cvOriginalStoragePath)
+      .select("id").maybeSingle();
     if (updateError) throw new Error(updateError.message);
+    if (!cleared) return cvChanged();
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    return NextResponse.json({ error: "CV_ORIGINAL_DELETE_FAILED", message: error instanceof Error ? error.message : "Impossible de supprimer le CV original." }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "CV_ORIGINAL_DELETE_FAILED", message: "Impossible de supprimer le CV original." }, { status: 500 });
   }
 }
 
@@ -139,11 +156,11 @@ export async function GET(request: NextRequest) {
       fileName: user.cvOriginalFileName || "CV-Jobly.pdf",
       url: data.signedUrl,
       expiresIn: 60,
-    });
-  } catch (error) {
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
     return NextResponse.json({
       error: "CV_ORIGINAL_FAILED",
-      message: error instanceof Error ? error.message : "Impossible de récupérer le CV original.",
+      message: "Impossible de récupérer le CV original.",
     }, { status: 500 });
   }
 }

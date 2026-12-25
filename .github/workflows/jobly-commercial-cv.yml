@@ -1,0 +1,36 @@
+name: Jobly • R04 • CV privé, remplacement concurrent et suppression
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/cv/**', '.github/workflows/jobly-commercial-cv.yml', 'app/api/talent/cv/original/route.ts']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-cv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.28.0'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Check PDF isolation and overlapping writes with GoTrue and Storage
+        run: bash scripts/release/cv/start.sh
+      - if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/jobly_ci/supabase" ]; then
+            cd "$RUNNER_TEMP/jobly_ci"
+            supabase stop --no-backup
+            rm -f services.env start.log
+          fi
