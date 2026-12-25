@@ -13,13 +13,7 @@ diagnose(){
 }
 gesture(){
   local mode=$1 x=$2
-  if "$RUNNER_TEMP/input/bin/python" scripts/release/r08-talkback/gesture.py "$mode" "$x" "$y"; then
-    echo "AVD touchscreen · $mode"
-  elif [[ $mode == double ]]; then
-    adb shell "cmd input tap $x $y; cmd input tap $x $y"
-  else
-    adb shell input touchscreen swipe "$x" "$y" "$x" "$y" 750
-  fi
+  "$RUNNER_TEMP/input/bin/python" scripts/release/r08-talkback/gesture.py "$mode" "$x" "$y"
 }
 cleanup(){
   result=$?
@@ -74,6 +68,10 @@ focus_tab(){
   await_line "REQUEST $label"
   diagnose
   markers | grep -Fx CALLER_VALID >/dev/null
+  if markers | grep -Fx DIRECT_TOUCH >/dev/null; then
+    echo 'Direct input bypassed touch exploration'
+    exit 1
+  fi
   if markers | grep -Fx "OPENED $lang" >/dev/null; then
     echo 'Unexpected activation during single-touch exploration'
     exit 1

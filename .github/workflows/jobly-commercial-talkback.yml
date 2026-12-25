@@ -73,9 +73,13 @@ jobs:
           "$RUNNER_TEMP/input/bin/pip" install -q grpcio-tools==1.74.0
           cd scripts/release/r08-talkback
           "$RUNNER_TEMP/input/bin/python" -m grpc_tools.protoc -I. --python_out=. touch.proto
+          install -d -m 700 "$RUNNER_TEMP/avd-control"
           sudo chmod 666 /dev/kvm
       - name: Exercise touch exploration on Android 15 with the actual screen reader
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          XDG_RUNTIME_DIR: ${{ runner.temp }}/avd-control
+          TMPDIR: ${{ runner.temp }}/avd-control
         with:
           api-level: 35
           target: google_apis
