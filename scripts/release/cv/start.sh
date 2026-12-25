@@ -15,6 +15,7 @@ sleep 2
 # Before the outgoing metadata PATCH, optionally complete a second writer's operation.
 # Both writes and every read go through the real isolated SDK and service containers.
 sed -e '/^const {getAuthUser}/,$d' \
+ -e 's/fetch:(input,init)=>/fetch:async(input,init)=>/' \
  -e 's|root+"/app/api/auth/"|root+"/app/api/talent/cv/original/"|' \
  -e '/^  return fetch(req,/i\  if (req.method==="PATCH" \&\& new URL(req.url).pathname==="/rest/v1/User" \&\& beforePatch) { const run=beforePatch; beforePatch=null; await run(); }' \
  "$src/bootstrap.mjs" >"$dir/check.mjs"
