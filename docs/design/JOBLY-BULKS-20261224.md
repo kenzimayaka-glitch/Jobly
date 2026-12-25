@@ -1,3 +1,5 @@
+> **Mise à jour du 25 décembre 2026** — Le [suivi commercial](JOBLY-COMMERCIAL-20261225.md) consigne le serveur déployé, les contrôles Android et les conditions de diffusion encore ouvertes. Les preuves datées ci-dessous restent des points de comparaison.
+
 # Jobly Android • Préparation commerciale du 24 décembre 2026
 
 **Version commerciale non validée.** [Registre des 117 destinations](JOBLY-117-QA-20261224.md) et [bilan précédent](https://github.com/kenzimayaka-glitch/Jobly/blob/e77f788ceff66edb3d454364aea6d1954560cbf5/docs/design/JOBLY-BULKS-20261224.md). Conserver la branche QA. Voir le bilan R04 en fin de document pour la production Vercel.

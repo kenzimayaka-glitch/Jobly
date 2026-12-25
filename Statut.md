@@ -1,3 +1,11 @@
+# 25/12/2026 — JOBLY • Pilotage de la diffusion Android
+
+[Suivi commercial R01 à R11 et preuves GitHub Actions](docs/design/JOBLY-COMMERCIAL-20261225.md) · [Registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md)
+
+**Diffusion suspendue.** Le serveur Vercel est passé à `fc3bda20`. Les offres natives sont activées après l’installation des objets SQL avec neuf prérequis satisfaits. L’Android optimisé `b454c5ea` est suivi séparément. Les essais de production à date portent sur l’admission et le refus d’accès sans session. L’émetteur Firebase, la signature éditeur existante, les preuves en conditions réelles et l’hébergement autorisant un usage commercial restent à traiter avant R11. Les détails et les limites sont dans le suivi ci-dessus.
+
+Les bilans précédents sont conservés comme historique.
+
 # 24/12/2026 — Jobly Android • Candidat natif optimisé, diffusion en attente
 
 [Continuité et preuves](docs/design/JOBLY-BULKS-20261224.md) et [registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md).
