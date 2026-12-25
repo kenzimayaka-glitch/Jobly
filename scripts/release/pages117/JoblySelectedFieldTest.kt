@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -14,8 +15,14 @@ class JoblySelectedFieldTest {
             .putExtra(Intent.EXTRA_PROCESS_TEXT,text)
             .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,readOnly)
 
+    private fun launch(question:String):ActivityScenario<ComponentActivity>{
+        val target=InstrumentationRegistry.getInstrumentation().targetContext
+        val intent=selection(question).setClass(target,ComponentActivity::class.java)
+        return ActivityScenario.launchActivityForResult<ComponentActivity>(intent)
+    }
+
     @Test fun j068RejectsWrongMediaReadOnlyAndInvalidSelection(){
-        ActivityScenario.launchActivityForResult(ComponentActivity::class.java).use { scenario ->
+        launch("Question").use { scenario ->
             scenario.onActivity { host ->
                 val requests=listOf(
                     selection("  "),selection("a".repeat(5601)),selection("Question",true),
@@ -23,11 +30,13 @@ class JoblySelectedFieldTest {
                     selection("Question").setAction(Intent.ACTION_SEND),
                     selection("Question").apply{removeExtra(Intent.EXTRA_PROCESS_TEXT_READONLY)}
                 )
-                for(request in requests){
-                    host.intent=request
-                    assertNull(SelectedField.read(host))
-                }
-                host.intent=selection("Question")
+                val original=host.intent
+                try{
+                    for(request in requests){
+                        host.intent=request
+                        assertNull(SelectedField.read(host))
+                    }
+                }finally{host.intent=original}
                 val field=requireNotNull(SelectedField.read(host))
                 assertEquals("Question",field.question)
                 assertEquals(host.callingPackage,field.caller)
@@ -41,9 +50,8 @@ class JoblySelectedFieldTest {
     }
 
     @Test fun j068OnlyOneReviewedResponseReturnsToTheRequestingActivity(){
-        ActivityScenario.launchActivityForResult(ComponentActivity::class.java).use { scenario ->
+        launch("Question 2").use { scenario ->
             scenario.onActivity { host ->
-                host.intent=selection("Question 2")
                 val field=requireNotNull(SelectedField.read(host))
                 field.complete(" ")
                 field.complete("x".repeat(6001))
