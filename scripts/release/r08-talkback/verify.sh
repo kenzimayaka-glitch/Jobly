@@ -13,7 +13,11 @@ diagnose(){
 }
 gesture(){
   local mode=$1 x=$2
-  "$RUNNER_TEMP/input/bin/python" scripts/release/r08-talkback/gesture.py "$mode" "$x" "$y"
+  if [[ "$method" == panel ]]; then
+    "$RUNNER_TEMP/input/bin/python" scripts/release/r08-talkback/gesture.py "$mode" "$x" "$y"
+  else
+    python3 scripts/release/r08-talkback/window.py "$mode" "$x" "$y"
+  fi
 }
 cleanup(){
   result=$?
@@ -64,8 +68,15 @@ show_fixture(){
 focus_tab(){
   local x=$1 label=$2
   adb logcat -b main -c
-  gesture explore "$x"
-  await_line "REQUEST $label"
+  if ! gesture explore "$x" || ! await_line "REQUEST $label"; then
+    diagnose
+    [[ "$method" == panel ]] || return 1
+    if markers | grep -E '^(OPENED |DIRECT_TOUCH|HOVER_ENTER|REQUEST )' >/dev/null; then return 1; fi
+    method=window
+    adb logcat -b main -c
+    gesture explore "$x"
+    await_line "REQUEST $label"
+  fi
   diagnose
   markers | grep -Fx CALLER_VALID >/dev/null
   if markers | grep -Fx DIRECT_TOUCH >/dev/null; then
@@ -79,6 +90,14 @@ focus_tab(){
   report "TalkBack → TTS | $lang | $label"
   sleep .8
 }
+method=panel
+# sys.boot_completed can precede both telephony registration and user unlock.
+for _ in {1..90}; do
+  if adb shell service check phone | grep -F 'phone: found' >/dev/null &&
+    adb shell cmd user is-user-unlocked 0 | grep -q true; then break; fi
+  sleep 1
+done
+adb shell service check phone | grep -F 'phone: found'
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell cmd statusbar collapse
