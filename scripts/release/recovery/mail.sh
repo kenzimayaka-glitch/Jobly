@@ -6,7 +6,7 @@ echo '<p><a href="{{ .ConfirmationURL }}">JOBLY-PKCE</a></p>' >supabase/template
 cat >>supabase/config.toml <<'TOML'
 
 [auth.email.template.recovery]
-subject = "JOBLY-RECOVERY"
+subject = "JOBLY-RECOVERY JOBLY-OTP {{ .Token }}"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.magic_link]

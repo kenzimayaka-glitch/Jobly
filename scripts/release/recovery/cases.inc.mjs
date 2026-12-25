@@ -52,7 +52,7 @@ async function testReset(){
  const challenge=await call({action:'request',mode:'password',email,identifier:profile.username});
  assert.ok(challenge.proof);
  const receipt=await inbox('JOBLY-RECOVERY',email);
- const code=(receipt.Text+' '+receipt.HTML).match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
+ const code=(receipt.Subject+' '+receipt.Text+' '+receipt.HTML).match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
  assert.ok(code);
  await call({action:'verify',code},'',[400]);
  const grant=await call({action:'verify',code},challenge.proof);
