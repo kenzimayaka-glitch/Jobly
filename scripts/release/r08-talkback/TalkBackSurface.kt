@@ -26,7 +26,7 @@ class TalkBackSurface:ComponentActivity(){
         setContent {
             val density=LocalDensity.current
             LaunchedEffect(lang){
-                repeat(90){
+                for(attempt in 1..90){
                     val active=manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
                         .any{it.resolveInfo.serviceInfo.packageName=="com.android.talkback" &&
                             it.resolveInfo.serviceInfo.name=="com.google.android.marvin.talkback.TalkBackService"}

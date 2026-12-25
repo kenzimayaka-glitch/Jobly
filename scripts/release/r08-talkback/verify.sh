@@ -57,6 +57,10 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell getprop ro.product.cpu.abilist
 adb install "$RUNNER_TEMP/reader.apk"
 adb install apps/android/app/build/outputs/apk/debug/app-debug.apk
+# A newly installed package starts stopped. Bring up the isolated surface once
+# so the framework can bind its TTS service before enabling the screen reader.
+adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang fr
+adb shell input keyevent KEYCODE_HOME
 adb shell settings put secure tts_default_synth "$app"
 adb shell settings put secure enabled_accessibility_services "$component"
 adb shell settings put secure accessibility_enabled 1
@@ -67,7 +71,7 @@ sleep 2
 report "Google TalkBack 229212fdf5842191d0a93fc95d9ca1423b346866 · API 35 · trace of synthesis requests only"
 for lang in fr en; do
   adb logcat -b main -c
-  adb shell am start -W --activity-new-task --activity-clear-task -n "$app/.TalkBackSurface" --es lang "$lang"
+  adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
   await_line "READY $lang"
   sleep 3
   read -r jobs career files y < <(markers | awk -v lang="$lang" '$1=="TARGETS" && $2==lang {print $3,$4,$5,$6}' | tail -1)
