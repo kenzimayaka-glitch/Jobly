@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Repérer les nouveaux paramètres du dépôt
         env: &presence
+          SERVER_PREVIEW: ${{ secrets.JOBLY_E2E_SERVER_KEY != '' }}
+          ANDROID_DB_DEPLOY: ${{ secrets.JOBLY_E2E_DB_URL != '' || secrets.JOBLY_DATABASE_URL != '' || secrets.SUPABASE_DB_URL != '' }}
+          ANDROID_PREVIEW_DEPLOY: ${{ secrets.VERCEL_TOKEN != '' }}
           E2E_TEAM_MAILBOX: ${{ secrets.JOBLY_QA_MAILBOX != '' || secrets.JOBLY_PILOT_EMAIL != '' || secrets.JOBLY_E2E_EMAIL != '' || secrets.JOBLY_E2E_MAILBOX_TOKEN != '' }}
           GMAIL_TEST: ${{ secrets.JOBLY_GMAIL_TEST_REFRESH_TOKEN != '' || secrets.JOBLY_GMAIL_REFRESH_TOKEN != '' || secrets.GMAIL_TEST_REFRESH_TOKEN != '' }}
           AI_TEST: ${{ secrets.JOBLY_GEMINI_API_KEY != '' || secrets.GEMINI_API_KEY != '' || secrets.JOBLY_GEMINI_TEST_KEY != '' }}
@@ -35,7 +38,7 @@ jobs:
           PUBLISHER_KEY_PASSWORD: ${{ secrets.JOBLY_KEY_PASSWORD != '' || secrets.JOBLY_ANDROID_KEY_PASSWORD != '' || secrets.JOBLY_RELEASE_KEY_PASSWORD != '' || secrets.JOBLY_UPLOAD_KEY_PASSWORD != '' }}
         run: &report |
           set -eu
-          for key in E2E_TEAM_MAILBOX GMAIL_TEST AI_TEST FCM_WIF_MODE FCM_WIF_PROJECT FCM_WIF_NUMBER FCM_VALIDATION_READY_FLAG FCM_VALIDATION_SECRET FCM_ADMIN_CANDIDATE PUBLISHER_UPLOAD_STORE PUBLISHER_ALIAS_VAR PUBLISHER_STORE_PASSWORD PUBLISHER_KEY_PASSWORD; do
+          for key in SERVER_PREVIEW ANDROID_DB_DEPLOY ANDROID_PREVIEW_DEPLOY E2E_TEAM_MAILBOX GMAIL_TEST AI_TEST FCM_WIF_MODE FCM_WIF_PROJECT FCM_WIF_NUMBER FCM_VALIDATION_READY_FLAG FCM_VALIDATION_SECRET FCM_ADMIN_CANDIDATE PUBLISHER_UPLOAD_STORE PUBLISHER_ALIAS_VAR PUBLISHER_STORE_PASSWORD PUBLISHER_KEY_PASSWORD; do
             case "${!key}" in
               true) status=present ;;
               false) status=absent ;;
