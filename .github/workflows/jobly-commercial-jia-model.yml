@@ -1,0 +1,29 @@
+name: Jobly • R07 • J’IA du client au contrat Gemini simulé
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r07-model/**', '.github/workflows/jobly-commercial-jia-model.yml', 'supabase/functions/ai-core/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  credits:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Vérifier ai-core et les réservations, injection du seul transport Gemini dans le réseau privé
+        run: |
+          python3 scripts/release/r07-model/prepare.py
+          bash scripts/release/r07-credits/start.sh
