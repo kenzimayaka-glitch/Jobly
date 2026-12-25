@@ -27,6 +27,7 @@ internal fun checkCv(bytes:ByteArray){
     require(bytes.size in 6..PDF_LIMIT && String(bytes,0,5,Charsets.US_ASCII)=="%PDF-")
 }
 internal interface JoblyTransport {
+    suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String):ByteArray=error("No recruiter PDF transport")
     suspend fun extractCv(bytes:ByteArray,bearer:String):JSONObject=error("No CV import transport")
     suspend fun exportCv(payload:JSONObject,bearer:String):ByteArray=error("No CV export transport")
     suspend fun downloadOriginal(link:java.net.URI):ByteArray=error("No private CV transport")
@@ -34,8 +35,9 @@ internal interface JoblyTransport {
     suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject
 }
 
-/** No cookies, redirects, local storage, WebView or URL supplied by a response. */
+/** No redirect is followed by the transport. Only a validated Google consent URL can be handed to the system. */
 internal object JoblyApi:JoblyTransport {
+    override suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String)=fetchRecruiterPdf(job,reference,owner,bearer)
     override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=send(path,method,body,bearer,null)
     override suspend fun upload(bytes:ByteArray,bearer:String)=send("/talent/cv/original","POST",null,bearer,bytes)
     override suspend fun extractCv(bytes:ByteArray,bearer:String)=send("/talent/cv/import","POST",null,bearer,bytes)
@@ -74,6 +76,10 @@ internal object JoblyApi:JoblyTransport {
                 c.outputStream.use{it.write(data)}
             }
             val status=c.responseCode
+            if(path=="/talent/gmail/connect" && method=="GET" && status in setOf(302,303,307)){
+                val consent=checkedGmailConsent(c.getHeaderField("Location").orEmpty())
+                return@withContext JSONObject().put("consent",consent)
+            }
             if(status !in 200..299 && !(path.startsWith("/jobs/") && method=="POST" && status in setOf(409,410,422,429)))throw JoblyFailure(status)
             val raw=(if(status>=400)c.errorStream else c.inputStream) ?: throw JoblyFailure(status)
             val value=raw.bufferedReader().use { stream->
@@ -101,7 +107,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var canBootstrap=false; private set
     val recent=mutableMapOf<Desk,Pair<Long,List<String>>>()
     private var bearer=""
-    private var generation=0L
+    @Volatile private var generation=0L
     var role=""; private set
     var owner=""; private set
     var name=""; private set
@@ -145,6 +151,15 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         check(generation==ticket)
         return value
     }
+    suspend fun gmailConsent():String{
+        require(role=="talent" && !institutionOnly)
+        return checkedGmailConsent(call("/talent/gmail/connect").getString("consent"))
+    }
+    suspend fun disconnectGmail(){
+        require(role=="talent" && !institutionOnly)
+        check(call("/talent/gmail/status","DELETE").opt("connected")==false)
+        check(call("/talent/gmail/status").opt("connected")==false)
+    }
     suspend fun extractDraft(pdf:ByteArray):Map<String,String>{
         require(role=="talent" && !institutionOnly && bearer.isNotBlank())
         checkCv(pdf)
@@ -166,6 +181,15 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         check(reply.opt("ok")==true && reply.optInt("expiresIn") in 1..60)
         val link=privateOriginalLink(reply.getString("url"),owner)
         return checkedDocument(ticket,transport.downloadOriginal(link))
+    }
+    fun recruiterTicket():Long {
+        check(role=="recruiter" && !institutionOnly && owner.isNotBlank() && bearer.isNotBlank())
+        return generation
+    }
+    suspend fun recruiterDocument(row:JSONObject,ticket:Long):ByteArray{
+        check(ticket==recruiterTicket())
+        val (job,reference)=requireNotNull(recruiterAttachment(row))
+        return checkedDocument(ticket,transport.recruiterPdf(job,reference,localId(owner),bearer))
     }
     private fun checkedDocument(ticket:Long,bytes:ByteArray):ByteArray{
         try {

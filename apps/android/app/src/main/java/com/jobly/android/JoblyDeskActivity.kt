@@ -751,6 +751,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             if(page==Desk.FILES && r.field("status") in setOf("USER_REVIEW","PREPARED"))ReviewFile(t,session,r.field("id"),expired)
             if(page==Desk.FILES && r.field("recruiterJobId").isNotBlank())RecruitmentFile(t,session,r,expired)
             if(page==Desk.ATS || page==Desk.INBOX){
+                DeskRecruiterPdf(session,t,r,busy,expired)
                 for(next in listOf("INTERVIEW","OFFER","REJECTED").filter{it!=r.field("status")}){
                     ConfirmAction(t,statusLabel(next,t),entryTitle(page,r)+" · "+r.field("jobTitle")+"\n"+statusLabel(r.field("status"),t)+" → "+statusLabel(next,t),busy){
                         write{session.changeApplication(r.getString("id"),next)}
@@ -879,14 +880,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 if(session.recent.isEmpty())Text(t("Aucune liste consultée.","No lists viewed."))
                 session.recent.forEach{(dest,snapshot)->
                     Text(t.name(dest),style=MaterialTheme.typography.titleLarge)
-                    Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(snapshot.first)))
+                    Text(deskDateTime(snapshot.first,t.english))
                     snapshot.second.forEach{line->Text(line)}
                     OutlinedButton(onClick={open(dest)}){Text(t("Recharger en ligne","Reload online"))}
                 }
             }
             Desk.TRANSVERSAL->{
                 NamedValue(t("Généré le","Generated"),data.field("generatedAt"))
-                if(data.optJSONArray("layers")==null)Text(missing) else data.rows("layers").forEach{row->
+                if(data.optJSONArray("layers")==null)Text(missing)
+                else if(data.rows("layers").isEmpty())Text(t("Aucune analyse disponible pour le moment.","No insights are available yet."))
+                else data.rows("layers").forEach{row->
                     NamedValue(row.field("layer"),row.field("summary"))
                     Text(t("Confiance","Confidence")+" · "+row.field("confidence"))
                 }
@@ -963,9 +966,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.GPS->{
-                Text(data.field("currentLevelLabel")+" → "+data.field("targetLevelLabel"))
-                Text(data.field("nextBestAction"))
-                if(data.optJSONArray("roadmap")==null)Text(missing) else data.rows("roadmap").forEachIndexed{i,row->
+                val current=data.field("currentLevelLabel")
+                val target=data.field("targetLevelLabel")
+                if(current.isNotBlank())NamedValue(t("Niveau actuel","Current level"),current)
+                if(target.isNotBlank())NamedValue(t("Objectif","Goal"),target)
+                data.field("nextBestAction").takeIf{it.isNotBlank()}?.let{Text(it)}
+                if(data.optJSONArray("roadmap")==null)Text(missing)
+                else if(data.rows("roadmap").isEmpty()){
+                    Text(t("Aucune étape calculée. Vérifiez vos expériences et votre objectif professionnel.","No steps yet. Check your experience and career goal."))
+                    OutlinedButton(onClick={open(Desk.PROFILE)}){Text(t.name(Desk.PROFILE))}
+                } else data.rows("roadmap").forEachIndexed{i,row->
                     NamedValue((i+1).toString()+" · "+row.field("title"),row.field("action").ifBlank{"—"})
                 }
                 Button(onClick={open(Desk.GAP)}){Text(t.name(Desk.GAP))}
@@ -1060,9 +1070,47 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.COMPANY->data.optJSONObject("profile")?.let{EditProfile(true,it,t,session,busy,write)}?:Text(missing)
             Desk.GMAIL->{
-                Text(if(data.optBoolean("connected"))t("Compte connecté","Account connected") else t("Aucun compte connecté","No connected account"))
-                NamedValue("E-mail",data.field("email"))
-                NamedValue(t("Connexion","Connected"),data.field("connectedAt"))
+                val linked=data.opt("connected") as? Boolean
+                val context=androidx.compose.ui.platform.LocalContext.current
+                val scope=rememberCoroutineScope()
+                var waiting by remember{mutableStateOf(false)}
+                var feedback by remember{mutableStateOf("")}
+                when(linked){
+                    null->Text(t("État de la connexion indisponible.","Connection status unavailable."))
+                    true->{
+                        Text(t("Compte connecté","Account connected"))
+                        NamedValue("E-mail",data.field("email"))
+                        NamedValue(t("Connexion","Connected"),data.field("connectedAt"))
+                        ConfirmAction(t,t("Dissocier Gmail","Disconnect Gmail"),
+                            t("Jobly supprimera la liaison avec ce compte. Vos messages resteront dans Gmail.","Jobly will unlink this account. Your messages will stay in Gmail."),busy){
+                            write{session.disconnectGmail()}
+                        }
+                    }
+                    false->{
+                        Text(t("Aucun compte connecté","No connected account"))
+                        Text(t("Autorisez l’envoi depuis votre adresse Gmail dans le navigateur, puis revenez ici et appuyez sur Actualiser.",
+                            "Allow sending from your Gmail address in the browser, then return here and tap Refresh."))
+                        Button(enabled=!busy && !waiting,onClick={
+                            if(!waiting){
+                                waiting=true
+                                feedback=""
+                                scope.launch{
+                                    try{
+                                        val consent=session.gmailConsent()
+                                        val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(consent))
+                                        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                                        context.startActivity(intent)
+                                    }catch(e:CancellationException){throw e}
+                                    catch(e:android.content.ActivityNotFoundException){feedback=t("Navigateur indisponible.","Browser unavailable.")}
+                                    catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else feedback=t.error(e)}
+                                    finally{waiting=false}
+                                }
+                            }
+                        }){Text(t("Connecter Gmail","Connect Gmail"))}
+                        if(waiting)LinearProgressIndicator()
+                        if(feedback.isNotBlank())DeskNotice(feedback)
+                    }
+                }
             }
             Desk.PSET,Desk.KYC->{
                 NamedValue("KYC",data.field("kyc").ifBlank{missing})
@@ -1291,7 +1339,8 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     val fields=when(page){
         Desk.INTERVIEW->listOf("role" to t("Poste visé","Target role"),"answer" to t("Votre réponse","Your answer"))
         Desk.LEARN->listOf("goal" to t("Objectif","Goal"),"timePerWeek" to t("Disponibilité par semaine","Time per week"))
-        Desk.HELPER,Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
+        Desk.HELPER->listOf("jobDescription" to t("Question du formulaire","Form question"),"jobTitle" to t("Poste visé","Target role"))
+        Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
         else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
     }
     val values=remember(page){mutableStateMapOf<String,String>()}
@@ -1313,6 +1362,10 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
             answer=""
             val body=JSONObject()
             values.forEach{(k,v)->body.put(k,v.trim())}
+            if(page==Desk.HELPER){
+                body.put("jobDescription",t("Proposez une réponse à cette question de candidature en vous appuyant sur le profil. N’inventez aucun fait.","Draft a reply to this application question based on the profile. Do not invent facts.")+"\n"+body.getString("jobDescription").take(5600))
+                if(body.field("jobTitle").isBlank())body.put("jobTitle",t("Candidature","Application"))
+            }
             if(page==Desk.INTERVIEW)body.put("difficulty",difficulty)
             scope.launch{
                 try{

@@ -89,9 +89,11 @@ jobs:
           if '${{ matrix.suite }}' == 'system-back':
               assert len(cases) == len(controls) == 1
           else:
-              assert not controls and len(cases) >= 220, len(cases)
+              assert not controls and len(cases) >= 229, len(cases)
               assert len([c for c in cases if c.get('classname','').endswith(('.DeskParityTest','.DeskParityUiTest'))]) == 16
               assert len([c for c in cases if c.get('classname','').endswith('.RecruiterCvOnlyTest')]) == 2
+              assert len([c for c in cases if c.get('classname','').endswith('.DeskRecruiterPdfTest')]) == 5
+              assert len([c for c in cases if c.get('classname','').endswith('.DeskGmailConsentTest')]) == 4
           assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
           print('Verified', len(cases), 'instrumentation tests')
           PY
