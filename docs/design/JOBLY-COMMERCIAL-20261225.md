@@ -1,4 +1,6 @@
-# JOBLY Android • Suivi commercial du 25 décembre 2026
+> **Suivi actualisé du 25 décembre 2026** — Le [bilan R01 à R11](JOBLY-CLOTURE-20261225.md) indique les versions déployées et les contrôles encore ouverts. Les résultats antérieurs sont conservés pour comparaison.
+
+# JOBLY Android • Premier relevé commercial du 25 décembre 2026
 
 **Décision de diffusion — suspendue.** Le vert technique d’une recette ne vaut que pour le périmètre indiqué. R11 désigne le test physique du propriétaire. La construction Android de R09 est verte sur son périmètre technique. La signature de diffusion relève de R10. Les autres réserves restent distinctes du test physique.
 

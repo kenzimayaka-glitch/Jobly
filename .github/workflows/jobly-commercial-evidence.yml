@@ -1,0 +1,26 @@
+name: Jobly • Cohérence des preuves du 25 décembre (hors autorisation de diffusion)
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - 'docs/design/JOBLY-CLOTURE-20261225.md'
+      - 'scripts/release/evidence-20261225.py'
+      - '.github/workflows/jobly-commercial-evidence.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  traceability:
+    if: github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 40
+      - name: Vérifier les sources et les résultats des campagnes citées
+        run: python3 scripts/release/evidence-20261225.py
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,3 +1,11 @@
+# 25/12/2026 — JOBLY Android • État de diffusion
+
+[Réserves et preuves GitHub Actions](docs/design/JOBLY-CLOTURE-20261225.md) · [117 destinations](docs/design/JOBLY-117-QA-20261224.md)
+
+**Diffusion commerciale suspendue.** Serveur Vercel `14e55003` et candidat Android `879a9861`. Les 318 contrôles serveur et les 33 contrôles de production sont réussis. Les 246 tests Android et les 14 scénarios VUE et APPLY via le client HTTPS Android ont réussi. R05 est validée en recette isolée et R09 pour le candidat optimisé, sans signature éditeur. Les conditions restantes comprennent l’identité d’émission Firebase, la signature éditeur existante, les vérifications métier hébergées, les parcours et interfaces en attente, les mentions de l’exploitant et un hébergement commercial compatible. R11 reste réservé au propriétaire.
+
+## Historique de la campagne
+
 # 25/12/2026 — JOBLY • Pilotage de la diffusion Android
 
 [Suivi commercial R01 à R11 et preuves GitHub Actions](docs/design/JOBLY-COMMERCIAL-20261225.md) · [Registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md)

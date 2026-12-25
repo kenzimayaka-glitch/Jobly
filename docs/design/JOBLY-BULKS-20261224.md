@@ -1,4 +1,4 @@
-> **Mise à jour du 25 décembre 2026** — Le [suivi commercial](JOBLY-COMMERCIAL-20261225.md) consigne le serveur déployé, les contrôles Android et les conditions de diffusion encore ouvertes. Les preuves datées ci-dessous restent des points de comparaison.
+> **Suivi actualisé du 25 décembre 2026** — Le [bilan R01 à R11](JOBLY-CLOTURE-20261225.md) indique les versions déployées et les contrôles encore ouverts. Les résultats antérieurs sont conservés pour comparaison.
 
 # Jobly Android • Préparation commerciale du 24 décembre 2026
 
