@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run only after the Firebase nativeRc emulator checks on the same GitHub runner.
 # The real signer must stop at the missing-keystore guard. No publisher credentials are read.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error::Preflight failed at line $LINENO"' ERR
 [[ "${GITHUB_ACTIONS:-}" == true && "$GITHUB_REPOSITORY" == kenzimayaka-glitch/Jobly ]]
 umask 077
 tmp=${RUNNER_TEMP:?}
@@ -14,12 +15,13 @@ for tool in aapt apksigner zipalign; do test -x "$bt/$tool"; done
 (cd "$tmp" && sha256sum -c SHA256SUMS)
 sha=$(sha256sum "$apk" | cut -d ' ' -f1)
 pin=$(jq -er '[.[] | select((.relation | index("delegate_permission/common.handle_all_urls")) and .target.namespace=="android_app" and .target.package_name=="com.jobly.android") | .target.sha256_cert_fingerprints[]] | if length==1 then .[0]|ascii_downcase|gsub(":";"") else error("Unexpected issuer set") end' public/.well-known/assetlinks.json)
-[[ "$pin" =~ ^[0-9a-f]{64}$ ]]
+[[ "$pin" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid registered fingerprint"; exit 1; }
 "$bt/aapt" dump badging "$apk" > "$work/badging"
 cmp "$tmp/badging" "$work/badging"
 code=$(sed -nE "s/^package: name='com[.]jobly[.]android' versionCode='([1-9][0-9]*)'.*/\\1/p" "$work/badging")
 version=$(sed -nE "s/^package: .* versionName='([^']+)'.*/\\1/p" "$work/badging")
-[[ "$code" =~ ^[1-9][0-9]*$ && -n "$version" ]]
+[[ "$code" =~ ^[1-9][0-9]*$ && -n "$version" ]] || { echo "::error::Cannot read APK version"; grep '^package: ' "$work/badging"; exit 1; }
+echo "Package and version confirmed: $version ($code)"
 status=0
 ANDROID_BUILD_TOOLS="$bt" JOBLY_KEYSTORE="$work/missing" JOBLY_ALIAS=none \
   JOBLY_CERT_SHA256="$pin" JOBLY_APPROVED_APK_SHA256="$sha" JOBLY_VERSION_CODE="$code" \
@@ -28,9 +30,18 @@ if [[ "$status" != 6 || -e "$work/forbidden.apk" ]] || ! grep -Fxq 'Publisher ke
   echo "::error::Candidate failed the signing preflight check (exit $status, expected 6)."
   exit 1
 fi
-"$bt/apksigner" verify --print-certs "$smoke" > "$work/smoke-cert"
-qa=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([0-9A-Fa-f]+)$/\1/p' "$work/smoke-cert")
+"$bt/apksigner" verify --verbose --print-certs "$smoke" > "$work/smoke-cert"
+# Build-tools can include the SDK range before the signer number.
+# Pin to the runner's freshly created test certificate as well as separating the issuer.
+qa=$(keytool -exportcert -keystore "$tmp/qa.p12" -alias emulator -storepass ephemeral | sha256sum | cut -d ' ' -f1)
 [[ "$qa" =~ ^[[:xdigit:]]{64}$ && "${qa,,}" != "$pin" ]]
+seen=$(sed -nE 's/^[[:space:]]*Signer.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$work/smoke-cert" | tr 'A-F' 'a-f' | sort -u)
+if [[ "$seen" != "$qa" ]]; then
+  echo "::error::Emulator signer mismatch"
+  grep -i 'SHA-256 digest:' "$work/smoke-cert" | cut -d: -f1 || :
+  exit 1
+fi
+echo 'Verified ephemeral signer and publisher separation'
 # The only allowed content changes are JAR signatures added by apksigner.
 python3 - "$apk" "$smoke" <<'PY'
 import hashlib, re, sys, zipfile

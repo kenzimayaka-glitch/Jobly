@@ -219,7 +219,7 @@ internal object NativeTalentHomeContract {
                 AlphaImmersiveCard(onClick={route?.let(onNavigate)},enabled=route!=null,modifier=Modifier.fillMaxWidth()){
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                         Text(offer.title,style=MaterialTheme.typography.titleMedium)
-                        Text(listOfNotNull(offer.company,offer.location).joinToString(" · ").ifBlank{copy("Détails dans l’offre","Details in listing")})
+                        Text(listOfNotNull(offer.company,offer.location).filter{it.isNotBlank()}.joinToString(" · ").ifBlank{copy("Détails dans l’offre","Details in listing")})
                         Text(NativeTalentHomeContract.percent(offer.match))
                     }
                 }
@@ -271,4 +271,3 @@ internal object NativeTalentHomeContract {
             icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={TalentTabLabel(name,lang)},alwaysShowLabel=true)}
     }
 }
-
