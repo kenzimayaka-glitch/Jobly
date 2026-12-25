@@ -1,0 +1,81 @@
+name: Jobly • R03 • Firebase Android, compte GoTrue et révocation
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-commercial-fcm-binding.yml', 'scripts/release/r03-binding/**', 'app/api/notifications/device/route.ts', 'app/api/notifications/preferences/route.ts']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registration:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Construire uniquement sur le runner avec la configuration cliente Jobly
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          install -D ../../scripts/release/r03-binding/JoblyFcmBindingTest.kt app/src/androidTest/java/com/jobly/android/JoblyFcmBindingTest.kt
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
+          mkdir -p app/src/debug/res/xml
+          echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/debug/res/xml/r03_loopback.xml
+          sed -i 's|<application |<application android:networkSecurityConfig="@xml/r03_loopback" |' app/src/debug/AndroidManifest.xml
+          log="$RUNNER_TEMP/r03-build.private"
+          umask 077
+          if ! gradle --no-daemon --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest >"$log" 2>&1; then
+            if grep -q '429 Too Many Requests' "$log"; then echo '::error::Maven 429'; fi
+            grep -oE 'JoblyFcmBindingTest.kt:[0-9]+:[0-9]+' "$log" | head -n 5 || true
+            exit 1
+          fi
+          grep -q 'JOBLY_FCM_ENABLED = true;' app/build/generated/source/buildConfig/debug/com/jobly/android/BuildConfig.java
+          sudo chmod 666 /dev/kvm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Démarrer GoTrue, les sessions et les deux routes sans moteur d’envoi
+        run: bash scripts/release/r03-binding/start.sh
+      - name: Vérifier le rappel FCM et supprimer l’installation éphémère
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis_playstore
+          force-avd-creation: true
+          disk-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data
+          disable-animations: true
+          script: bash scripts/release/r03-binding/register.sh
+      - name: Supprimer les services temporaires et les résultats privés
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/r03.pid" ]; then kill "$(cat "$RUNNER_TEMP/r03.pid")" || true; fi
+          rm -f "$RUNNER_TEMP/r03-build.private" "$RUNNER_TEMP/r03.private" "$RUNNER_TEMP/r03.pid"
+          if [ -d "$RUNNER_TEMP/jobly_ci/supabase" ]; then
+            cd "$RUNNER_TEMP/jobly_ci"
+            supabase stop --no-backup
+            rm -f services.env start.log
+          fi
