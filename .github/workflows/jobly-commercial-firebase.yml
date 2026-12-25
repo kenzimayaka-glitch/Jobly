@@ -42,6 +42,13 @@ jobs:
           grep -q 'firebase_messaging_installation_id_enabled' "$RUNNER_TEMP/manifest"
           grep -q 'JOBLY_FCM_ENABLED = true;' app/build/generated/source/buildConfig/nativeRc/com/jobly/android/BuildConfig.java
           "$BT/zipalign" -c -P 16 4 "$APK"
+          DESK_CLASS=$(find app/build -name Desk.class -path '*/nativeRc/*' -print -quit)
+          test -n "$DESK_CLASS"
+          CLASSES=${DESK_CLASS%/com/jobly/android/Desk.class}
+          KOTLIN=$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/" -name 'kotlin-stdlib-*.jar' ! -name '*sources*' | sort -V | tail -1)
+          test -s "$KOTLIN"
+          javac -proc:none -cp "$CLASSES:$KOTLIN" -d "$RUNNER_TEMP/desk" ../../scripts/android/DeskContract.java
+          java -cp "$RUNNER_TEMP/desk:$CLASSES:$KOTLIN" com.jobly.android.DeskContract ../../docs/design/JOBLY-117-QA-20261224.md
           echo 'Confirmed nativeRc Firebase configuration, manifest, permissions, alignment and native launcher'
           cp "$APK" "$RUNNER_TEMP/Jobly-unsigned.apk"
           cd "$RUNNER_TEMP"

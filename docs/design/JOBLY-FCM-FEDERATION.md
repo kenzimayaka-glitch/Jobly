@@ -1,0 +1,64 @@
+# Jobly • Émetteur FCM sans clé privée
+
+Cette voie est facultative et inactive par défaut. Le projet Firebase de destination reste `jobly-276db`. La recette Node intercepte les échanges et ne configure aucun service externe.
+
+## Conditions financières
+
+La [fédération OIDC de Vercel](https://vercel.com/docs/oidc/gcp) est disponible sur tous les forfaits. [IAM](https://cloud.google.com/iam/pricing) ne facture pas ses appels. [Google demande un projet avec facturation activée](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-providers) pour préparer la fédération. [Associer la facturation à Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) ferait passer Jobly de Spark à Blaze.
+
+Pour conserver Spark, choisir un [projet d’émission distinct](https://firebase.google.com/docs/cloud-messaging/send/v1-api#authorize_a_service_account_from_a_different_project) déjà autorisé et disposant de la facturation. En son absence, laisser ce mode inactif. Aucun compte de facturation ni changement de forfait n'est créé par le code. L’usage commercial de l’hébergement doit aussi respecter les [conditions du forfait Vercel](https://vercel.com/legal/terms).
+
+## Périmètre de confiance
+
+Le projet émetteur héberge le pool, son unique fournisseur et le compte de service. Ses API IAM, Resource Manager, Service Account Credentials, Security Token Service et Firebase Cloud Messaging doivent être disponibles. Les identifiants ci-dessous sont des paramètres publics du déploiement. Ne jamais déposer de jeton ou de clé privée dans le dépôt ou dans l’application Android.
+
+| Paramètre | Valeur |
+| --- | --- |
+| Pool dédié | `jobly-fcm-prod` |
+| Fournisseur OIDC du pool | `vercel-jobly` |
+| Émetteur Vercel en mode équipe | `https://oidc.vercel.com/portfolio-5555` |
+| Audience autorisée unique | `https://vercel.com/portfolio-5555` |
+| Correspondance | `google.subject=assertion.sub` |
+| Compte de service dédié sans clé | `jobly-fcm-sender@PROJECT_ID.iam.gserviceaccount.com` |
+
+Appliquer la condition suivante **dans Google IAM**. La vérification locale écarte les incohérences de déploiement. Google STS contrôle la signature, l’émetteur et la condition avant toute délégation.
+
+```cel
+assertion.owner_id == 'team_YsSebKS6jy4beGaOdVMaKzPO' &&
+assertion.owner == 'portfolio-5555' &&
+assertion.project_id == 'prj_7B3nK76wDdgQbHK4WFz59DsKKYJQ' &&
+assertion.project == 'jobly-c0.6.5.1' &&
+assertion.environment == 'production' &&
+assertion.sub == 'owner:portfolio-5555:project:jobly-c0.6.5.1:environment:production'
+```
+
+Sur le seul compte d’émission, attribuer [Workload Identity User](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-providers) à ce principal précis. Remplacer `PROJECT_NUMBER` par le numéro du projet émetteur.
+
+```text
+principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/jobly-fcm-prod/subject/owner:portfolio-5555:project:jobly-c0.6.5.1:environment:production
+```
+
+Sur la cible Firebase Jobly, donner à ce compte un [rôle personnalisé](https://docs.cloud.google.com/iam/docs/custom-roles-permissions-support) restreint à [cloudmessaging.messages.create](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages/send). Conserver le pool exclusif à ce fournisseur. Un autre fournisseur du même pool pourrait produire le même sujet. Le sujet identifie le projet et son environnement, sans distinction entre les routes du projet. Protéger en conséquence les droits de mise en production.
+
+## Variables de production Vercel
+
+Activer le mode OIDC équipe et les [variables système](https://vercel.com/docs/environment-variables/system-environment-variables). Le gestionnaire utilise le [jeton de la requête Vercel](https://vercel.com/docs/oidc/reference) après vérification du secret cron. Il compare son déploiement au déploiement courant. Il ne lit aucun jeton de développement.
+
+| Variable | Valeur attendue |
+| --- | --- |
+| `JOBLY_FCM_AUTH_MODE` | `vercel-wif` |
+| `JOBLY_FCM_WIF_PROJECT_ID` | Identifiant du projet émetteur |
+| `JOBLY_FCM_WIF_PROJECT_NUMBER` | Numéro de ce même projet émetteur |
+| `JOBLY_FCM_SERVICE_ACCOUNT_JSON` | Absente |
+| `JOBLY_NOTIFICATIONS_ENABLED` | Laisser à `false` pendant la préparation |
+| `JOBLY_NOTIFICATIONS_CRON_SECRET` ou `CRON_SECRET` | Secret existant du planificateur conservé côté serveur |
+
+Le mode historique par compte JSON reste disponible sans les trois paramètres de fédération. Toute configuration ambiguë bloque la prise de messages. La délégation [IAM](https://docs.cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/generateAccessToken) demande un jeton de dix minutes avec la seule portée `firebase.messaging`. Les réponses d’erreur des fournisseurs restent privées.
+
+## Qualification et arrêt
+
+Sur GitHub Actions, exécuter `scripts/jobly-push-wif.test.mjs` avec le chargeur TypeScript des autres tests Jobly. Les essais contrôlent la séparation des rôles, le rejet des projets ou équipes étrangers, les erreurs Google, l’absence de prise de message avant autorisation et le contenu neutre envoyé à FCM. Ils ne valident ni la liaison IAM réelle ni la réception.
+
+Le passage de `JOBLY_NOTIFICATIONS_ENABLED` à `true` démarre aussi les rappels et l’analyse de correspondance. Avant toute activation générale, vérifier la délégation avec un contrôle FCM `validate_only` et une cible d’essai autorisée, puis qualifier un envoi isolé vers un téléphone consentant. La route cron habituelle traite la file de production, elle ne fournit pas de filtre de test individuel.
+
+Pour revenir en arrière, redéployer avec `JOBLY_NOTIFICATIONS_ENABLED=false`. Pour couper uniquement l’émission, redéployer avec `JOBLY_FCM_AUTH_MODE=disabled`. Révoquer la délégation du compte de service et le droit FCM si nécessaire. Les messages en attente restent en base.

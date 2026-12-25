@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jobly.android",
+      "sha256_cert_fingerprints": [
+        "71:8D:7A:F3:34:EA:59:89:BE:99:9A:FB:D4:0F:9E:35:40:59:D8:3B:82:31:71:A2:9C:21:3D:05:8E:72:11:97"
+      ]
+    }
+  }
+]

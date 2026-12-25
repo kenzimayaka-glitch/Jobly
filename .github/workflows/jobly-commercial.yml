@@ -8,6 +8,10 @@ on:
       - 'lib/**'
       - 'app/api/**'
       - 'scripts/jobly-commercial/**'
+      - 'scripts/jobly-recruiter-direct.test.mjs'
+      - 'scripts/jobly-push-wif.test.mjs'
+      - 'scripts/jia-voice/build-hosted.sh'
+      - 'vercel.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +24,9 @@ jobs:
       matrix:
         include:
           - scope: R01-R03
-            tests: scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-notifications-360.test.mjs scripts/jobly-push-delivery.test.mjs scripts/jobly-access-bulk.test.mjs
+            tests: scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-notifications-360.test.mjs scripts/jobly-push-delivery.test.mjs scripts/jobly-push-wif.test.mjs scripts/jobly-access-bulk.test.mjs
           - scope: R02-R04-R05
-            tests: scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs scripts/jobly-native-immersive.test.mjs
+            tests: scripts/jobly-recruiter-direct.test.mjs scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs scripts/jobly-native-immersive.test.mjs
           - scope: R06
             tests: scripts/billing-lifecycle.test.mjs scripts/payment-sms-*.test.mjs scripts/security-entitlements.test.mjs
           - scope: R07
@@ -65,3 +69,25 @@ jobs:
           bash scripts/jia-voice/provision.sh "$RUNNER_TEMP/jia-timed-voice"
       - name: Validate WAV and phoneme clock through actual runtime adapter
         run: JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/jia-timed-voice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compile and qualify the Linux voice bundle on Actions
+        run: bash scripts/jia-voice/build-hosted.sh
+      - name: Confirm the Android issuer and HTTPS association
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const [entry] = JSON.parse(readFileSync("public/.well-known/assetlinks.json","utf8"));
+          assert.equal(entry.target.package_name, "com.jobly.android");
+          assert.deepEqual(entry.target.sha256_cert_fingerprints,["71:8D:7A:F3:34:EA:59:89:BE:99:9A:FB:D4:0F:9E:35:40:59:D8:3B:82:31:71:A2:9C:21:3D:05:8E:72:11:97"]);
+          assert.deepEqual(entry.relation,["delegate_permission/common.handle_all_urls"]);
+          JS

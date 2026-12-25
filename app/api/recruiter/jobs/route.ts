@@ -80,6 +80,18 @@ export async function POST(req: NextRequest) {
     }
 
     const b = await req.json();
+    const cvOnly = b.joblyCvOnly === true;
+    if (b.joblyCvOnly !== undefined && typeof b.joblyCvOnly !== "boolean")
+      return NextResponse.json({ message: "Choix de candidature invalide." }, {status:400});
+    if (cvOnly) {
+      const enabled = process.env.VERCEL_ENV === "production"
+        ? process.env.JOBLY_NATIVE_OFFERS_ENABLED === "true" && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://mpoyaegtwtmhookdzqdy.supabase.co"
+        : process.env.JOBLY_ANDROID_OFFER_QA === "enabled" && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://ofqqrryamslxoqkklraw.supabase.co";
+      if (!enabled) return NextResponse.json({message:"Candidature directe indisponible."},{status:503});
+      if (user.role !== "RECRUITER") return NextResponse.json({message:"Compte recruteur requis."},{status:403});
+      if (b.applicationProfile !== undefined || b.applicationUrl || b.applyUrl || b.applicationReady !== undefined || b.channel)
+        return NextResponse.json({message:"Modalités de candidature incompatibles."},{status:400});
+    }
     const title = String(b.title || "").trim();
     const description = String(b.description || "").trim();
 
@@ -119,6 +131,7 @@ export async function POST(req: NextRequest) {
       sector: String(b.sector || "").trim() || null,
       description,
       tags: cleanStrings(b.tags),
+      ...(cvOnly ? {applicationReady: true, applicationProfile: {channel:"JOBLY", adapterKey:"JOBLY_ATS_CV_ONLY"}} : {}),
       status: b.status === "published" ? "published" : "draft",
       updatedAt: now,
     };

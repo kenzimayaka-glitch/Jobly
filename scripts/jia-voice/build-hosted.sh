@@ -42,7 +42,9 @@ printf '%s\n' "https://github.com/espeak-ng/espeak-ng/tree/$revision" > "$work/b
 ldd "$work/bundle/jia-timed-voice" > "$work/ldd"
 cat "$work/ldd"
 ! grep -q 'not found' "$work/ldd"
-JIA_TIMED_VOICE_BINARY="$work/bundle/jia-timed-voice" JOBLY_ESPEAK_DATA_PARENT="$work/bundle" node --experimental-strip-types --loader "$root/scripts/jia-voice/ts-loader.mjs" --test "$root/scripts/jia-voice/runtime.test.mjs"
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  JIA_TIMED_VOICE_BINARY="$work/bundle/jia-timed-voice" JOBLY_ESPEAK_DATA_PARENT="$work/bundle" node --experimental-strip-types --loader "$root/scripts/jia-voice/ts-loader.mjs" --test "$root/scripts/jia-voice/runtime.test.mjs"
+fi
 mkdir -p "$dest"
 cp -a "$work/bundle/." "$dest/"
 printf 'HOSTED_VOICE_BUNDLE_OK revision=%s bytes=%s\n' "$revision" "$(du -sb "$dest" | cut -f1)"

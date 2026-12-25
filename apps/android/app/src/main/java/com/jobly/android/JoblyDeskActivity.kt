@@ -480,20 +480,31 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     Text(t("Candidatures","Applications")+" · "+row.field("received").ifBlank{unknown})
 }
 
+internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
+    val profile=job.optJSONObject("applicationProfile")?:return false
+    return job.opt("applicationReady")==true && profile.length()==2 &&
+        profile.opt("channel")=="JOBLY" && profile.opt("adapterKey")=="JOBLY_ATS_CV_ONLY"
+}
+
 @Composable private fun JobForm(session:JoblySession,t:DeskLanguage,row:JSONObject?,busy:Boolean,write:(suspend ()->Unit)->Unit){
     var title by remember{mutableStateOf(row?.field("title").orEmpty())}
     var description by remember{mutableStateOf(row?.field("description").orEmpty())}
     var location by remember{mutableStateOf(row?.field("location").orEmpty())}
     var next by remember{mutableStateOf("")}
+    var direct by remember(session,session.owner,row){mutableStateOf(false)}
+    val canChoose=row==null && session.role=="recruiter" && !session.institutionOnly
     val valid=title.isNotBlank() && description.isNotBlank() && !busy
     fun save(status:String){
         val payload=JSONObject().put("title",title.trim()).put("description",description.trim()).put("location",location.trim())
         if(status.isNotBlank())payload.put("status",status)
+        val requested=direct && canChoose
+        if(requested)payload.put("joblyCvOnly",true)
         write{
             val url="/recruiter/jobs"+if(row!=null)"/"+localId(row.getString("id")) else ""
             val saved=session.call(url,if(row==null)"POST" else "PATCH",payload).getJSONObject("job")
             check(saved.field("id").isNotBlank() && (row==null || saved.field("id")==row.field("id")))
             check(saved.field("title")==title.trim() && (status.isBlank() || saved.field("status")==status))
+            if(requested)check(acceptsJoblyPdf(saved))
         }
     }
     if(row!=null){
@@ -503,6 +514,18 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
     OutlinedTextField(title,{title=it},Modifier.fillMaxWidth(),label={Text(t("Intitulé du poste","Job title"))},enabled=!busy,singleLine=true)
     OutlinedTextField(location,{location=it},Modifier.fillMaxWidth(),label={Text(t("Lieu","Location"))},enabled=!busy,singleLine=true)
     OutlinedTextField(description,{description=it},Modifier.fillMaxWidth(),label={Text("Description")},minLines=5,enabled=!busy)
+    if(canChoose){
+        val choice=t("Accepter les candidatures en un clic avec le CV seul","Accept one-click applications with a CV only")
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Checkbox(checked=direct,onCheckedChange={direct=it},enabled=!busy,
+                modifier=Modifier.testTag("jobly-cv-only").semantics{contentDescription=choice})
+            Text(choice,modifier=Modifier.weight(1f))
+        }
+        if(direct)Text(t("Le candidat enverra son CV PDF à votre espace de recrutement Jobly. Aucune autre pièce ne sera demandée.",
+            "Applicants will send their PDF CV to your Jobly recruitment workspace. No other documents will be requested."))
+    }else if(row!=null && acceptsJoblyPdf(row)){
+        Text(t("Candidature en un clic · CV PDF seul","One-click application · PDF CV only"))
+    }
     Button(onClick={save(if(row==null)"draft" else "")},enabled=valid){
         Text(if(row==null)t("Enregistrer un brouillon","Save draft") else t("Enregistrer les modifications","Save changes"))
     }
@@ -799,6 +822,8 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
                 "READY"->{
                     Text("CV · "+status.field("file")+" · "+status.field("version").take(10))
                     Text(t("Ce PDF sera envoyé au recruteur de cette offre.","This PDF will be sent to the recruiter for this job."))
+                    Text(t("Une copie privée reste attachée à cette candidature même si vous remplacez votre CV.",
+                        "A private copy stays with this application even if you replace your CV."))
                     Button(enabled=!sending && status.field("file").isNotBlank() && issue.isBlank(),onClick={
                         if(!sending){
                             sending=true

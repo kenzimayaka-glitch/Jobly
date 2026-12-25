@@ -12,7 +12,7 @@ export async function GET(req:Request){
  const db=adminClient();const results:Record<string,unknown>={enabled:true};
  const reminders=await db.rpc("jobly_due_notification_reminders",{p_limit:40});
  results.reminders=reminders.error?{failed:true}:reminders.data;
- const [matching,push]=await Promise.allSettled([runMatchNotifications(db),runPushNotifications(db)]);
+ const [matching,push]=await Promise.allSettled([runMatchNotifications(db),runPushNotifications(db,req.headers.get("x-vercel-oidc-token"))]);
  results.matching=matching.status==="fulfilled"?matching.value:{failed:true};
  results.push=push.status==="fulfilled"?push.value:{failed:true};
  return NextResponse.json(results);

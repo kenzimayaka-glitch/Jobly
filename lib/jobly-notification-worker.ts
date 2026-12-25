@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { joblyFederatedSender } from "./jobly-fcm-wif";
 import type { adminClient } from "./server-auth";
 import { adaptiveMatch, computeYearsExperience } from "./job-compatibility";
 import { cleanJobTitle,cleanJobDescription } from "./jobContent";
@@ -176,10 +177,18 @@ async function accessToken(c:Credential){
   if(!reply.ok)throw Error("FCM authorization unavailable");
   const result=await reply.json();if(typeof result.access_token!=="string")throw Error("FCM token unavailable");return result.access_token;
 }
-export async function runPushNotifications(db:DB){
+async function pushAccessToken(subject: string | null) {
+  const mode=process.env.JOBLY_FCM_AUTH_MODE;
+  if(mode==="vercel-wif")return joblyFederatedSender(subject);
+  // Preserve existing deployments, but do not downgrade incomplete federation
+  // settings, unrecognized modes or an explicit "disabled" to JSON credentials.
+  if(mode || process.env.JOBLY_FCM_WIF_PROJECT_NUMBER || process.env.JOBLY_FCM_WIF_PROJECT_ID)return null;
   const c=fcmCredential(process.env.JOBLY_FCM_SERVICE_ACCOUNT_JSON);
-  if(!c)return {enabled:false,sent:0,failed:0}; // No claim, no false success.
-  const token=await accessToken(c);
+  return c ? accessToken(c) : null;
+}
+export async function runPushNotifications(db:DB,subject:string|null=null){
+  const token=await pushAccessToken(subject);
+  if(!token)return {enabled:false,sent:0,failed:0};
   const claims=data(await db.rpc("jobly_claim_push",{p_limit:4}))||[];
   let sent=0,failed=0,skipped=0;
   for(const row of claims){
@@ -206,7 +215,7 @@ export async function runPushNotifications(db:DB){
       const validity=await currentMatchEligibility(db,n);
       if(!validity.valid){await finish("skipped");skipped++;continue;}
       const content=safePush(n.locale);
-      const r=await fetch("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send",{method:"POST",headers:{"Authorization":`Bearer ${token}`,"Content-Type":"application/json"},
+      const r=await fetch("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send",{method:"POST",redirect:"error",cache:"no-store",headers:{"Authorization":`Bearer ${token}`,"Content-Type":"application/json"},
        body:JSON.stringify({message:{fid:row.fid,data:{id:n.id,title:content.title,body:content.body},android:{priority:"HIGH",ttl:String(validity.ttl)+"s",collapse_key:"jobly-account-updates"}}}),signal:AbortSignal.timeout(8000)});
       if(r.ok){const at=new Date().toISOString();await finish("sent",{sentAt:at});
        await db.from("Notification").update({pushSentAt:at}).eq("id",n.id).is("pushSentAt",null);sent++;continue;}
