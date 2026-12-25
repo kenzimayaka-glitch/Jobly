@@ -1,0 +1,34 @@
+name: Jobly R08 • Intégrité visuelle des captures Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-commercial-visual-review.yml', 'scripts/release/jobly-review-captures.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51756152162
+          pattern: 'jobly-content-*'
+          path: captures
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pil
+          /usr/bin/python3 scripts/release/jobly-review-captures.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Jobly-R08-evidence
+          path: review.tsv
+          if-no-files-found: error
+          retention-days: 14
