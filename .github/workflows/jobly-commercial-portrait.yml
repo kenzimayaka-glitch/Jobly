@@ -1,0 +1,66 @@
+name: Jobly • R08 • Mesures de la parallaxe du portrait
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r08-portrait/**', '.github/workflows/jobly-commercial-portrait.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile portrait rendering checks
+        run: |
+          cp scripts/release/r08-portrait/JoblyPortraitMotionTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          cd apps/android
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          working-directory: apps/android
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell settings put global animator_duration_scale 1
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.JoblyPortraitMotionTest
+      - name: Require two independent passing scenarios with no skips
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases=[case for f in Path('apps/android/app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml') for case in ET.parse(f).iter('testcase')]
+          expected={'animatedPortrait','reducedPortrait'}
+          got={c.get('name') for c in cases}
+          assert len(cases)==len(expected) and got==expected, got
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          print('Verified portrait motion on pixels, reduced motion, rest and return to origin')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobly-portrait-results
+          path: apps/android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: error
+          retention-days: 7
