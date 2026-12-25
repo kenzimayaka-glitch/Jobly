@@ -64,3 +64,26 @@ test("Gmail denial returns to the Jobly site without an OAuth exchange",async()=
   assert.equal(loc.searchParams.get("gmail"),"error");
   await r.body?.cancel();
 });
+
+for (const method of ["GET","POST","DELETE"]) {
+  test("No original CV operation without a session "+method,async()=>{
+    const r=await fetch(origin+"/api/talent/cv/original",{method,redirect:"error",signal:AbortSignal.timeout(20000)});
+    assert.equal(r.status,401);
+    assert.equal((await r.json()).error,"UNAUTHENTICATED");
+  });
+}
+for (const path of ["/legal/privacy","/legal/terms"]) {
+  test("Legal document version visible on web and included in Android "+path,async()=>{
+    const r=await request(path);
+    assert.equal(r.status,200);
+    const html=await r.text();
+    const source=readFileSync("apps/android/app/src/main/java/com/jobly/android/NativePublicPages.kt","utf8");
+    const version="11 septembre 2026";
+    assert.ok(html.includes(version));
+    const begin=source.indexOf('"'+path+'" to NativePublicDocument(');
+    assert.ok(begin>=0 && source.slice(begin,begin+240).includes(version));
+    // Matching version dates are not legal signoff.
+    if(/doivent être ajoutées|seront précisées|doit être relu/.test(html))
+      console.log("Open commercial text item",path);
+  });
+}
