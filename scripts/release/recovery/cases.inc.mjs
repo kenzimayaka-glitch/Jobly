@@ -1,3 +1,11 @@
+async function recoveryEmail(req) {
+ const link=new URL(req.url);
+ assert.equal(link.origin,keys.API_URL);
+ assert.equal(link.pathname,'/auth/v1/recover');
+ const headers=new Headers(req.headers);
+ for(const h of ['host','apikey','authorization','content-length'])headers.delete(h);
+ return fetch('http://127.0.0.1:55880/recover'+link.search,{method:'POST',headers,body:await req.arrayBuffer(),redirect:'error',signal:AbortSignal.timeout(10000)});
+}
 environment.NEXT_PUBLIC_JOBLY_RECOVERY_CODE_ENABLED='true';
 let rangeCalls=0;
 async function offlineRange(endpoint){
@@ -52,7 +60,7 @@ async function testReset(){
  const challenge=await call({action:'request',mode:'password',email,identifier:profile.username});
  assert.ok(challenge.proof);
  const receipt=await inbox('JOBLY-RECOVERY',email);
- const code=(receipt.Subject+' '+receipt.Text+' '+receipt.HTML).match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
+ const code=(receipt.Text+' '+receipt.HTML).match(/JOBLY-OTP\s+(\d{6,10})/)?.[1];
  assert.ok(code);
  await call({action:'verify',code},'',[400]);
  const grant=await call({action:'verify',code},challenge.proof);
