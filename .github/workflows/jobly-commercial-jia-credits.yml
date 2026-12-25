@@ -1,0 +1,27 @@
+name: Jobly • R07 • Crédits J’IA et reprises sans débit externe
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['lib/aiGateway.ts', 'scripts/release/r07-credits/**', '.github/workflows/jobly-commercial-jia-credits.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  credits:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Exercer la passerelle avec les quotas PostgreSQL et le fournisseur simulé
+        run: bash scripts/release/r07-credits/start.sh

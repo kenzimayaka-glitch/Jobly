@@ -1,0 +1,37 @@
+name: Jobly • R03 • Validation émetteur FCM sans livraison
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r03/validate-only.request']
+permissions: {}
+jobs:
+  validate-only:
+    if: >-
+      github.repository == 'kenzimayaka-glitch/Jobly' &&
+      github.ref == 'refs/heads/qa/jobly-commercial-20261225' &&
+      (github.event_name == 'workflow_dispatch' || vars.JOBLY_FCM_VALIDATION_READY == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier la délégation Vercel en production, file désactivée
+        env:
+          JOBLY_FCM_VALIDATION_SECRET: ${{ secrets.JOBLY_FCM_VALIDATION_SECRET }}
+        run: |
+          node --input-type=module <<'JS'
+          const secret = process.env.JOBLY_FCM_VALIDATION_SECRET;
+          if (!secret || !/^[A-Za-z0-9_-]{32,128}$/.test(secret)) {
+            console.error("::error::Secret dédié de validation Jobly absent ou incorrect.");
+            process.exit(1);
+          }
+          const result = await fetch("https://jobly-c0651.vercel.app/api/cron/jobly-notifications/validate", {
+            method: "POST", redirect: "error", cache: "no-store",
+            headers: {Authorization: "Bearer " + secret},
+            signal: AbortSignal.timeout(35000),
+          }).catch(() => null);
+          if (result?.status !== 204) {
+            console.error("::error::Délégation FCM non qualifiée. HTTP " + (result?.status || "indisponible"));
+            process.exit(1);
+          }
+          console.log("Validation FCM de l’émetteur Jobly réussie. Réception non testée.");
+          JS

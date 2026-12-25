@@ -48,10 +48,35 @@ function usable(token: unknown): token is string {
 // No ambient client credentials and no cross-request token cache. Only a
 // successful exchange and service-account impersonation can authorize delivery.
 export async function joblyFederatedSender(subject: string | null): Promise<string | null> {
+  if (process.env.JOBLY_NOTIFICATIONS_ENABLED !== "true") return null;
+  return federatedToken(subject);
+}
+
+// Only this module may obtain an access token while production delivery is off.
+// Never accept a recipient, payload, Google identity or service URL from a caller.
+export async function validateJoblyFederatedSender(subject: string | null): Promise<boolean> {
+  const env = process.env;
+  if (env.JOBLY_NOTIFICATIONS_ENABLED !== "false" ||
+      env.JOBLY_FCM_WIF_PROJECT_ID !== "jobly-276db" ||
+      env.JOBLY_FCM_WIF_PROJECT_NUMBER !== "158734275847") return false;
+  try {
+    const bearer = await federatedToken(subject);
+    if (!bearer) return false;
+    const result = await requestGoogle("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send", {
+      validate_only: true,
+      message: {topic: "jobly-ci-" + crypto.randomUUID(), data: {probe: "validation"}},
+    }, bearer);
+    return typeof result?.name === "string" && /^projects\/jobly-276db\/messages\/[^/]+$/.test(result.name);
+  } catch {
+    return false;
+  }
+}
+
+async function federatedToken(subject: string | null): Promise<string | null> {
   const env = process.env;
   const hostId = env.JOBLY_FCM_WIF_PROJECT_ID;
   const hostNumber = env.JOBLY_FCM_WIF_PROJECT_NUMBER;
-  if (env.JOBLY_FCM_AUTH_MODE !== "vercel-wif" || env.JOBLY_NOTIFICATIONS_ENABLED !== "true" ||
+  if (env.JOBLY_FCM_AUTH_MODE !== "vercel-wif" ||
       env.JOBLY_FCM_SERVICE_ACCOUNT_JSON || !hostId || !hostNumber ||
       !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(hostId) || !/^[1-9][0-9]{5,18}$/.test(hostNumber) ||
       !subject || !expectedDeployment(subject, env)) return null;

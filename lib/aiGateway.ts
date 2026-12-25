@@ -3,13 +3,13 @@ import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { adminClient, ensureUser, getAuthUser } from "./server-auth";
 import { AI_CREDITS_BY_PLAN, AI_OPERATION_COST, type AiOperation, type AiPlan } from "./aiEconomics";
+import { getActivePlanCode } from "./entitlements";
 import { buildJiaContext } from "./jiaContext";
 import { maybeCreateJiaUpgradeNudge } from "./jia/subscriptionNudge";
 
 export type GatewayResult = { ok:true; operation:AiOperation; credits:number; remaining:number; provider:string; aiName:typeof JIA_NAME; output:unknown } | { ok:false; status:number; message:string; upgradeSuggestion?: Awaited<ReturnType<typeof maybeCreateJiaUpgradeNudge>> };
 const OPS = new Set<AiOperation>(["OFFER_INTELLIGENCE","CV_INTELLIGENCE","MATCHING","APPLICATION_COPILOT","APPLICATION_STRATEGY","LEARNING","INTERVIEW","CAREER_COMPANION","NOTIFICATION"]);
 const normalize=(v:string)=>{const x=v.toUpperCase() as AiOperation; return OPS.has(x)?x:null};
-const planOf=(s:any):AiPlan=>{const p=String(s?.planCode||s?.plan||"FREE"); return (["FREE","START","PREMIUM","PRO"] as string[]).includes(p)?p as AiPlan:"FREE"};
 const sha=(v:unknown)=>crypto.createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const redactPII=(v:string)=>v.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]").replace(/(?:\+?\d[\d\s().-]{7,}\d)/g,"[phone]");
 const maxFor=(op:AiOperation,key:string)=>op==="CV_INTELLIGENCE"&&key==="cvText"?16000:4000;
@@ -24,29 +24,74 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
   const op=normalize(raw); if(!op)return {ok:false,status:400,message:"Opération IA inconnue."};
   const auth=await getAuthUser(req); if(!auth)return {ok:false,status:401,message:"Session requise."};
   const sb=adminClient(); const user=await ensureUser(sb,auth);
-  const {data:sub}=await sb.from("Subscription").select("planCode,status").eq("userId",user.id).in("status",["ACTIVE","TRIAL"]).order("createdAt",{ascending:false}).limit(1).maybeSingle();
-  const plan=planOf(sub),cost=AI_OPERATION_COST[op],quota=AI_CREDITS_BY_PLAN[plan];
+  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const authorization=req.headers.get("authorization");
+  if(!supabaseUrl || !supabaseKey || !authorization) return {ok:false,status:500,message:"Runtime Supabase IA non configuré."};
+  const product=user.role==="RECRUITER"?"RECRUITER":"TALENT";
+  const plan:AiPlan=await getActivePlanCode(sb,user.id,product);
+  const cost=AI_OPERATION_COST[op],quota=AI_CREDITS_BY_PLAN[plan];
   const safeInput=sanitizeInput(op,input);
   const built=await buildJiaContext(sb,user.id,{operation:op,input:safeInput});
   if(built.error||!built.context)return {ok:false,status:500,message:built.error||"Contexte J’IA indisponible."};
   const context=built.context;
   const started=Date.now(),requestHash=sha({op,input:safeInput,context:{profile:context.profile,skills:context.skills,experiences:context.experiences,memory:context.memory,behavior:context.behavior}});
-  const {data:reservation,error:reservationError}=await sb.rpc("reserve_ai_credit",{p_user_id:user.id,p_plan_code:plan,p_operation:op,p_cost:cost,p_request_hash:requestHash});
+  const before=await sb.from("AiUsage").select("id").eq("userId",user.id).eq("requestHash",requestHash).maybeSingle();
+  if(before.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
+  const reserve=()=>sb.rpc("reserve_ai_credit",{p_user_id:user.id,p_plan_code:plan,p_operation:op,p_cost:cost,p_request_hash:requestHash});
+  const {data:reservation,error:reservationError}=await reserve();
   if(reservationError)return {ok:false,status:500,message:reservationError.message};
-  const row=Array.isArray(reservation)?reservation[0]:reservation;
+  let row=Array.isArray(reservation)?reservation[0]:reservation;
   if(!row?.allowed){
     const upgradeSuggestion = await maybeCreateJiaUpgradeNudge(sb,user.id,plan,"AI_CREDITS",`La tâche demandée nécessite encore des crédits IA, mais le quota de ta formule est atteint.`,`Continuer les analyses J’IA au-delà du quota inclus`,plan === "FREE" ? "START" : plan === "START" ? "PREMIUM" : "PRO");
     const quotaMessage = plan === "FREE" ? `Le bonus J’IA de bienvenue est épuisé (${Number(row?.used_credits||0)}/${quota} crédits).` : `Quota IA mensuel atteint (${Number(row?.used_credits||0)}/${quota} crédits).`;
     return {ok:false,status:429,message:quotaMessage,upgradeSuggestion};
   }
-  const usageId=String(row.usage_id);
-  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL; const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; const authorization=req.headers.get("authorization");
-  if(!supabaseUrl||!supabaseKey||!authorization)return {ok:false,status:500,message:"Runtime Supabase IA non configuré."};
-  const providerResponse=await fetch(`${supabaseUrl.replace(/\/$/,"")}/functions/v1/ai-core`,{method:"POST",headers:{Authorization:authorization,apikey:supabaseKey,"Content-Type":"application/json"},body:JSON.stringify({operation:op,input:safeInput,context,priority:"BALANCED"}),cache:"no-store",signal:AbortSignal.timeout(35000)});
-  const orchestration=await providerResponse.json().catch(()=>({}));
-  if(!providerResponse.ok||!orchestration?.ok)return {ok:false,status:502,message:String(orchestration?.message||"Runtime IA indisponible.").slice(0,300)};
-  const {error:updateError}=await sb.from("AiUsage").update({provider:orchestration.provider,model:orchestration.model,latencyMs:Date.now()-started,success:true}).eq("id",usageId).eq("userId",user.id);
-  if(updateError)return {ok:false,status:500,message:updateError.message};
+  if(!row.usage_id) return {ok:false,status:503,message:"Réservation J’IA non confirmée."};
+  let usageId=String(row.usage_id);
+  // The SQL quota counts every row, including RESERVED. On a failed response
+  // release just the provisional row. A concurrent success must never be undone.
+  async function unavailable():Promise<GatewayResult>{
+    if(before.data?.id===usageId) return {ok:false,status:502,message:"Runtime IA indisponible."};
+    const {error}=await sb.from("AiUsage").delete()
+      .eq("id",usageId).eq("userId",user.id).eq("requestHash",requestHash)
+      .eq("provider","RESERVED").eq("model","reservation-v1");
+    if(error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
+    return {ok:false,status:502,message:"Runtime IA indisponible."};
+  }
+  let orchestration:any;
+  try {
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,"")}/functions/v1/ai-core`,{
+      method:"POST",headers:{Authorization:authorization,apikey:supabaseKey,"Content-Type":"application/json"},
+      body:JSON.stringify({operation:op,input:safeInput,context,priority:"BALANCED"}),
+      cache:"no-store",redirect:"error",signal:AbortSignal.timeout(35000)
+    });
+    if(!response.ok) return unavailable();
+    orchestration=await response.json();
+  } catch {
+    return unavailable();
+  }
+  if(orchestration?.ok!==true || typeof orchestration.provider!=="string" ||
+     !orchestration.provider.trim() || orchestration.provider==="RESERVED" ||
+     (orchestration.userId && orchestration.userId!==auth.id) ||
+     !orchestration.output || typeof orchestration.output!=="object" ||
+     !Object.keys(orchestration.output).length) return unavailable();
+
+  const finish=()=>sb.from("AiUsage").update({
+    provider:orchestration.provider,model:orchestration.model,latencyMs:Date.now()-started,success:true
+  }).eq("id",usageId).eq("userId",user.id).eq("requestHash",requestHash).select("id").maybeSingle();
+  let settled=await finish();
+  if(!settled.error && !settled.data){
+    // An overlapping failed attempt released our shared reservation. Recheck
+    // the quota once, using the same idempotency key, without calling AI twice.
+    const retry=await reserve();
+    if(retry.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
+    row=Array.isArray(retry.data)?retry.data[0]:retry.data;
+    if(!row?.allowed || !row.usage_id) return {ok:false,status:429,message:"Crédits J’IA indisponibles."};
+    usageId=String(row.usage_id);
+    settled=await finish();
+  }
+  if(settled.error || settled.data?.id!==usageId) return {ok:false,status:503,message:"Crédit J’IA non confirmé."};
   const output:any=orchestration.output&&typeof orchestration.output==="object"?orchestration.output:{};
   const confidence=output.confidence==="HIGH"||output.confidence==="MEDIUM"||output.confidence==="LOW"?output.confidence:"MEDIUM";
   const traceBase={userId:user.id,actorRole:String(user.role),entityType:"AI_OPERATION",entityId:usageId,confidence,evidence:[{operation:op,provider:orchestration.provider,model:orchestration.model,requestHash,memorySignals:context.memory.length,eventSignals:context.behavior.eventCount}],metadata:{operation:op,credits:cost,attempts:orchestration.attempts,fallbackUsed:orchestration.fallbackUsed,latencyMs:Date.now()-started}};

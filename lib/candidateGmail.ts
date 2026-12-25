@@ -84,6 +84,7 @@ export async function exchangeCode(code: string, request: NextRequest) {
       grant_type: "authorization_code",
     }),
     cache: "no-store",
+    redirect: "error",
   });
   const json = await response.json().catch(() => ({}));
   if (!response.ok || !json.access_token) throw new Error(`Google OAuth token error (${response.status}).`);
@@ -91,13 +92,20 @@ export async function exchangeCode(code: string, request: NextRequest) {
 }
 
 export async function gmailProfile(accessToken: string) {
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+  // users.getProfile requires additional mailbox permissions. Identify the
+  // account with the OpenID email grant requested alongside gmail.send.
+  const response = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
     headers: { Authorization: `Bearer ${accessToken}` },
+    redirect: "error",
     cache: "no-store",
   });
   const json = await response.json().catch(() => ({}));
-  if (!response.ok || !json.emailAddress) throw new Error("Impossible de vérifier le compte Gmail.");
-  return { email: String(json.emailAddress) };
+  const email = typeof json?.email === "string" ? json.email.trim() : "";
+  if (!response.ok || typeof json?.sub !== "string" || !json.sub.trim() ||
+      json.email_verified !== true || !/^[^\s@]+@[^\s@]+$/.test(email)) {
+    throw new Error("Impossible de vérifier le compte Gmail.");
+  }
+  return { email };
 }
 
 export function encryptToken(value: string) {

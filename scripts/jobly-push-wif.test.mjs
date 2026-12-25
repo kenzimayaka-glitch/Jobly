@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {POST} from "../app/api/cron/jobly-notifications/validate/route.ts";
 import {runPushNotifications} from "../lib/jobly-notification-worker.ts";
 
 // All identity strings below are synthetic, except for the public Vercel IDs
@@ -57,11 +58,13 @@ function setup(t, override={}, fault="") {
       if(fault==="network")throw Error("private-provider-error");
       return Response.json(exchange);
     }
-    if(url===iam) {
+    if(url===iam || url===iam.replace("jobly-test-host", "jobly-276db")) {
       if(fault==="denied")return Response.json({error:"private-provider-error"},{status:403});
       if(fault==="expired")return Response.json({accessToken:"stale",expireTime:"2024-01-01T00:00:00Z"});
       return Response.json({accessToken:"fixture-sender",expireTime:new Date(Date.now()+590_000).toISOString()});
     }
+    if(url===fcm && fault==="fcm-denied")return Response.json({error:"private-provider-error"},{status:403});
+    if(url===fcm && fault==="foreign")return Response.json({name:"projects/other/messages/test"});
     if(url===fcm)return Response.json({name:"projects/jobly-276db/messages/test"});
     throw Error("Unexpected URL");
   });
@@ -141,5 +144,66 @@ for(const fault of ["refused","invalid","network","denied","expired"]){
     const {db,events}=setup(t,{},fault);
     await assert.rejects(()=>runPushNotifications(db,token()),{message:"FCM federation unavailable"});
     assert.deepEqual(events,["denied","expired"].includes(fault)?[sts,iam]:[sts]);
+  });
+}
+
+const validationSecret = "test-only-r03-validation-credential";
+const validationEnv = {
+  JOBLY_NOTIFICATIONS_ENABLED: "false",
+  JOBLY_FCM_WIF_PROJECT_ID: "jobly-276db",
+  JOBLY_FCM_WIF_PROJECT_NUMBER: "158734275847",
+  JOBLY_FCM_VALIDATION_SECRET: validationSecret,
+};
+function validate({secret = validationSecret, subject = token(), query = "", body} = {}) {
+  return POST(new Request("https://jobly-c0651.vercel.app/api/cron/jobly-notifications/validate" + query, {
+    method: "POST", body, headers: {authorization: "Bearer " + secret, "x-vercel-oidc-token": subject},
+  }));
+}
+
+test("R03 dry run never enables the queue or accepts a target", async t => {
+  const {db,calls,events} = setup(t, validationEnv);
+  assert.equal((await runPushNotifications(db, token())).enabled, false);
+  assert.deepEqual(events, []);
+  const response = await validate();
+  assert.equal(response.status, 204);
+  assert.equal(await response.text(), "");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(events, [sts, iam.replace("jobly-test-host", "jobly-276db"), fcm]);
+  assert.equal(JSON.parse(calls[0].opts.body).audience,
+    "//iam.googleapis.com/projects/158734275847/locations/global/workloadIdentityPools/jobly-fcm-prod/providers/vercel-jobly");
+  const {opts} = calls[2];
+  assert.equal(opts.method, "POST");
+  assert.equal(opts.redirect, "error");
+  assert.equal(opts.headers.Authorization, "Bearer fixture-sender");
+  const payload = JSON.parse(opts.body);
+  assert.match(payload.message.topic, /^jobly-ci-[0-9a-f-]{36}$/);
+  assert.deepEqual(payload, {validate_only:true, message:{topic:payload.message.topic, data:{probe:"validation"}}});
+});
+
+test("R03 dry run refuses missing gates, foreign identities and caller payloads before Google", async t => {
+  const {events} = setup(t, validationEnv);
+  assert.equal((await validate({secret:"wrong"})).status, 401);
+  assert.equal((await validate({body:"{}"})).status, 400);
+  assert.equal((await validate({query:"?topic=other"})).status, 400);
+  assert.equal((await validate({subject:token({project:"other"})})).status, 503);
+  for (const override of [
+    {JOBLY_FCM_VALIDATION_SECRET:""}, {CRON_SECRET:validationSecret},
+    {JOBLY_NOTIFICATIONS_CRON_SECRET:validationSecret}, {JOBLY_NOTIFICATIONS_ENABLED:"true"},
+    {JOBLY_NOTIFICATIONS_ENABLED:""}, {JOBLY_FCM_WIF_PROJECT_ID:"other-project"},
+    {JOBLY_FCM_WIF_PROJECT_NUMBER:"123456789123"}, {JOBLY_FCM_AUTH_MODE:"disabled"},
+    {JOBLY_FCM_SERVICE_ACCOUNT_JSON:"ambiguous"}, {VERCEL_ENV:"preview"},
+  ]) {
+    process.env = {...env, ...validationEnv, ...override};
+    assert.ok([404,503].includes((await validate()).status));
+  }
+  assert.deepEqual(events, []);
+});
+
+for (const fault of ["refused","denied","expired","fcm-denied","foreign"]) {
+  test("R03 dry run returns no provider data on failure " + fault, async t => {
+    setup(t, validationEnv, fault);
+    const response = await validate();
+    assert.equal(response.status, 503);
+    assert.equal(await response.text(), "");
   });
 }

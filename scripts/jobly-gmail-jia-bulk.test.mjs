@@ -82,8 +82,14 @@ function fixture(user=talent){
       const refresh=init.body.get("grant_type")==="refresh_token";
       if(refresh)assert.equal(init.body.get("refresh_token"),"sim-refresh");
       else assert.equal(init.body.get("redirect_uri"),base+"/api/talent/gmail/callback");
-      return Response.json({access_token:refresh?"sim-next":"sim-access",refresh_token:"sim-refresh",
-        expires_in:3600,scope:"openid email https://www.googleapis.com/auth/gmail.send"});
+      return Response.json({access_token:refresh?"sim-next":"sim-access",refresh_token:state.omitRefresh?undefined:"sim-refresh",
+        expires_in:3600,scope:state.scopes??"openid email https://www.googleapis.com/auth/gmail.send"});
+    }
+    if(u.host==="openidconnect.googleapis.com"){
+      assert.equal(path,"/v1/userinfo");
+      assert.equal(new Headers(init.headers).get("authorization"),"Bearer sim-access");
+      assert.equal(init.redirect,"error");
+      return Response.json(state.identity??{sub:"first",email:talent.email,email_verified:true});
     }
     if(u.host==="fixture.invalid" && path==="/functions/v1/ai-core"){
       assert.equal(JSON.parse(init.body).operation,"CEO_CHAT");
@@ -93,7 +99,7 @@ function fixture(user=talent){
     assert.equal(u.host,"gmail.googleapis.com");
     assert.equal(init.method??"GET","GET","No message sending transport in this suite");
     assert.equal(new Headers(init.headers).get("authorization"),"Bearer "+(state.refresh?"sim-next":"sim-access"));
-    if(path.endsWith("/profile"))return Response.json({emailAddress:talent.email});
+    if(path.endsWith("/profile"))return Response.json({message:"Insufficient Gmail scope"},{status:403});
     if(path.endsWith("/messages")){
       assert.equal(u.searchParams.get("q"),"has:attachment filename:pdf newer_than:90d");
       return Response.json({messages:state.messages.map(({id})=>({id}))});
@@ -148,9 +154,9 @@ function fixture(user=talent){
   return Object.assign(state,{call,connect});
 }
 
-function pdf(){
+function pdf(options={}){
   return new Promise((resolve,reject)=>{
-    const doc=new PDFDocument({compress:false}),chunks=[];
+    const doc=new PDFDocument({compress:false,...options}),chunks=[];
     doc.on("data",part=>chunks.push(part));
     doc.on("end",()=>resolve(Buffer.concat(chunks)));
     doc.on("error",reject);
@@ -187,7 +193,7 @@ test("Talent OAuth uses the configured origin, consent and minimal scope, persis
   f.user=talent;
   await f.call("talent/gmail/status","DELETE");
   assert.equal(f.tables.CandidateGmailConnection.length,0);
-  assert.deepEqual(f.calls.map(x=>x.path),["/token","/gmail/v1/users/me/profile"]);
+  assert.deepEqual(f.calls.map(x=>x.path),["/token","/v1/userinfo"]);
 });
 
 test("Cancelled or incomplete Gmail consent never exchanges a code",async()=>{
@@ -398,4 +404,63 @@ test("A non-PDF Gmail part is never returned under the PDF media type",async()=>
   f.tables.Application.push({id:"demo",sourceType:"GMAIL",sourceRecruiterUserId:"hiring",sourceMessageId:"x",sourceAttachmentId:"part"});
   f.pdf=Buffer.from("Unexpected content");
   assert.equal((await f.call("recruiter/gmail/attachment?applicationId=demo")).status,415);
+});
+
+async function grant(f){
+  const auth=location(await f.call("talent/gmail/connect"));
+  const result=await f.call("talent/gmail/callback?code=fixture&state="+encodeURIComponent(auth.searchParams.get("state")));
+  assert.match(result.headers.get("cache-control"),/no-store/);
+  assert.equal(result.headers.get("referrer-policy"),"no-referrer");
+  assert.equal(location(result).origin,base);
+  return location(result).searchParams;
+}
+
+test("Declining gmail.send leaves the private mailbox link unchanged",async()=>{
+  const f=fixture();
+  f.scopes="openid email profile";
+  assert.equal((await grant(f)).get("reason"),"send_permission_required");
+  assert.deepEqual(f.calls.map(x=>x.path),["/token"]);
+  assert.equal(f.tables.CandidateGmailConnection.length,0);
+});
+
+test("Google responses with an unverified or incomplete identity do not connect Gmail",async()=>{
+  for(const identity of [{sub:"a",email:talent.email,email_verified:false},{email:talent.email,email_verified:true},
+    {sub:"a",email:"",email_verified:true}]){
+    const f=fixture();
+    f.identity=identity;
+    assert.equal((await grant(f)).get("gmail"),"error");
+    assert.equal(f.tables.CandidateGmailConnection.length,0);
+  }
+});
+
+test("Google reauthorization without refresh preserves only the same account's grant",async()=>{
+  const f=fixture();
+  assert.equal((await grant(f)).get("gmail"),"connected");
+  const original=f.tables.CandidateGmailConnection[0].encryptedRefreshToken;
+  assert.ok(original);
+  f.omitRefresh=true;
+  assert.equal((await grant(f)).get("gmail"),"connected");
+  assert.equal(f.tables.CandidateGmailConnection[0].encryptedRefreshToken,original);
+  f.identity={sub:"second",email:"other@example.invalid",email_verified:true};
+  assert.equal((await grant(f)).get("gmail"),"connected");
+  assert.equal(f.tables.CandidateGmailConnection.length,1);
+  assert.equal(f.tables.CandidateGmailConnection[0].encryptedRefreshToken,null);
+});
+
+test("One damaged, protected or oversized PDF does not prevent the next CV from being imported",async()=>{
+  const f=fixture(recruiter);
+  assert.equal((await f.connect()).status,200);
+  const data=bytes=>bytes.toString("base64url");
+  f.messages=[
+    mail("damaged",{data:data(Buffer.from("%PDF-1.4\ninvalid\n%%EOF"))}),
+    mail("protected",{data:data(await pdf({userPassword:"test-only"}))}),
+    mail("oversized",{attachmentId:"skip",size:12*1024*1024+1}),
+    mail("valid",{data:data(await pdf())})
+  ];
+  const response=await f.call("recruiter/gmail/import","POST");
+  assert.equal(response.status,200);
+  const result=await response.json();
+  assert.deepEqual([result.scanned,result.skipped,result.imported],[4,3,1]);
+  assert.deepEqual(f.tables.Application.map(x=>x.sourceMessageId),["valid"]);
+  assert.equal(f.calls.some(x=>x.path.endsWith("/attachments/skip")),false);
 });

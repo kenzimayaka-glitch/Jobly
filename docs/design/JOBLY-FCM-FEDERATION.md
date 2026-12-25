@@ -62,3 +62,12 @@ Sur GitHub Actions, exécuter `scripts/jobly-push-wif.test.mjs` avec le chargeur
 Le passage de `JOBLY_NOTIFICATIONS_ENABLED` à `true` démarre aussi les rappels et l’analyse de correspondance. Avant toute activation générale, vérifier la délégation avec un contrôle FCM `validate_only` et une cible d’essai autorisée, puis qualifier un envoi isolé vers un téléphone consentant. La route cron habituelle traite la file de production, elle ne fournit pas de filtre de test individuel.
 
 Pour revenir en arrière, redéployer avec `JOBLY_NOTIFICATIONS_ENABLED=false`. Pour couper uniquement l’émission, redéployer avec `JOBLY_FCM_AUTH_MODE=disabled`. Révoquer la délégation du compte de service et le droit FCM si nécessaire. Les messages en attente restent en base.
+
+## R03 • Contrôle GitHub Actions de l’émetteur dédié à Jobly
+
+Le workflow `jobly-commercial-fcm-sender.yml` qualifie uniquement l’identité déjà autorisée dans le projet Firebase Jobly lui-même. Il n’accorde aucun droit et ne configure aucun projet de facturation. Un fournisseur hébergé dans un autre projet reste hors périmètre pour cette recette.
+
+1. Côté serveur, la recette exige le projet émetteur `jobly-276db`, son numéro `158734275847`, le mode `vercel-wif`, la fédération dédiée décrite ci-dessus, `JOBLY_NOTIFICATIONS_ENABLED=false` explicite et l’absence de compte JSON.
+2. Seule la route POST `/api/cron/jobly-notifications/validate` accepte le secret dédié `JOBLY_FCM_VALIDATION_SECRET`. Cette valeur aléatoire de 32 à 128 caractères URL-safe doit être distincte de tout secret cron, injectée dans Vercel Production et GitHub Actions, puis retirée après la qualification. Sans elle, la route renvoie 404. Ne jamais copier un secret cron ou une clé Google dans GitHub pour cette recette.
+3. Une fois la route déployée et la configuration en place, la variable GitHub `JOBLY_FCM_VALIDATION_READY=true` autorise l’appel sur les changements ciblés de la branche de recette. Un job ignoré et les tests simulés de `scripts/jobly-push-wif.test.mjs` ne constituent aucune preuve d’autorisation Google.
+4. Seul un code 204 atteste que Google a accepté la validation à cet instant. Le contrôle crée un sujet aléatoire sans abonné connu, impose [validate_only](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages/send), n’accepte aucun destinataire et n’ouvre aucune connexion à la base Jobly. La réception physique et l’activation de la file restent distinctes.

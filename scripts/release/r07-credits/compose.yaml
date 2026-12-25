@@ -1,0 +1,38 @@
+# Disposable services with no published ports, host credentials or external routing.
+networks:
+  default:
+    internal: true
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: jobly_r07_ci
+      POSTGRES_PASSWORD: disposable-ci-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d jobly_r07_ci"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+  rest:
+    image: postgrest/postgrest:v14.18
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://ci_rest:disposable-ci-only@db:5432/jobly_r07_ci
+      PGRST_DB_ANON_ROLE: service_role
+      PGRST_DB_SCHEMAS: public
+      PGRST_LOG_LEVEL: error
+  verify:
+    image: node:24-bookworm-slim
+    working_dir: /jobly
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ../../../lib:/jobly/lib:ro
+      - ../../../node_modules:/jobly/node_modules:ro
+      - ./gateway.test.mjs:/jobly/gateway.test.mjs:ro
+    command: ["node", "--test", "--test-reporter=spec", "gateway.test.mjs"]

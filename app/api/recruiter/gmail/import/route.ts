@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       if(existing.error)throw new Error(existing.error.message);
       if ((existing.data || []).length) { skipped++; continue; }
       const msgRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}?format=full`, { headers: { Authorization: `Bearer ${token}` } });
-      const message = await msgRes.json(); if (!msgRes.ok) { skipped++; continue; }
+      const message = await msgRes.json(); if (!msgRes.ok || message?.id !== messageId) { skipped++; continue; }
       const sender = header(message, "From");
       const senderEmail = (sender.match(/<([^>]+)>/)?.[1] || sender).trim().toLowerCase();
       const subject = header(message, "Subject");
@@ -37,15 +37,28 @@ export async function POST(req: NextRequest) {
       const pdf = parts.find((p: any) => String(p.filename || "").toLowerCase().endsWith(".pdf") && (p.body?.attachmentId || p.body?.data));
       if (!pdf || !senderEmail || senderEmail === String(context.user.email || "").toLowerCase()) { skipped++; continue; }
 
-      let pdfBytes: Buffer;
+      if (Number(pdf.body.size) > 12 * 1024 * 1024) { skipped++; continue; }
+      let encoded: unknown = pdf.body.data;
       if (pdf.body.attachmentId) {
         const attRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(pdf.body.attachmentId)}`, { headers: { Authorization: `Bearer ${token}` } });
         const attachment = await attRes.json(); if (!attRes.ok || !attachment.data) { skipped++; continue; }
-        pdfBytes = b64urlToBuffer(attachment.data);
-      } else pdfBytes = b64urlToBuffer(pdf.body.data);
+        encoded = attachment.data;
+      }
+      if (typeof encoded !== "string" || !encoded || encoded.length > 16 * 1024 * 1024) { skipped++; continue; }
+      const pdfBytes = b64urlToBuffer(encoded);
       if(pdfBytes.length>12*1024*1024||pdfBytes.subarray(0,5).toString("ascii")!=="%PDF-"){skipped++;continue;}
       // Load the native PDF parser only after authorization and a validated PDF.
-      const cvText = await extractRecruiterPdfText(pdfBytes); if (cvText.length < 80) { skipped++; continue; }
+      let cvText: string;
+      try {
+        cvText = await extractRecruiterPdfText(pdfBytes);
+      } catch (error) {
+        // One damaged or password-protected CV must not discard the rest of the batch.
+        // An unavailable parser or other infrastructure failure still fails the job.
+        if (!(error instanceof Error) || !["InvalidPDFException", "PasswordException", "FormatError"].includes(error.name)) throw error;
+        skipped++;
+        continue;
+      }
+      if (cvText.length < 80) { skipped++; continue; }
 
       const job = jobs.find((j: any) => subject.toLowerCase().includes(String(j.title || "").toLowerCase())) || jobs.find((j: any) => cvText.toLowerCase().includes(String(j.title || "").toLowerCase()));
       const score = job ? calculateATSScore(cvText, `${job.title}\n${job.description}`).score : null;
