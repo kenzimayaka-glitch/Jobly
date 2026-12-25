@@ -1,0 +1,53 @@
+name: JOBLY • Cohérence des 117 lignes de continuité
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-117-register.yml
+      - docs/design/JOBLY-117-AUDIT-20261225.md
+      - docs/design/JOBLY-117-QA-20261224.md
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  register:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Contrôler identifiants, routes et références
+        run: |
+          python3 - <<'PY'
+          import json, re, pathlib, os, csv
+          root = pathlib.Path('docs/design')
+          def rows(name):
+              return [[v.strip() for v in line.split('|')[1:-1]] for line in (root/name).read_text().splitlines() if line.startswith('| J-')]
+          origin=rows('JOBLY-117-QA-20261224.md')
+          report='JOBLY-117-AUDIT-20261225.md'
+          current=rows(report)
+          assert len(current)==len(origin)==117
+          ids=['J-%03d'%i for i in range(1,118)]
+          assert [r[0] for r in current]==ids
+          assert sorted(r[:2] for r in origin)==[r[:2] for r in current]
+          assert all(len(r)==7 and all(r) for r in current)
+          routes={r[1].strip(chr(96)) for r in current}
+          catalog=json.loads((root/'native-route-register-20261210.json').read_text())
+          assert len(routes)==117 and routes=={entry['route'] for entry in catalog['pages']}
+          text=(root/report).read_text()
+          assert '{{' not in text
+          assert all(len(re.findall(r'^\| R%02d '%i,text,re.M))==1 for i in range(1,12))
+          with open('JOBLY-117-registre.tsv','w',newline='') as f:
+              writer=csv.writer(f,delimiter='\t')
+              writer.writerow(['ID','Route','Composant','Fonction','Contrôle','Portée','Limite'])
+              writer.writerows(current)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('117 identifiants associés à 117 routes du registre initial. Les 11 réserves sont suivies. Contrôle de cohérence documentaire uniquement.\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JOBLY-117-registre
+          path: JOBLY-117-registre.tsv
+          if-no-files-found: error
+          retention-days: 14

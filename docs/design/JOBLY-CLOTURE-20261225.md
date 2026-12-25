@@ -1,3 +1,5 @@
+> **Reprise du 25 décembre 2026, branche `qa/jobly-commercial-20261225`.** Le [registre actualisé et la décision R01 à R11](JOBLY-117-AUDIT-20261225.md) recensent les modifications Android, les API complémentaires et les validations GitHub Actions. La suite de ce document conserve le relevé antérieur et ses références. Les changements de la branche de recette restent à déployer.
+
 # JOBLY Android • Décision de diffusion du 25 décembre 2026
 
 **Diffusion commerciale suspendue.** Sur les dix premières réserves, deux sont validées dans leur périmètre, six sont partielles et deux restent bloquées. R11 est réservé au test physique du propriétaire. Aucune condition d’exploitation n’est transférée sur R11.
