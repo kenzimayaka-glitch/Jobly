@@ -1,0 +1,48 @@
+name: JOBLY • Parcours Android ciblés du registre 117
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-117-pages.yml', 'scripts/release/pages117/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Préparer les tests à données fictives
+        run: |
+          cp scripts/release/pages117/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell wm dismiss-keyguard
+            gradle -p apps/android --no-daemon --console=plain -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.CommercialDeskActionsTest,com.jobly.android.JoblySharingAndGroupTest,com.jobly.android.JoblySelectedFieldTest,com.jobly.android.DeskPartnerRecruiterTest :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JOBLY-117-android-xml
+          path: apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml
+          retention-days: 7
