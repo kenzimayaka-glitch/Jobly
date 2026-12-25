@@ -42,8 +42,9 @@ class RecruiterPublicationWireTest {
         ui.waitForIdle()
     }
     private fun fill(index: Int, value: String) {
-        ui.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextReplacement(value)
-            .assertTextContains(value)
+        val field = ui.onAllNodes(hasSetTextAction())[index].performScrollTo()
+        field.performTextReplacement(value)
+        field.assertTextContains(value)
     }
     private fun readOffer(id: String, status: String, expectedTitle: String = revised) {
         val row = runBlocking { session.call("/recruiter/jobs/"+id).getJSONObject("job") }
