@@ -254,6 +254,7 @@ internal class DeskLanguage(val english:Boolean){
                 "admin"->t("Administration","Administration")
                 else->t("Espace partenaire","Partner workspace")
             },color=MaterialTheme.colorScheme.primary)
+            if(session.role=="admin")AdminCounts(session,t)
             Spacer(Modifier.height(18.dp))
             Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}
         }
@@ -290,6 +291,24 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
     Desk.SPACES->data.rows("workspaces")
     else->emptyList()
 }
+internal fun searchKey(value:String):String =
+    java.text.Normalizer.normalize(value.trim().lowercase(java.util.Locale.ROOT),java.text.Normalizer.Form.NFD)
+        .filterNot { it.category==CharCategory.NON_SPACING_MARK }
+
+internal fun matchesDeskRow(page:Desk,r:JSONObject,needle:String,filter:String,t:DeskLanguage):Boolean{
+    val status=r.field("status")
+    if(filter.isNotEmpty() && filter!=status)return false
+    if(needle.isEmpty())return true
+    val fields=mutableListOf(entryTitle(page,r),status,statusLabel(status,t))
+    for(key in listOf("companyName","jobTitle","location","headline","body","accountType"))fields.add(r.field(key))
+    if(page==Desk.FILES || page==Desk.LISTINGS || page==Desk.PROCESS){
+        r.optJSONObject("job")?.let{job->
+            for(key in listOf("title","companyName","location"))fields.add(job.field(key))
+        }
+    }
+    return fields.any{searchKey(it).contains(needle)}
+}
+
 private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     Desk.EVENTS->r.field("title")
     Desk.GROUPS->r.field("name")
@@ -317,7 +336,9 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     var revision by remember{mutableIntStateOf(0)}
     val saved=session.positions[page]
-    var number by remember{mutableIntStateOf(saved?.first?:1)}
+    var number by remember{mutableIntStateOf(if(page==Desk.PEOPLE)1 else saved?.first?:1)}
+    var talentSearch by remember{mutableStateOf("")}
+    var talentInput by remember{mutableStateOf("")}
     var query by remember{mutableStateOf(saved?.second.orEmpty())}
     var filter by remember{mutableStateOf(saved?.third.orEmpty())}
     DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
@@ -330,7 +351,14 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     var saving by remember{mutableStateOf(false)}
     var creating by remember{mutableStateOf(page==Desk.NEW)}
     val scope=rememberCoroutineScope()
-    val state=rememberLazyListState()
+    val offset=session.listOffsets[page]
+    val state=rememberLazyListState(offset?.first ?: 0,offset?.second ?: 0)
+    DisposableEffect(page,session,state){
+        onDispose{
+            if(session.role.isNotEmpty())
+                session.listOffsets[page]=state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
+        }
+    }
     val write:(suspend ()->Unit)->Unit={task->
         if(!saving){
             saving=true
@@ -354,7 +382,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         data=null
         error=""
         try{
-            val reply=session.readDesk(page,number)
+            val reply=session.readDesk(page,number,talentSearch)
             rows=records(page,reply)
             data=reply
         }catch(e:CancellationException){throw e}
@@ -381,27 +409,42 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(notice.isNotBlank())DeskNotice(notice)
             if(page==Desk.NEW||page==Desk.OFFERS)JobForm(session,t,row,saving,write)
             else if(page==Desk.SUPPORT)TicketForm(session,t,row,saving,write)
+            else if(page==Desk.JOURNEY && creating)DeskGoalForm(session,t,saving,write)
+            else if(page==Desk.CODES && creating)AdminPromo(session,t,saving,write)
             else if(row!=null)DeskDetail(session,t,page,row,saving,write,expired,open)
         }
         return
     }
     val searchable=page in listOf(Desk.AMOB,Desk.RSET,Desk.EVENTS,Desk.GROUPS,Desk.DEALS,Desk.CAMPUS,Desk.PROGRAMS,Desk.RADAR,Desk.JOURNEY,Desk.LISTINGS,Desk.PROCESS,Desk.REPORTS,Desk.CODES,Desk.MODERATION,Desk.MANUAL,Desk.SMS,Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
-    val shown=remember(query,filter,rows){
-        rows.filter{r->
-            val text=listOf(entryTitle(page,r),r.field("companyName"),r.field("jobTitle"),r.field("location"),r.field("headline"),r.field("body"))
-            (filter.isBlank()||r.field("status")==filter) && text.any{it.contains(query.trim(),true)}
-        }
+    val shown=remember(query,filter,rows,t){
+        val needle=searchKey(query)
+        rows.filter{r->matchesDeskRow(page,r,needle,filter,t)}
     }
     LazyColumn(Modifier.fillMaxSize().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             if(notice.isNotBlank())DeskNotice(notice)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(onClick={revision++}){Text(t("Actualiser","Refresh"))}
+                if(page==Desk.CODES)Button(onClick={notice="";creating=true}){Text(t("Créer un code","Create code"))}
                 if(page==Desk.SUPPORT)Button(onClick={notice="";creating=true}){Text(t("Nouvelle demande","New request"))}
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
         if(page==Desk.ALERTS)item{JoblyAlertPreferences(session,t)}
+        if(page==Desk.JOURNEY)item{Button(onClick={query="";filter="";notice="";creating=true}){Text(t("Nouvel objectif","New goal"))}}
+        if(page==Desk.PEOPLE && current.has("pagination"))item{
+            val term=talentInput.trim()
+            val valid=term.all{it.isLetterOrDigit() || it in " ’'-" || it.category==CharCategory.NON_SPACING_MARK} &&
+                term.split(" ").count{it.isNotBlank()}<=6
+            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,isError=!valid,
+                label={Text(t("Tous les talents visibles","All visible talent"))},
+                supportingText={Text(if(valid)t("Nom, métier ou ville","Name, occupation or city") else t("Six mots au plus, sans ponctuation spéciale.","Up to six words, no special punctuation."))})
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Button(enabled=valid,onClick={talentSearch=term;query="";filter="";number=1;revision++}){Text(t("Rechercher","Search"))}
+                if(talentSearch.isNotEmpty())TextButton(onClick={talentInput="";talentSearch="";query="";filter="";number=1;revision++}){Text(t("Tout afficher","Show all"))}
+            }
+            if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
+        }
         if(page==Desk.JOBS)item{OfferLink(t){selected=it}}
         if(page==Desk.RADAR)item{
             Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
@@ -410,6 +453,13 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         if(searchable){
             item{
                 OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
+                if(query.isNotEmpty() || filter.isNotEmpty()){
+                    Text(t("Résultats sur cette page","Results on this page")+" · "+shown.size+" / "+rows.size,
+                        Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                    TextButton(onClick={query="";filter="";scope.launch{state.scrollToItem(0)}}){
+                        Text(t("Effacer la recherche et les filtres","Clear search and filters"))
+                    }
+                }
                 val statuses=rows.map{it.field("status")}.filter{it.isNotBlank()}.distinct()
                 if(statuses.isNotEmpty()||filter.isNotBlank()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     (listOf("")+statuses).forEach{status->
@@ -445,7 +495,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 }
             }
         }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
-        if((page in providerPages || page==Desk.PROGRAMS) && current.optJSONObject("pagination")!=null)item{
+        if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE) && current.optJSONObject("pagination")!=null)item{
             val paging=current.getJSONObject("pagination")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(enabled=number>1 && !saving,onClick={number--;query="";filter="";scope.launch{state.scrollToItem(0)}}){Text(t("Précédent","Previous"))}
@@ -580,7 +630,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 }
 
 @Composable private fun DeskDetail(session:JoblySession,t:DeskLanguage,page:Desk,r:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit,open:(Desk)->Unit){
-    if(page==Desk.CASES){ThreadMessages(r,t);return}
+    if(page==Desk.CASES){ThreadMessages(r,t);AdminActions(session,t,page,r,busy,write);return}
     Text(entryTitle(page,r),style=MaterialTheme.typography.headlineSmall)
     when(page){
         Desk.EVENTS->{
@@ -632,6 +682,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Desk.JOURNEY->{
             NamedValue(t("Description","Description"),r.field("description"))
             NamedValue(t("Poste visé","Target role"),r.field("targetRole"))
+            NamedValue(t("Échéance en mois","Months to goal"),r.field("horizonMonths"))
             NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
 
         }
@@ -660,12 +711,14 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue(t("Expiration","Expiry"),r.field("expiresAt"))
             NamedValue(t("Utilisations","Uses"),r.field("redemptionsCount"))
             NamedValue(t("Limite","Limit"),r.field("maxRedemptions"))
+            AdminActions(session,t,page,r,busy,write)
 
         }
         Desk.MODERATION->{
             NamedValue(t("Création","Created"),r.field("createdAt"))
             NamedValue(t("Description","Description"),r.field("description"))
             NamedValue(t("Communauté","Community"),r.optJSONObject("community")?.field("name").orEmpty())
+            AdminActions(session,t,page,r,busy,write)
         }
         Desk.MANUAL->{
             NamedValue(t("Dépôt","Submitted"),r.field("submittedAt"))
@@ -957,7 +1010,12 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     for((key,label) in mapOf("contractType" to t("Contrats","Contracts"),"location" to t("Villes","Cities"))){
                         Text(label,style=MaterialTheme.typography.titleMedium)
                         val counts=data.rows("jobs").map{it.field(key).substringBefore(",").trim()}.filter{it.isNotBlank()}.groupingBy{it}.eachCount()
-                        counts.entries.sortedByDescending{it.value}.take(10).forEach{item->
+                        val unknown=jobs.length()-counts.values.sum()
+                        if(unknown>0)Text(t("Non renseigné","Unspecified")+" · "+unknown)
+                        val ranked=counts.entries.sortedByDescending{it.value}
+                        val other=ranked.drop(10).sumOf{it.value}
+                        if(other>0)Text(t("Autres","Other")+" · "+other)
+                        ranked.take(10).forEach{item->
                             Text(item.key+" · "+item.value)
                             LinearProgressIndicator(progress={item.value.toFloat()/jobs.length().coerceAtLeast(1)},modifier=Modifier.fillMaxWidth())
                         }
@@ -1043,9 +1101,12 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     Text(step.field("action"))
                 }
                 data.strings("gap").forEach{Text(it)}
-                Button(onClick={open(Desk.BRAIN)}){Text(t.name(Desk.BRAIN))}
+                listOf(Desk.BRAIN,Desk.GAP,Desk.GPS,Desk.JOURNEY).forEach{dest->
+                    OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
+                }
             }
             Desk.BRAIN->{
+                OutlinedButton(onClick={open(Desk.JOURNEY)}){Text(t.name(Desk.JOURNEY))}
                 val context=data.optJSONObject("context")
                 for((key,title) in listOf("goals" to t("Objectifs","Goals"),"missions" to "Missions","reviews" to t("Bilans","Reviews"))){
                     Text(title,style=MaterialTheme.typography.titleLarge)
@@ -1179,6 +1240,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         NamedValue("Mode",e.field("mode"))
         NamedValue(t("Organisateur","Organizer"),e.field("organizerName"))
         NamedValue(t("Inscription","Registration"),e.field("registrationUrl"))
+        DeskEventRegistration(e,t)
         NamedValue(t("Clôture des inscriptions","Registration deadline"),e.field("registrationDeadline"))
     }
 }
@@ -1237,7 +1299,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 }
 
 
-@Composable private fun ConfirmAction(t:DeskLanguage,label:String,explanation:String,busy:Boolean,perform:()->Unit){
+@Composable internal fun ConfirmAction(t:DeskLanguage,label:String,explanation:String,busy:Boolean,perform:()->Unit){
     var show by remember{mutableStateOf(false)}
     OutlinedButton(enabled=!busy,onClick={show=true}){Text(label)}
     if(show)AlertDialog(onDismissRequest={show=false},title={Text(label)},text={Text(explanation)},
