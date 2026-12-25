@@ -41,11 +41,30 @@ cleanup(){
 trap cleanup EXIT
 await_line(){
   local label=$1
-  for _ in {1..50}; do
+  local n
+  for ((n=0; n<${2:-50}; n++)); do
     if markers | grep -Fx "$label" >/dev/null; then return 0; fi
     sleep .3
   done
   echo "Missing verified signal: $label"
+  return 1
+}
+focused(){
+  adb shell dumpsys window | awk -v component="$1" '/mCurrentFocus=/ && index($0,component) {found=1} END {exit !found}'
+}
+show_fixture(){
+  local attempt
+  for attempt in 1 2 3; do
+    adb shell input keyevent KEYCODE_HOME
+    sleep 2
+    adb logcat -b main -c
+    adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
+    if await_line "READY $lang"; then
+      sleep 3
+      if focused "$app/.TalkBackSurface"; then return 0; fi
+    fi
+    echo 'Test screen did not keep focus during reader onboarding.'
+  done
   return 1
 }
 focus_tab(){
@@ -82,17 +101,22 @@ adb shell settings get secure tts_default_synth | tr -d '\r' | grep -Fx "$app"
 adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep 'com.jobly.android'
 adb shell settings put secure enabled_accessibility_services "$component"
 adb shell settings put secure accessibility_enabled 1
-# Let Google finish its first-run onboarding before bringing our isolated fixture forward.
-sleep 15
+# Cold starts can put TrainingActivity above the app long after TTS binds.
+# First require the reader's actual TTS handshake, then leave the tutorial.
+await_line ENGINE_STARTED 240
+await_line CALLER_VALID 240
+for _ in {1..30}; do
+  if focused 'com.android.talkback/com.google.android.accessibility.talkback.trainingcommon.TrainingActivity'; then
+    echo 'TalkBack first-run tutorial has focus.'
+    break
+  fi
+  sleep .5
+done
+sleep 3
 diagnose
-adb shell input keyevent KEYCODE_HOME
-sleep 2
 report "Google TalkBack 229212fdf5842191d0a93fc95d9ca1423b346866 · API 35 · trace of synthesis requests only"
 for lang in fr en; do
-  adb logcat -b main -c
-  adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
-  await_line "READY $lang"
-  sleep 3
+  show_fixture
   diagnose
   read -r jobs career files y < <(markers | awk -v lang="$lang" '$1=="TARGETS" && $2==lang {print $3,$4,$5,$6}' | tail -1)
   [[ "$jobs $career $files $y" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]
