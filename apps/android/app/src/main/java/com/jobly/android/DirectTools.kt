@@ -250,7 +250,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                     AssignmentFiles(session,t,id,state,expired)
                 }
                 if(page==Desk.TRIPS){
-                    if(state=="IN_PROGRESS" && id.isNotBlank())TripGps(t,id,tracking==id){tracking=it}
+                    if(state=="IN_PROGRESS" && id.isNotBlank())TripGps(t,session.owner,id,tracking==id){tracking=it}
                     val destination=item.related("MobilityRequest").field("arriveeCity")
                     if(destination.isNotBlank())OutlinedButton(enabled=!busy,onClick={
                         val location=android.net.Uri.parse("geo:0,0?q="+android.net.Uri.encode(destination))
@@ -278,7 +278,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                         check(answer.field("id")==id && answer.field("status")==next)
                         if(page==Desk.TRIPS && next=="COMPLETED"){
                             if(tracking==id)tracking=null
-                            context.getSharedPreferences("trip_distance",android.content.Context.MODE_PRIVATE).edit().remove(id).apply()
+                            TripProgress(context,session.owner,id).clear()
                         }
                         state=next
                         t("Changement confirmé","Change confirmed")

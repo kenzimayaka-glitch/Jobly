@@ -13,14 +13,15 @@ class ReceiptPdfTest {
     @Test fun isolatedPages(){
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val out=ByteArrayOutputStream()
-        PdfDocument().use{pdf->
+        val pdf=PdfDocument()
+        try{
             for(i in 1..2){
                 val p=pdf.startPage(PdfDocument.PageInfo.Builder(320,480,i).create())
                 p.canvas.drawColor(if(i==1)Color.RED else Color.BLUE)
                 pdf.finishPage(p)
             }
             pdf.writeTo(out)
-        }
+        }finally{pdf.close()}
         val raw=out.toByteArray()
         runBlocking{
             for(i in 0..1){

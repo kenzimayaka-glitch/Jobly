@@ -22,12 +22,23 @@ internal fun trackedMeters(distance:Float,accuracy:Float,seconds:Float):Float {
     return if(distance>maxOf(5f,accuracy) && distance/seconds<=65f)distance else 0f
 }
 
-@Composable internal fun TripGps(t:DeskLanguage,id:String,isTracking:Boolean,select:(String?)->Unit){
+internal class TripProgress(context:Context,owner:String,id:String){
+    private val key=java.security.MessageDigest.getInstance("SHA-256").digest(("trip:"+owner+":"+id).toByteArray()).joinToString(""){"%02x".format(it)}
+    private val file=android.util.AtomicFile(java.io.File(context.noBackupFilesDir,"trip-"+key))
+    fun read():Float=runCatching{file.openRead().use{java.io.DataInputStream(it).readFloat()}}.getOrNull()?.takeIf{it.isFinite() && it>=0f}?:0f
+    fun store(value:Float){
+        val out=runCatching{file.startWrite()}.getOrNull()?:return
+        try{java.io.DataOutputStream(out).writeFloat(value);file.finishWrite(out)}catch(_:Exception){file.failWrite(out)}
+    }
+    fun clear(){file.delete()}
+}
+
+@Composable internal fun TripGps(t:DeskLanguage,owner:String,id:String,isTracking:Boolean,select:(String?)->Unit){
     val context=LocalContext.current
     val lifecycle=(LocalActivity.current as? ComponentActivity)?.lifecycle ?:return
     val manager=context.getSystemService(LocationManager::class.java)?:return
-    val prefs=remember{context.getSharedPreferences("trip_distance",Context.MODE_PRIVATE)}
-    var meters by remember(id){mutableFloatStateOf(prefs.getFloat(id,0f))}
+    val progress=remember(owner,id){TripProgress(context,owner,id)}
+    var meters by remember(id){mutableFloatStateOf(progress.read())}
     var message by remember(id){mutableStateOf("")}
     val fine=Manifest.permission.ACCESS_FINE_LOCATION
     fun start(){
@@ -47,7 +58,7 @@ internal fun trackedMeters(distance:Float,accuracy:Float,seconds:Float):Float {
             if(context.checkSelfPermission(fine)==PackageManager.PERMISSION_GRANTED)start()
             else permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION,fine))
         }
-        if(meters>0f)TextButton(onClick={meters=0f;prefs.edit().remove(id).apply()}){Text(t("Effacer la distance","Clear distance"))}
+        if(meters>0f)TextButton(onClick={meters=0f;progress.clear()}){Text(t("Effacer la distance","Clear distance"))}
         return
     }
     OutlinedButton(onClick={select(null);message=""}){Text(t("Suspendre le GPS","Pause GPS"))}
@@ -65,7 +76,7 @@ internal fun trackedMeters(distance:Float,accuracy:Float,seconds:Float):Float {
                 val delta=trackedMeters(location.distanceTo(old),maxOf(location.accuracy,old.accuracy),seconds)
                 if(delta>0){
                     meters+=delta
-                    prefs.edit().putFloat(id,meters).apply()
+                    progress.store(meters)
                 }
                 if(delta>0 || seconds>60f)prev=location
             }

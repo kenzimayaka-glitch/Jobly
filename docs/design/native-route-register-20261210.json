@@ -2225,6 +2225,16 @@
       "route": "/api/cron/jobly-notifications/validate",
       "source": "app/api/cron/jobly-notifications/validate/route.ts",
       "blob": "f5bc1b8643bc8ba6e15ef81185ba415a12ecaa76"
+    },
+    {
+      "route": "/api/events/[id]/registration",
+      "source": "app/api/events/[id]/registration/route.ts",
+      "blob": "aad0f3b9f2ca2511eb285956dd1f794009229c0b"
+    },
+    {
+      "route": "/api/mobility/partner/evidence",
+      "source": "app/api/mobility/partner/evidence/route.ts",
+      "blob": "4bb43ca17f19edc3f8300f09fc7b251a52a7ad14"
     }
   ],
   "assets": [
@@ -2305,7 +2315,7 @@
   },
   "commercialInventory": {
     "pages": 117,
-    "handlers": 224,
+    "handlers": 226,
     "qualification": "Instantané des sources du lot commercial. Les preuves métier figurent dans JOBLY-COMMERCIAL-20261225.md."
   }
 }

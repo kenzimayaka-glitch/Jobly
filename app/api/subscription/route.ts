@@ -125,6 +125,9 @@ export async function GET(request: NextRequest) {
       payment: paymentResult.data || null,
       checkout,
       entitlements: productEntitlements(productType, resolved.planCode),
+      options: Array.from(PAID_PLANS).filter(code=>productPlan(productType,code)).map(code=>({
+        code, monthly:productPrice(productType,code,"MONTHLY"), annual:productPrice(productType,code,"ANNUAL"), currency:"XAF"
+      })),
       prices: {
         monthly: effectivePlan.monthlyPriceXaf,
         annual: effectivePlan.annualPriceXaf,
@@ -188,6 +191,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(idempotency.existing.response, { status: idempotency.existing.statusCode });
     }
 
+    if (body.quotedXaf !== undefined && body.quotedXaf !== productPrice(productType,planCode,interval))
+      return jsonError("Le tarif a changé. Actualisez votre choix.",409,"PRICE_CHANGED");
     const now = new Date().toISOString();
     const expiryUpdates = await Promise.all([
       supabase.from("Subscription").update({ status: "EXPIRED", updatedAt: now })

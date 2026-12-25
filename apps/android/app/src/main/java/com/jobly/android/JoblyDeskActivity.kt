@@ -323,7 +323,11 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
     Desk.CODES->data.rows("promoCodes")
     Desk.MODERATION->data.rows("reports")
     Desk.MANUAL->data.rows("submissions")
-    Desk.SMS->data.rows("configs")
+    Desk.SMS->data.rows("configs").map{row->
+        val active=(row.opt("active")?:row.opt("isActive")) as? Boolean
+        if(active!=null)row.put("status",if(active)"ACTIVE" else "INACTIVE")
+        row
+    }
     Desk.JOBS,Desk.OFFERS->data.rows("jobs")
     Desk.MATCH->data.rows("opportunities")
     Desk.INBOX,Desk.ATS,Desk.FILES->data.rows("applications")
@@ -345,6 +349,12 @@ internal fun matchesDeskRow(page:Desk,r:JSONObject,needle:String,filter:String,t
     if(needle.isEmpty())return true
     val fields=mutableListOf(entryTitle(page,r),status,statusLabel(status,t))
     for(key in listOf("companyName","jobTitle","location","headline","body","accountType"))fields.add(r.field(key))
+    if(page==Desk.SMS)fields.add(r.field("merchantAccount"))
+    if(page==Desk.SPACES)fields.add(r.field("code"))
+    if(page==Desk.ACCOUNTS){
+        fields.add(r.field("organizationName"))
+        fields.add(r.optJSONObject("user")?.field("email").orEmpty())
+    }
     if(page==Desk.FILES || page==Desk.LISTINGS || page==Desk.PROCESS){
         r.optJSONObject("job")?.let{job->
             for(key in listOf("title","companyName","location"))fields.add(job.field(key))
@@ -465,7 +475,13 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     SideEffect { if(page==Desk.JOBS){feed.term=talentSearch;feed.alphabetical=alphabetical} }
     val shown=remember(query,filter,rows,t,alphabetical){
         val needle=searchKey(query)
-        val visible=rows.filter{r->matchesDeskRow(page,r,needle,filter,t)}
+        val visible=rows.filter{r->
+            if(page==Desk.DEALS){
+                val category=r.field("category")
+                val terms=listOf("title","city","country","category","description","location").map{r.field(it)}
+                (filter.isBlank() || category==filter) && (needle.isBlank() || terms.any{searchKey(it).contains(needle)})
+            } else matchesDeskRow(page,r,needle,filter,t)
+        }
         if(page==Desk.JOBS && alphabetical)visible.sortedBy{searchKey(it.field("title"))} else visible
     }
     LazyColumn(Modifier.fillMaxSize().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -523,10 +539,10 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         Text(t("Effacer la recherche et les filtres","Clear search and filters"))
                     }
                 }
-                val statuses=rows.map{it.field("status")}.filter{it.isNotBlank()}.distinct()
+                val statuses=rows.map{it.field(if(page==Desk.DEALS)"category" else "status")}.filter{it.isNotBlank()}.distinct()
                 if(statuses.isNotEmpty()||filter.isNotBlank()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     (listOf("")+statuses).forEach{status->
-                        FilterChip(selected=filter==status,onClick={filter=status},label={Text(if(status.isBlank())t("Tous","All") else statusLabel(status,t))})
+                        FilterChip(selected=filter==status,onClick={filter=status},label={Text(if(status.isBlank())t("Tous","All") else if(page==Desk.DEALS)status else statusLabel(status,t))})
                     }
                 }
             }
@@ -558,7 +574,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 }
             }
         }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
-        if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE || page==Desk.PAY) && current.optJSONObject("pagination")!=null)item{
+        if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE || page==Desk.ACCOUNTS || page==Desk.PAY) && current.optJSONObject("pagination")!=null)item{
             val paging=current.getJSONObject("pagination")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(enabled=number>1 && !saving,onClick={number--;query="";filter="";scope.launch{state.scrollToItem(0)}}){Text(t("Précédent","Previous"))}
@@ -570,6 +586,8 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 }
 
 private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
+    "ACTIVE"->t("Actif","Active")
+    "INACTIVE"->t("Inactif","Inactive")
     "DRAFT","DISCOVERED"->t("Brouillon","Draft")
     "PUBLISHED"->t("Publiée","Published")
     "CLOSED"->t("Clôturé","Closed")
@@ -711,7 +729,28 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             CommunityInfo(session,r,t,busy,write)
         }
         Desk.DEALS->{
-            NamedValue(t("Lieu","Location"),r.field("location"))
+            val expires=r.field("expiresAt")
+            val deadline=runCatching{java.time.Instant.parse(expires)}.getOrNull()
+            var closed by remember(r){mutableStateOf(deadline!=null && !java.time.Instant.now().isBefore(deadline))}
+            LaunchedEffect(deadline){
+                if(deadline!=null){
+                    kotlinx.coroutines.delay(java.time.Duration.between(java.time.Instant.now(),deadline).toMillis().coerceAtLeast(0))
+                    closed=true
+                }
+            }
+            NamedValue(t("Lieu","Location"),r.field("location").ifBlank{listOf(r.field("city"),r.field("country")).filter{it.isNotBlank()}.joinToString(", ")})
+            NamedValue(t("Expiration","Expiry"),expires)
+            val target=runCatching{java.net.URI(r.field("sourceUrl"))}.getOrNull()
+            val handler=androidx.compose.ui.platform.LocalUriHandler.current
+            var failed by remember(r){mutableStateOf(false)}
+            if(closed)DeskNotice(t("Ce bon plan a expiré.","This deal has expired."))
+            else if(target!=null && target.scheme.equals("https",true) && !target.host.isNullOrBlank() && target.rawUserInfo==null && (expires.isBlank() || deadline!=null)){
+                OutlinedButton(onClick={failed=runCatching{
+                    check(deadline==null || java.time.Instant.now().isBefore(deadline))
+                    handler.openUri(target.toASCIIString())
+                }.isFailure}){Text(t("Consulter sur ","View on ")+target.host)}
+                if(failed)DeskNotice(t("Lien indisponible.","Link unavailable."))
+            }
             NamedValue(t("Catégorie","Category"),r.field("category"))
             NamedValue(t("Description","Description"),r.field("description"))
 
@@ -807,7 +846,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 
         }
         Desk.SMS->{
-            NamedValue(t("Actif","Active"),r.field("isActive"))
+            NamedValue(t("Compte marchand","Merchant account"),r.field("merchantAccount"))
+            NamedValue(t("État","Status"),statusLabel(r.field("status"),t))
+            NamedValue(t("Code masqué","Masked code"),r.field("merchantCodeHint"))
             NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
 
         }
@@ -1272,6 +1313,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Text(sub?.field("status").orEmpty())
                 Text(sub?.field("currentPeriodEnd").orEmpty().take(10))
                 PlanDetails(data,t,open)
+                TalentRenewal(session,t,expired)
             }
             Desk.PAY->{
                 val totals=data.optJSONObject("totals")
@@ -1395,6 +1437,19 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
     if(error.isNotBlank())DeskNotice(error)
     posts?.let{entries->
+        var draft by remember(row){mutableStateOf("")}
+        OutlinedTextField(draft,{draft=it.take(4000)},Modifier.fillMaxWidth(),enabled=!busy,
+            label={Text(t("Votre publication","Your post"))},supportingText={Text(draft.length.toString()+" / 4000")})
+        ConfirmAction(t,t("Publier dans le groupe","Post in group"),
+            t("Ce texte sera visible dans la communauté ","This text will be visible in ")+row.field("name"),
+            busy || draft.isBlank()){
+            val content=draft.trim()
+            write{
+                val group=localId(row.getString("id"))
+                val post=session.call("/community/"+group+"/posts","POST",JSONObject().put("content",content)).getJSONObject("post")
+                check(post.field("id").isNotBlank() && post.field("communityId")==group && post.field("status")=="PUBLISHED")
+            }
+        }
         Text(t("Publications","Posts"),style=MaterialTheme.typography.titleMedium)
         if(entries.isEmpty())Text(t("Aucune publication.","No posts."))
         entries.forEach{post->

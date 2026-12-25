@@ -55,14 +55,19 @@ export async function GET(request: NextRequest) {
     if ("response" in access) return access.response;
     const { db, user: admin } = access;
 
-    const { data: managed, error } = await db.from("AdminManagedAccount")
+    const raw = request.nextUrl.searchParams.get("nativePage");
+    if (raw !== null && !/^[1-9][0-9]{0,4}$/.test(raw)) return NextResponse.json({ message: "Page invalide." }, {status:400});
+    const page=Number(raw || 1), start=(page-1)*50;
+    const query = db.from("AdminManagedAccount")
       .select("id,userId,accountType,organizationType,organizationName,website,city,country,status,createdAt")
       .eq("ownerAdminUserId", admin.id)
-      .order("createdAt", { ascending: false });
+      .order("createdAt", { ascending: false }).order("id",{ascending:true});
+    const { data: managed, error } = await (raw===null ? query : query.range(start,start+50));
     if (error) throw new Error(error.message);
-    const rows = managed || [];
+    const rows = raw===null ? (managed || []) : (managed || []).slice(0,50);
+    const meta = raw===null ? {} : {pagination:{page,hasPrevious:page>1,hasNext:(managed||[]).length>50}};
     const userIds = rows.map((row: { userId: string }) => row.userId);
-    if (!userIds.length) return NextResponse.json({ accounts: [], count: 0 });
+    if (!userIds.length) return NextResponse.json({ accounts: [], count: 0, ...meta });
 
     const { data: users, error: usersError } = await db.from("User")
       .select("id,authUserId,email,displayName,firstName,lastName,phone,role")
@@ -97,7 +102,7 @@ export async function GET(request: NextRequest) {
         } : null,
       };
     }));
-    return NextResponse.json({ accounts, count: accounts.length });
+    return NextResponse.json({ accounts, count: accounts.length, ...meta },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json({ message: error instanceof Error ? error.message : "Comptes indisponibles." }, { status: 500 });
   }

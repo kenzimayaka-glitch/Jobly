@@ -87,6 +87,10 @@ internal object JoblyApi:JoblyTransport {
             c.readTimeout=if(path=="/admin/jia/chat" || path=="/talent/cv/import")65000 else 25000
             c.useCaches=false
             c.requestMethod=method
+            if(path=="/subscription" && method=="POST"){
+                val requestId=requireNotNull(body).getString("requestId")
+                c.setRequestProperty("Idempotency-Key",java.util.UUID.fromString(requestId).toString())
+            }
             if(path=="/partner/profile" && method=="PUT")c.setRequestProperty("x-jobly-native-payout","1")
             c.setRequestProperty("Accept","application/json")
             c.setRequestProperty("Cache-Control","no-store")
