@@ -767,6 +767,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             AdminActions(session,t,page,r,busy,write)
         }
         Desk.MANUAL->{
+            EventReview(session,t,r,busy,write)
             NamedValue(t("Dépôt","Submitted"),r.field("submittedAt"))
             NamedValue(t("Montant","Amount"),r.field("amount"))
             NamedValue(t("Devise","Currency"),r.field("currency"))
@@ -1632,6 +1633,72 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         w.optJSONObject("offer")?.let{offer->
             NamedValue(t("Proposition","Offer"),offer.field("salaryProposed")+" "+offer.field("salaryCurrency"))
             NamedValue(t("Réponse avant le","Reply by"),offer.field("responseDeadline"))
+            NamedValue(t("État de l’offre","Offer status"),offer.field("status"))
+            if(offer.field("status") in setOf("SENT","COUNTERED")){
+                key(offer){
+                    var salary by remember{mutableStateOf("")}
+                    var date by remember{mutableStateOf("")}
+                    var note by remember{mutableStateOf("")}
+                    val amount=salary.replace(',','.').toDoubleOrNull()
+                    val minimum=offer.field("salaryMin").toDoubleOrNull()?:0.0
+                    val maximum=offer.field("salaryMax").toDoubleOrNull()?:Double.MAX_VALUE
+                    val validAmount=amount!=null && amount.isFinite() && amount>0.0 && amount in minimum..maximum
+                    val validDate=date.isBlank() || runCatching{java.time.LocalDate.parse(date)}.isSuccess
+                    val due=runCatching{java.time.Instant.parse(offer.getString("responseDeadline"))}.getOrNull()
+                    val overdue=due!=null && !java.time.Instant.now().isBefore(due)
+                    if(overdue)Text(t("Délai de réponse dépassé.","Response deadline passed."))
+                    OutlinedTextField(salary,{salary=it.take(14)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                        singleLine=true,isError=salary.isNotBlank()&&!validAmount,
+                        label={Text(t("Contre-proposition","Counteroffer")+" · "+offer.field("salaryCurrency"))})
+                    OutlinedTextField(date,{date=it.take(10)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                        singleLine=true,isError=!validDate,label={Text(t("Début facultatif (AAAA-MM-JJ)","Optional start (YYYY-MM-DD)"))})
+                    OutlinedTextField(note,{note=it.take(1500)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                        label={Text(t("Message sur Jobly","Jobly message"))})
+                    for((action,label) in listOf("COUNTER" to t("Négocier","Negotiate"),"ACCEPT" to t("Accepter","Accept"),"DECLINE" to t("Refuser","Decline"))){
+                        val invalid=if(action=="COUNTER")!validAmount else salary.isNotBlank()
+                        val summary=listOf(label,if(action=="COUNTER")salary else offer.field("salaryProposed"),offer.field("salaryCurrency"),date,note,
+                            t("Cette réponse modifie définitivement votre candidature.","This response permanently changes your application.")).filter{it.isNotBlank()}.joinToString(" · ")
+                        ConfirmAction(t,label,summary,loading||overdue||invalid||!validDate||(action=="DECLINE" && date.isNotBlank())){
+                            if(!loading){
+                                loading=true
+                                message=""
+                                scope.launch{
+                                    try{
+                                        val id=localId(r.getString("id"))
+                                        val offerId=localId(offer.getString("id"))
+                                        check(session.role=="talent" && w.getJSONObject("application").field("id")==id)
+                                        check(due==null || java.time.Instant.now().isBefore(due))
+                                        val body=JSONObject().put("action",action).put("channel","JOBLY")
+                                        if(action=="COUNTER")body.put("salary",requireNotNull(amount))
+                                        if(date.isNotBlank())body.put("serviceDate",date)
+                                        if(note.isNotBlank())body.put("message",note.trim())
+                                        val endpoint="/recruitment360/decisions?applicationId="+id
+                                        val live=session.call(endpoint).getJSONObject("workspace")
+                                        check(live.getJSONObject("application").field("id")==id)
+                                        val original=live.getJSONObject("offer")
+                                        check(listOf("id","status","salaryProposed","salaryCurrency","responseDeadline","updatedAt").all{original.field(it)==offer.field(it)})
+                                        session.call("/recruitment360/offers/"+offerId+"/respond","POST",body)
+                                        val fresh=session.call(endpoint).getJSONObject("workspace")
+                                        check(fresh.getJSONObject("application").field("id")==id && fresh.getJSONObject("offer").field("id")==offerId)
+                                        workspace=fresh
+                                        message=t("Dossier actualisé. Consultez le statut et l’historique.","File refreshed. Check the status and history.")
+                                    }catch(e:CancellationException){throw e}
+                                    catch(e:Exception){
+                                        workspace=null
+                                        if(e is JoblyFailure && e.status==401)expired()
+                                        else message=t("Réponse non confirmée. Relisez le dossier avant toute nouvelle action.","Response unconfirmed. Reload the file before acting again.")
+                                    }finally{loading=false}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val entries=if(w.optJSONArray("negotiations")!=null)w.rows("negotiations") else emptyList()
+        if(entries.isNotEmpty())Text(t("Historique de négociation","Negotiation history"),style=MaterialTheme.typography.titleMedium)
+        for(item in entries){
+            Text(listOf("actorRole","action","channel","message","proposedSalary").map{item.field(it)}.filter{it.isNotBlank()}.joinToString(" · "))
         }
     }
     reviews?.let{entries->
