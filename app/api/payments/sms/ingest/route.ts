@@ -134,6 +134,29 @@ export async function POST(request: NextRequest) {
     }
     if (!receiptId) throw new Error("SMS_RECEIPT_ID_UNAVAILABLE");
 
+    // Another request (including a customer's reference lookup) may have
+    // finalized the receipt since we read it. Never overwrite that decision
+    // or tell WorkManager that a completed match was rejected.
+    async function recordUnsettled(
+      processingStatus: "UNMATCHED" | "AMBIGUOUS" | "REJECTED",
+      matchDetails: Record<string, unknown>,
+    ) {
+      const { data: updated, error } = await supabase.from("PaymentSmsReceipt")
+        .update({ processingStatus, matchDetails })
+        .eq("id", receiptId).eq("processingStatus", "RECEIVED")
+        .select("processingStatus").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (updated) return NextResponse.json({ accepted: true, receiptId, processingStatus, entitlementChanged: false });
+      const { data: latest, error: readError } = await supabase.from("PaymentSmsReceipt")
+        .select("processingStatus").eq("id", receiptId).single();
+      if (readError || !latest || latest.processingStatus === "RECEIVED") {
+        return err("Vérification du reçu à réessayer.", 503, "SMS_FINALIZATION_RETRY");
+      }
+      return NextResponse.json({
+        accepted: true, receiptId, duplicate: true, processingStatus: latest.processingStatus, entitlementChanged: false,
+      });
+    }
+
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: candidates, error: candidateError } = await supabase.from("Payment")
       .select("id,userId,provider,status,amount,currency,payerPhone,reportedTransactionId,smsMerchantAccount,createdAt")
@@ -156,10 +179,7 @@ export async function POST(request: NextRequest) {
     });
     if (match.outcome !== "MATCHED") {
       const processingStatus = match.outcome === "AMBIGUOUS" ? "AMBIGUOUS" : "UNMATCHED";
-      const { error: updateError } = await supabase.from("PaymentSmsReceipt")
-        .update({ processingStatus, matchDetails: { reason: match.reason, candidateCount: match.candidateCount } }).eq("id", receiptId);
-      if (updateError) throw new Error(updateError.message);
-      return NextResponse.json({ accepted: true, receiptId, processingStatus, entitlementChanged: false });
+      return await recordUnsettled(processingStatus, { reason: match.reason, candidateCount: match.candidateCount });
     }
 
     const { data: finalized, error: finalizeError } = await supabase.rpc("finalize_payment_from_sms", {
@@ -184,13 +204,17 @@ export async function POST(request: NextRequest) {
           "SMS_FINALIZATION_RETRY",
         );
       }
-      const { error: rejectError } = await supabase.from("PaymentSmsReceipt")
-        .update({ processingStatus: "REJECTED", matchDetails: { reason: "FINALIZE_PAYMENT_REJECTED", errorCode: finalizeMessage.slice(0, 100) } })
-        .eq("id", receiptId).in("processingStatus", ["RECEIVED", "UNMATCHED", "AMBIGUOUS"]);
-      if (rejectError) throw new Error(rejectError.message);
-      return NextResponse.json({ accepted: true, receiptId, processingStatus: "REJECTED", entitlementChanged: false });
+      return await recordUnsettled("REJECTED", { reason: "FINALIZE_PAYMENT_REJECTED", errorCode: finalizeMessage.slice(0, 100) });
     }
-    return NextResponse.json({ accepted: true, receiptId, processingStatus: "MATCHED", entitlementChanged: true, idempotent: Boolean((finalized as any)?.idempotent) });
+    const result = finalized as { idempotent?: boolean; payment?: { id?: string; status?: string } } | null;
+    if (typeof result?.idempotent !== "boolean" || result.payment?.id !== match.payment.id ||
+        (!result.idempotent && result.payment.status !== "SUCCESSFUL")) {
+      return err("Vérification du reçu à réessayer.", 503, "SMS_FINALIZATION_RETRY");
+    }
+    return NextResponse.json({
+      accepted: true, receiptId, processingStatus: "MATCHED",
+      entitlementChanged: !result.idempotent, idempotent: result.idempotent,
+    });
   } catch (error) {
     if (error instanceof Error && error.message === "Aucun moteur IA JOBLY disponible.") {
       return err(

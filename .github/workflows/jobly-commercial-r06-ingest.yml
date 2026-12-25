@@ -1,0 +1,35 @@
+name: Jobly • R06 • Rapprochement Mobile Money isolé
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-commercial-r06-ingest.yml
+      - scripts/release/jobly-r06-ingest.sh
+      - scripts/release/r06/ingest/**
+      - app/api/payments/sms/ingest/route.ts
+      - app/api/subscription/route.ts
+      - lib/paymentSms/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  receipts:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Installer les dépendances verrouillées
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Vérifier le contrat de reprise des téléphones marchands
+        run: node --test scripts/payment-sms-devices.test.mjs
+      - name: Vérifier commandes, reçus, droits et remboursements internes sans sortie réseau
+        run: bash scripts/release/jobly-r06-ingest.sh
