@@ -1,0 +1,24 @@
+name: Jobly • R01 R02 R07 • Accès à la préproduction existante
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-hosted-access-qa.yml','scripts/release/preview-access.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  admission:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Lecture sans compte, sans inscription et sans écriture sur l’aperçu protégé
+        env:
+          E2E_BASE_URL: https://jobly-c0651-b653hvn5s-portfolio-5555.vercel.app
+        run: node scripts/release/preview-access.mjs
