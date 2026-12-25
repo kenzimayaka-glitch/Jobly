@@ -1,0 +1,64 @@
+name: Jobly • R08 • TalkBack et demandes de parole
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-commercial-talkback.yml
+      - scripts/release/r08-talkback/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reader:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: google/talkback
+          ref: 229212fdf5842191d0a93fc95d9ca1423b346866
+          path: reader-google
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Build official Google TalkBack 16.2 phone service
+        working-directory: reader-google
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 229212fdf5842191d0a93fc95d9ca1423b346866
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx4g :assemblePhoneDebug
+          cp build/outputs/apk/phone/debug/*.apk "$RUNNER_TEMP/reader.apk"
+          sha256sum "$RUNNER_TEMP/reader.apk"
+      - name: Build isolated Jobly debug surface and silent TTS observer
+        run: |
+          bash scripts/release/r08-talkback/prepare.sh
+          sudo chmod 666 /dev/kvm
+      - name: Exercise touch exploration on Android 15 with the actual screen reader
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: false
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data
+          script: bash scripts/release/r08-talkback/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobly-talkback-speech-requests
+          path: ${{ runner.temp }}/speech-proof.txt
+          if-no-files-found: error
+          retention-days: 7
