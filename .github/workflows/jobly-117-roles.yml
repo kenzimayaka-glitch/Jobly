@@ -1,0 +1,57 @@
+name: JOBLY • Parcours administrateur, talent et recruteur
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-117-roles.yml', 'scripts/release/actions117/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Préparer les tests à données fictives
+        run: |
+          cp scripts/release/actions117/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell wm dismiss-keyguard
+            gradle -p apps/android --no-daemon --console=plain -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.DeskAdminDeepTest,com.jobly.android.DeskTalentDeepTest,com.jobly.android.DeskRecruiterDeepTest :app:connectedDebugAndroidTest
+      - name: Vérifier les dix-sept scénarios
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases = [c for f in Path("apps/android/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml") for c in ET.parse(f).iter("testcase")]
+          assert len({c.get("name") for c in cases})==len(cases)==17
+          assert not any(c.find(k) is not None for c in cases for k in ("skipped","failure","error"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JOBLY-117-roles-xml
+          path: apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml
+          retention-days: 7

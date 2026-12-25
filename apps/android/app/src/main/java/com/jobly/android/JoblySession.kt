@@ -178,7 +178,9 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         check(ticket==generation && storage===offline)
         if(order==eventOperation)eventDraft=value
     }
-    val coachNotes=mutableMapOf<Desk,Pair<Map<String,String>,String>>()
+    data class CoachNote(val fields:Map<String,String>,val response:String,val context:String,
+                         val difficulty:String,val credits:String?)
+    val coachNotes=mutableMapOf<Desk,CoachNote>()
     val listOffsets=mutableMapOf<Desk,Pair<Int,Int>>()
     val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
     var institutionOnly=false; private set
