@@ -1,0 +1,17 @@
+# Relative to the first Compose file (r01/compose.yaml). No host ports.
+services:
+  db:
+    volumes:
+      - ../referral/schema.sql:/docker-entrypoint-initdb.d/02-referral.sql:ro
+  mailbox:
+    environment:
+      MP_MAX_MESSAGES: '10'
+  auth:
+    environment:
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: '20'
+  verify:
+    volumes:
+      - ../../../app/api/me:/jobly/app/api/me:ro
+      - ../../../app/api/partner/native-referral:/jobly/app/api/partner/native-referral:ro
+      - ../../../app/api/partner/commissions:/jobly/app/api/partner/commissions:ro

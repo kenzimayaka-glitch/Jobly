@@ -1,0 +1,62 @@
+name: Jobly • R01 et R04 • J091 parrainage Android et reconnexion
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-commercial-referral.yml', 'scripts/release/referral/**', 'app/api/partner/native-referral/route.ts', 'app/api/auth/android-signup/route.ts', 'lib/site.ts']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  referral:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Construire la variante de test avec l’origine Android officielle
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          install -D ../../scripts/release/referral/JoblyReferralConnectedTest.kt app/src/androidTest/java/com/jobly/android/JoblyReferralConnectedTest.kt
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
+          mkdir -p app/src/debug/res/xml
+          echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/debug/res/xml/j091_loopback.xml
+          sed -i 's|<application |<application android:networkSecurityConfig="@xml/j091_loopback" |' app/src/debug/AndroidManifest.xml
+          gradle --no-daemon --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest
+          sudo chmod 666 /dev/kvm
+      - name: Démarrer les services R01 isolés et deux partenaires fictifs
+        run: |
+          bash -n scripts/release/referral/device.sh
+          bash scripts/release/referral/service.sh start
+      - name: Tester uniquement J091 sur Android en mode avion
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/release/referral/device.sh
+      - name: Vérifier les sessions et les attributions sans commission dans PostgreSQL
+        run: bash scripts/release/referral/service.sh check
+      - name: Supprimer les identités et messages temporaires
+        if: always()
+        run: bash scripts/release/referral/service.sh stop
