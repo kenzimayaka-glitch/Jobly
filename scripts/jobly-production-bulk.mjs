@@ -138,3 +138,21 @@ for(const op of ["OFFER_INTELLIGENCE","CV_INTELLIGENCE","MATCHING","APPLICATION_
     for(const key of ["output","credits","remaining","provider"])assert.equal(Object.hasOwn(data,key),false);
   });
 }
+
+// A fresh random reference does not correspond to any issued share.
+import { randomBytes } from "node:crypto";
+for(const path of ["public/recruitment-listing","cv-share","recruiter/discover","shared/analytics","pass"]){
+  test("Unissued public link discloses no record for "+path,async()=>{
+    const ref=path==="pass"?"JOBLY-MOB-"+randomBytes(16).toString("hex"):randomBytes(33).toString("base64url");
+    const r=await request("/api/"+path+"/"+ref);
+    assert.equal(r.status,404);
+    const data=await r.json();
+    assert.deepEqual(Object.keys(data),["message"]);
+    assert.equal(typeof data.message,"string");
+    assert.ok(data.message.length>0 && !data.message.includes(ref));
+    if (path==="public/recruitment-listing" || path==="pass"){
+      assert.match(r.headers.get("cache-control")||"",/no-store/);
+      assert.equal(r.headers.get("referrer-policy"),"no-referrer");
+    }
+  });
+}
