@@ -8,6 +8,7 @@ export default function CandidateGmailPage() {
   const [connected, setConnected] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connecting, setConnecting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function loadStatus(t: string) {
@@ -36,6 +37,32 @@ export default function CandidateGmailPage() {
       }
     }).catch((error) => { setMessage(error instanceof Error ? error.message : "Erreur de session."); setLoading(false); });
   }, []);
+
+  async function connect() {
+    if (!token || connecting) return;
+    setConnecting(true);
+    setMessage(null);
+    try {
+      const { data } = await getSupabaseClient().auth.getSession();
+      if (!data.session) throw new Error("Session Jobly requise.");
+      const response = await fetch("/api/talent/gmail/connect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+        cache: "no-store",
+        redirect: "error",
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.url !== "string") throw new Error(result.message || "Connexion Gmail indisponible.");
+      const consent = new URL(result.url);
+      if (consent.origin !== "https://accounts.google.com" || consent.pathname !== "/o/oauth2/v2/auth" ||
+          consent.username || consent.password || consent.hash) throw new Error("Lien de consentement indisponible.");
+      window.location.assign(consent.href);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Connexion Gmail indisponible.");
+    } finally {
+      setConnecting(false);
+    }
+  }
 
   async function disconnect() {
     if (!token) return;
@@ -72,12 +99,12 @@ export default function CandidateGmailPage() {
             <button type="button" onClick={disconnect} className="w-full rounded-2xl border border-slate-200 py-3 text-sm font-extrabold text-navy">Déconnecter Gmail</button>
           </div>
         ) : (
-          <a href="/api/talent/gmail/connect" className="mt-6 block rounded-2xl bg-jobly-blue px-5 py-3 text-center text-sm font-extrabold text-white shadow-[0_10px_22px_rgba(37,99,235,0.2)]">
-            Connecter mon Gmail →
-          </a>
+          <button type="button" onClick={connect} disabled={connecting} className="mt-6 block w-full disabled:opacity-60 rounded-2xl bg-jobly-blue px-5 py-3 text-center text-sm font-extrabold text-white shadow-[0_10px_22px_rgba(37,99,235,0.2)]">
+            {connecting ? "Ouverture de Google…" : "Connecter mon Gmail →"}
+          </button>
         )}
 
-        {message && <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-jobly-gray">{message}</p>}
+        {message && <p role="status" className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-jobly-gray">{message}</p>}
       </div>
     </main>
   );

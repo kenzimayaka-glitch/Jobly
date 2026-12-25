@@ -51,6 +51,7 @@ function database(tables) {
     return {
       select(names="*"){fields=names;return this;},
       eq(key,value){filters.push(row=>row[key]===value);return this;},
+      in(key,values){filters.push(row=>values.includes(row[key]));return this;},
       is(key,value){filters.push(row=>(row[key]??null)===value);return this;},
       order(key,opts={}){sort.push([key,opts.ascending!==false]);return this;},
       limit(n){max=n;return this;},
@@ -97,7 +98,14 @@ function fixture(user=talent){
       return Response.json({output:{reply:"Recommendations for a synthetic team.",sources:[{title:"Fixture"}],suggestedActions:[]}});
     }
     assert.equal(u.host,"gmail.googleapis.com");
-    assert.equal(init.method??"GET","GET","No message sending transport in this suite");
+    if(path==="/gmail/v1/users/me/messages/send" && init.method==="POST" && state.captureOutbox){
+      assert.equal(new Headers(init.headers).get("authorization"),"Bearer sim-next");
+      assert.equal(state.outbound,undefined);
+      const raw=JSON.parse(init.body).raw;
+      state.outbound=Buffer.from(raw,"base64url").toString("utf8");
+      return Response.json({id:"message-qa",threadId:"thread-qa"});
+    }
+    assert.equal(init.method??"GET","GET","Only the local outbox fixture accepts a message");
     assert.equal(new Headers(init.headers).get("authorization"),"Bearer "+(state.refresh?"sim-next":"sim-access"));
     if(path.endsWith("/profile"))return Response.json({message:"Insufficient Gmail scope"},{status:403});
     if(path.endsWith("/messages")){
@@ -112,7 +120,7 @@ function fixture(user=talent){
   const aliases={
     "lib/server-auth":{getAuthUser:async()=>state.user?{id:"auth-"+state.user.id}:null,
       ensureUser:async()=>state.user,adminClient:()=>db,newId:()=>crypto.randomUUID()},
-    "lib/entitlements":{getActivePlanCode:async()=>state.plan},
+    "lib/entitlements":{getActivePlanCode:async()=>state.plan,checkWeeklyApplicationQuota:async()=>({allowed:true})},
     "lib/recruiter-pdf":{extractRecruiterPdfText},
     "lib/careerJourneyEntitlements":{},
     "lib/jia/serverTimedVoice":{resolveTimedVoiceBinary:()=>null},
@@ -126,6 +134,7 @@ function fixture(user=talent){
   function load(id,dir=root){
     if(id==="next/server")return next;
     if(id==="node:crypto")return crypto;
+    if(id==="pdfkit")return PDFDocument;
     const full=id.startsWith("@/")?resolve(root,id.slice(2)):resolve(dir,id);
     const file=relative(root,full);
     assert.match(file,/^(?:lib|app\/api)\//);
@@ -151,7 +160,13 @@ function fixture(user=talent){
   }
   const connect=()=>call("recruiter/gmail/connect","POST",
     {email:recruiter.email,accessToken:"sim-access",refreshToken:"sim-refresh"});
-  return Object.assign(state,{call,connect});
+  async function submit(id,body){
+    const route=load("@/app/api/applications/[id]/submit/route");
+    return route.POST(new next.NextRequest(base+"/api/applications/"+id+"/submit",{
+      method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)
+    }),{params:Promise.resolve({id})});
+  }
+  return Object.assign(state,{call,connect,submit});
 }
 
 function pdf(options={}){
@@ -463,4 +478,70 @@ test("One damaged, protected or oversized PDF does not prevent the next CV from 
   assert.deepEqual([result.scanned,result.skipped,result.imported],[4,3,1]);
   assert.deepEqual(f.tables.Application.map(x=>x.sourceMessageId),["valid"]);
   assert.equal(f.calls.some(x=>x.path.endsWith("/attachments/skip")),false);
+});
+
+test("Authenticated web consent provides a non-cacheable link while Android keeps its redirect",async()=>{
+  const f=fixture();
+  const path="talent/gmail/connect";
+  const response=await f.call(path,"POST");
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("cache-control"),/no-store/);
+  assert.equal(response.headers.get("location"),null);
+  const payload=await response.json();
+  assert.deepEqual(Object.keys(payload),["url"]);
+  const web=new URL(payload.url),android=location(await f.call(path));
+  assert.equal(web.origin+web.pathname,"https://accounts.google.com/o/oauth2/v2/auth");
+  assert.ok(web.searchParams.get("state"));
+  web.searchParams.delete("state");
+  android.searchParams.delete("state");
+  assert.equal(web.href,android.href);
+  f.user=null;
+  assert.equal((await f.call(path,"POST")).status,401);
+  assert.equal(f.calls.length,0);
+});
+
+test("Consent, renewal, PDF construction, receipt and unchanged recruiter attachment across the isolated mail handoff",async()=>{
+  const f=fixture();
+  assert.equal((await grant(f)).get("gmail"),"connected");
+  f.tables.CandidateGmailConnection[0].accessTokenExpiresAt="2001-01-01T00:00:00Z";
+  f.captureOutbox=true;
+  const job={id:"r07",recruiterUserId:recruiter.id,title:"Software Engineer",description:"Kotlin TypeScript",
+    applicationProfile:{applicationEmail:recruiter.email}};
+  f.tables.RecruiterJob.push(job);
+  f.tables.Application.push({id:"draft",userId:talent.id,status:"USER_REVIEW",sourceType:"EMAIL",recruiterJobId:job.id,
+    tailoredCvText:"Synthetic CV for Software Engineer, Kotlin TypeScript client and PostgreSQL server, product design, accessibility and software quality."});
+  const changed=await f.submit("draft",{expectedRecipient:"old@example.invalid"});
+  assert.equal(changed.ok,false);
+  assert.equal(f.outbound,undefined);
+  assert.equal(f.tables.Application[0].status,"USER_REVIEW");
+  const receipt=await f.submit("draft",{expectedRecipient:recruiter.email,letterText:"Synthetic cover letter"});
+  assert.equal(receipt.status,200);
+  const data=await receipt.json();
+  assert.equal(data.proof.messageId,"message-qa");
+  assert.equal(data.proof.to,recruiter.email);
+  assert.equal(data.proof.from,talent.email);
+  assert.equal(data.application.status,"SUBMITTED");
+  assert.equal((await (await f.submit("draft",{expectedRecipient:recruiter.email})).json()).alreadySubmitted,true);
+  assert.equal(f.calls.filter(x=>x.path.endsWith("/messages/send")).length,1);
+  assert.equal(f.calls.filter(x=>x.path==="/token").length,2);
+  assert.ok(f.outbound.includes("To: "+recruiter.email+"\r\n"));
+  assert.ok(f.outbound.includes("Bcc: "+talent.email+"\r\n"));
+  assert.ok(f.outbound.includes("Synthetic cover letter"));
+  const encoded=/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)\r\n--/.exec(f.outbound)?.[1];
+  assert.ok(encoded);
+  const sentPdf=Buffer.from(encoded,"base64");
+  assert.match(await extractRecruiterPdfText(sentPdf),/Software Engineer/);
+  const recipient=fixture(recruiter);
+  assert.equal((await recipient.connect()).status,200);
+  recipient.tables.RecruiterJob.push(job);
+  recipient.pdf=sentPdf;
+  recipient.messages=[mail("message-qa",{attachmentId:"part"})];
+  const result=await (await recipient.call("recruiter/gmail/import","POST")).json();
+  assert.equal(result.imported,1);
+  const row=recipient.tables.Application[0];
+  assert.equal(row.recruiterJobId,job.id);
+  assert.equal(row.sourceEmail,talent.email);
+  const file=await recipient.call("recruiter/gmail/attachment?applicationId="+row.id);
+  assert.equal(file.status,200);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),sentPdf);
 });

@@ -405,7 +405,7 @@
     {
       "route": "/candidatures/gmail",
       "source": "app/candidatures/gmail/page.tsx",
-      "blob": "3170b275bf1c4256796583664a6389adc00b77c9",
+      "blob": "c2536966028a55967fdec084b1d653b747f655e3",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
@@ -724,7 +724,7 @@
     {
       "route": "/notifications",
       "source": "app/notifications/page.tsx",
-      "blob": "c68184dc3b60bb462996edc182c0b9f66f061165",
+      "blob": "1c16098aa87085fa33b14f96370edf58b5bc90a9",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "Existing owner-bound session manager and notification service; mark/read, filtered display, safe destination, refresh and anonymous/offline/error states retained; menu entry only.",
@@ -1251,7 +1251,7 @@
     {
       "route": "/api/applications/[id]/submit",
       "source": "app/api/applications/[id]/submit/route.ts",
-      "blob": "fd9c9fff86295e76154ff7a92a2c054d263c6637"
+      "blob": "01ad19c061689d62a5cccf4374ef3e9c49cb5ea7"
     },
     {
       "route": "/api/applications/batch",
@@ -1307,7 +1307,7 @@
     {
       "route": "/api/auth/recovery",
       "source": "app/api/auth/recovery/route.ts",
-      "blob": "820e0075e6342a2cce2d5b0b2e9ef6b4d1015edb"
+      "blob": "801408a645679bb73c4962730a4ff41375168336"
     },
     {
       "route": "/api/auth/talent-ad",
@@ -1725,7 +1725,7 @@
     {
       "route": "/api/jobs/[id]",
       "source": "app/api/jobs/[id]/route.ts",
-      "blob": "db2b2dbf169cdb059e1f0dfa933c142012110830"
+      "blob": "5380ce02c10a405cdbe8cb5457316caf1c47fa1f"
     },
     {
       "route": "/api/jobs/harvest",
@@ -1740,7 +1740,7 @@
     {
       "route": "/api/jobs/ingest/sources",
       "source": "app/api/jobs/ingest/sources/route.ts",
-      "blob": "d4fc4a94341d5c4d6783541371e41b07253a46bf"
+      "blob": "78bcff661a3d10c50ed0f189f10b812e200f68d0"
     },
     {
       "route": "/api/jobs/reindex",
@@ -1750,7 +1750,7 @@
     {
       "route": "/api/jobs",
       "source": "app/api/jobs/route.ts",
-      "blob": "c9b14ce0e653cb872a6cd30324d75ba4edcb43b9"
+      "blob": "a67a1c84cc41473236b8d648f70c58a23ac324dc"
     },
     {
       "route": "/api/matches/last-accepted",
@@ -1761,7 +1761,7 @@
     {
       "route": "/api/me",
       "source": "app/api/me/route.ts",
-      "blob": "4cce2c3907d603ab17d01ed24a35b72449d8cb5b"
+      "blob": "20210091fe6553e5f9b2820d107ac4278b8b78a0"
     },
     {
       "route": "/api/mobility/admin/funding/pending",
@@ -1883,7 +1883,7 @@
     {
       "route": "/api/notifications",
       "source": "app/api/notifications/route.ts",
-      "blob": "797194cfdcd81c8f0b802d4a03029ca3a13854dd"
+      "blob": "f3cd6c58e16bf7f1787e582a9aa8e935c30e9267"
     },
     {
       "route": "/api/offline/bootstrap",
@@ -1993,7 +1993,7 @@
     {
       "route": "/api/payments/sms/ingest",
       "source": "app/api/payments/sms/ingest/route.ts",
-      "blob": "45b0d40849844b95de4402c9311611128b6d0dd7"
+      "blob": "95297d50b4bfa131b9fe185f4336867eddc4b490"
     },
     {
       "route": "/api/profile",
@@ -2028,7 +2028,7 @@
     {
       "route": "/api/recruiter/applications",
       "source": "app/api/recruiter/applications/route.ts",
-      "blob": "c28698c0a01c8e3f64b29fbd0d518388c50d2d46"
+      "blob": "f36d1903be9ec205ec34eb8fa6af3f6039cf60c2"
     },
     {
       "route": "/api/recruiter/discover/[token]",
@@ -2038,7 +2038,7 @@
     {
       "route": "/api/recruiter/gmail/attachment",
       "source": "app/api/recruiter/gmail/attachment/route.ts",
-      "blob": "a7bdee88166a2036d3f89ab7e62d17e639702245"
+      "blob": "8e93d8ce828bb7a622d0cf8549ccf56cf2da75a5"
     },
     {
       "route": "/api/recruiter/gmail/connect",
@@ -2048,7 +2048,7 @@
     {
       "route": "/api/recruiter/gmail/import",
       "source": "app/api/recruiter/gmail/import/route.ts",
-      "blob": "77df5dbda7830bcd4241b91ac61ad106ad996f3d"
+      "blob": "ce8315e5e1f5e098fc7207045a528d9c1c207301"
     },
     {
       "route": "/api/recruiter/gmail/send",
@@ -2073,7 +2073,7 @@
     {
       "route": "/api/recruiter/jobs",
       "source": "app/api/recruiter/jobs/route.ts",
-      "blob": "fc4fb1c3425e8b468acafbda1e8d639528dbe20d"
+      "blob": "7c92f7b9003e3ba5999ebad06bd21728b9c623a1"
     },
     {
       "route": "/api/recruiter/profile",
@@ -2119,7 +2119,7 @@
     {
       "route": "/api/recruitment360/reports",
       "source": "app/api/recruitment360/reports/route.ts",
-      "blob": "2245f18a064d1727d1e2916f1f6a5455f6eb1c5f"
+      "blob": "d3d7c7f0bc74fe9c11e42a94ed3af80bd79dbfc3"
     },
     {
       "route": "/api/shared/analytics/[token]",
@@ -2179,12 +2179,12 @@
     {
       "route": "/api/talent/gmail/callback",
       "source": "app/api/talent/gmail/callback/route.ts",
-      "blob": "e1340481b99b932f216766bb0629a51d95497d3d"
+      "blob": "a1d591a315977dfbefd8b2e127c532aecd57e2b2"
     },
     {
       "route": "/api/talent/gmail/connect",
       "source": "app/api/talent/gmail/connect/route.ts",
-      "blob": "35d2b165559be0774dfb42954b267db647fb62d0"
+      "blob": "a6d2b08fbb701b92e137ec889deeceabd9a92120"
     },
     {
       "route": "/api/talent/gmail/status",
@@ -2204,7 +2204,7 @@
     {
       "route": "/api/cron/jobly-notifications",
       "source": "app/api/cron/jobly-notifications/route.ts",
-      "blob": "31d4766a2b15ffc89d553c1db86fede276a33dcb"
+      "blob": "f0f3fcdc3178392871b9c20e2ae9b70443a2e3a0"
     },
     {
       "route": "/api/notifications/device",
@@ -2220,6 +2220,11 @@
       "route": "/api/public/recruitment-listing/[token]",
       "source": "app/api/public/recruitment-listing/[token]/route.ts",
       "blob": "5d0bf4baeff435b753d67b47b12c26ea01fa3574"
+    },
+    {
+      "route": "/api/cron/jobly-notifications/validate",
+      "source": "app/api/cron/jobly-notifications/validate/route.ts",
+      "blob": "f5bc1b8643bc8ba6e15ef81185ba415a12ecaa76"
     }
   ],
   "assets": [
@@ -2297,5 +2302,10 @@
       "/api/recruiter/jobs"
     ],
     "qualification": "Source only. No promotion to verified parity."
+  },
+  "commercialInventory": {
+    "pages": 117,
+    "handlers": 224,
+    "qualification": "Instantané des sources du lot commercial. Les preuves métier figurent dans JOBLY-COMMERCIAL-20261225.md."
   }
 }

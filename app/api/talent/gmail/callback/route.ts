@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       const previous = await supabase.from("CandidateGmailConnection")
         .select("googleEmail,encryptedRefreshToken").eq("userId", userId).maybeSingle();
       if (previous.error) throw new Error("Connexion Gmail indisponible.");
-      if (previous.data?.googleEmail?.toLowerCase() === profile.email.toLowerCase()) {
+      if (previous.data && previous.data.googleEmail?.toLowerCase() === profile.email.toLowerCase()) {
         encryptedRefreshToken = previous.data.encryptedRefreshToken || null;
       }
     }
