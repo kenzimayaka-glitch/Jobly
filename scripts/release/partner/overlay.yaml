@@ -1,0 +1,9 @@
+# Compose paths are relative to R01. The J091 overlay already adds the ledger.
+services:
+  db:
+    volumes:
+      - ../partner/fixture.sql:/docker-entrypoint-initdb.d/03-partner.sql:ro
+  verify:
+    volumes:
+      - ../../../app/api/partner/profile:/jobly/app/api/partner/profile:ro
+      - ../../../app/api/partner/ba-onboarding:/jobly/app/api/partner/ba-onboarding:ro

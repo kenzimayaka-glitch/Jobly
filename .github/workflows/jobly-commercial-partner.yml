@@ -1,0 +1,26 @@
+name: Jobly • R04 • Partenaires, KYC et commissions
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-commercial-partner.yml', 'scripts/release/partner/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  partner:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Vérifier uniquement les nouvelles vues partenaires sur GoTrue et PostgreSQL isolés
+        run: bash scripts/release/partner/run.sh
