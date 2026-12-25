@@ -83,9 +83,40 @@ test("Empty Gemini or HTTP 503 is identified as a local fallback and never attri
     const reply=await invoke(id,"Offline fallback");
     assert.equal(calls.length,count+1);
     assert.equal(reply.provider,"DETERMINISTIC");
-    const rows=await entries(id);
-    assert.equal(rows.length,1);
-    assert.equal(rows[0].provider,"DETERMINISTIC");
-    console.log("Fallback",mode,"recorded by current policy with",rows[0].credits,"internal credits. No live generation.");
+    assert.equal(reply.credits,0);
+    assert.equal(reply.remaining,30);
+    assert.deepEqual(await entries(id),[]);
+    assert.ok(Object.keys(reply.output).length>0);
+    console.log("Fallback",mode,"returned with zero debit and no reservation");
   }
+});
+test("A fallback after generation cannot erase the first debit or mislabel the model",async()=>{
+  const id=who=await account("TALENT",2);
+  mode="valid";
+  const paid=await invoke(id,"shared prompt");
+  assert.equal(paid.credits,2);
+  const previous=await entries(id);
+  assert.equal(previous.length,1);
+  mode="unavailable";
+  const fallback=await invoke(id,"shared prompt");
+  assert.equal(fallback.provider,"DETERMINISTIC");
+  assert.equal(fallback.credits,0);
+  assert.equal(fallback.remaining,0);
+  assert.deepEqual(await entries(id),previous);
+});
+test("Repeated offline fallback leaves the last credits available for an actual model response",async()=>{
+  const id=who=await account("TALENT",2);
+  mode="empty";
+  for(const goal of ["first","first","second"]){
+    const offline=await invoke(id,goal);
+    assert.equal(offline.provider,"DETERMINISTIC");
+    assert.equal(offline.credits,0);
+    assert.equal(offline.remaining,2);
+  }
+  assert.deepEqual(await entries(id),[]);
+  mode="valid";
+  const generated=await invoke(id,"second");
+  assert.equal(generated.provider,"GEMINI");
+  assert.equal(generated.remaining,0);
+  assert.equal((await entries(id)).length,1);
 });

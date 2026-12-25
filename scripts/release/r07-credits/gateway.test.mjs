@@ -220,3 +220,37 @@ test("A concurrent provider success settles once even if the first attempt faile
     assert.equal(history[0].credits,2);
   }finally{operation=null;finish.resolve();second.resolve()}
 });
+
+test("A concurrent local fallback cannot erase the generated answer or create a debit", {timeout:30000},async()=>{
+  for(const localFirst of [false,true]){
+    const id=await account("TALENT",2);
+    const entered=Promise.withResolvers(),second=Promise.withResolvers(),finish=Promise.withResolvers();
+    let i=0;
+    const fallback=()=>Response.json({ok:true,provider:"DETERMINISTIC",model:"local",output:{reply:"rule-based"}});
+    operation=async()=>{
+      if(i++===0){
+        entered.resolve();await second.promise;
+        return localFirst?fallback():localResponse();
+      }
+      second.resolve();await finish.promise;
+      return localFirst?localResponse():fallback();
+    };
+    try{
+      const first=invoke(id);
+      await entered.promise;
+      const other=invoke(id);
+      const one=await first;
+      finish.resolve();
+      const two=await other;
+      const [local,paid]=localFirst?[one,two]:[two,one];
+      assert.equal(local.provider,"DETERMINISTIC");
+      assert.equal(local.credits,0);
+      assert.equal(paid.provider,"SIMULATED");
+      assert.equal(paid.credits,2);
+      const history=await entries(id);
+      assert.equal(history.length,1);
+      assert.equal(history[0].provider,"SIMULATED");
+      assert.equal(history[0].credits,2);
+    }finally{operation=null;finish.resolve();second.resolve()}
+  }
+});

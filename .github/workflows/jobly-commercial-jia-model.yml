@@ -2,7 +2,7 @@ name: Jobly • R07 • J’IA du client au contrat Gemini simulé
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['scripts/release/r07-model/**', '.github/workflows/jobly-commercial-jia-model.yml', 'supabase/functions/ai-core/**']
+    paths: ['lib/aiGateway.ts', 'scripts/release/r07-model/**', '.github/workflows/jobly-commercial-jia-model.yml', 'supabase/functions/ai-core/**']
   workflow_dispatch:
 permissions:
   contents: read

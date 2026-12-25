@@ -77,29 +77,45 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
      !orchestration.output || typeof orchestration.output!=="object" ||
      !Object.keys(orchestration.output).length) return unavailable();
 
-  const finish=()=>sb.from("AiUsage").update({
-    provider:orchestration.provider,model:orchestration.model,latencyMs:Date.now()-started,success:true
-  }).eq("id",usageId).eq("userId",user.id).eq("requestHash",requestHash).select("id").maybeSingle();
-  let settled=await finish();
-  if(!settled.error && !settled.data){
-    // An overlapping failed attempt released our shared reservation. Recheck
-    // the quota once, using the same idempotency key, without calling AI twice.
-    const retry=await reserve();
-    if(retry.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
-    row=Array.isArray(retry.data)?retry.data[0]:retry.data;
-    if(!row?.allowed || !row.usage_id) return {ok:false,status:429,message:"Crédits J’IA indisponibles."};
-    usageId=String(row.usage_id);
-    settled=await finish();
+  // Free-First: a local rules-based answer is useful but is not a generated
+  // answer. Never overwrite a previous charge or another request's reservation.
+  const localOnly=orchestration.provider==="DETERMINISTIC";
+  const charged=localOnly?0:cost;
+  let remaining=Number(row.remaining_credits);
+  if(localOnly){
+    if(before.data?.id!==usageId){
+      const released=await sb.from("AiUsage").delete()
+        .eq("id",usageId).eq("userId",user.id).eq("requestHash",requestHash)
+        .eq("provider","RESERVED").eq("model","reservation-v1").select("id").maybeSingle();
+      if(released.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
+      if(released.data?.id===usageId) remaining+=cost;
+    }
+  }else{
+    const finish=()=>sb.from("AiUsage").update({
+      provider:orchestration.provider,model:orchestration.model,latencyMs:Date.now()-started,success:true
+    }).eq("id",usageId).eq("userId",user.id).eq("requestHash",requestHash).select("id").maybeSingle();
+    let settled=await finish();
+    if(!settled.error && !settled.data){
+      // An overlapping failed attempt released our shared reservation. Recheck
+      // the quota once, using the same idempotency key, without calling AI twice.
+      const retry=await reserve();
+      if(retry.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
+      row=Array.isArray(retry.data)?retry.data[0]:retry.data;
+      if(!row?.allowed || !row.usage_id) return {ok:false,status:429,message:"Crédits J’IA indisponibles."};
+      usageId=String(row.usage_id);
+      settled=await finish();
+    }
+    if(settled.error || settled.data?.id!==usageId) return {ok:false,status:503,message:"Crédit J’IA non confirmé."};
+    remaining=Number(row.remaining_credits);
   }
-  if(settled.error || settled.data?.id!==usageId) return {ok:false,status:503,message:"Crédit J’IA non confirmé."};
   const output:any=orchestration.output&&typeof orchestration.output==="object"?orchestration.output:{};
   const confidence=output.confidence==="HIGH"||output.confidence==="MEDIUM"||output.confidence==="LOW"?output.confidence:"MEDIUM";
-  const traceBase={userId:user.id,actorRole:String(user.role),entityType:"AI_OPERATION",entityId:usageId,confidence,evidence:[{operation:op,provider:orchestration.provider,model:orchestration.model,requestHash,memorySignals:context.memory.length,eventSignals:context.behavior.eventCount}],metadata:{operation:op,credits:cost,attempts:orchestration.attempts,fallbackUsed:orchestration.fallbackUsed,latencyMs:Date.now()-started}};
+  const traceBase={userId:user.id,actorRole:String(user.role),entityType:"AI_OPERATION",entityId:usageId,confidence,evidence:[{operation:op,provider:orchestration.provider,model:orchestration.model,requestHash,memorySignals:context.memory.length,eventSignals:context.behavior.eventCount}],metadata:{operation:op,credits:charged,attempts:orchestration.attempts,fallbackUsed:orchestration.fallbackUsed,latencyMs:Date.now()-started}};
   const observation=await sb.from("JiaIntelligenceTrace").insert({...traceBase,stage:"OBSERVATION",title:`J’IA — ${op}`,content:`Exécution de l’opération ${op}.`,sourceType:"AI_GATEWAY",sourceRef:"lib/aiGateway.ts",status:"RECORDED"}).select("id").single();
   if(!observation.error&&observation.data?.id){
     const actions=Array.isArray(output.suggestedActions)?output.suggestedActions:[];
     await sb.from("JiaIntelligenceTrace").insert({...traceBase,parentId:observation.data.id,stage:"RECOMMENDATION",title:`Résultat J’IA — ${op}`,content:JSON.stringify(orchestration.output).slice(0,12000),sourceType:"AI_GATEWAY",sourceRef:"lib/aiGateway.ts",status:actions.length?"PENDING_APPROVAL":"RECORDED",metadata:{...traceBase.metadata,suggestedActions:actions.slice(0,10),tracePolicy:"SUMMARY_ONLY"}});
   }
-  await sb.from("AuditLog").insert({userId:user.id,action:"AI_OPERATION",entityType:"AiUsage",metadata:{operation:op,credits:cost,provider:orchestration.provider,model:orchestration.model,attempts:orchestration.attempts,fallbackUsed:orchestration.fallbackUsed,requestHash,memorySignals:context.memory.length,eventSignals:context.behavior.eventCount,consent:context.behavior.consented}});
-  return {ok:true,operation:op,credits:cost,remaining:Number(row.remaining_credits),provider:orchestration.provider,aiName:JIA_NAME,output:orchestration.output};
+  await sb.from("AuditLog").insert({userId:user.id,action:"AI_OPERATION",entityType:"AiUsage",metadata:{operation:op,credits:charged,provider:orchestration.provider,model:orchestration.model,attempts:orchestration.attempts,fallbackUsed:orchestration.fallbackUsed,requestHash,memorySignals:context.memory.length,eventSignals:context.behavior.eventCount,consent:context.behavior.consented}});
+  return {ok:true,operation:op,credits:charged,remaining,provider:orchestration.provider,aiName:JIA_NAME,output:orchestration.output};
 }
