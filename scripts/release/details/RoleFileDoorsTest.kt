@@ -1,6 +1,7 @@
 package com.jobly.android
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -85,7 +86,7 @@ class RoleFileDoorsTest {
     private val write:(suspend ()->Unit)->Unit={operation->runBlocking{operation()}}
     private fun show(content:@Composable ()->Unit){
         ui.setContent{AlphaDesignTheme("light",motion=false){
-            Column(Modifier.verticalScroll(rememberScrollState())){content()}
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){content()}
         }}
     }
     private fun visible(value:String){
@@ -138,11 +139,15 @@ class RoleFileDoorsTest {
         show{OfferLink(t){selected=it}}
         val input=ui.onNode(hasSetTextAction())
         input.performTextReplacement("https://outside.invalid/jobs/job1?source=recruiter")
-        ui.onNodeWithText("View job").performClick()
-        visible("Check the link and its source.")
+        ui.onNodeWithText("View job").performScrollTo().assertIsDisplayed().performClick()
+        val invalid=ui.onNodeWithText("Check the link and its source.")
+        ui.waitUntil(10000){ui.onAllNodesWithText("Check the link and its source.").fetchSemanticsNodes().isNotEmpty()}
+        invalid.performScrollTo()
+        ui.waitUntil(10000){invalid.isDisplayed()}
+        invalid.assertIsDisplayed()
         ui.runOnIdle{assertNull(selected)}
         input.performTextReplacement(BuildConfig.JOBLY_BASE_URL.trimEnd('/')+"/jobs/job1?source=recruiter")
-        ui.onNodeWithText("View job").performClick()
+        ui.onNodeWithText("View job").performScrollTo().assertIsDisplayed().performClick()
         ui.runOnIdle{
             assertEquals("job1",selected?.field("id"))
             assertEquals("recruiter",selected?.field("source"))
