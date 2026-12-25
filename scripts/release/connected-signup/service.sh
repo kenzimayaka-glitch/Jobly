@@ -12,7 +12,16 @@ case "$1" in
   "${stack[@]}" pull --quiet
   "${stack[@]}" up -d db mailbox template auth rest
   [[ "$(docker network inspect "${project}_default" --format '{{.Internal}}')" == true ]]
-  "${stack[@]}" run --no-deps -d -v "$dir:/bridge" -v "$dir/auth.mjs:/jobly/auth.mjs:ro" verify node /jobly/auth.mjs >/dev/null
+  cid=$("${stack[@]}" run --no-deps -d --user "$(id -u):$(id -g)" -v "$dir:/bridge" -v "$dir/auth.mjs:/jobly/auth.mjs:ro" verify node /jobly/auth.mjs)
+  for i in {1..70}; do
+    if [[ -S "$dir/identity.sock" && -w "$dir/identity.sock" ]]; then break; fi
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$cid")" != true ]]; then break; fi
+    sleep 1
+  done
+  if [[ ! -S "$dir/identity.sock" || ! -w "$dir/identity.sock" ]]; then
+    docker logs "$cid" 2>&1 | grep -Ei "SyntaxError|ERR_|TypeError|Timed out waiting for|EACCES|ENOENT" | head -10 || :
+    echo "::error::Registration bridge did not create its private socket"; exit 1
+  fi
   nohup node --input-type=module -e '
    import net from "node:net";
    net.createServer(s=>{
