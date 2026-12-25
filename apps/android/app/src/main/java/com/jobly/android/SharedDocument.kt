@@ -32,6 +32,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
 @Composable internal fun SharedDocument(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialLink:String="",close:()->Unit){
     var input by remember{mutableStateOf(initialLink)}
     var document by remember{mutableStateOf<JSONObject?>(null)}
+    var pdfPath by remember{mutableStateOf("")}
     var category by remember{mutableStateOf("")}
     var loading by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf("")}
@@ -41,7 +42,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
         TextButton(onClick=close){Text(t("Retour","Back"))}
         Text(t("Lien de partage Jobly","Shared Jobly link"),style=MaterialTheme.typography.headlineSmall)
         Text(t("CV, sélection de talents, liste officielle ou rapport partagé","Shared résumé, talent shortlist, official listing or report"))
-        OutlinedTextField(input,{input=it.take(512);document=null;error=""},enabled=!loading,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien HTTPS","HTTPS link"))})
+        OutlinedTextField(input,{input=it.take(512);document=null;pdfPath="";error=""},enabled=!loading,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien HTTPS","HTTPS link"))})
         Button(enabled=!loading && input.isNotBlank(),onClick={
             if(!loading){
                 document=null
@@ -52,6 +53,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                         val path=shareApi(input)
                         category=path.split("/")[1]
                         document=transport.request(path,"GET",null,"")
+                        pdfPath=if(category=="public" || category=="cv-share")path else ""
                         input=""
                     }catch(e:CancellationException){throw e}
                     catch(e:Exception){
@@ -63,6 +65,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
         if(loading)LinearProgressIndicator()
         if(error.isNotBlank())Text(error)
         document?.let{d->
+            if(pdfPath.isNotEmpty())key(pdfPath){PublicPdfSave(pdfPath,d.optInt("version"),t)}
             when(category){
                 "public"->{
                     Text(d.field("companyName"),style=MaterialTheme.typography.titleLarge)
@@ -83,7 +86,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                         for(i in 0 until entries.length()){
                             val entry=entries.optJSONObject(i)?:continue
                             HorizontalDivider()
-                            Text(listOf("title","company","degree","school","name","level","description").map{entry.field(it)}.filter{it.isNotBlank()}.joinToString(" · "))
+                            Text(listOf("title","company","degree","school","institution","field","name","level","description").map{entry.field(it)}.filter{it.isNotBlank()}.joinToString(" · "))
                         }
                     }
                 }

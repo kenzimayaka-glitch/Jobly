@@ -624,6 +624,21 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     var next by remember{mutableStateOf("")}
     var direct by remember(session,session.owner,row){mutableStateOf(false)}
     val canChoose=row==null && session.role=="recruiter" && !session.institutionOnly
+    if(canChoose){
+        var draft by remember(session.owner){mutableStateOf(session.recruiterDraft)}
+        if(draft!=null && title.isBlank() && description.isBlank() && location.isBlank()){
+            Text(t("Brouillon non envoyé dans cette session.","Unsent draft from this session."))
+            OutlinedButton(onClick={draft?.let{title=it.first;description=it.second;location=it.third}}){
+                Text(t("Reprendre le texte","Restore text"))
+            }
+        }
+        if(title.isNotBlank() || description.isNotBlank() || location.isNotBlank()){
+            SideEffect{session.recruiterDraft=Triple(title,description,location);draft=session.recruiterDraft}
+        }
+        TextButton(enabled=!busy,onClick={session.recruiterDraft=null;draft=null;title="";description="";location="";direct=false}){
+            Text(t("Effacer le texte local","Clear local text"))
+        }
+    }
     val valid=title.isNotBlank() && description.isNotBlank() && !busy
     fun save(status:String){
         val payload=JSONObject().put("title",title.trim()).put("description",description.trim()).put("location",location.trim())
@@ -636,6 +651,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             check(saved.field("id").isNotBlank() && (row==null || saved.field("id")==row.field("id")))
             check(saved.field("title")==title.trim() && (status.isBlank() || saved.field("status")==status))
             if(requested)check(acceptsJoblyPdf(saved))
+            if(canChoose)session.recruiterDraft=null
         }
     }
     if(row!=null){
@@ -1234,6 +1250,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.BRAIN->{
+                MissionList(session,t,busy,write,expired)
                 OutlinedButton(onClick={open(Desk.JOURNEY)}){Text(t.name(Desk.JOURNEY))}
                 val context=data.optJSONObject("context")
                 for((key,title) in listOf("goals" to t("Objectifs","Goals"),"missions" to "Missions","reviews" to t("Bilans","Reviews"))){
@@ -1652,7 +1669,10 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     val selectedField=if(page==Desk.HELPER)LocalSelectedField.current else null
     var suggestion by remember(selectedField){mutableStateOf("")}
     val sharedPosting=if(page==Desk.SHARE_JOB)LocalJobPosting.current else ""
+    val resumable=page==Desk.LEARN || page==Desk.INTERVIEW
+    val saved=remember(page,session.owner){if(resumable)session.coachNotes[page] else null}
     val values=remember(page){mutableStateMapOf<String,String>().apply{
+        saved?.first?.let{putAll(it)}
         if(sharedPosting.isNotBlank())put("jobDescription",sharedPosting)
         if(selectedField!=null)put("jobDescription",selectedField.question)
     }}
@@ -1664,11 +1684,18 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     val badPosting=page==Desk.SHARE_JOB && values.values.any{it.isNotBlank() && checkedPosting(it)==null}
     if(badPosting)Text(t("Retirez les liens privés ou non HTTPS et les paramètres de suivi.","Remove private links, non-HTTPS links and tracking parameters."),color=MaterialTheme.colorScheme.error)
     var busy by remember{mutableStateOf(false)}
-    var answer by remember{mutableStateOf("")}
+    var answer by remember{mutableStateOf(saved?.second.orEmpty())}
+    var followUp by remember{mutableStateOf("")}
+    if(resumable){
+        SideEffect{session.coachNotes[page]=values.toMap() to answer}
+        Text(t("Reprise possible dans cette session uniquement.","Available again during this session only."))
+        TextButton(enabled=!busy,onClick={answer="";values.clear();followUp=""}){Text(t("Recommencer","Start over"))}
+    }
     var difficulty by remember{mutableStateOf("MEDIUM")}
     val scope=rememberCoroutineScope()
     fields.forEach{(key,label)->
-        OutlinedTextField(values[key].orEmpty(),{values[key]=it.take(6000);suggestion=""},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(values[key].orEmpty(),{if(key=="role" && values[key]!=it){followUp="";answer=""}
+            values[key]=it.take(if(resumable)4000 else 6000);suggestion=""},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
     }
     if(page==Desk.INTERVIEW)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
         mapOf("EASY" to t("Facile","Easy"),"MEDIUM" to t("Moyen","Medium"),"HARD" to t("Difficile","Hard")).forEach{(key,label)->
@@ -1686,7 +1713,10 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                 body.put("jobDescription",t("Proposez une réponse à cette question de candidature en vous appuyant sur le profil. N’inventez aucun fait.","Draft a reply to this application question based on the profile. Do not invent facts.")+"\n"+body.getString("jobDescription").take(5600))
                 if(body.field("jobTitle").isBlank())body.put("jobTitle",t("Candidature","Application"))
             }
-            if(page==Desk.INTERVIEW)body.put("difficulty",difficulty)
+            if(page==Desk.INTERVIEW){
+                body.put("difficulty",difficulty)
+                if(followUp.isNotBlank())body.put("jobDescription",followUp)
+            }
             scope.launch{
                 try{
                     check(session.role=="talent")
@@ -1695,6 +1725,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                     val output=readableOutput(res.opt("output"))
                     check(output.isNotBlank())
                     if(selectedField!=null)suggestion=output.take(6000)
+                    if(page==Desk.INTERVIEW)followUp=""
                     answer=output+"\n\n"+t("Crédits restants","Remaining credits")+" · "+res.field("remaining")
                 }catch(e:CancellationException){throw e}
                 catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else answer=t.error(e)}
@@ -1704,6 +1735,20 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     }
     if(busy)LinearProgressIndicator()
     if(answer.isNotBlank())SelectionContainer{Text(answer)}
+    if(page==Desk.INTERVIEW && !busy){
+        if(followUp.isNotBlank()){
+            Text(t("Contexte joint au prochain tour","Context for the next turn"))
+            OutlinedTextField(followUp,{followUp=it.take(4000)},Modifier.fillMaxWidth(),label={Text(t("Échange à reprendre","Previous exchange"))})
+            TextButton(onClick={followUp=""}){Text(t("Retirer le contexte","Remove context"))}
+        }else if(answer.isNotBlank() && answer.contains(t("Crédits restants","Remaining credits"))){
+            OutlinedButton(onClick={
+                followUp=(t("Réponse précédente","Previous answer")+" · "+values["answer"].orEmpty().take(1200)+"\n"+
+                    t("Retour précédent","Previous feedback")+" · "+answer.substringBeforeLast("\n\n").take(2600)).take(4000)
+                values["answer"]=""
+                answer=""
+            }){Text(t("Préparer le tour suivant","Prepare next turn"))}
+        }
+    }
     if(selectedField!=null && answer.isNotBlank() && !busy){
         OutlinedTextField(suggestion,{suggestion=it.take(6000)},modifier=Modifier.fillMaxWidth(),
             label={Text(t("Réponse à insérer","Text to insert"))})

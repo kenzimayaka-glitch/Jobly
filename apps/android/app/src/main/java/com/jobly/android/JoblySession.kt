@@ -153,6 +153,9 @@ internal object JoblyApi:JoblyTransport {
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var pendingOffer:JSONObject?=null
     var pendingTalent:String?=null
+    // Editable work, intentionally scoped to one authenticated session only.
+    var recruiterDraft:Triple<String,String,String>?=null
+    val coachNotes=mutableMapOf<Desk,Pair<Map<String,String>,String>>()
     val listOffsets=mutableMapOf<Desk,Pair<Int,Int>>()
     val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
     var institutionOnly=false; private set
@@ -215,7 +218,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         recent.clear()
         if(storage!=null)withContext(Dispatchers.IO+kotlinx.coroutines.NonCancellable){runCatching{storage.erase()}}
     }
-    fun close(){offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
