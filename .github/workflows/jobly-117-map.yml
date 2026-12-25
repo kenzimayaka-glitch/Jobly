@@ -1,0 +1,52 @@
+name: JOBLY • Couverture des 117 entrées Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-117-map.yml', 'scripts/release/entries117/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Préparer les tests à données fictives
+        run: |
+          cp scripts/release/details/*DoorsTest.kt scripts/release/entry/JoblyEntrySurfaceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          sudo chmod 666 /dev/kvm
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell wm dismiss-keyguard
+            gradle -p apps/android --no-daemon --console=plain -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.JoblyEntrySurfaceTest,com.jobly.android.RoleFileDoorsTest,com.jobly.android.TalentFileDoorsTest,com.jobly.android.DeskRenderTest :app:connectedDebugAndroidTest
+      - name: Relier chaque identifiant aux contrôles de sa route
+        run: python3 scripts/release/entries117/coverage.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JOBLY-117-map
+          path: |
+            apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml
+            JOBLY-117-coverage.tsv
+          retention-days: 7
