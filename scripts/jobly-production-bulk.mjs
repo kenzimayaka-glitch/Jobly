@@ -26,7 +26,7 @@ for(const [action,status,state] of [["invalid",400,"INVALID"],["prepare",401,"SE
     assert.equal((await response.json()).state,state);
   });
 }
-for (const path of ["/api/recruiter/jobs","/api/talent/gmail/status","/api/jia/health","/api/notifications/preferences"]) {
+for (const path of ["/api/recruiter/jobs","/api/recruiter/applications?markViewed=0","/api/talent/gmail/connect","/api/talent/gmail/status","/api/jia/health","/api/notifications/preferences"]) {
   test("Private endpoint requires a session "+path,async()=>{
     const r=await request(path);
     await r.body?.cancel();
