@@ -2,7 +2,7 @@ name: Jobly • R03 R09 R10 • Firebase RC
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-commercial-firebase.yml', 'scripts/native-rc/**', 'scripts/release/jobly-rc-foreground.sh', 'apps/android/app/src/main/**', 'apps/android/app/build.gradle.kts']
+    paths: ['.github/workflows/jobly-commercial-firebase.yml', 'scripts/native-rc/**', 'scripts/release/jobly-rc-foreground.sh', 'scripts/release/jobly-publisher-preflight.sh', 'scripts/release/sign-jobly.sh', 'public/.well-known/assetlinks.json', 'apps/android/app/src/main/**', 'apps/android/app/build.gradle.kts']
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,6 +73,8 @@ jobs:
             adb shell settings put system screen_off_timeout 1800000
             adb shell settings put secure show_ime_with_hard_keyboard 0
             bash scripts/release/jobly-rc-foreground.sh
+      - name: Relier les contrôles avant signature au candidat et au binaire testé
+        run: bash scripts/release/jobly-publisher-preflight.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Jobly-Firebase-RC-metadata
@@ -80,4 +82,4 @@ jobs:
           path: |
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/badging
-
+            ${{ runner.temp }}/publisher-preflight.json

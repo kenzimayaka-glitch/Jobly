@@ -137,7 +137,7 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1):JSONObject {
         val key=when(tab){Desk.FILES->"applications"; Desk.ALERTS->"notifications";else->"jobs"}
         val labels=data.rows(key).take(50).mapNotNull{item->
             val title=item.optJSONObject("job")?.field("title")?:item.field("title")
-            if(title.isBlank())null else title.take(160)+" · "+item.field("status")
+            if(title.isBlank())null else listOf(title.take(160),item.field("status")).filter{it.isNotBlank()}.joinToString(" · ")
         }
         recent[tab]=System.currentTimeMillis() to labels
     }

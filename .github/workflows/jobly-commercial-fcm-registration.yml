@@ -1,0 +1,51 @@
+name: Jobly • R03 • Inscription Android FCM sans envoi
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-commercial-fcm-registration.yml
+      - scripts/release/r03/JoblyRegistrationOnlyTest.kt
+      - scripts/release/r03/register.sh
+      - apps/android/app/src/main/java/com/jobly/android/JoblyPush.kt
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registration:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Construire uniquement sur le runner avec la configuration cliente Jobly
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          install -D ../../scripts/release/r03/JoblyRegistrationOnlyTest.kt app/src/androidTest/java/com/jobly/android/JoblyRegistrationOnlyTest.kt
+          gradle --no-daemon --no-build-cache :app:assembleDebug :app:assembleDebugAndroidTest
+          grep -q 'JOBLY_FCM_ENABLED = true;' app/build/generated/source/buildConfig/debug/com/jobly/android/BuildConfig.java
+          sudo chmod 666 /dev/kvm
+      - name: Vérifier le rappel FCM et supprimer l’installation éphémère
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis_playstore
+          force-avd-creation: true
+          disk-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data
+          disable-animations: true
+          script: bash scripts/release/r03/register.sh

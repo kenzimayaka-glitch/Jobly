@@ -14,6 +14,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.URI
+import java.text.Normalizer
+import java.util.Locale
 
 internal fun referralFrom(value:String,origin:String):String{
     if(value.isBlank())return ""
@@ -41,11 +43,20 @@ internal fun proofFromLink(raw:String,recovery:Boolean,base:String=BuildConfig.J
     hash
 }.getOrNull()
 
+/** Same rules as canonicalJoblyIdentifier, for new registrations only. */
+internal fun signupIdentifier(raw:String):String? {
+    val name=Normalizer.normalize(raw.trim(),Normalizer.Form.NFKC).uppercase(Locale.ROOT)
+    return name.takeIf{it.length in 5..40 && it.matches(Regex("JB-[A-Z0-9]+(?:-[A-Z0-9]+)*"))}
+}
+
 internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     private var email=""
     private var token=""
     private var generation=0
-    fun clear(){generation++;email="";token=""}
+    private data class Receipt(val userId:String,val username:String)
+    private var receipt:Receipt?=null
+    val awaitingReadback get()=receipt!=null
+    fun clear(){generation++;email="";token="";receipt=null}
     suspend fun start(address:String){
         clear()
         val ticket=generation
@@ -67,23 +78,44 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         check(ticket==generation && access.isNotBlank() && access.none{it.isWhitespace()})
         token=access
     }
-    suspend fun complete(fields:Map<String,String>):String{
-        check(token.isNotBlank())
+    suspend fun submitProfile(fields:Map<String,String>):String{
+        check(token.isNotBlank() && !awaitingReadback)
         val ticket=generation
-        val body=JSONObject().put("email",email).put("privacyAccepted",true)
-        for(key in listOf("firstName","lastName","phone","country","username")){
+        val name=requireNotNull(signupIdentifier(fields["username"].orEmpty()))
+        val reply=transport.request("/auth/username/check?username=$name","GET",null,token)
+        check(ticket==generation)
+        if(reply.opt("available")!=true){
+            if(reply.opt("available")==false && reply.field("reason")=="taken")throw JoblyFailure(409)
+            throw JoblyFailure(503)
+        }
+        return complete(fields)
+    }
+    suspend fun complete(fields:Map<String,String>):String{
+        check(token.isNotBlank() && !awaitingReadback)
+        val ticket=generation
+        val name=requireNotNull(signupIdentifier(fields["username"].orEmpty()))
+        val body=JSONObject().put("email",email).put("privacyAccepted",true).put("username",name)
+        for(key in listOf("firstName","lastName","phone","country")){
             val value=fields[key].orEmpty().trim()
             require(value.isNotBlank())
             body.put(key,value)
         }
         val ack=transport.request("/auth/complete-signup","POST",body,token)
-        check(ticket==generation && ack.getBoolean("ok") && ack.field("userId").isNotEmpty())
+        check(ticket==generation && ack.opt("ok")==true)
+        val id=(ack.opt("userId") as? String)?.trim().orEmpty()
+        check(id.isNotEmpty() && signupIdentifier(ack.field("username"))==name)
+        receipt=Receipt(id,name)
+        return verifyProfile()
+    }
+    /** Acknowledged writes are never replayed while checking the identity. */
+    suspend fun verifyProfile():String{
+        val pending=checkNotNull(receipt)
+        val ticket=generation
         val identity=transport.request("/auth/identity-status","GET",null,token)
-        check(ticket==generation && identity.field("userId")==ack.field("userId") && identity.getBoolean("hasUsername") && !identity.getBoolean("needsSetup"))
-        val username=ack.getString("username")
-        check(username.isNotBlank())
+        check(ticket==generation && identity.opt("userId")==pending.userId &&
+            identity.opt("hasUsername")==true && identity.opt("needsSetup")==false)
         clear()
-        return username
+        return pending.username
     }
 }
 
@@ -113,7 +145,11 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             catch(e:CancellationException){throw e}
             catch(e:Exception){issue=when(e){
                 is IllegalArgumentException->t("Vérifiez les champs et le lien de parrainage.","Check your entries and referral link.")
-                is JoblyFailure->if(e.status==409)t("Compte existant ou identifiant indisponible.","Account exists or username unavailable.") else t.error(e)
+                is JoblyFailure->when {
+                    stage==2 && e.status==409->t("Identifiant indisponible. Essayez un autre identifiant.","Username unavailable. Try another username.")
+                    e.status==409->t("Compte existant ou identifiant indisponible.","Account exists or username unavailable.")
+                    else->t.error(e)
+                }
                 else->t("Enregistrement non confirmé.","Could not confirm registration.")
             }}finally{busy=false}
         }
@@ -148,8 +184,37 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             2->{
                 val labels=mapOf("firstName" to t("Prénom","First name"),"lastName" to t("Nom","Last name"),"phone" to t("Téléphone","Phone"),"country" to t("Code pays","Country code"),"username" to t("Identifiant JB-…","JB-… username"))
-                labels.forEach{(key,label)->OutlinedTextField(fields[key].orEmpty(),{fields[key]=it.take(if(key=="username")40 else 100)},Modifier.fillMaxWidth(),label={Text(label)},enabled=!busy,singleLine=true)}
-                Button(enabled=!busy && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{account=enrollment.complete(fields.toMap());stage=3}}){Text(t("Finaliser mon profil","Complete profile"))}
+                val username=fields["username"].orEmpty()
+                val validName=signupIdentifier(username)!=null
+                labels.forEach{(key,label)->
+                    OutlinedTextField(fields[key].orEmpty(),{
+                        fields[key]=it.take(100)
+                        issue=""
+                    },Modifier.fillMaxWidth().testTag("native-signup-$key"),label={Text(label)},enabled=!busy,singleLine=true,
+                        isError=key=="username" && username.isNotEmpty() && !validName)
+                }
+                if(!validName)Text(t(
+                    "Après JB-, utilisez de 2 à 37 caractères (A–Z, 0–9), avec des tirets simples entre les groupes. Exemple JB-ALICE.",
+                    "Use 2 to 37 characters after JB- (A–Z, 0–9), with single hyphens between groups. Example JB-ALICE."
+                ))
+                Button(enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
+                    val profile=fields.toMap()
+                    try{
+                        account=enrollment.submitProfile(profile)
+                        fields.clear()
+                        stage=3
+                    }finally{
+                        if(enrollment.awaitingReadback){fields.clear();stage=4}
+                    }
+                }}){Text(t("Finaliser mon profil","Complete profile"))}
+            }
+            4->{
+                Text(t("Profil enregistré. La vérification de votre compte reste à confirmer.",
+                    "Profile saved. Account verification is still pending."))
+                Button(enabled=!busy,modifier=Modifier.testTag("native-signup-readback"),onClick={runTask{
+                    account=enrollment.verifyProfile()
+                    stage=3
+                }}){Text(t("Vérifier mon profil","Check my profile"))}
             }
             3->Text(t("Profil confirmé","Profile confirmed")+" · "+account,Modifier.testTag("native-account-confirmed"))
         }
