@@ -23,15 +23,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # Keep the predictive back test on a fresh emulator, independent of IME/dialog state.
-    # Both complementary instrumentation selections must pass.
+    # Public page focus and system gestures each need their own fresh, unlocked window.
     strategy:
       fail-fast: false
       matrix:
         include:
           - suite: system-back
             selection: class
+            cases: com.jobly.android.NativeCareerSystemGestureTest
+          - suite: public-pages
+            selection: class
+            cases: com.jobly.android.NativePublicPagesTest
           - suite: remaining
             selection: notClass
+            cases: com.jobly.android.NativeCareerSystemGestureTest,com.jobly.android.NativePublicPagesTest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +67,8 @@ jobs:
           working-directory: apps/android
           disable-animations: false
           script: |
+            adb shell svc power stayon true
+            adb shell settings put system screen_off_timeout 1800000
             adb shell settings put system accelerometer_rotation 0
             adb shell settings put system user_rotation 0
             adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
@@ -74,9 +81,9 @@ jobs:
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
             adb shell cmd statusbar collapse
-            if [ "${{ matrix.suite }}" = system-back ]; then adb shell am wait-for-broadcast-idle && adb shell input keyevent KEYCODE_HOME && sleep 25 && adb shell wm dismiss-keyguard && adb shell cmd statusbar collapse; fi
+            if [ "${{ matrix.suite }}" != remaining ]; then adb shell am wait-for-broadcast-idle && adb shell input keyevent KEYCODE_HOME && sleep 25 && adb shell wm dismiss-keyguard && adb shell cmd statusbar collapse; fi
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.${{ matrix.selection }}=com.jobly.android.NativeCareerSystemGestureTest
+            gradle :app:connectedDebugAndroidTest -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.${{ matrix.selection }}=${{ matrix.cases }}
       - name: Verify instrumentation selection and results
         working-directory: apps/android
         run: |
@@ -86,10 +93,15 @@ jobs:
           cases = [c for f in Path('app/build/outputs/androidTest-results/connected').rglob('TEST-*.xml')
                    for c in ElementTree.parse(f).iter('testcase')]
           controls = [c for c in cases if c.get('classname') == 'com.jobly.android.NativeCareerSystemGestureTest']
+          public_pages = [c for c in cases if c.get('classname') == 'com.jobly.android.NativePublicPagesTest']
           if '${{ matrix.suite }}' == 'system-back':
               assert len(cases) == len(controls) == 1
+          elif '${{ matrix.suite }}' == 'public-pages':
+              assert len(cases) == len(public_pages) == 3
+              assert {c.get('name') for c in public_pages} == {'exactPublicRoutesOnly','actualLauncherRendersNativeDownloadWithoutFakePwaInstallation','actualLauncherRendersNativePrivacyAndReturnsHome'}
           else:
-              assert not controls and len(cases) >= 245, len(cases)
+              assert not controls and not public_pages and len(cases) >= 242, len(cases)
+              assert sum(c.get('name')=='registrationRequiresVerifiedAccountAndCannotReplay' for c in cases) == 1
               assert len([c for c in cases if c.get('classname','').endswith('.DeskProfilePhotoTest')]) == 6
               assert len([c for c in cases if c.get('classname','').endswith('.DeskProfilePhotoUiTest')]) == 2
               assert len([c for c in cases if c.get('classname','').endswith('.EnrolmentRecoveryTest')]) == 8

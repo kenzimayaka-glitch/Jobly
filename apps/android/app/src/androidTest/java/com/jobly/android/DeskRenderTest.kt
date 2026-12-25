@@ -84,6 +84,8 @@ class DeskRenderTest {
 
     @Test fun registrationRequiresVerifiedAccountAndCannotReplay(){
         var mismatch=true
+        var writes=0
+        var reads=0
         val gateway=object:JoblyTransport{
             override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
                 if(path=="/auth/android-signup"){
@@ -92,22 +94,35 @@ class DeskRenderTest {
                     else JSONObject().put("access_token","qa")
                 }
                 check(bearer=="qa")
-                if(path=="/auth/complete-signup")return JSONObject().put("ok",true).put("userId","one").put("username","JB-TEST")
-                check(path=="/auth/identity-status")
+                if(path=="/auth/complete-signup"){
+                    check(method=="POST" && body?.field("username")=="JB-TEST")
+                    writes++
+                    return JSONObject().put("ok",true).put("userId","one").put("username","JB-TEST")
+                }
+                check(path=="/auth/identity-status" && method=="GET")
+                reads++
                 return JSONObject().put("userId",if(mismatch)"two" else "one").put("hasUsername",true).put("needsSetup",false)
             }
         }
         val flow=Enrolment(gateway)
-        val fields=listOf("firstName","lastName","phone","country","username").associateWith{"test"}
+        val fields=listOf("firstName","lastName","phone","country").associateWith{"test"}+("username" to "jb-test")
         runBlocking{
             flow.start("test@example.invalid")
             assertTrue(runCatching{flow.complete(fields)}.isFailure)
             assertTrue(runCatching{flow.confirm("123456","Example-password-21","",false)}.isFailure)
             flow.confirm("123456","Example-password-21","",true)
             assertTrue(runCatching{flow.complete(fields)}.isFailure)
+            assertTrue(flow.awaitingReadback)
+            assertEquals(1,writes)
+            assertEquals(1,reads)
             mismatch=false
-            assertEquals("JB-TEST",flow.complete(fields))
+            // Recovery must re-read the approved identity and never repeat the POST.
             assertTrue(runCatching{flow.complete(fields)}.isFailure)
+            assertEquals("JB-TEST",flow.verifyProfile())
+            assertTrue(runCatching{flow.complete(fields)}.isFailure)
+            assertTrue(runCatching{flow.verifyProfile()}.isFailure)
+            assertEquals(1,writes)
+            assertEquals(2,reads)
         }
     }
 

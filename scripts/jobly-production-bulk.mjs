@@ -33,3 +33,34 @@ for (const path of ["/api/recruiter/jobs","/api/recruiter/applications?markViewe
     assert.equal(r.status,401);
   });
 }
+
+// No credentials, user records, operator SMS, FCM payload or AI provider call.
+for(const [path,status,reason] of [
+  ["/api/payments/sms/ingest",401,"DEVICE_AUTH_REQUIRED"],
+  ["/api/talent/gmail/connect",401],
+  ["/api/recruiter/gmail/import",401],
+  ["/api/ai/CAREER_COMPANION",401],
+  ["/api/auth/profile-photo",401],
+  ["/api/cron/jobly-notifications/validate",404],
+]){
+  test("Unauthenticated POST is refused before changes "+path,async()=>{
+    const response=await request(path,{});
+    assert.equal(response.status,status);
+    if(reason)assert.equal((await response.json()).error,reason);
+    else await response.body?.cancel();
+    if(path==="/api/talent/gmail/connect" || path==="/api/cron/jobly-notifications/validate")
+      assert.match(response.headers.get("cache-control")||"",/no-store/);
+  });
+}
+test("Gmail denial returns to the Jobly site without an OAuth exchange",async()=>{
+  const r=await fetch(origin+"/api/talent/gmail/callback?error=access_denied",{redirect:"manual",signal:AbortSignal.timeout(20000)});
+  assert.equal(r.status,307);
+  assert.equal(r.headers.get("referrer-policy"),"no-referrer");
+  assert.match(r.headers.get("cache-control")||"",/no-store/);
+  const loc=new URL(r.headers.get("location"));
+  assert.equal(loc.origin,origin);
+  assert.equal(loc.pathname,"/jobs");
+  assert.equal(loc.searchParams.get("reason"),"access_denied");
+  assert.equal(loc.searchParams.get("gmail"),"error");
+  await r.body?.cancel();
+});
