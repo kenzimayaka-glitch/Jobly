@@ -10,7 +10,7 @@ function load(path,verb,db,actor) {
   const auth=async()=>({id:'auth'})
   return runInNewContext(stripTypeScriptTypes(raw,{mode:'transform'})+';'+verb,{
     NextResponse:Response,adminClient:()=>db,getAuthUser:auth,authUser:auth,ensureUser:async()=>actor,
-    assignmentFolder,evidenceFile,evidenceBytes,Buffer
+    assignmentFolder,evidenceFile,evidenceBytes,housingUpdate,Buffer
   })
 }
 
@@ -84,4 +84,76 @@ test('J032 limits evidence to owned financial assignments and private storage',a
   assert.equal(result.status,200)
   assert.deepEqual((await result.json()).slots,[1])
   assert.equal(reads,1)
+})
+
+test('J032 chunked evidence, conflicting length, duplicate and closed file', async()=>{
+  const provider='008b7f54-2f39-463b-89d6-a6d664efad0c'
+  const assignment='aced37a5-1d4e-4a5f-86aa-22df1ae24e62'
+  let status='ACCEPTED',writes=0
+  const bytes=Buffer.from([255,216,255,...Array(100).fill(0),255,217])
+  const post=load('mobility/partner/evidence','POST',{
+    from(name){
+      return {select(){return this},eq(){return this},in(){return this},
+        maybeSingle(){return {data:name==='MobilityServiceProvider'?{id:provider}:{id:assignment,status}}}}
+    },
+    storage:{getBucket:async()=>({data:{public:false}}),from:()=>({upload:async(path,data,opts)=>{
+      assert.equal(path,assignmentFolder(provider,assignment)+'/1.jpg')
+      assert.equal(opts.upsert,false)
+      assert.deepEqual(data,bytes)
+      return {error:writes++>0?{}:null}
+    }})}
+  },{id:'owner'})
+  const send=(data,declared=null)=>post({method:'POST',nextUrl:new URL('https://jobly.test/?assignment='+assignment+'&slot=1'),
+      headers:new Headers(declared===null?{}:{'content-length':String(declared)}),
+      body:new ReadableStream({start(controller){
+        controller.enqueue(Buffer.from(data.slice(0,20)))
+        controller.enqueue(Buffer.from(data.slice(20)))
+        controller.close()
+      }})})
+  const body=JSON.stringify({jpeg:bytes.toString('base64')})
+  assert.equal((await send(body,body.length+2)).status,400)
+  assert.equal((await send('x'.repeat(1400001))).status,413)
+  assert.equal(writes,0)
+  assert.equal((await send(body)).status,201)
+  assert.equal((await send(body,body.length)).status,409)
+  status='COMPLETED'
+  assert.equal((await send(body)).status,409)
+  assert.equal(writes,2)
+})
+
+test('J034 PATCH checks provider, current state, currency and revision',async()=>{
+  const row={id:'aced37a5-1d4e-4a5f-86aa-22df1ae24e62',providerId:'org',status:'ACTIVE',
+    currency:'XAF',serviceType:'HOUSING',updatedAt:'2026-01-01T01:02:03.004Z'}
+  const post=load('mobility/partner/services','PATCH',{
+    from(table){
+      const filters={}
+      return {select(){return this},eq(k,v){filters[k]=v;return this},in(k,v){filters[k]=Array.from(v);return this},
+        update(patch){this.patch=patch;return this},maybeSingle(){
+          if(table==='MobilityServiceProvider'){
+            assert.deepEqual(filters,{userId:'member',providerType:'HOUSING',kycStatus:'VERIFIED',status:'ACTIVE'})
+            return {data:{id:'org'}}
+          }
+          assert.equal(table,'MobilityProviderService')
+          assert.deepEqual(Object.keys(filters).sort(),['currency','id','providerId','serviceType','status','updatedAt'])
+          for(const [k,v] of Object.entries(filters))if(Array.isArray(v)?!v.includes(row[k]):v!==row[k])return {data:null}
+          Object.assign(row,this.patch)
+          return {data:row}
+        }}
+    }
+  },{id:'member'})
+  const payload={id:row.id,title:'Chambre',city:'Yaoundé',description:'',priceAmount:45000,serviceCapacity:1,status:'PAUSED',updatedAt:row.updatedAt}
+  const patch=()=>post({json:async()=>payload})
+  for(const [key,bad] of Object.entries({providerId:'other',serviceType:'TRANSPORT',currency:'USD',status:'ARCHIVED'})){
+    const original=row[key]
+    row[key]=bad
+    assert.equal((await patch()).status,409)
+    row[key]=original
+  }
+  assert.equal((await patch()).status,200)
+  assert.equal(row.status,'PAUSED')
+  assert.equal((await patch()).status,409)
+  payload.updatedAt=row.updatedAt
+  payload.status='ACTIVE'
+  assert.equal((await patch()).status,200)
+  assert.equal(row.status,'ACTIVE')
 })
