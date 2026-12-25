@@ -91,8 +91,8 @@ jobs:
           else:
               assert not controls and len(cases) >= 220, len(cases)
               assert len([c for c in cases if c.get('classname','').endswith(('.DeskParityTest','.DeskParityUiTest'))]) == 16
-          assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
               assert len([c for c in cases if c.get('classname','').endswith('.RecruiterCvOnlyTest')]) == 2
+          assert not any(c.find(k) is not None for c in cases for k in ('failure', 'error', 'skipped'))
           print('Verified', len(cases), 'instrumentation tests')
           PY
       - uses: actions/upload-artifact@v4
