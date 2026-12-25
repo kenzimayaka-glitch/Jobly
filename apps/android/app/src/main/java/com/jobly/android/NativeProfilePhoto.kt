@@ -96,7 +96,7 @@ internal object NativeProfilePhoto {
         }finally{cropped.recycle()}
     }
 }
-@Composable internal fun NativeProfilePhotoPicker(nonce:String,photo:ByteArray?,busy:Boolean,onPhoto:(ByteArray?)->Unit,onWorking:(Boolean)->Unit){
+@Composable internal fun NativeProfilePhotoPicker(nonce:String,photo:ByteArray?,busy:Boolean,onPhoto:(ByteArray?)->Unit,onWorking:(Boolean)->Unit,t:DeskLanguage=DeskLanguage(false)){
     val resolver=LocalContext.current.contentResolver
     val scope=rememberCoroutineScope()
     var source by remember(nonce){mutableStateOf<Bitmap?>(null)}
@@ -111,40 +111,44 @@ internal object NativeProfilePhoto {
             scope.launch{
                 try{source=withContext(Dispatchers.IO){NativeProfilePhoto.decode(resolver,uri)};zoom=1f;x=.5f;y=.5f}
                 catch(e:CancellationException){throw e}
-                catch(_:Exception){error="Cette photo ne peut pas être ouverte. Choisissez une autre image."}
+                catch(_:Exception){error=t("Cette photo ne peut pas être ouverte. Choisissez une autre image.","Unable to open this photo. Choose another image.")}
                 finally{loading=false;onWorking(false)}
             }
         }
     }
     val thumbnail=remember(photo){photo?.let{BitmapFactory.decodeByteArray(it,0,it.size)?.asImageBitmap()}}
-    thumbnail?.let{Image(it,"Aperçu de la photo de profil",Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)),contentScale=ContentScale.Crop)}
+    thumbnail?.let{Image(it,t("Aperçu de la photo de profil","Profile photo preview"),Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)),contentScale=ContentScale.Crop)}
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        OutlinedButton(onClick={picker.launch("image/*")},enabled=!busy&&!loading,modifier=Modifier.heightIn(min=48.dp)){
-            Text(if(photo==null)"Choisir une photo" else "Changer la photo")
+        OutlinedButton(onClick={
+            try{picker.launch("image/*")}
+            catch(_:android.content.ActivityNotFoundException){error=t("Sélecteur de photos indisponible.","Photo picker unavailable.")}
+            catch(_:SecurityException){error=t("Accès à la photo refusé.","Photo access denied.")}
+        },enabled=!busy&&!loading,modifier=Modifier.heightIn(min=48.dp)){
+            Text(if(photo==null)t("Choisir une photo","Choose a photo") else t("Changer la photo","Change photo"))
         }
-        if(photo!=null)TextButton(onClick={onPhoto(null)},enabled=!busy&&!loading,modifier=Modifier.heightIn(min=48.dp)){Text("Retirer")}
+        if(photo!=null)TextButton(onClick={onPhoto(null)},enabled=!busy&&!loading,modifier=Modifier.heightIn(min=48.dp)){Text(t("Retirer","Remove"))}
     }
     if(error.isNotEmpty())Text(error,color=MaterialTheme.colorScheme.error)
     val current=source
     if(current!=null){
-        AlertDialog(onDismissRequest={if(!loading)source=null},title={Text("Recadrer la photo")},text={
+        AlertDialog(onDismissRequest={if(!loading)source=null},title={Text(t("Recadrer la photo","Crop photo"))},text={
             Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())){
                 val preview by produceState<Bitmap?>(null,current,zoom,x,y){
                     value=withContext(Dispatchers.Default){NativeProfilePhoto.square(current,zoom,x,y,256)}
                 }
-                preview?.let{Image(it.asImageBitmap(),"Aperçu du recadrage",Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)}
+                preview?.let{Image(it.asImageBitmap(),t("Aperçu du recadrage","Crop preview"),Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)),contentScale=ContentScale.Fit)}
                 Text("Zoom");Slider(zoom,{zoom=it},valueRange=1f..2.2f,enabled=!loading)
-                Text("Position horizontale");Slider(x,{x=it},enabled=!loading)
-                Text("Position verticale");Slider(y,{y=it},enabled=!loading)
+                Text(t("Position horizontale","Horizontal position"));Slider(x,{x=it},enabled=!loading)
+                Text(t("Position verticale","Vertical position"));Slider(y,{y=it},enabled=!loading)
             }
         },confirmButton={TextButton(onClick={
             loading=true;onWorking(true)
             scope.launch{
                 try{val bytes=withContext(Dispatchers.Default){NativeProfilePhoto.jpeg(current,zoom,x,y)};onPhoto(bytes);source=null}
                 catch(e:CancellationException){throw e}
-                catch(_:Exception){error="Le recadrage a échoué. Réessayez.";source=null}
+                catch(_:Exception){error=t("Le recadrage a échoué. Réessayez.","Cropping failed. Try again.");source=null}
                 finally{loading=false;onWorking(false)}
             }
-        },enabled=!loading){Text("Confirmer")}},dismissButton={TextButton(onClick={source=null},enabled=!loading){Text("Annuler")}})
+        },enabled=!loading){Text(t("Confirmer","Confirm"))}},dismissButton={TextButton(onClick={source=null},enabled=!loading){Text(t("Annuler","Cancel"))}})
     }
 }

@@ -216,7 +216,11 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     stage=3
                 }}){Text(t("Vérifier mon profil","Check my profile"))}
             }
-            3->Text(t("Profil confirmé","Profile confirmed")+" · "+account,Modifier.testTag("native-account-confirmed"))
+            3->{
+                Text(t("Profil confirmé","Profile confirmed")+" · "+account,Modifier.testTag("native-account-confirmed"))
+                Text(t("Après connexion, vous pourrez ajouter une photo privée dans Profil professionnel. C’est facultatif.",
+                    "After signing in, you can add a private photo in Professional profile. This is optional."))
+            }
         }
     }
 }

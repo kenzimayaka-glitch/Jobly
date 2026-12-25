@@ -35,10 +35,10 @@ fi
 # Pin to the runner's freshly created test certificate as well as separating the issuer.
 qa=$(keytool -exportcert -keystore "$tmp/qa.p12" -alias emulator -storepass ephemeral | sha256sum | cut -d ' ' -f1)
 [[ "$qa" =~ ^[[:xdigit:]]{64}$ && "${qa,,}" != "$pin" ]]
-seen=$(sed -nE 's/^[[:space:]]*Signer.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$work/smoke-cert" | tr 'A-F' 'a-f' | sort -u)
+seen=$(sed -nE 's/^.*[Cc]ertificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$work/smoke-cert" | tr 'A-F' 'a-f' | sort -u)
 if [[ "$seen" != "$qa" ]]; then
   echo "::error::Emulator signer mismatch"
-  grep -i 'SHA-256 digest:' "$work/smoke-cert" | cut -d: -f1 || :
+  grep -i 'SHA-256 digest:' "$work/smoke-cert" || :
   exit 1
 fi
 echo 'Verified ephemeral signer and publisher separation'

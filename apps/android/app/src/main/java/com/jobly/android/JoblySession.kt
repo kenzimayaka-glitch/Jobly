@@ -27,6 +27,8 @@ internal fun checkCv(bytes:ByteArray){
     require(bytes.size in 6..PDF_LIMIT && String(bytes,0,5,Charsets.US_ASCII)=="%PDF-")
 }
 internal interface JoblyTransport {
+    suspend fun storePhoto(jpeg:ByteArray,bearer:String):JSONObject=error("No profile photo transport")
+    suspend fun loadPhoto(link:java.net.URI):android.graphics.Bitmap=error("No signed photo transport")
     suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String):ByteArray=error("No recruiter PDF transport")
     suspend fun extractCv(bytes:ByteArray,bearer:String):JSONObject=error("No CV import transport")
     suspend fun exportCv(payload:JSONObject,bearer:String):ByteArray=error("No CV export transport")
@@ -37,13 +39,15 @@ internal interface JoblyTransport {
 
 /** No redirect is followed by the transport. Only a validated Google consent URL can be handed to the system. */
 internal object JoblyApi:JoblyTransport {
+    override suspend fun storePhoto(jpeg:ByteArray,bearer:String)=send(PHOTO_API,"POST",null,bearer,null,photo=jpeg)
+    override suspend fun loadPhoto(link:java.net.URI)=fetchDeskPhoto(link)
     override suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String)=fetchRecruiterPdf(job,reference,owner,bearer)
     override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=send(path,method,body,bearer,null)
     override suspend fun upload(bytes:ByteArray,bearer:String)=send("/talent/cv/original","POST",null,bearer,bytes)
     override suspend fun extractCv(bytes:ByteArray,bearer:String)=send("/talent/cv/import","POST",null,bearer,bytes)
     override suspend fun exportCv(payload:JSONObject,bearer:String)=fetchDeskPdf(null,payload,bearer)
     override suspend fun downloadOriginal(link:java.net.URI)=fetchDeskPdf(link,null,"")
-    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?)=withContext(Dispatchers.IO) {
+    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?,photo:ByteArray?=null)=withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
         val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
         require(target.protocol=="https" && target.userInfo==null)
@@ -59,7 +63,17 @@ internal object JoblyApi:JoblyTransport {
             c.setRequestProperty("Cookie","")
             if(bearer.isNotBlank())c.setRequestProperty("Authorization","Bearer "+bearer)
             if(path=="/recruiter/jobs")c.setRequestProperty("x-jobly-android-metrics","1")
-            if(pdf!=null){
+            if(photo!=null){
+                check(path==PHOTO_API && method=="POST" && bearer.isNotBlank() && pdf==null && body==null)
+                val boundary="jobly-"+java.util.UUID.randomUUID()
+                val form=deskPhotoForm(boundary,photo)
+                try{
+                    c.doOutput=true
+                    c.setFixedLengthStreamingMode(form.size)
+                    c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary)
+                    c.outputStream.use{it.write(form)}
+                }finally{form.fill(0)}
+            }else if(pdf!=null){
                 checkCv(pdf)
                 val boundary="jobly-"+java.util.UUID.randomUUID()
                 val prefix=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"CV.pdf\"\r\nContent-Type: application/pdf\r\n\r\n").toByteArray()
@@ -150,6 +164,38 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val value=transport.request(path,method,body,bearer)
         check(generation==ticket)
         return value
+    }
+    fun photoTicket():Long{
+        check(role=="talent" && !institutionOnly && owner.isNotBlank() && bearer.isNotBlank())
+        return generation
+    }
+    suspend fun profilePhoto(ticket:Long):DeskPhoto{
+        check(ticket==photoTicket())
+        val reply=call(PHOTO_API)
+        check(ticket==photoTicket())
+        val link=deskPhotoLink(reply,owner)
+        val image=link?.let{transport.loadPhoto(it)}
+        check(ticket==photoTicket())
+        return DeskPhoto(image,reply.opt("visibility")=="PUBLIC",reply.opt("legacy")==true)
+    }
+    suspend fun savePrivatePhoto(ticket:Long,jpeg:ByteArray,consent:Boolean){
+        require(consent && NativeProfilePhoto.valid(jpeg))
+        check(ticket==photoTicket())
+        val copy=jpeg.copyOf()
+        val result=try{transport.storePhoto(copy,bearer)}finally{copy.fill(0)}
+        checkPrivatePhoto(ticket,result)
+    }
+    suspend fun hideProfilePhoto(ticket:Long){
+        check(ticket==photoTicket())
+        val result=call(PHOTO_API,"PATCH",JSONObject().put("visibility","PRIVATE"))
+        checkPrivatePhoto(ticket,result)
+    }
+    private suspend fun checkPrivatePhoto(ticket:Long,result:JSONObject){
+        check(ticket==photoTicket() && result.opt("visibility")=="PRIVATE")
+        val expected=checkNotNull(deskPhotoLink(result,owner))
+        val current=call(PHOTO_API)
+        check(ticket==photoTicket() && current.opt("visibility")=="PRIVATE")
+        check(deskPhotoLink(current,owner)?.rawPath==expected.rawPath)
     }
     suspend fun gmailConsent():String{
         require(role=="talent" && !institutionOnly)

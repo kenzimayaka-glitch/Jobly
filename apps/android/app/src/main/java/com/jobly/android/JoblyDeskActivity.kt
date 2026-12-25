@@ -1064,6 +1064,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Text(profile?.field("headline").orEmpty())
                 Text(profile?.field("location").orEmpty())
                 Text(profile?.field("summary").orEmpty())
+                DeskProfilePhoto(session,t,busy,expired)
                 if(profile!=null)EditProfile(false,profile,t,session,busy,write)
                 Text(profile?.strings("targetRoles")?.joinToString(" · ").orEmpty())
                 if(data.optJSONArray("experiences")!=null)data.rows("experiences").forEach{Text(it.field("title")+" · "+it.field("company"))}

@@ -42,3 +42,15 @@ deny 'wrong digest' 'APK digest mismatch' JOBLY_APPROVED_APK_SHA256="$other"
 deny 'different version' '' JOBLY_VERSION_CODE=2
 deny 'missing signing material' 'Publisher keystore unavailable'
 echo 'No Jobly production key was provided. These negative tests are not a release signature.'
+
+# Test the diagnostic format of the installed SDK on an unrelated, disposable certificate.
+keytool -genkeypair -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname CN=Fixture -keystore "$work/fixture.p12" -storepass disposable
+"$bin/apksigner" sign --ks "$work/fixture.p12" --ks-pass pass:disposable --out "$work/qa.apk" "$work/input.apk"
+"$bin/apksigner" verify --verbose --print-certs "$work/qa.apk" >"$work/cert"
+expected=$(keytool -exportcert -keystore "$work/fixture.p12" -alias fixture -storepass disposable | sha256sum | cut -d ' ' -f1)
+actual=$(sed -nE 's/^.*[Cc]ertificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$work/cert" | tr 'A-F' 'a-f' | sort -u)
+if [[ "$actual" != "$expected" || "$actual" == "$pin" ]]; then
+  grep -i 'SHA-256 digest:' "$work/cert" || :
+  exit 1
+fi
+echo "PASS - current toolchain reads a single disposable signer, different from the publisher"

@@ -35,7 +35,9 @@ if "$bt/apksigner" verify "$work/input.apk" >/dev/null 2>&1; then echo 'Already 
 [[ -s "$JOBLY_KEYSTORE" && -r "$JOBLY_KEYSTORE" ]] || { echo 'Publisher keystore unavailable' >&2; exit 6; }
 "$bt/apksigner" sign --ks "$JOBLY_KEYSTORE" --ks-key-alias "$JOBLY_ALIAS" --out "$work/output.apk" "$work/input.apk"
 "$bt/apksigner" verify --verbose --print-certs "$work/output.apk" > "$work/cert"
-actual=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([0-9A-Fa-f]+)$/\1/p' "$work/cert")
+# Build-tools can report the same signer for different Android API ranges.
+# Only one distinct signing certificate is permitted, including on older SDKs.
+actual=$(sed -nE 's/^.*[Cc]ertificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$work/cert" | tr 'A-F' 'a-f' | sort -u)
 [[ "${actual,,}" == "${JOBLY_CERT_SHA256,,}" ]] || { echo 'Publisher certificate mismatch' >&2; exit 5; }
 ln -- "$work/output.apk" "$2"
 sha256sum "$2"
