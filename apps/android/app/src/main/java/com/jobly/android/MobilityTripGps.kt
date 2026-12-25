@@ -38,8 +38,8 @@ internal class TripProgress(context:Context,owner:String,id:String){
     val lifecycle=(LocalActivity.current as? ComponentActivity)?.lifecycle ?:return
     val manager=context.getSystemService(LocationManager::class.java)?:return
     val progress=remember(owner,id){TripProgress(context,owner,id)}
-    var meters by remember(id){mutableFloatStateOf(progress.read())}
-    var message by remember(id){mutableStateOf("")}
+    var meters by remember(owner,id){mutableFloatStateOf(progress.read())}
+    var message by remember(owner,id){mutableStateOf("")}
     val fine=Manifest.permission.ACCESS_FINE_LOCATION
     fun start(){
         when{
@@ -62,7 +62,7 @@ internal class TripProgress(context:Context,owner:String,id:String){
         return
     }
     OutlinedButton(onClick={select(null);message=""}){Text(t("Suspendre le GPS","Pause GPS"))}
-    DisposableEffect(id,lifecycle){
+    DisposableEffect(owner,id,lifecycle){
         var prev:Location?=null
         var listening=false
         val listener=object:LocationListener{
@@ -90,20 +90,31 @@ internal class TripProgress(context:Context,owner:String,id:String){
             prev=null
             runCatching{manager.removeUpdates(listener)}
         }
+        // The permission result may be delivered before the activity resumes.
+        var authorized=true
+        fun subscribe(){
+            if(!authorized || listening || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return
+            if(context.checkSelfPermission(fine)!=PackageManager.PERMISSION_GRANTED){
+                authorized=false
+                select(null)
+                return
+            }
+            try{
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,3000L,3f,listener,Looper.getMainLooper())
+                listening=true
+            }catch(e:RuntimeException){authorized=false;select(null);message=t("GPS indisponible.","GPS unavailable.")}
+        }
         val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_RESUME)subscribe()
             if(event==Lifecycle.Event.ON_PAUSE){
+                authorized=false
                 stop()
                 select(null)
                 message=t("GPS suspendu.","GPS paused.")
             }
         }
         lifecycle.addObserver(observer)
-        if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && context.checkSelfPermission(fine)==PackageManager.PERMISSION_GRANTED){
-            try{
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,3000L,3f,listener,Looper.getMainLooper())
-                listening=true
-            }catch(e:RuntimeException){select(null);message=t("GPS indisponible.","GPS unavailable.")}
-        }else select(null)
+        subscribe()
         onDispose{stop();lifecycle.removeObserver(observer)}
     }
 }

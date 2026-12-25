@@ -142,7 +142,7 @@ class TalentFileDoorsTest {
 
     @Test fun j061ReadEventWithoutFollowingRegistrationLink() {
         val row = JSONObject().put("id","event61")
-        show { session -> EventInfo(session, row, language) }
+        show { session -> EventInfo(session, row, language) { fail("Unexpected session expiry") } }
         visible("Salle QA")
         visible("PHYSICAL")
         visible("Collectif QA")

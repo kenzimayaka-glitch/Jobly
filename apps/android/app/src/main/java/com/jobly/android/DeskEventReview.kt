@@ -36,17 +36,19 @@ private suspend fun readProof(row:JSONObject):ByteArray=withContext(Dispatchers.
         c.readTimeout=20000
         c.setRequestProperty("Cookie","")
         c.setRequestProperty("Cache-Control","no-store")
-        require(c.responseCode==200 && c.contentLength in 1..limit)
-        val size=c.contentLength
+        require(c.responseCode==200)
+        val declared=c.contentLengthLong
+        require(declared == -1L || declared in 1L..limit.toLong())
+        var size=0
         c.inputStream.use{input->
-            var n=0
-            while(n<size){
-                val count=input.read(buffer,n,size-n)
-                require(count>0)
-                n+=count
+            while(true){
+                val count=input.read(buffer,size,buffer.size-size)
+                if(count<0)break
+                require(count>0 && count<=limit-size)
+                size+=count
             }
-            require(input.read()==-1)
         }
+        require(size>0 && (declared == -1L || size.toLong()==declared))
         buffer.copyOf(size)
     }finally{buffer.fill(0);c.disconnect()}
 }
@@ -73,6 +75,7 @@ private suspend fun proofImage(buffer:ByteArray):ReceiptPage=withContext(Dispatc
     Text(summary,style=MaterialTheme.typography.titleMedium)
     val pdf=row.field("proofPath").endsWith(".pdf",true)
     val context=androidx.compose.ui.platform.LocalContext.current
+    var note by remember(row){mutableStateOf("")}
     var page by remember(row){mutableIntStateOf(0)}
     var attempt by remember(row){mutableIntStateOf(0)}
     var data by remember(row){mutableStateOf<ByteArray?>(null)}
@@ -85,7 +88,8 @@ private suspend fun proofImage(buffer:ByteArray):ReceiptPage=withContext(Dispatc
             val source=data?:readProof(row).also{data=it}
             image=if(pdf)renderReceipt(context,source,page) else proofImage(source)
             seen=seen+page
-        }catch(e:CancellationException){throw e}
+        }catch(e:TimeoutCancellationException){failed=true}
+        catch(e:CancellationException){throw e}
         catch(e:Exception){failed=true}
     }
     val receipt=image
@@ -108,7 +112,6 @@ private suspend fun proofImage(buffer:ByteArray):ReceiptPage=withContext(Dispatc
             return
         }
     }
-    var note by remember(id){mutableStateOf("")}
     OutlinedTextField(note,{note=it.take(1000)},enabled=!busy,label={Text(t("Motif obligatoire pour un refus","Reason required for rejection"))})
     for((value,label) in listOf("APPROVE" to t("Valider le paiement","Approve payment"),"REJECT" to t("Refuser le paiement","Reject payment"))){
         val reason=note.trim()

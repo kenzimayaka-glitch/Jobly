@@ -48,9 +48,30 @@ async function handle(req:NextRequest){
       if(deletion.error)throw Error();
       return reply({assignment,slot,removed:true});
     }
-    const size=Number(req.headers.get("content-length"));
-    if(!Number.isSafeInteger(size)||size<1||size>1400000)return reply({message:"Taille invalide."},413);
-    const bytes=evidenceBytes((await req.json().catch(()=>null))?.jpeg);
+    const announced=req.headers.get("content-length");
+    const limit=1400000;
+    if(announced!==null&&(!/^[0-9]+$/.test(announced)||Number(announced)>limit))return reply({message:"Taille invalide."},413);
+    if(!req.body)return reply({message:"Image requise."},422);
+    const stream=req.body.getReader();
+    const chunks:Uint8Array[]=[];
+    let size=0;
+    try{
+      while(true){
+        const part=await stream.read();
+        if(part.done)break;
+        size+=part.value.byteLength;
+        if(size>limit){
+          await stream.cancel();
+          return reply({message:"Taille invalide."},413);
+        }
+        chunks.push(part.value);
+      }
+    }finally{stream.releaseLock()}
+    if(announced!==null&&size!==Number(announced))return reply({message:"Corps incomplet."},400);
+    let image:unknown;
+    try{image=JSON.parse(Buffer.concat(chunks).toString("utf8"))?.jpeg}
+    catch{return reply({message:"Image requise."},422)}
+    const bytes=evidenceBytes(image);
     if(!bytes)return reply({message:"Image requise."},422);
     const stored=await storage.upload(path,bytes,{contentType:"image/jpeg",upsert:false,cacheControl:"0"});
     if(stored.error)return reply({message:"Dépôt non confirmé. Actualisez."},409);

@@ -153,8 +153,31 @@ internal object JoblyApi:JoblyTransport {
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     var pendingOffer:JSONObject?=null
     var pendingTalent:String?=null
-    // Editable work, intentionally scoped to one authenticated session only.
+    // Persist only unsent text. Never restore publication or CV consent.
     var recruiterDraft:Triple<String,String,String>?=null
+    private var jobOperation=0L
+    fun hasDraftStore()=offline!=null && role=="recruiter" && !institutionOnly
+    suspend fun storeRecruiterDraft(value:Triple<String,String,String>?){
+        check(role=="recruiter" && !institutionOnly && owner.isNotBlank())
+        val storage=offline
+        val order=++jobOperation
+        val ticket=generation
+        if(storage!=null)withContext(Dispatchers.IO){storage.writeJob(value,order)}
+        check(ticket==generation && storage===offline)
+        if(order==jobOperation)recruiterDraft=value
+    }
+    var eventDraft:String?=null
+    private var eventOperation=0L
+    fun hasEventStore()=offline!=null && !institutionOnly && role in setOf("talent","recruiter")
+    suspend fun storeEventDraft(value:String?){
+        check(!institutionOnly && owner.isNotBlank() && role in setOf("talent","recruiter"))
+        val storage=offline
+        val order=++eventOperation
+        val ticket=generation
+        if(storage!=null)withContext(Dispatchers.IO){storage.writeEvent(value,order)}
+        check(ticket==generation && storage===offline)
+        if(order==eventOperation)eventDraft=value
+    }
     val coachNotes=mutableMapOf<Desk,Pair<Map<String,String>,String>>()
     val listOffsets=mutableMapOf<Desk,Pair<Int,Int>>()
     val positions=mutableMapOf<Desk,Triple<Int,String,String>>()
@@ -176,7 +199,11 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
             runCatching{DeskOffline(context.applicationContext,id,scope)}.getOrNull()
         }?:return
         val lists=withContext(Dispatchers.IO){storage.load()}
+        val draft=if(scope=="recruiter")withContext(Dispatchers.IO){runCatching{storage.loadJob()}.getOrNull()} else null
+        val event=if(scope in setOf("talent","recruiter"))withContext(Dispatchers.IO){runCatching{storage.loadEvent()}.getOrNull()} else null
         check(generation==ticket)
+        eventDraft=event
+        recruiterDraft=draft
         offline=storage
         recent.putAll(lists)
     }
@@ -214,11 +241,13 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     }
     suspend fun forgetLists(){
         val storage=offline
+        recruiterDraft=null
+        eventDraft=null
         offline=null
         recent.clear()
         if(storage!=null)withContext(Dispatchers.IO+kotlinx.coroutines.NonCancellable){runCatching{storage.erase()}}
     }
-    fun close(){recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){eventDraft=null;recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())

@@ -69,6 +69,8 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
             return
         }
         val id=order.field("paymentReference")
+        val requested=sub.field("requestedPlan")
+        if(requested.isNotBlank())Text(t("Formule demandée","Requested plan")+" · "+requested)
         Text(t("Montant exact","Exact amount")+" · "+order.field("amount")+" XAF")
         Text(order.field("providerLabel")+" · "+order.field("merchantAccount"))
         SelectionContainer{Text(t("Code de paiement","Payment code")+" · "+order.field("paymentCode"))}
@@ -84,8 +86,9 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
             refresh()
             val payment=reply.optJSONObject("payment")
             val fresh=data?.optJSONObject("subscription")
-            notice=if(payment?.field("id")==id && payment.field("status")=="SUCCESSFUL" &&
-                fresh?.field("id")==sub.field("id") && fresh?.field("status")=="ACTIVE")
+            val subscriptionId=sub.field("id")
+            notice=if(subscriptionId.isNotBlank() && payment?.field("id")==id && payment.field("status")=="SUCCESSFUL" &&
+                fresh?.field("id")==subscriptionId && fresh?.field("status")=="ACTIVE")
                 t("Paiement confirmé. Actualisez les droits.","Payment confirmed. Refresh entitlements.")
             else t("Vérification demandée. Consultez le statut avant de payer de nouveau.","Verification requested. Check status before paying again.")
         }}){Text(t("Vérifier le paiement","Check payment"))}

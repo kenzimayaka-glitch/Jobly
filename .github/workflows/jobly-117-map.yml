@@ -23,6 +23,23 @@ jobs:
           gradle-version: '8.13'
       - name: Préparer les tests à données fictives
         run: |
+          # Visibility only, in the transient working copy. No change to a function body.
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path("apps/android/app/src/main/java/com/jobly/android")
+          for file,names in {
+            "JoblyDeskActivity.kt":["EventInfo","CommunityInfo","ManagedAccount","DeskDetail","ProfileDetails","OfferLink","DetailOffer","JobForm"],
+            "DirectTools.kt":["PublishEvent"]
+          }.items():
+              path=base/file
+              body=path.read_text()
+              for name in names:
+                  private="@Composable private fun "+name+"("
+                  public="@Composable internal fun "+name+"("
+                  assert body.count(private)==1, name
+                  body=body.replace(private,public)
+              path.write_text(body)
+          PY
           cp scripts/release/details/*DoorsTest.kt scripts/release/entry/JoblyEntrySurfaceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
           sudo chmod 666 /dev/kvm
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test

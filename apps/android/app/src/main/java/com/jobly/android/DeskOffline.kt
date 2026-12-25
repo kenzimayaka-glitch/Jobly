@@ -20,6 +20,8 @@ internal class DeskOffline(context:Context,owner:String,role:String){
     private val suffix=MessageDigest.getInstance("SHA-256").digest(aad).joinToString(""){"%02x".format(it)}
     private val alias="jobly.offline.$suffix"
     private val file=AtomicFile(File(context.noBackupFilesDir,"desk-$suffix.bin"))
+    private val jobs=TextDraft("job",context,role=="recruiter")
+    private val events=TextDraft("event",context,role=="talent" || role=="recruiter")
     private val permitted=Desk.allowed(role).intersect(setOf(Desk.JOBS,Desk.OFFERS,Desk.FILES,Desk.ALERTS,Desk.SPACES))
     init { require(owner.isNotBlank() && role.isNotBlank()) }
 
@@ -107,10 +109,75 @@ internal class DeskOffline(context:Context,owner:String,role:String){
             result
         }catch(_:Exception){acknowledgements.clear();emptyMap()}
     }
+    fun loadJob():Triple<String,String,String>? = jobs.load()?.let{
+        val json=JSONObject(it)
+        Triple(json.getString("title"),json.getString("description"),json.getString("location"))
+    }
+    fun writeJob(value:Triple<String,String,String>?,operation:Long)=jobs.write(value?.let{
+        JSONObject().put("title",it.first).put("description",it.second).put("location",it.third).toString()
+    },operation)
+    fun loadEvent():String?=events.load()
+    fun writeEvent(value:String?,operation:Long)=events.write(value,operation)
+
+    private inner class TextDraft(kind:String,context:Context,val eligible:Boolean){
+        private val draftFile=AtomicFile(File(context.noBackupFilesDir,"$kind-$suffix.bin"))
+        private val draftAad=aad+kind.toByteArray()
+        private var draftRevision:String?=null
+        private var draftLoaded=false
+        private var lastOperation=0L
+        fun delete(){draftFile.delete()}
+        private fun readRecord():JSONObject? {
+            val bytes=try{draftFile.readFully()}catch(_:java.io.FileNotFoundException){return null}
+            require(bytes.size in 28..524288)
+            val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,bytes,0,12))
+            cipher.updateAAD(draftAad)
+            val raw=cipher.doFinal(bytes,12,bytes.size-12)
+            return try{JSONObject(String(raw,Charsets.UTF_8))}finally{raw.fill(0)}
+        }
+        fun load():String? = synchronized(lock){
+            check(eligible && !closed)
+            val record=readRecord()
+            draftRevision=record?.getString("revision")
+            draftLoaded=true
+            if(record==null || !record.has("text"))return@synchronized null
+            if(System.currentTimeMillis()-record.getLong("time") !in 0L..604800000L){
+                draftFile.delete()
+                draftRevision=null
+                return@synchronized null
+            }
+            record.getString("text")
+        }
+        // Keep an encrypted revision after clearing the text so an older editor cannot resurrect it.
+        fun write(value:String?,operation:Long)=synchronized(lock){
+            check(eligible && !closed && draftLoaded)
+            if(operation<=lastOperation)return@synchronized
+            check(readRecord()?.getString("revision")==draftRevision){"Another editor changed this draft"}
+            val revision=java.util.UUID.randomUUID().toString()
+            val body=JSONObject().put("revision",revision).put("time",System.currentTimeMillis())
+            if(value!=null)body.put("text",value)
+            val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE,key())
+            cipher.updateAAD(draftAad)
+            require(cipher.iv.size==12)
+            val raw=body.toString().toByteArray()
+            val encrypted=try{require(raw.size<=524260);cipher.doFinal(raw)}finally{raw.fill(0)}
+            val output=draftFile.startWrite()
+            try{
+                output.write(cipher.iv)
+                output.write(encrypted)
+                draftFile.finishWrite(output)
+            }catch(e:Exception){draftFile.failWrite(output);throw e}
+            draftRevision=revision
+            lastOperation=operation
+        }
+    }
     fun erase()=synchronized(lock){
         closed=true
         acknowledgements.clear()
         file.delete()
+        jobs.delete()
+        events.delete()
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
         if(store.containsAlias(alias))store.deleteEntry(alias)
     }

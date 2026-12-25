@@ -209,7 +209,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                                 }
                             }
                         }
-                        if(item.field("status")=="ACTIVE" && id.isNotBlank())OutlinedButton(enabled=!busy,onClick={
+                        if((item.field("status")=="ACTIVE" || (page==Desk.HOUSING && item.field("status")=="PAUSED")) && id.isNotBlank())OutlinedButton(enabled=!busy,onClick={
                             confirm(t("Archiver ce service","Archive service")+" · "+item.line("title","city")){
                                 val result=session.call(page.api+"?id="+localId(id),"DELETE").getJSONObject("service")
                                 check(result.field("id")==id && result.field("status")=="ARCHIVED")
@@ -298,8 +298,21 @@ internal fun eventTime(value:String):Long?{
 }
 
 @Composable private fun PublishEvent(t:DeskLanguage,session:JoblySession,busy:Boolean,confirm:(String,suspend ()->String)->Unit,runTask:(suspend ()->String)->Unit){
-    val form=remember{mutableStateMapOf<String,String>()}
-    var domain by remember{mutableStateOf("EMPLOYMENT_RECRUITMENT")}
+    val owner=session.owner
+    val restored=remember(owner){runCatching{JSONObject(session.eventDraft.orEmpty())}.getOrNull()}
+    val form=remember(owner){mutableStateMapOf<String,String>().apply{
+        for(k in listOf("title","description","city","venue","startAt","endAt")){
+            restored?.optJSONObject("fields")?.optString(k)?.takeIf{it.isNotEmpty()}?.let{put(k,it)}
+        }
+    }}
+    var domain by remember(owner){mutableStateOf(restored?.field("domain")?.takeIf{it in domains}?:"EMPLOYMENT_RECRUITMENT")}
+    var internalRegistration by remember(owner){mutableStateOf(restored?.optBoolean("internal")==true)}
+    var capacity by remember(owner){mutableStateOf(restored?.field("capacity").orEmpty())}
+    var retained by remember(owner){mutableStateOf(restored?.optBoolean("saved")==true)}
+    var uncertain by remember(owner){mutableStateOf(restored?.optBoolean("pending")==true)}
+    fun snapshot(saved:Boolean,pending:Boolean)=JSONObject().put("fields",JSONObject(form.toMap()))
+        .put("domain",domain).put("internal",internalRegistration).put("capacity",capacity)
+        .put("saved",saved).put("pending",pending).toString()
     var rights by remember{mutableStateOf(false)}
     var safety by remember{mutableStateOf(false)}
     var receipt by remember{mutableStateOf<JSONObject?>(null)}
@@ -316,6 +329,11 @@ internal fun eventTime(value:String):Long?{
             }}){Text(t("Consulter le paiement","Check payment status"))}
         }
         return
+    }
+    val draft=snapshot(retained,uncertain)
+    SideEffect{
+        if(session.owner==owner && owner.isNotBlank() && (form.isNotEmpty() || capacity.isNotEmpty() || retained || internalRegistration || uncertain || domain!="EMPLOYMENT_RECRUITMENT"))
+            session.eventDraft=draft
     }
     var reopen by remember{mutableStateOf(false)}
     var reference by remember{mutableStateOf("")}
@@ -341,14 +359,46 @@ internal fun eventTime(value:String):Long?{
         }
         return
     }
+    if(uncertain){
+        Text(t("Envoi non confirmé. Vérifiez les événements et les paiements avant de réutiliser ce brouillon.",
+            "Submission unconfirmed. Check events and payments before reusing this draft."))
+        OutlinedButton(enabled=!busy,onClick={confirm(t("Avez-vous vérifié qu’aucun événement n’a été créé ?",
+            "Have you checked that no event was created?")){
+            if(retained)session.storeEventDraft(snapshot(true,false))
+            uncertain=false
+            rights=false
+            safety=false
+            t("Brouillon déverrouillé.","Draft unlocked.")
+        }}){Text(t("J’ai vérifié","I have checked"))}
+    }
+    if(session.hasEventStore() && !uncertain){
+        OutlinedButton(enabled=!busy && form.values.any{it.isNotBlank()},onClick={runTask{
+            session.storeEventDraft(snapshot(true,false))
+            retained=true
+            t("Brouillon chiffré sur cet appareil.","Draft encrypted on this device.")
+        }}){Text(t("Enregistrer le brouillon","Save draft"))}
+    }
+    if(form.isNotEmpty() || retained || uncertain || capacity.isNotEmpty() || internalRegistration || domain!="EMPLOYMENT_RECRUITMENT"){
+        TextButton(enabled=!busy,onClick={confirm(t("Effacer ce brouillon sur cet appareil ?","Delete this draft on this device?")){
+            if(retained)session.storeEventDraft(null)
+            session.eventDraft=null
+            form.clear()
+            domain="EMPLOYMENT_RECRUITMENT"
+            capacity=""
+            internalRegistration=false
+            retained=false
+            uncertain=false
+            rights=false
+            safety=false
+            t("Brouillon effacé.","Draft deleted.")
+        }}){Text(t("Effacer le brouillon","Delete draft"))}
+    }
     Choice(t("Domaine","Field"),if(t.english)englishDomains else domains,domain,!busy){domain=it}
     mapOf("title" to t("Titre","Title"),"description" to "Description","city" to t("Ville","City"),"venue" to t("Lieu","Venue"),
         "startAt" to t("Début UTC","Start UTC"),"endAt" to t("Fin UTC","End UTC")).forEach{(key,label)->
         OutlinedTextField(form[key].orEmpty(),{form[key]=it.take(if(key=="description")12000 else 180)},enabled=!busy,
             modifier=Modifier.fillMaxWidth(),label={Text(label+if(key.endsWith("At"))" · 2027-01-30T14:30" else "")})
     }
-    var internalRegistration by remember{mutableStateOf(false)}
-    var capacity by remember{mutableStateOf("")}
     Row{Checkbox(internalRegistration,{internalRegistration=it},enabled=!busy);Text(t("Inscriptions dans Jobly","Registration in Jobly"))}
     val seats=capacity.toIntOrNull()
     val invalidSeats=internalRegistration && capacity.isNotEmpty() && (seats==null || seats !in 1..1000000)
@@ -361,17 +411,25 @@ internal fun eventTime(value:String):Long?{
     if(!valid)Text(t("Dates futures en UTC, durée maximale de 90 jours.","Use future UTC dates, up to 90 days."))
     Row{Checkbox(rights,{rights=it},enabled=!busy);Text(t("Je détiens les droits sur le contenu.","I own the content rights."))}
     Row{Checkbox(safety,{safety=it},enabled=!busy);Text(t("J’accepte les règles de publication.","I accept the publication rules."))}
-    Button(enabled=!busy&&valid&&!invalidSeats&&rights&&safety&&form["title"].orEmpty().trim().length>=4&&form["description"].orEmpty().trim().length>=20&&
+    Button(enabled=!busy&&!uncertain&&valid&&!invalidSeats&&rights&&safety&&form["title"].orEmpty().trim().length>=4&&form["description"].orEmpty().trim().length>=20&&
         !form["venue"].isNullOrBlank()&&!form["city"].isNullOrBlank(),onClick={
         val body=JSONObject()
         form.forEach{(key,value)->body.put(key,if(key.endsWith("At"))value+":00Z" else value.trim())}
         body.put("country","CM").put("mode","PHYSICAL").put("domain",domain).put("registrationMode",if(internalRegistration)"INTERNAL" else "NONE").put("rightsAccepted",rights).put("safetyAccepted",safety)
         if(internalRegistration && seats!=null)body.put("registrationCapacity",seats)
         confirm(t("Créer cet événement au Cameroun avec publication immédiate si gratuite ?","Create this event in Cameroon and publish now if free?")){
+            check(!uncertain && owner==session.owner)
+            val sending=snapshot(retained,true)
+            if(retained)session.storeEventDraft(sending)
+            session.eventDraft=sending
+            uncertain=true
             val response=session.call("/events","POST",body)
             check(response.field("eventId").isNotBlank()&&response.field("status") in setOf("PUBLISHED","PENDING_PAYMENT"))
             receipt=response
-            t("Création confirmée","Creation confirmed")
+            session.eventDraft=null
+            val cleared=if(retained)runCatching{session.storeEventDraft(null)}.isSuccess else true
+            if(cleared)t("Création confirmée","Creation confirmed")
+            else t("Création confirmée. Effacez le brouillon résiduel avant toute nouvelle création.","Event created. Delete the remaining draft before creating another event.")
         }
     }){Text(t("Créer","Create"))}
 }

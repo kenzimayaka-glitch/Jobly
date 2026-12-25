@@ -624,47 +624,79 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     var next by remember{mutableStateOf("")}
     var direct by remember(session,session.owner,row){mutableStateOf(false)}
     val canChoose=row==null && session.role=="recruiter" && !session.institutionOnly
+    val scope=rememberCoroutineScope()
+    var waiting by remember(session,session.owner){mutableStateOf(canChoose && session.recruiterDraft!=null)}
+    var storing by remember{mutableStateOf(false)}
+    var localNotice by remember{mutableStateOf("")}
+    val editable=!busy && !storing && !waiting
+    val hasText=title.isNotBlank() || description.isNotBlank() || location.isNotBlank()
     if(canChoose){
-        var draft by remember(session.owner){mutableStateOf(session.recruiterDraft)}
-        if(draft!=null && title.isBlank() && description.isBlank() && location.isBlank()){
-            Text(t("Brouillon non envoyé dans cette session.","Unsent draft from this session."))
-            OutlinedButton(onClick={draft?.let{title=it.first;description=it.second;location=it.third}}){
-                Text(t("Reprendre le texte","Restore text"))
+        if(waiting){
+            Text(t("Brouillon local non publié. Vérifiez vos offres avant tout nouvel envoi.","Unpublished local draft. Check your jobs before submitting again."))
+            OutlinedButton(enabled=!storing,onClick={
+                session.recruiterDraft?.let{title=it.first;description=it.second;location=it.third}
+                direct=false
+                waiting=false
+            }){Text(t("Reprendre le texte","Restore text"))}
+        }
+        if(!waiting && !busy && !storing){
+            SideEffect{session.recruiterDraft=if(hasText)Triple(title,description,location) else null}
+        }
+        fun persist(value:Triple<String,String,String>?){
+            storing=true
+            scope.launch{
+                try{
+                    session.storeRecruiterDraft(value)
+                    if(value==null){
+                        title="";description="";location="";direct=false;waiting=false
+                        localNotice=t("Brouillon local effacé.","Local draft cleared.")
+                    }else localNotice=t("Copie chiffrée enregistrée sur cet appareil pendant sept jours.","Encrypted copy saved on this device for seven days.")
+                }catch(e:CancellationException){throw e}
+                catch(_:Exception){localNotice=t("Copie locale non modifiée. Vérifiez le stockage ou rouvrez votre session en cas de conflit.","Local copy unchanged. Check storage or reopen your session after a conflict.")}
+                finally{storing=false}
             }
         }
-        if(title.isNotBlank() || description.isNotBlank() || location.isNotBlank()){
-            SideEffect{session.recruiterDraft=Triple(title,description,location);draft=session.recruiterDraft}
+        if(session.hasDraftStore()){
+            OutlinedButton(enabled=editable && hasText,onClick={persist(Triple(title,description,location))}){
+                Text(t("Conserver le texte sur cet appareil","Keep text on this device"))
+            }
         }
-        TextButton(enabled=!busy,onClick={session.recruiterDraft=null;draft=null;title="";description="";location="";direct=false}){
+        TextButton(enabled=!busy && !storing,onClick={persist(null)}){
             Text(t("Effacer le texte local","Clear local text"))
         }
+        if(localNotice.isNotBlank())Text(localNotice)
     }
-    val valid=title.isNotBlank() && description.isNotBlank() && !busy
+    val valid=title.isNotBlank() && description.isNotBlank() && editable
     fun save(status:String){
         val payload=JSONObject().put("title",title.trim()).put("description",description.trim()).put("location",location.trim())
         if(status.isNotBlank())payload.put("status",status)
         val requested=direct && canChoose
         if(requested)payload.put("joblyCvOnly",true)
         write{
+            if(canChoose && session.hasDraftStore())session.storeRecruiterDraft(Triple(title,description,location))
             val url="/recruiter/jobs"+if(row!=null)"/"+localId(row.getString("id")) else ""
             val saved=session.call(url,if(row==null)"POST" else "PATCH",payload).getJSONObject("job")
             check(saved.field("id").isNotBlank() && (row==null || saved.field("id")==row.field("id")))
             check(saved.field("title")==title.trim() && (status.isBlank() || saved.field("status")==status))
             if(requested)check(acceptsJoblyPdf(saved))
-            if(canChoose)session.recruiterDraft=null
+            if(canChoose){
+                // A confirmed server write must never be retried because a local purge failed.
+                try{session.storeRecruiterDraft(null)}catch(e:CancellationException){throw e}
+                catch(_:Exception){session.recruiterDraft=null}
+            }
         }
     }
     if(row!=null){
         Text(statusLabel(row.field("status"),t),style=MaterialTheme.typography.titleMedium)
         OfferCounts(row,t)
     }
-    OutlinedTextField(title,{title=it},Modifier.fillMaxWidth(),label={Text(t("Intitulé du poste","Job title"))},enabled=!busy,singleLine=true)
-    OutlinedTextField(location,{location=it},Modifier.fillMaxWidth(),label={Text(t("Lieu","Location"))},enabled=!busy,singleLine=true)
-    OutlinedTextField(description,{description=it},Modifier.fillMaxWidth(),label={Text("Description")},minLines=5,enabled=!busy)
+    OutlinedTextField(title,{title=it;localNotice=""},Modifier.fillMaxWidth(),label={Text(t("Intitulé du poste","Job title"))},enabled=editable,singleLine=true)
+    OutlinedTextField(location,{location=it;localNotice=""},Modifier.fillMaxWidth(),label={Text(t("Lieu","Location"))},enabled=editable,singleLine=true)
+    OutlinedTextField(description,{description=it;localNotice=""},Modifier.fillMaxWidth(),label={Text("Description")},minLines=5,enabled=editable)
     if(canChoose){
         val choice=t("Accepter les candidatures en un clic avec le CV seul","Accept one-click applications with a CV only")
         Row(verticalAlignment=Alignment.CenterVertically){
-            Checkbox(checked=direct,onCheckedChange={direct=it},enabled=!busy,
+            Checkbox(checked=direct,onCheckedChange={direct=it},enabled=editable,
                 modifier=Modifier.testTag("jobly-cv-only").semantics{contentDescription=choice})
             Text(choice,modifier=Modifier.weight(1f))
         }
