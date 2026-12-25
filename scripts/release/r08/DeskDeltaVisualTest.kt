@@ -105,6 +105,10 @@ class DeskDeltaVisualTest {
             if(expected!=null)ui.waitUntil(15000){
                 ui.onAllNodesWithText(expected,substring=true,ignoreCase=true,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()
             }
+            if(tab==Desk.HOME){
+                ui.onNodeWithContentDescription(t("Candidatures","Applications"),useUnmergedTree=true).assertExists()
+                if(index==1)ui.onNodeWithText(t("Candidatures","Applications"),useUnmergedTree=true).assertDoesNotExist()
+            }
             if(tab==Desk.GPS)ui.onNodeWithText(" → ").assertDoesNotExist()
             val bitmap=ui.onNodeWithTag("viewport").captureToImage().asAndroidBitmap()
             val thumb=Bitmap.createScaledBitmap(bitmap,540,540*bitmap.height/bitmap.width,true)

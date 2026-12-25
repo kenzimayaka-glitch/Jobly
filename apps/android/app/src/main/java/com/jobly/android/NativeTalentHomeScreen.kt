@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -107,7 +108,9 @@ internal object NativeTalentHomeContract {
                     destinations.forEach{(label,route)->DropdownMenuItem(text={Text(label)},onClick={drawer=false;navigate(route)})}
                 }
             }
-            Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",Modifier.widthIn(max=112.dp).weight(1f,fill=false).height(40.dp))
+            Image(androidx.compose.ui.res.painterResource(R.drawable.jobly_official_wordmark),"JOBLY",
+                Modifier.widthIn(max=112.dp).weight(1f,fill=false).height(40.dp)
+                    .background(Color.White,RoundedCornerShape(10.dp)).padding(horizontal=6.dp,vertical=3.dp))
             Spacer(Modifier.weight(.1f))
             Box{
                 TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
@@ -240,17 +243,32 @@ internal object NativeTalentHomeContract {
     }
     }
 }
+@Composable private fun TalentTabLabel(name:String,lang:String){
+    val full=NativeTalentCopy.text(name,lang)
+    // Preserve the full destination for screen readers while keeping the tab on one line.
+    val width=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val scale=LocalDensity.current.fontScale
+    val fits=(if(width>=720) 88f else (width-24f)/5f-8f)>=84f*scale
+    val visible=if(name=="Candidatures" && !fits)when(lang){
+        "fr"->"Suivi"
+        "en"->"Track"
+        "es"->"Estado"
+        "pt"->"Estado"
+        else->full
+    }else full
+    Text(visible,modifier=Modifier.clearAndSetSemantics{contentDescription=full},
+        style=MaterialTheme.typography.labelSmall,maxLines=if(visible!=full)1 else 2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+}
 @Composable private fun NativeTalentTabs(lang:String,wide:Boolean,onNavigate:(String)->Unit,modifier:Modifier=Modifier){
     val destinations=listOf(Triple("Accueil","/dashboard",R.drawable.alpha_ic_home),Triple("Emplois","/jobs",R.drawable.alpha_ic_work),
         Triple("J’IA","/ai/companion",R.drawable.alpha_ic_jia),
         Triple("Candidatures","/candidatures",R.drawable.alpha_ic_check),Triple("Carrière","/career-os",R.drawable.alpha_ic_person))
-    val label:(String)->String={NativeTalentCopy.text(it,lang)}
     if(wide)NavigationRail(modifier=modifier,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationRailItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
-            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null)},label={Text(label(name))},alwaysShowLabel=true)}
+            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null)},label={TalentTabLabel(name,lang)},alwaysShowLabel=true)}
     }else NavigationBar(modifier=modifier,containerColor=Color.Transparent,windowInsets=WindowInsets(0,0,0,0)){
         destinations.forEach{(name,route,icon)->NavigationBarItem(selected=route=="/dashboard",onClick={if(route!="/dashboard")onNavigate(route)},
-            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={Text(label(name),style=MaterialTheme.typography.labelSmall,maxLines=2)},alwaysShowLabel=true)}
+            icon={if(route=="/ai/companion") AlphaTabIcon(route,true,false) else Icon(androidx.compose.ui.res.painterResource(icon),null,modifier=Modifier.size(24.dp))},label={TalentTabLabel(name,lang)},alwaysShowLabel=true)}
     }
 }
 
