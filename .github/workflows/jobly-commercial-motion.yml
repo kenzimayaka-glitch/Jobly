@@ -1,0 +1,67 @@
+name: Jobly • R08 • Six séquences interactives et planche Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r08-video/**', '.github/workflows/jobly-commercial-motion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  journeys:
+    if: github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Préparer les écrans natifs et les seules données synthétiques du runner
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-pil fonts-dejavu-core
+          cp scripts/release/r08-video/JoblyMotionSequencesTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          cd apps/android
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
+
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell settings put global animator_duration_scale 1
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install -r -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -r -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            /usr/bin/python3 scripts/release/r08-video/record.py
+      - name: Décoder les six films et contrôler les changements des écrans
+        run: /usr/bin/python3 scripts/release/r08-video/board.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobly-r08-six-sequences
+          path: |
+            motion-evidence/*.mp4
+            motion-evidence/*.jpg
+            motion-evidence/index.json
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
