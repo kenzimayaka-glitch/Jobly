@@ -1,0 +1,38 @@
+name: Jobly • État des prérequis de recette
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-access-current.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  inventory:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Inventorier les capacités de la branche sans manipuler leurs valeurs
+        env:
+          E2E_AUTH: ${{ secrets.JOBLY_E2E_SERVER_KEY != '' }}
+          E2E_PREVIEW: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
+          FIREBASE_CLIENT: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 != '' }}
+          FCM_SENDER: ${{ secrets.JOBLY_FCM_SERVICE_ACCOUNT_JSON != '' || secrets.JOBLY_FCM_SERVICE_ACCOUNT_JSON_B64 != '' || secrets.FCM_SERVICE_ACCOUNT_JSON != '' || secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' || secrets.JOBLY_FIREBASE_SERVICE_ACCOUNT_JSON != '' || secrets.FIREBASE_SERVICE_ACCOUNT != '' || secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON != '' }}
+          GMAIL_FIXTURE: ${{ secrets.JOBLY_GMAIL_TEST_REFRESH_TOKEN != '' || secrets.JOBLY_E2E_GOOGLE_REFRESH_TOKEN != '' || secrets.JOBLY_GMAIL_REFRESH_TOKEN != '' }}
+          GEMINI_FIXTURE: ${{ secrets.JOBLY_GEMINI_API_KEY != '' || secrets.GEMINI_API_KEY != '' || secrets.GOOGLE_GENERATIVE_AI_API_KEY != '' }}
+          PUBLISHER_STORE: ${{ secrets.JOBLY_KEYSTORE_BASE64 != '' || secrets.JOBLY_ANDROID_KEYSTORE_B64 != '' || secrets.ANDROID_KEYSTORE_BASE64 != '' || secrets.JOBLY_RELEASE_KEYSTORE_B64 != '' || secrets.JOBLY_KEYSTORE_B64 != '' || secrets.JOBLY_ANDROID_KEYSTORE_BASE64 != '' || secrets.ANDROID_KEYSTORE_B64 != '' || secrets.JOBLY_RELEASE_KEYSTORE_BASE64 != '' || secrets.KEYSTORE_BASE64 != '' || secrets.JOBLY_KEYSTORE != '' }}
+          PUBLISHER_ALIAS: ${{ secrets.JOBLY_ALIAS != '' || secrets.JOBLY_KEY_ALIAS != '' || secrets.JOBLY_ANDROID_KEY_ALIAS != '' || secrets.ANDROID_KEY_ALIAS != '' || secrets.KEY_ALIAS != '' }}
+        run: |
+          for group in E2E_AUTH E2E_PREVIEW FIREBASE_CLIENT FCM_SENDER GMAIL_FIXTURE GEMINI_FIXTURE PUBLISHER_STORE PUBLISHER_ALIAS; do
+            case "${!group}" in
+              true) echo "CONFIGURED $group" ;;
+              false) echo "MISSING $group" ;;
+              *) exit 2 ;;
+            esac
+          done
+      - name: Relever la disponibilité de la cible E2E sans authentification utilisateur
+        run: |
+          code=$(curl --silent --max-time 15 -o /dev/null -w "%{http_code}" \
+            https://ofqqrryamslxoqkklraw.supabase.co/auth/v1/health \
+            -H "apikey: sb_publishable_Z9_IW1X9Um0J7d7kOWXjWg_ua9Hvg9y") || code=000
+          echo "E2E_AUTH_HTTP=$code"
+          if [ "$code" != 200 ]; then echo "::warning::Le service Auth E2E est indisponible ou refuse le contrôle sans session."; fi
