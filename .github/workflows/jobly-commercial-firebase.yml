@@ -2,7 +2,7 @@ name: Jobly • R03 R09 R10 • Firebase RC
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-commercial-firebase.yml', 'scripts/native-rc/**', 'apps/android/app/src/main/**', 'apps/android/app/build.gradle.kts']
+    paths: ['.github/workflows/jobly-commercial-firebase.yml', 'scripts/native-rc/**', 'scripts/release/jobly-rc-foreground.sh', 'apps/android/app/src/main/**', 'apps/android/app/build.gradle.kts']
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
           echo 'Confirmed nativeRc Firebase configuration, manifest, permissions, alignment and native launcher'
           cp "$APK" "$RUNNER_TEMP/Jobly-unsigned.apk"
           cd "$RUNNER_TEMP"
-          sha256sum Jobly-unsigned.apk > SHA256SUMS
+          sha256sum Jobly-unsigned.apk | tee SHA256SUMS
           # Ephemeral emulator signature, never exported or used for distribution.
           keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ephemeral -keystore qa.p12 -storepass ephemeral
           "$BT/apksigner" sign --ks qa.p12 --ks-pass pass:ephemeral --out smoke.apk Jobly-unsigned.apk
@@ -64,7 +64,15 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/native-rc/smoke.sh
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell am wait-for-broadcast-idle
+            adb shell input keyevent KEYCODE_HOME
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            bash scripts/release/jobly-rc-foreground.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Jobly-Firebase-RC-metadata
