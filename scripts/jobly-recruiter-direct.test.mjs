@@ -46,3 +46,43 @@ for(const [name,body,env,role,allowed,expected] of [
  ["wrong role",choice,origin,"ADMIN",true,403],
  ["entitlement refused",{...choice,status:"published"},origin,"RECRUITER",false,403]
 ])test("No insertion when "+name,async()=>assert.deepEqual(await create(body,env,role,allowed),{stored:[],status:expected}));
+
+const inboxSource=readFileSync("app/api/recruiter/applications/route.ts","utf8");
+const inboxCode=stripTypeScriptTypes(inboxSource.slice(inboxSource.indexOf("export async function GET"))).replace("export async function","async function");
+async function inbox({enabled=true,role="RECRUITER",fail=false}={}){
+  const records=[
+    {id:"a",userId:"c",sourceType:"JOBLY",submittedAt:"2026-12-25"},
+    {id:"b",userId:"d",sourceType:"JOBLY",submittedAt:"2026-12-25"},
+    {id:"e",userId:"e",sourceType:"GMAIL"},
+  ];
+  const queries=[];
+  const sb={from(name){return {
+    select(fields){if(name==="jobly_direct_receipts")assert.equal(fields,"application,candidate_account");return this},
+    eq(k,v){if(name==="RecruiterJob")return {data:[{id:"job"}]};
+      queries.push([k,v]);return this;},
+    in(k,v){if(name==="Application")return this;
+      if(name==="User")return {data:[]};
+      queries.push([k,v]);
+      if(fail)throw Error("offline");
+      return {data:[{application:"a",candidate_account:"c"},{application:"b",candidate_account:"foreign"}]};},
+    order(){return {data:records}}
+  }}};
+  const run=Function("adminClient","ensureUser","getAuthUser","process","NextResponse",inboxCode+";return GET")(
+    ()=>sb,()=>({id:"r",role}),()=>({id:"authenticated"}),{env:{...origin,JOBLY_NATIVE_OFFERS_ENABLED:String(enabled)}},Response);
+  const response=await run({url:"https://example.test/api/recruiter/applications?markViewed=0"});
+  assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);
+  const {applications}=await response.json();
+  assert.equal(applications.length,3);
+  return {available:applications.map(a=>a.directCvAvailable),queries};
+}
+test("Recruiter inbox exposes attachment availability only for the matching candidate and owner",async()=>{
+ const result=await inbox();
+ assert.deepEqual(result.queries,[["recruiter","r"],["application",["a","b"]]]);
+ assert.deepEqual(result.available,[true,false,false]);
+});
+test("Recruiter inbox stays readable with failed optional attachment lookup",async()=>{
+ assert.deepEqual((await inbox({fail:true})).available,[false,false,false]);
+});
+test("Legacy and non-recruiter lists never request a private receipt",async()=>{
+ for(const options of [{enabled:false},{role:"TALENT"}])assert.deepEqual(await inbox(options),{queries:[],available:[false,false,false]});
+});

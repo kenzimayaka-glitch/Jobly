@@ -133,9 +133,9 @@ export async function POST(request: NextRequest, context: Context) {
     const actor=user.data.id, offer=job.data;
     if(body.action==="document"){
       if(user.data.role!=="RECRUITER" || actor!==offer.recruiterUserId || typeof body.reference!=="string") return reply("FORBIDDEN",403);
-      const row=await db.from("Application").select("id").eq("id",body.reference).eq("recruiterJobId",id).single();
-      if(!row.data) return reply("NOT_FOUND",404);
-      const doc=await db.from("jobly_direct_receipts").select("document").eq("application",row.data.id).eq("recruiter",actor).single();
+      const row=await db.from("Application").select("id,userId").eq("id",body.reference).eq("recruiterJobId",id).single();
+      if(!row.data?.userId) return reply("NOT_FOUND",404);
+      const doc=await db.from("jobly_direct_receipts").select("document").eq("application",row.data.id).eq("recruiter",actor).eq("candidate_account",row.data.userId).single();
       if(!doc.data) return reply("NOT_FOUND",404);
       const bytes=Buffer.from(String(doc.data.document).slice(2),"hex");
       if(bytes.subarray(0,5).toString()!=="%PDF-") return reply("UNAVAILABLE",503);

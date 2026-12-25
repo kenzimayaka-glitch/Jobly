@@ -67,6 +67,23 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Resolve availability without returning a signed URL, document or storage path.
+    // This optional lookup must not hide existing applications on an older database.
+    const direct = new Map<string,string>();
+    const enabled = process.env.VERCEL_ENV === "production"
+      ? process.env.JOBLY_NATIVE_OFFERS_ENABLED === "true" && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://mpoyaegtwtmhookdzqdy.supabase.co"
+      : process.env.JOBLY_ANDROID_OFFER_QA === "enabled" && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://ofqqrryamslxoqkklraw.supabase.co";
+    if (enabled && user.role === "RECRUITER") {
+      const ids = applications.filter((item:any) => item.sourceType === "JOBLY" && item.submittedAt).map((item:any) => item.id);
+      for (let i = 0; i < ids.length; i += 80) {
+        try {
+          const {data: receipts, error: unreadable} = await supabase.from("jobly_direct_receipts")
+            .select("application,candidate_account")
+            .eq("recruiter",user.id).in("application",ids.slice(i,i+80));
+          if (!unreadable) for (const row of receipts || []) direct.set(row.application,row.candidate_account);
+        } catch { /* the list is still accessible without an attachment */ }
+      }
+    }
     const jobsById = new Map((ownJobs || []).map((j: any) => [j.id, j]));
     const results = applications.map((a: any) => ({
       id: a.id,
@@ -75,6 +92,9 @@ export async function GET(req: NextRequest) {
       jobTitle: jobsById.get(a.recruiterJobId)?.title ?? null,
       status: a.status,
       statusSource: a.statusSource,
+      submittedAt: a.submittedAt || null,
+      sourceType: a.sourceType || null,
+      directCvAvailable: !!a.userId && direct.get(a.id) === a.userId,
       proofUrl: a.proofUrl,
       viewedAt: a.viewedAt,
       interviewAt: a.interviewAt,
@@ -93,7 +113,7 @@ export async function GET(req: NextRequest) {
       atsScore: typeof a.atsScore === "number" ? a.atsScore : null,
     }));
 
-    return NextResponse.json({ applications: results });
+    return NextResponse.json({ applications: results },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return NextResponse.json(
       { message: error instanceof Error ? error.message : "Impossible de charger les candidatures reçues." },
