@@ -1,0 +1,33 @@
+name: Jobly • Compilation du serveur de production
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['app/api/**', 'lib/**', 'vercel.json', 'public/.well-known/assetlinks.json', '.github/workflows/jobly-commercial-server-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      NEXT_TELEMETRY_DISABLED: '1'
+      NODE_OPTIONS: --max-old-space-size=5300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify tenant routing and public callback boundaries
+        run: node --experimental-strip-types --test scripts/jobly-immersive-preview-gate.test.mjs scripts/jobly-android-preview.test.mjs scripts/jobly-security-core.test.mjs
+      - run: pnpm typecheck
+      - run: pnpm build
