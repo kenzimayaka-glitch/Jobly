@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     const requestedCompany = String(body.companyName || "").trim();
     const companyName = requestedCompany && ownedNames.has(requestedCompany)
       ? requestedCompany
-      : (ownedNames.size === 1 ? [...ownedNames][0] : "");
+      : (!requestedCompany && ownedNames.size === 1 ? [...ownedNames][0] : "");
     if (!companyName) {
       return NextResponse.json({ message: "L'entreprise doit correspondre au profil recruteur ou à l'un de ses postes publiés." }, { status: 422 });
     }

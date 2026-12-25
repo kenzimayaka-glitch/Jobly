@@ -26,7 +26,35 @@ internal const val PDF_LIMIT=3*1024*1024
 internal fun checkCv(bytes:ByteArray){
     require(bytes.size in 6..PDF_LIMIT && String(bytes,0,5,Charsets.US_ASCII)=="%PDF-")
 }
+internal class PartnerKycUpload(
+    val fields:Map<String,String>,
+    val front:Pair<String,ByteArray>,
+    val back:Pair<String,ByteArray>
+){
+    fun writeTo(connection:javax.net.ssl.HttpsURLConnection){
+        require(front.second.isNotEmpty() && back.second.isNotEmpty() && !front.second.contentEquals(back.second))
+        require(front.second.size<=2_097_152 && back.second.size<=2_097_152)
+        val boundary="jobly-"+java.util.UUID.randomUUID()
+        val text=fields.entries.joinToString(""){(name,value)->
+            require(name.matches(Regex("[a-zA-Z]+")))
+            "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n"
+        }
+        fun header(name:String,mime:String):String{
+            val suffix=when(mime){"image/jpeg"->"jpg";"image/png"->"png";"application/pdf"->"pdf";else->error("Format")}
+            return "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"; filename=\"$name.$suffix\"\r\nContent-Type: $mime\r\n\r\n"
+        }
+        val first=(text+header("identityFront",front.first)).toByteArray()
+        val next=("\r\n"+header("identityBack",back.first)).toByteArray()
+        val end="\r\n--$boundary--\r\n".toByteArray()
+        connection.doOutput=true
+        connection.setFixedLengthStreamingMode(first.size+front.second.size+next.size+back.second.size+end.size)
+        connection.setRequestProperty("Content-Type","multipart/form-data; boundary=$boundary")
+        connection.outputStream.use{it.write(first);it.write(front.second);it.write(next);it.write(back.second);it.write(end)}
+    }
+}
+
 internal interface JoblyTransport {
+    suspend fun submitKyc(form:PartnerKycUpload,bearer:String):JSONObject=error("KYC transport unavailable")
     suspend fun storePhoto(jpeg:ByteArray,bearer:String):JSONObject=error("No profile photo transport")
     suspend fun loadPhoto(link:java.net.URI):android.graphics.Bitmap=error("No signed photo transport")
     suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String):ByteArray=error("No recruiter PDF transport")
@@ -39,6 +67,7 @@ internal interface JoblyTransport {
 
 /** No redirect is followed by the transport. Only a validated Google consent URL can be handed to the system. */
 internal object JoblyApi:JoblyTransport {
+    override suspend fun submitKyc(form:PartnerKycUpload,bearer:String)=send("/partner/ba-onboarding","POST",null,bearer,null,kyc=form)
     override suspend fun storePhoto(jpeg:ByteArray,bearer:String)=send(PHOTO_API,"POST",null,bearer,null,photo=jpeg)
     override suspend fun loadPhoto(link:java.net.URI)=fetchDeskPhoto(link)
     override suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String)=fetchRecruiterPdf(job,reference,owner,bearer)
@@ -47,7 +76,7 @@ internal object JoblyApi:JoblyTransport {
     override suspend fun extractCv(bytes:ByteArray,bearer:String)=send("/talent/cv/import","POST",null,bearer,bytes)
     override suspend fun exportCv(payload:JSONObject,bearer:String)=fetchDeskPdf(null,payload,bearer)
     override suspend fun downloadOriginal(link:java.net.URI)=fetchDeskPdf(link,null,"")
-    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?,photo:ByteArray?=null)=withContext(Dispatchers.IO) {
+    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?,photo:ByteArray?=null,kyc:PartnerKycUpload?=null)=withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
         val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
         require(target.protocol=="https" && target.userInfo==null)
@@ -58,12 +87,16 @@ internal object JoblyApi:JoblyTransport {
             c.readTimeout=if(path=="/admin/jia/chat" || path=="/talent/cv/import")65000 else 25000
             c.useCaches=false
             c.requestMethod=method
+            if(path=="/partner/profile" && method=="PUT")c.setRequestProperty("x-jobly-native-payout","1")
             c.setRequestProperty("Accept","application/json")
             c.setRequestProperty("Cache-Control","no-store")
             c.setRequestProperty("Cookie","")
             if(bearer.isNotBlank())c.setRequestProperty("Authorization","Bearer "+bearer)
             if(path=="/recruiter/jobs")c.setRequestProperty("x-jobly-android-metrics","1")
-            if(photo!=null){
+            if(kyc!=null){
+                check(path=="/partner/ba-onboarding" && method=="POST" && bearer.isNotBlank() && pdf==null && body==null && photo==null)
+                kyc.writeTo(c)
+            }else if(photo!=null){
                 check(path==PHOTO_API && method=="POST" && bearer.isNotBlank() && pdf==null && body==null)
                 val boundary="jobly-"+java.util.UUID.randomUUID()
                 val form=deskPhotoForm(boundary,photo)
@@ -159,6 +192,41 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         role=next
         bearer=access
     }
+    suspend fun submitKyc(resolver:android.content.ContentResolver,front:android.net.Uri,back:android.net.Uri,fields:Map<String,String>){
+        val ticket=generation
+        check(role=="partner" && bearer.isNotBlank())
+        val token=bearer
+        withContext(Dispatchers.IO){
+            fun read(uri:android.net.Uri):Pair<String,ByteArray>{
+                require(uri.scheme=="content")
+                val mime=requireNotNull(resolver.getType(uri))
+                require(mime in listOf("image/jpeg","image/png","application/pdf"))
+                val buffer=ByteArray(2_097_153)
+                try{
+                    var size=0
+                    requireNotNull(resolver.openInputStream(uri)).use{input->
+                        while(size<buffer.size){
+                            val count=input.read(buffer,size,buffer.size-size)
+                            if(count<0)break
+                            require(count>0)
+                            size+=count
+                        }
+                    }
+                    require(size in 1..2_097_152)
+                    return mime to buffer.copyOf(size)
+                }finally{buffer.fill(0)}
+            }
+            val a=read(front)
+            try{
+                val b=read(back)
+                try{
+                    check(ticket==generation)
+                    val reply=transport.submitKyc(PartnerKycUpload(fields,a,b),token)
+                    check(ticket==generation && reply.getJSONObject("kyc").field("status")=="SUBMITTED")
+                }finally{b.second.fill(0)}
+            }finally{a.second.fill(0)}
+        }
+    }
     suspend fun call(path:String,method:String="GET",body:JSONObject?=null):JSONObject {
         check(bearer.isNotEmpty())
         val ticket=generation
@@ -228,6 +296,14 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         check(reply.opt("ok")==true && reply.optInt("expiresIn") in 1..60)
         val link=privateOriginalLink(reply.getString("url"),owner)
         return checkedDocument(ticket,transport.downloadOriginal(link))
+    }
+    fun reportGeneration(admin:Boolean):Long{
+        check(role==(if(admin)"admin" else "partner") && !institutionOnly && bearer.isNotBlank())
+        return generation
+    }
+    suspend fun executiveReport(ticket:Long):ByteArray{
+        check(ticket==reportGeneration(true))
+        return checkedDocument(ticket,downloadExecutiveReport(bearer))
     }
     fun recruiterTicket():Long {
         check(role=="recruiter" && !institutionOnly && owner.isNotBlank() && bearer.isNotBlank())

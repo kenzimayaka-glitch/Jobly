@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -31,7 +32,15 @@ internal class JoblyDeskActivity: ComponentActivity(){
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val incoming=if(savedInstanceState==null && intent.action==JoblyPush.ACTION) NativeEntry(alerts=true)
+            else if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_SEND && intent.type=="text/plain"){
+                val posting=runCatching{intent.getStringExtra(android.content.Intent.EXTRA_TEXT)}.getOrNull()
+                NativeEntry(posting=checkedPosting(posting).orEmpty())
+            }
             else if(savedInstanceState==null && intent.action==android.content.Intent.ACTION_VIEW) nativeEntry(intent.dataString) else null
+        if(intent.action==android.content.Intent.ACTION_SEND){
+            intent.replaceExtras(null as Bundle?)
+            intent.clipData=null
+        }
         intent.data=null
         val motion=android.provider.Settings.Global.getFloat(contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
         setContent { AlphaDesignTheme("system",motion=motion){ JoblyDesk(entry=incoming,onExit={finish()}) } }
@@ -150,7 +159,7 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
             }
-        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true){expired->
+        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty()){expired->
             JoblyPush.clearLocal(context)
             scope.launch {
                 if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
@@ -167,7 +176,11 @@ internal class DeskLanguage(val english:Boolean){
     Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
 }
 
-@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,logout:(Boolean)->Unit){
+private class JobFeedOptions(var term:String="",var alphabetical:Boolean=false)
+private val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
+private val LocalJobPosting = compositionLocalOf { "" }
+
+@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,posting:String="",logout:(Boolean)->Unit){
     if(session.institutionOnly){
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
@@ -188,8 +201,11 @@ internal class DeskLanguage(val english:Boolean){
     }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
-    var history by remember{mutableStateOf(if(startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS)listOf(home,Desk.ALERTS) else if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
+    val feed=remember(session.owner){JobFeedOptions()}
+    var pendingPosting by remember(session.owner){ mutableStateOf(if(session.role=="talent")posting else "") }
+    var history by remember{mutableStateOf(if(pendingPosting.isNotBlank() && Desk.SHARE_JOB in routes)listOf(home,Desk.SHARE_JOB) else if(startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS)listOf(home,Desk.ALERTS) else if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
     val page=history.last()
+    LaunchedEffect(page){if(page!=Desk.SHARE_JOB)pendingPosting=""}
     var menu by remember{mutableStateOf(false)}
     var dashboard by remember{mutableStateOf(home==Desk.HOME)}
     var switchSpace by remember{mutableStateOf(false)}
@@ -238,7 +254,9 @@ internal class DeskLanguage(val english:Boolean){
         Box(Modifier.fillMaxSize().padding(padding)){
             key(page){
                 if(page==home)DeskHome(session,t,routes,open)
-                else DeskContent(session,t,page,open){logout(true)}
+                else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
+                    DeskContent(session,t,page,open){logout(true)}
+                }
             }
         }
     }
@@ -254,7 +272,7 @@ internal class DeskLanguage(val english:Boolean){
                 "admin"->t("Administration","Administration")
                 else->t("Espace partenaire","Partner workspace")
             },color=MaterialTheme.colorScheme.primary)
-            if(session.role=="admin")AdminCounts(session,t)
+            if(session.role=="admin")AdminCounts(session,t) else RoleIndicators(session,t,open)
             Spacer(Modifier.height(18.dp))
             Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}
         }
@@ -337,8 +355,9 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     var revision by remember{mutableIntStateOf(0)}
     val saved=session.positions[page]
     var number by remember{mutableIntStateOf(if(page==Desk.PEOPLE)1 else saved?.first?:1)}
-    var talentSearch by remember{mutableStateOf("")}
-    var talentInput by remember{mutableStateOf("")}
+    val feed=LocalJobFeed.current
+    var talentSearch by remember{mutableStateOf(if(page==Desk.JOBS)feed.term else "")}
+    var talentInput by remember{mutableStateOf(if(page==Desk.JOBS)feed.term else "")}
     var query by remember{mutableStateOf(saved?.second.orEmpty())}
     var filter by remember{mutableStateOf(saved?.third.orEmpty())}
     DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
@@ -416,9 +435,12 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         return
     }
     val searchable=page in listOf(Desk.AMOB,Desk.RSET,Desk.EVENTS,Desk.GROUPS,Desk.DEALS,Desk.CAMPUS,Desk.PROGRAMS,Desk.RADAR,Desk.JOURNEY,Desk.LISTINGS,Desk.PROCESS,Desk.REPORTS,Desk.CODES,Desk.MODERATION,Desk.MANUAL,Desk.SMS,Desk.JOBS,Desk.OFFERS,Desk.MATCH,Desk.INBOX,Desk.ATS,Desk.FILES,Desk.PEOPLE,Desk.SUPPORT,Desk.CASES,Desk.SECURITY,Desk.ALERTS,Desk.ACCOUNTS,Desk.SPACES)
-    val shown=remember(query,filter,rows,t){
+    var alphabetical by remember{mutableStateOf(page==Desk.JOBS && feed.alphabetical)}
+    SideEffect { if(page==Desk.JOBS){feed.term=talentSearch;feed.alphabetical=alphabetical} }
+    val shown=remember(query,filter,rows,t,alphabetical){
         val needle=searchKey(query)
-        rows.filter{r->matchesDeskRow(page,r,needle,filter,t)}
+        val visible=rows.filter{r->matchesDeskRow(page,r,needle,filter,t)}
+        if(page==Desk.JOBS && alphabetical)visible.sortedBy{searchKey(it.field("title"))} else visible
     }
     LazyColumn(Modifier.fillMaxSize().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
@@ -430,6 +452,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
+        if(page==Desk.REPORTS)item{SaveDeskReport(session,t,expired)}
         if(page==Desk.ALERTS)item{JoblyAlertPreferences(session,t)}
         if(page==Desk.JOURNEY)item{Button(onClick={query="";filter="";notice="";creating=true}){Text(t("Nouvel objectif","New goal"))}}
         if(page==Desk.PEOPLE && current.has("pagination"))item{
@@ -445,7 +468,21 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             }
             if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
         }
-        if(page==Desk.JOBS)item{OfferLink(t){selected=it}}
+        if(page==Desk.JOBS)item{
+            OfferLink(t){selected=it}
+            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,
+                label={Text(t("Poste ou entreprise sur toutes les pages","Job or company across all pages"))})
+            Row {
+                Button(enabled=talentInput.isNotBlank(),onClick={talentSearch=talentInput.trim();query="";filter="";number=1;revision++}){
+                    Text(t("Rechercher","Search"))
+                }
+                if(talentSearch.isNotEmpty())TextButton(onClick={talentInput="";talentSearch="";query="";filter="";number=1;revision++}){
+                    Text(t("Tout afficher","Show all"))
+                }
+            }
+            if(talentSearch.isNotBlank())Text(t("Recherche active","Active search")+" · "+talentSearch)
+            FilterChip(selected=alphabetical,onClick={alphabetical=!alphabetical},label={Text(t("Trier cette page de A à Z","Sort this page A to Z"))})
+        }
         if(page==Desk.RADAR)item{
             Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
             if(current.optJSONObject("matching")?.optBoolean("unavailable")==true)DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
@@ -654,7 +691,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 
         }
         Desk.CAMPUS->{
-            NamedValue(t("Établissement","Institution"),r.field("institutionName"))
+            NamedValue(t("Établissement","Institution"),r.field("institutionName").ifBlank{r.field("companyName")})
+            NamedValue(t("Contrat","Contract"),r.field("contractType"))
+            NamedValue(t("Catégorie","Category"),r.field("category"))
+            val offer=runCatching{parseJobLink(BuildConfig.JOBLY_BASE_URL+r.field("href"),BuildConfig.JOBLY_BASE_URL)}.getOrNull()
+            if(offer!=null && offer.first==r.field("id") && offer.second==r.field("source")){
+                Button(onClick={
+                    session.pendingOffer=JSONObject().put("id",offer.first).put("source",offer.second)
+                    open(Desk.JOBS)
+                }){Text(t("Voir l’offre et candidater","View job and apply"))}
+            }
             NamedValue(t("Lieu","Location"),r.field("location"))
             NamedValue(t("Échéance","Deadline"),r.field("deadline"))
             NamedValue(t("Description","Description"),r.field("description"))
@@ -952,6 +998,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 NamedValue("KYC",data.optJSONObject("kyc")?.field("status").orEmpty().ifBlank{missing})
                 NamedValue(t("Type de partenaire","Partner type"),data.optJSONObject("partner")?.field("partnerType").orEmpty())
                 Button(onClick={open(Desk.KYC)}){Text(t.name(Desk.KYC))}
+                PartnerKycForm(session,t,data,busy,write)
             }
             Desk.CREATE_PARTNER->NewPartner(t,session,busy,write)
             Desk.INTERVIEW,Desk.LEARN,Desk.WRITER->CareerCoach(page,t,session,expired)
@@ -1080,6 +1127,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     NamedValue(t("Durée en mois","Months"),a.field("payrollDeductionMonths"))
                 }
                 NamedValue(t("Conditions","Terms"),data.field("terms"))
+                AgreementConsent(session,t,data,busy,write)
             }
             Desk.VISIBILITY->{
                 val visible=data.opt("publicDiscoverable") as? Boolean
@@ -1178,6 +1226,11 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 NamedValue("KYC",data.field("kyc").ifBlank{missing})
                 NamedValue(t("Paiement","Payment"),data.field("payout"))
                 NamedValue(t("Conditions","Terms"),data.field("termsVersion"))
+                if(page==Desk.PSET){
+                    OutlinedButton(onClick={open(Desk.BUSINESS)}){Text(t("Modifier les coordonnées de versement","Edit payout details"))}
+                    OutlinedButton(onClick={open(Desk.SECURITY)}){Text(t.name(Desk.SECURITY))}
+                    OutlinedButton(onClick={open(Desk.ALERTS)}){Text(t.name(Desk.ALERTS))}
+                }else OutlinedButton(onClick={open(Desk.PARTNER_START)}){Text(t.name(Desk.PARTNER_START))}
             }
             Desk.ID->SelectionContainer{Text(data.optJSONObject("user")?.field("username").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)}
             Desk.PLAN->{
@@ -1185,6 +1238,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Text(sub?.field("planCode").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
                 Text(sub?.field("status").orEmpty())
                 Text(sub?.field("currentPeriodEnd").orEmpty().take(10))
+                PlanDetails(data,t,open)
             }
             Desk.PAY->{
                 val totals=data.optJSONObject("totals")
@@ -1197,6 +1251,15 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Desk.REFERRAL->{
                 SelectionContainer{Text(data.field("code"),style=MaterialTheme.typography.headlineMedium)}
                 SelectionContainer{Text(data.field("link"))}
+                val context=androidx.compose.ui.platform.LocalContext.current
+                val referral=data.field("link")
+                if(referral.startsWith("https://"))OutlinedButton(onClick={
+                    val send=android.content.Intent(android.content.Intent.ACTION_SEND).apply{
+                        type="text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT,referral)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(send,t("Partager mon lien","Share my link")))
+                }){Text(t("Partager mon lien","Share my link"))}
                 Text("KYC · "+data.field("referralKyc"))
             }
             Desk.BUSINESS->{
@@ -1204,6 +1267,30 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Text(partner?.field("partnerType").orEmpty().ifBlank{missing})
                 Text("KYC · "+partner?.field("kycStatus").orEmpty().ifBlank{missing})
                 Text(partner?.field("payoutProvider").orEmpty())
+                if(partner!=null && session.role=="partner"){
+                    var provider by remember(partner){mutableStateOf(partner.field("payoutProvider"))}
+                    var phone by remember(partner){mutableStateOf("")}
+                    val normalized=phone.replace("-","").replace(" ","")
+                    val carriers=mapOf("MTN_MOMO" to "MTN MoMo","ORANGE_MONEY" to "Orange Money")
+                    val savedPhone=partner.field("payoutPhone")
+                    if(savedPhone.length>=4)NamedValue(t("Numéro enregistré","Saved number"),"•••• "+savedPhone.takeLast(4))
+                    Text(t("Coordonnées de versement","Payout details"))
+                    carriers.forEach{(key,label)->
+                        FilterChip(selected=provider==key,onClick={provider=key},enabled=!busy,label={Text(label)})
+                    }
+                    OutlinedTextField(phone,{phone=it.take(30)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),label={Text(t("Nouveau numéro","New phone number"))})
+                    if(provider in carriers && normalized.matches(Regex("[+]?[0-9]{7,15}"))){
+                        ConfirmAction(t,t("Modifier le versement","Update payout details"),
+                            t("Confirmer les prochaines coordonnées de versement","Confirm future payout details")+" · "+carriers[provider]+" · "+normalized,busy){
+                            val chosen=provider
+                            write{
+                                val reply=session.call(Desk.BUSINESS.api,"PUT",JSONObject().put("payoutProvider",chosen).put("payoutPhone",normalized))
+                                check(reply.getBoolean("ok") && reply.field("payoutProvider")==chosen)
+                            }
+                        }
+                    }else if(phone.isNotEmpty())Text(t("Sélectionnez un opérateur et saisissez 7 à 15 chiffres.","Select a provider and enter 7 to 15 digits."))
+                }
             }
             Desk.FINANCE->{
                 Text(data.field("snapshotAt"))
@@ -1298,6 +1385,57 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
 }
 
+
+@Composable private fun PartnerKycForm(session:JoblySession,t:DeskLanguage,data:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit){
+    if(session.role!="partner")return
+    val partner=data.optJSONObject("partner")?:return
+    val status=data.optJSONObject("kyc")?.field("status")
+    val agreement=data.optJSONObject("agreement")?.field("documentContent").orEmpty()
+    if(agreement.isNotBlank())SelectionContainer{Text(agreement)}
+    if(status in setOf("SUBMITTED","APPROVED","VERIFIED") || partner.field("kycStatus")=="VERIFIED")return
+    if(partner.field("partnerType") !in setOf("","BRAND_AMBASSADOR") || data.field("termsVersion")!="BA-2026.09")return
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val formats=arrayOf("image/jpeg","image/png","application/pdf")
+    var front by remember(data){mutableStateOf<android.net.Uri?>(null)}
+    var back by remember(data){mutableStateOf<android.net.Uri?>(null)}
+    val pickFront=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){if(it!=null)front=it}
+    val pickBack=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){if(it!=null)back=it}
+    var place by remember(data){mutableStateOf("")}
+    var lat by remember(data){mutableStateOf("")}
+    var lon by remember(data){mutableStateOf("")}
+    val consents=remember(data){mutableStateMapOf<String,Boolean>()}
+    val labels=mapOf(
+        "locationConsent" to t("J’autorise l’utilisation de ces coordonnées pour le programme.","I allow this location to be used for the programme."),
+        "consentProgramme" to t("J’accepte le programme Brand Ambassador et ses règles de rémunération.","I accept the Brand Ambassador programme and compensation rules."),
+        "consentPrivacy" to t("J’accepte les règles de confidentialité et de protection des données.","I accept the privacy and data protection rules."),
+        "consentSecurity" to t("Je m’engage à protéger mes identifiants et mes accès.","I agree to protect my credentials and access."),
+        "consentAntiFraud" to t("Je refuse les faux comptes, l’auto-parrainage et les conversions frauduleuses.","I will not create fake accounts, refer myself or manipulate conversions.")
+    )
+    Text(t("Pièce d’identité privée · JPEG, PNG ou PDF, 2 Mio par face","Private ID · JPEG, PNG or PDF, 2 MiB per side"))
+    OutlinedButton(enabled=!busy,onClick={pickFront.launch(formats)}){Text(if(front==null)t("Choisir le recto","Choose front") else t("Remplacer le recto","Replace front"))}
+    OutlinedButton(enabled=!busy,onClick={pickBack.launch(formats)}){Text(if(back==null)t("Choisir le verso","Choose back") else t("Remplacer le verso","Replace back"))}
+    if(front!=null && front==back)Text(t("Choisissez deux fichiers différents.","Choose two different files."))
+    OutlinedTextField(place,{place=it.take(180)},enabled=!busy,singleLine=true,label={Text(t("Lieu d’activité","Work location"))})
+    OutlinedTextField(lat,{lat=it.take(20)},enabled=!busy,singleLine=true,label={Text("Latitude (−90 … 90)")})
+    OutlinedTextField(lon,{lon=it.take(20)},enabled=!busy,singleLine=true,label={Text("Longitude (−180 … 180)")})
+    val x=lat.trim().replace(',','.').toDoubleOrNull()
+    val y=lon.trim().replace(',','.').toDoubleOrNull()
+    labels.forEach{(key,label)->
+        val checked=consents[key]==true
+        Row(Modifier.fillMaxWidth().toggleable(value=checked,enabled=!busy,role=Role.Checkbox){consents[key]=it},verticalAlignment=Alignment.CenterVertically){
+            Checkbox(checked,null,enabled=!busy)
+            Text(label,Modifier.padding(12.dp))
+        }
+    }
+    val a=front
+    val b=back
+    if(a!=null && b!=null && a!=b && place.isNotBlank() && x!=null && x in -90.0..90.0 && y!=null && y in -180.0..180.0 && labels.keys.all{consents[it]==true}){
+        val fields=labels.keys.associateWith{"true"}+mapOf("locationText" to place.trim(),"locationLat" to x.toString(),"locationLng" to y.toString())
+        ConfirmAction(t,t("Soumettre le dossier","Submit file"),t("Transmettre vos deux pièces et votre localisation et accepter électroniquement l’accord BA-2026.09 ?","Send both ID sides and location and electronically accept agreement BA-2026.09?"),busy){
+            write{session.submitKyc(context.contentResolver,a,b,fields)}
+        }
+    }
+}
 
 @Composable internal fun ConfirmAction(t:DeskLanguage,label:String,explanation:String,busy:Boolean,perform:()->Unit){
     var show by remember{mutableStateOf(false)}
@@ -1406,7 +1544,17 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         Desk.SHARE_JOB,Desk.WRITER->listOf("jobTitle" to t("Poste","Job title"),"jobDescription" to t("Description de l’offre","Job description"))
         else->listOf("goal" to t("Objectif","Goal"),"blocker" to t("Difficulté rencontrée","Current challenge"))
     }
-    val values=remember(page){mutableStateMapOf<String,String>()}
+    val sharedPosting=if(page==Desk.SHARE_JOB)LocalJobPosting.current else ""
+    val values=remember(page){mutableStateMapOf<String,String>().apply{
+        if(sharedPosting.isNotBlank())put("jobDescription",sharedPosting)
+    }}
+    if(sharedPosting.isNotBlank()){
+        Text(t("Relisez cette annonce avant tout envoi. Les liens ne sont pas ouverts. Ajoutez le texte de l’offre si nécessaire.",
+            "Review before sending. Links are not opened. Add the job description if needed."))
+        TextButton(onClick={values.clear()}){Text(t("Effacer le partage","Clear shared text"))}
+    }
+    val badPosting=page==Desk.SHARE_JOB && values.values.any{it.isNotBlank() && checkedPosting(it)==null}
+    if(badPosting)Text(t("Retirez les liens privés ou non HTTPS et les paramètres de suivi.","Remove private links, non-HTTPS links and tracking parameters."),color=MaterialTheme.colorScheme.error)
     var busy by remember{mutableStateOf(false)}
     var answer by remember{mutableStateOf("")}
     var difficulty by remember{mutableStateOf("MEDIUM")}
@@ -1419,7 +1567,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
             FilterChip(difficulty==key,{difficulty=key},{Text(label)},enabled=!busy)
         }
     }
-    ConfirmAction(t,t("Demander à J’IA","Ask J’IA"),t("Les champs seront transmis à J’IA et des crédits pourront être décomptés.","Your input will be sent to J’IA and may use credits."),busy || values[fields.first().first].isNullOrBlank()){
+    ConfirmAction(t,t("Demander à J’IA","Ask J’IA"),t("Les champs seront transmis à J’IA et des crédits pourront être décomptés.","Your input will be sent to J’IA and may use credits."),busy || badPosting || values[fields.first().first].isNullOrBlank() || (page==Desk.SHARE_JOB && values["jobDescription"].isNullOrBlank())){
         if(!busy){
             busy=true
             answer=""

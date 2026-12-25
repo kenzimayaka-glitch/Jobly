@@ -6,13 +6,28 @@ import org.json.JSONObject
 // Only retain the validated fields in memory. No remote call or submission on receipt.
 internal class NativeEntry(
     val page:String="", val share:String="", val referral:String="",
-    val offer:Pair<String,String>?=null, val jobs:Boolean=false,val alerts:Boolean=false
+    val offer:Pair<String,String>?=null, val jobs:Boolean=false,val alerts:Boolean=false, val posting:String=""
 ){
     fun applyTo(session:JoblySession){
         if(!jobs || session.role!="talent" || session.institutionOnly)return
         session.pendingOffer=offer?.let{JSONObject().put("id",it.first).put("source",it.second)}
     }
 }
+
+// Never fetch shared URLs, follow redirects or re-use Android URI grants.
+internal fun checkedPosting(raw:String?):String? = runCatching {
+    require(!raw.isNullOrBlank() && raw.length<=6000)
+    val text=raw.trim()
+    require(text.none{it.isISOControl() && it !in "\n\r\t"})
+    val links=Regex("""(?i)\b[a-z][a-z0-9+.-]*://[^\s]+""").findAll(text)
+    for(link in links){
+        val url=URI(link.value)
+        require(url.scheme.equals("https",true) && !url.host.isNullOrBlank() && url.rawUserInfo==null)
+        require(url.rawQuery==null && url.rawFragment==null)
+    }
+    require(!Regex("""(?i)\b(?:data|file|content|javascript|intent):""").containsMatchIn(text))
+    text
+}.getOrNull()
 
 internal fun nativeEntry(raw:String?,base:String=BuildConfig.JOBLY_BASE_URL):NativeEntry?=runCatching{
     require(!raw.isNullOrEmpty() && raw.length<=512 && raw==raw.trim())

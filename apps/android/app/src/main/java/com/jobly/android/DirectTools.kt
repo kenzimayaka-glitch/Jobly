@@ -171,7 +171,43 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
             val reports=page==Desk.STATS
             val entries=if(reports)data.items("rows") else data.items("services").filter{it.field("serviceType")==if(page==Desk.HOUSING)"HOUSING" else "FINANCING"}
             if(entries.isEmpty())Text(empty)
-            entries.forEach{Text(it.line("title","city","description","departCity","arriveeCity","status","costTotal","priceAmount","currency","serviceCapacity"))}
+            if(reports)PartnerReports(session,t,expired,entries)
+            else {
+                var title by remember(data){mutableStateOf("")}
+                var city by remember(data){mutableStateOf("")}
+                var price by remember(data){mutableStateOf("")}
+                val archived=remember(data){mutableStateListOf<String>()}
+                Text(t("Nouveau service","New service"),style=MaterialTheme.typography.titleMedium)
+                OutlinedTextField(title,{title=it.take(100)},enabled=!busy,label={Text(t("Titre","Title"))},singleLine=true)
+                OutlinedTextField(city,{city=it.take(80)},enabled=!busy,label={Text(t("Ville","City"))},singleLine=true)
+                OutlinedTextField(price,{price=it.filter(Char::isDigit).take(9)},enabled=!busy,label={Text(t("Prix en XAF","Price in XAF"))},singleLine=true)
+                Button(enabled=!busy && title.isNotBlank() && city.isNotBlank() && price.toIntOrNull()!=null,onClick={
+                    confirm(t("Publier","Publish")+" · "+title+" · "+city+" · "+price+" XAF"){
+                        val body=JSONObject().put("title",title.trim()).put("city",city.trim()).put("priceAmount",price.toInt()).put("currency","XAF")
+                        val item=session.call(page.api,"POST",body).getJSONObject("service")
+                        check(item.field("serviceType")==data.field("verifiedService") && item.field("status")=="ACTIVE" && item.field("id").isNotBlank())
+                        title="";city="";price=""
+                        t("Service publié. Actualisez la liste.","Service published. Refresh the list.")
+                    }
+                }){Text(t("Publier","Publish"))}
+                entries.forEach{item->
+                    HorizontalDivider()
+                    Text(item.line("title","city","description","priceAmount","currency","serviceCapacity"))
+                    val id=item.field("id")
+                    if(id in archived)Text(t("Archivé","Archived"))
+                    else {
+                        Text(item.field("status"))
+                        if(item.field("status")=="ACTIVE" && id.isNotBlank())OutlinedButton(enabled=!busy,onClick={
+                            confirm(t("Archiver ce service","Archive service")+" · "+item.line("title","city")){
+                                val result=session.call(page.api+"?id="+localId(id),"DELETE").getJSONObject("service")
+                                check(result.field("id")==id && result.field("status")=="ARCHIVED")
+                                archived.add(id)
+                                t("Service archivé.","Service archived.")
+                            }
+                        }){Text(t("Archiver","Archive"))}
+                    }
+                }
+            }
         }
         else->{
             val entries=data.items("assignments").filter{
@@ -192,6 +228,21 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                 Text(item.related("MobilityProviderService").line("title","city")+" · "+state)
                 Text(item.related("MobilityRequest").line("departCity","arriveeCity","distanceKm"))
                 Text(item.line("agreedAmount","currency"))
+                if(page==Desk.FOLDERS){
+                    val request=item.related("MobilityRequest")
+                    Text(t("Référence","Reference")+" · "+item.field("mobilityRequestId"))
+                    Text(t("État et coût du dossier","Request status and cost")+" · "+request.line("status","costTotal"))
+                    Text(t("Affectation","Assignment")+" · "+item.line("createdAt","acceptedAt","completedAt"))
+                    if(item.field("notes").isNotBlank())Text(item.field("notes"))
+                }
+                if(page==Desk.TRIPS){
+                    val destination=item.related("MobilityRequest").field("arriveeCity")
+                    if(destination.isNotBlank())OutlinedButton(enabled=!busy,onClick={
+                        val location=android.net.Uri.parse("geo:0,0?q="+android.net.Uri.encode(destination))
+                        try{context.startActivity(Intent(Intent.ACTION_VIEW,location))}
+                        catch(e:Exception){message=t("Aucune application de cartes disponible.","No map app available.")}
+                    }){Text(t("Afficher la destination sur la carte","Show destination on map"))}
+                }
                 if(page==Desk.CHECKS){
                     var pass by remember{mutableStateOf("")}
                     OutlinedTextField(pass,{pass=it.trim().take(42)},enabled=!busy,label={Text(t("Code du pass","Pass code"))})
