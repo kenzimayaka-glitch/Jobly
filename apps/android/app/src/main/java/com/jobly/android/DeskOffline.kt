@@ -20,7 +20,7 @@ internal class DeskOffline(context:Context,owner:String,role:String){
     private val suffix=MessageDigest.getInstance("SHA-256").digest(aad).joinToString(""){"%02x".format(it)}
     private val alias="jobly.offline.$suffix"
     private val file=AtomicFile(File(context.noBackupFilesDir,"desk-$suffix.bin"))
-    private val permitted=Desk.allowed(role).intersect(setOf(Desk.JOBS,Desk.OFFERS,Desk.FILES,Desk.ALERTS))
+    private val permitted=Desk.allowed(role).intersect(setOf(Desk.JOBS,Desk.OFFERS,Desk.FILES,Desk.ALERTS,Desk.SPACES))
     init { require(owner.isNotBlank() && role.isNotBlank()) }
 
     private fun key():SecretKey{
@@ -33,10 +33,31 @@ internal class DeskOffline(context:Context,owner:String,role:String){
             .setKeySize(256).build())
         return generator.generateKey()
     }
+    // Queue only acknowledgements. Never replay an application, a message or a payment.
+    private val acknowledgements=linkedMapOf<String,Long>()
+    private fun prune(){
+        acknowledgements.entries.removeAll{System.currentTimeMillis()-it.value !in 0L..604800000L}
+    }
+    fun pending():List<String> = synchronized(lock){prune();acknowledgements.keys.toList()}
+    fun queue(id:String,add:Boolean,lists:Map<Desk,Pair<Long,List<String>>>)=synchronized(lock){
+        check(!closed && Desk.ALERTS in permitted)
+        require(java.util.UUID.fromString(id).toString()==id)
+        prune()
+        val before=acknowledgements[id]
+        if(add){
+            check(before!=null || acknowledgements.size<25)
+            if(before==null)acknowledgements[id]=System.currentTimeMillis()
+        }else acknowledgements.remove(id)
+        try{save(lists)}catch(e:Exception){
+            if(before==null)acknowledgements.remove(id) else acknowledgements[id]=before
+            throw e
+        }
+    }
     @Volatile private var closed=false
     fun save(values:Map<Desk,Pair<Long,List<String>>>)=synchronized(lock){
         if(closed)return@synchronized
-        val body=JSONObject()
+        prune()
+        val body=JSONObject().put("queuedReads",JSONObject(acknowledgements))
         for((page,entry) in values){
             if(page !in permitted)continue
             val labels=entry.second.take(50).map{it.take(200)}
@@ -56,6 +77,7 @@ internal class DeskOffline(context:Context,owner:String,role:String){
         }catch(e:Exception){file.failWrite(out);throw e}
     }
     fun load():Map<Desk,Pair<Long,List<String>>> = synchronized(lock){
+        acknowledgements.clear()
         if(closed)return@synchronized emptyMap()
         try{
             if(file.baseFile.length() !in 28L..262144L)return@synchronized emptyMap()
@@ -74,11 +96,20 @@ internal class DeskOffline(context:Context,owner:String,role:String){
                 require(array.length()<=50)
                 result[page]=time to List(array.length()){array.getString(it).take(200)}
             }
+            if(Desk.ALERTS in permitted)body.optJSONObject("queuedReads")?.let{queue->
+                require(queue.length()<=25)
+                for(id in queue.keys()){
+                    require(java.util.UUID.fromString(id).toString()==id)
+                    acknowledgements[id]=queue.getLong(id)
+                }
+                prune()
+            }
             result
-        }catch(_:Exception){emptyMap()}
+        }catch(_:Exception){acknowledgements.clear();emptyMap()}
     }
     fun erase()=synchronized(lock){
         closed=true
+        acknowledgements.clear()
         file.delete()
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
         if(store.containsAlias(alias))store.deleteEntry(alias)

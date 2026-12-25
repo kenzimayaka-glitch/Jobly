@@ -143,6 +143,11 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
         catch(e:JoblyFailure){if(e.status==401)throw e else null}
         for(job in data.rows("jobs"))if(counts!=null)job.put("received",counts[job.field("id")]?:0)
     }
+    if(tab==Desk.SPACES){
+        val counts=data.rows("workspaces").groupingBy{if(it.optBoolean("enabled"))"ACTIVE" else "INACTIVE"}.eachCount()
+        recent[tab]=System.currentTimeMillis() to counts.map{it.key+" · "+it.value}
+        persistLists()
+    }
     if(tab in setOf(Desk.JOBS,Desk.OFFERS,Desk.FILES,Desk.ALERTS)){
         val key=when(tab){Desk.FILES->"applications"; Desk.ALERTS->"notifications";else->"jobs"}
         val labels=data.rows(key).take(50).mapNotNull{item->

@@ -892,6 +892,11 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 if(destination==Desk.PEOPLE && verified.startsWith("/recruiter/talents/profile?userId="))session.pendingTalent=localId(verified.substringAfter("?userId="))
                 open(destination)
             }}){Text(t("Ouvrir","Open"))}
+            if(r.isNull("readAt") && session.canDeferRead()){
+                val id=r.field("id")
+                if(runCatching{java.util.UUID.fromString(id).toString()==id}.getOrDefault(false))
+                    DeferredReadPanel(session,t,expired,id)
+            }
             if(r.isNull("readAt"))Button(enabled=!busy,onClick={write{
                 val id=localId(r.getString("id"))
                 val result=session.call("/notifications","PATCH",JSONObject().put("id",id)).getJSONObject("notification")
@@ -1049,6 +1054,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 CareerCoach(page,t,session,expired)
             }
             Desk.OFFLINE->{
+                DeferredReadPanel(session,t,expired)
                 Text(t("Listes en lecture seule. Restauration sur cet appareil après connexion au même compte, pendant sept jours. Effacement à la déconnexion.","Read only. Lists can be restored on this device for seven days after signing in to the same account. Cleared on sign-out."))
                 if(session.recent.isEmpty())Text(t("Aucune liste consultée.","No lists viewed."))
                 session.recent.forEach{(dest,snapshot)->

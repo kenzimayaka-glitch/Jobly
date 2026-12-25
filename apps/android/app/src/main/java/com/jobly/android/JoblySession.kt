@@ -182,6 +182,33 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val copy=recent.toMap()
         withContext(Dispatchers.IO){runCatching{storage.save(copy)}}
     }
+    private val syncing=java.util.concurrent.atomic.AtomicBoolean()
+    fun queuedReads()=offline?.pending().orEmpty()
+    fun canDeferRead()=offline!=null && Desk.ALERTS in Desk.allowed(role)
+    suspend fun deferRead(id:String,add:Boolean){
+        val storage=checkNotNull(offline)
+        val copy=recent.toMap()
+        withContext(Dispatchers.IO){storage.queue(id,add,copy)}
+    }
+    suspend fun reconcileReads(){
+        val storage=checkNotNull(offline)
+        check(syncing.compareAndSet(false,true))
+        try{
+            val pending=storage.pending()
+            if(pending.isEmpty())return
+            val notifications=call("/notifications").rows("notifications").associateBy{it.field("id")}
+            for(id in pending){
+                check(offline===storage)
+                val row=notifications[id]?:continue
+                if(row.isNull("readAt")){
+                    val receipt=call("/notifications","PATCH",JSONObject().put("id",id)).getJSONObject("notification")
+                    check(receipt.field("id")==id && receipt.field("readAt").isNotBlank())
+                }else check(row.field("readAt").isNotBlank())
+                check(offline===storage)
+                deferRead(id,false)
+            }
+        }finally{syncing.set(false)}
+    }
     suspend fun forgetLists(){
         val storage=offline
         offline=null
