@@ -61,7 +61,7 @@ show_fixture(){
     adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
     if await_line "READY $lang"; then
       sleep 3
-      if focused "$app/.TalkBackSurface"; then return 0; fi
+      if focused "$app/$app.TalkBackSurface" || focused "$app/.TalkBackSurface"; then return 0; fi
     fi
     echo 'Test screen did not keep focus during reader onboarding.'
   done
