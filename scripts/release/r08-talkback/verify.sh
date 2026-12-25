@@ -70,7 +70,7 @@ focus_tab(){
   adb logcat -b main -c
   if ! gesture explore "$x" || ! await_line "REQUEST $label"; then
     diagnose
-    [[ "$method" == panel ]] || return 1
+    [[ "$method" == panel && -n "${DISPLAY:-}" ]] || return 1
     if markers | grep -E '^(OPENED |DIRECT_TOUCH|HOVER_ENTER|REQUEST )' >/dev/null; then return 1; fi
     method=window
     adb logcat -b main -c
@@ -94,7 +94,7 @@ method=panel
 # sys.boot_completed can precede both telephony registration and user unlock.
 for _ in {1..90}; do
   if adb shell service check phone | grep -F 'phone: found' >/dev/null &&
-    adb shell cmd user is-user-unlocked 0 | grep -q true; then break; fi
+    adb shell service check connectivity | grep -F 'connectivity: found' >/dev/null; then break; fi
   sleep 1
 done
 adb shell service check phone | grep -F 'phone: found'
