@@ -1,0 +1,35 @@
+name: Jobly • R07 • Livraison SMTP privée et reprise du CV par le recruteur
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r07-mail/**', '.github/workflows/jobly-commercial-mailpit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-delivery:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Transmettre le MIME Jobly au puits SMTP sans relais sortant
+        run: |
+          set -euo pipefail
+          docker network create --internal r07-private
+          trap 'docker rm -f r07-mail || true; docker network rm r07-private' EXIT
+          docker run -d --name r07-mail --network r07-private axllent/mailpit:v1.35.1
+          export MAILBOX_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' r07-mail)"
+          curl --retry 10 --retry-connrefused --retry-delay 1 --noproxy '*' -fsS "http://$MAILBOX_IP:8025/api/v1/messages" >/dev/null
+          python3 scripts/release/r07-mail/prepare.py
+          node --test --test-reporter=spec scripts/isolated-r07-mail.mjs
