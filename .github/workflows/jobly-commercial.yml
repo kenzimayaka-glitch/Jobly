@@ -4,6 +4,7 @@ on:
     branches: [qa/jobly-commercial-20261225]
     paths:
       - '.github/workflows/jobly-commercial.yml'
+      - 'scripts/jobly-access-*.mjs'
       - 'lib/**'
       - 'app/api/**'
       - 'scripts/jobly-commercial/**'
@@ -19,7 +20,7 @@ jobs:
       matrix:
         include:
           - scope: R01-R03
-            tests: scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-notifications-360.test.mjs scripts/jobly-push-delivery.test.mjs
+            tests: scripts/jobly-identity-v2.test.mjs scripts/jobly-identity-v2-platform.test.mjs scripts/jobly-notifications-360.test.mjs scripts/jobly-push-delivery.test.mjs scripts/jobly-access-bulk.test.mjs
           - scope: R02-R04-R05
             tests: scripts/jobly-offer-qa.test.mjs scripts/jobly-direct-coverage.test.mjs scripts/jobly-native-access.test.mjs scripts/jobly-android-preview.test.mjs scripts/jobly-native-immersive.test.mjs
           - scope: R06
@@ -39,7 +40,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Run targeted suites
-        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results.xml ${{ matrix.tests }}
+        run: node --loader ./scripts/jia-voice/ts-loader.mjs --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results.xml ${{ matrix.tests }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -27,6 +27,9 @@ internal fun checkCv(bytes:ByteArray){
     require(bytes.size in 6..PDF_LIMIT && String(bytes,0,5,Charsets.US_ASCII)=="%PDF-")
 }
 internal interface JoblyTransport {
+    suspend fun extractCv(bytes:ByteArray,bearer:String):JSONObject=error("No CV import transport")
+    suspend fun exportCv(payload:JSONObject,bearer:String):ByteArray=error("No CV export transport")
+    suspend fun downloadOriginal(link:java.net.URI):ByteArray=error("No private CV transport")
     suspend fun upload(bytes:ByteArray,bearer:String):JSONObject=error("No upload transport")
     suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject
 }
@@ -35,6 +38,9 @@ internal interface JoblyTransport {
 internal object JoblyApi:JoblyTransport {
     override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=send(path,method,body,bearer,null)
     override suspend fun upload(bytes:ByteArray,bearer:String)=send("/talent/cv/original","POST",null,bearer,bytes)
+    override suspend fun extractCv(bytes:ByteArray,bearer:String)=send("/talent/cv/import","POST",null,bearer,bytes)
+    override suspend fun exportCv(payload:JSONObject,bearer:String)=fetchDeskPdf(null,payload,bearer)
+    override suspend fun downloadOriginal(link:java.net.URI)=fetchDeskPdf(link,null,"")
     private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?)=withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
         val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
@@ -43,7 +49,7 @@ internal object JoblyApi:JoblyTransport {
         try{
             c.instanceFollowRedirects=false
             c.connectTimeout=12000
-            c.readTimeout=25000
+            c.readTimeout=if(path=="/admin/jia/chat" || path=="/talent/cv/import")65000 else 25000
             c.useCaches=false
             c.requestMethod=method
             c.setRequestProperty("Accept","application/json")
@@ -138,6 +144,35 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val value=transport.request(path,method,body,bearer)
         check(generation==ticket)
         return value
+    }
+    suspend fun extractDraft(pdf:ByteArray):Map<String,String>{
+        require(role=="talent" && !institutionOnly && bearer.isNotBlank())
+        checkCv(pdf)
+        val ticket=generation
+        val result=transport.extractCv(pdf,bearer)
+        check(ticket==generation && result.opt("ok")==true && result.optJSONObject("originalCv")?.opt("stored")==false)
+        return extractedDeskCv(result.getJSONObject("cv"))
+    }
+    suspend fun exportDraft(fields:Map<String,String>,service:String,paymentId:String=""):ByteArray{
+        require(role=="talent" && !institutionOnly && bearer.isNotBlank())
+        val ticket=generation
+        val payload=deskCvPayload(fields,service,paymentId)
+        return checkedDocument(ticket,transport.exportCv(payload,bearer))
+    }
+    suspend fun originalDocument():ByteArray{
+        require(role=="talent" && !institutionOnly && bearer.isNotBlank())
+        val ticket=generation
+        val reply=call("/talent/cv/original")
+        check(reply.opt("ok")==true && reply.optInt("expiresIn") in 1..60)
+        val link=privateOriginalLink(reply.getString("url"),owner)
+        return checkedDocument(ticket,transport.downloadOriginal(link))
+    }
+    private fun checkedDocument(ticket:Long,bytes:ByteArray):ByteArray{
+        try {
+            check(ticket==generation)
+            checkCv(bytes)
+            return bytes
+        } catch(e:Exception){bytes.fill(0);throw e}
     }
     suspend fun uploadCv(pdf:ByteArray){
         check(role=="talent" && bearer.isNotBlank())

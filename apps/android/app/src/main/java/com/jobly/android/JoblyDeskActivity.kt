@@ -445,6 +445,14 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 }
             }
         }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
+        if((page in providerPages || page==Desk.PROGRAMS) && current.optJSONObject("pagination")!=null)item{
+            val paging=current.getJSONObject("pagination")
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                TextButton(enabled=number>1 && !saving,onClick={number--;query="";filter="";scope.launch{state.scrollToItem(0)}}){Text(t("Précédent","Previous"))}
+                Text(number.toString())
+                TextButton(enabled=paging.optBoolean("hasNext") && !saving,onClick={number++;query="";filter="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
+            }
+        }
     }
 }
 
@@ -590,7 +598,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             NamedValue(t("Début","Start"),r.field("startsAt"))
             NamedValue(t("Fin","End"),r.field("endsAt"))
             NamedValue(t("Description","Description"),r.field("description"))
-
+            MobilityApplication(session,t,r,open,expired)
         }
         Desk.RADAR->{
             NamedValue(t("Lieu","Location"),r.field("location"))
@@ -873,6 +881,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
                 NamedValue(t("Dernier dépôt","Last upload"),user?.field("cvOriginalUploadedAt").orEmpty().take(10))
                 Button(onClick={open(Desk.ORIGINAL)}){Text(t.name(Desk.ORIGINAL))}
                 OutlinedButton(onClick={open(Desk.CV)}){Text(t.name(Desk.CV))}
+                if(user!=null)DeskCvStudio(session,t,data,expired)
             }
             Desk.CV->{
                 val profile=data.optJSONObject("profile")
@@ -893,7 +902,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             Desk.MOBILITY->{
                 Text(t("Rechercher un programme ou suivre le dernier dossier déposé.","Find a program or track the latest application."))
-                for(dest in listOf(Desk.PROGRAMS,Desk.STATUS))OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
+                for(dest in listOf(Desk.REQUEST,Desk.STATUS,Desk.PROGRAMS,Desk.PASS))OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
             }
             Desk.STATUS->{
                 val request=data.optJSONObject("request")
@@ -905,6 +914,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
                     val decision=data.optJSONObject("decision")
                     NamedValue(t("Décision","Decision"),decision?.field("status").orEmpty())
                     Text(decision?.field("reason").orEmpty())
+                    MobilityFunding(data,t,open)
                     val costs=data.optJSONArray("costs")
                     if(costs!=null)for(i in 0 until costs.length()){
                         val cost=costs.optJSONObject(i)?:continue
@@ -953,6 +963,7 @@ private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.uti
             }
             Desk.JIA,Desk.AJIA->{
                 if(page==Desk.JIA)CareerCoach(page,t,session,expired)
+                else DeskAdminChat(session,t,expired)
                 val messages=data.optJSONArray("messages")
                 Text(data.optJSONObject("conversation")?.field("title").orEmpty().ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
                 if(messages==null)Text(missing)

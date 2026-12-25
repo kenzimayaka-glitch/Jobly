@@ -1,0 +1,18 @@
+name: Jobly R02 • Candidatures sur base isolée
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r02/**', 'scripts/release/jobly-r02-ci.sh', 'supabase/release/jobly-native*.sql', 'supabase/JOBLY-E2E-ANDROID-OFFERS-TEST.sql', '.github/workflows/jobly-commercial-sql.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate the exact migration, concurrency, isolation and deletion on PostgreSQL 17
+        run: bash scripts/release/jobly-r02-ci.sh

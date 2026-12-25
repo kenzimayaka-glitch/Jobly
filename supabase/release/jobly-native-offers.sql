@@ -2,11 +2,15 @@
 -- No user fixtures, no data backfill. Transaction aborts if any object already exists.
 begin;
 set local lock_timeout='4s';
+set local statement_timeout='30s';
 do $guard$
 begin
  if to_regprocedure('public.create_application_with_quota(uuid,integer,jsonb)') is null
     or not exists(select 1 from storage.buckets where id='talent-cvs' and public=false)
  then raise exception 'Missing quota function or private CV bucket'; end if;
+ if not exists(select 1 from pg_catalog.pg_roles where rolname='service_role' and rolbypassrls)
+    or not has_function_privilege('service_role','public.create_application_with_quota(uuid,integer,jsonb)','EXECUTE')
+ then raise exception 'Missing service role privileges'; end if;
 end $guard$;
 create table public.jobly_detail_views (
   offer uuid not null references public."RecruiterJob"(id) on delete cascade,
@@ -18,10 +22,17 @@ create table public.jobly_detail_views (
 create table public.jobly_direct_receipts (
   application uuid primary key references public."Application"(id) on delete cascade,
   recruiter uuid not null,
+  -- Application.userId and RecruiterJob.recruiterUserId are UUIDs without
+  -- FKs to the text User.id. Delete this private snapshot with either account.
+  candidate_account text not null references public."User"(id) on delete cascade,
+  recruiter_account text generated always as (recruiter::text) stored references public."User"(id) on delete cascade,
   version text not null,
   document bytea not null check (octet_length(document) between 5 and 3145728),
   sent_at timestamptz not null default now()
 );
+create index jobly_views_by_viewer on public.jobly_detail_views(viewer);
+create index jobly_receipts_by_candidate on public.jobly_direct_receipts(candidate_account);
+create index jobly_receipts_by_recruiter on public.jobly_direct_receipts(recruiter_account);
 alter table public.jobly_detail_views enable row level security;
 alter table public.jobly_direct_receipts enable row level security;
 revoke all on public.jobly_detail_views, public.jobly_direct_receipts from public, anon, authenticated;
@@ -44,7 +55,7 @@ begin
   if operation='apply' then
     select a.id,jsonb_build_object('state','RECEIVED','reference',a.id,'submittedAt',r.sent_at)
       into prior,receipt from public."Application" a left join public.jobly_direct_receipts r
-      on r.application=a.id and r.recruiter=job."recruiterUserId"
+      on r.application=a.id and r.candidate_account=actor::text and r.recruiter=job."recruiterUserId"
       where a."userId"=actor and a."recruiterJobId"=offer_id;
     if prior is not null then
       if receipt->>'submittedAt' is null then return jsonb_build_object('state','EXISTING'); end if;
@@ -72,8 +83,8 @@ begin
   update public."Application" set status='SUBMITTED',"submittedAt"=now()
     where id=candidate_id and "userId"=actor and "recruiterJobId"=offer_id and "jobId" is null;
   if not found then raise exception 'APPLICATION_WRITE_NOT_CONFIRMED'; end if;
-  insert into public.jobly_direct_receipts(application,recruiter,version,document)
-    values(candidate_id,job."recruiterUserId",cv_path,decode(pdf,'base64'));
+  insert into public.jobly_direct_receipts(application,recruiter,candidate_account,version,document)
+    values(candidate_id,job."recruiterUserId",actor::text,cv_path,decode(pdf,'base64'));
   return jsonb_build_object('state','RECEIVED','reference',candidate_id,'submittedAt',now());
 end $$;
 revoke all on function public.jobly_android_offer(uuid,uuid,text,text,text,text,integer,uuid) from public,anon,authenticated;

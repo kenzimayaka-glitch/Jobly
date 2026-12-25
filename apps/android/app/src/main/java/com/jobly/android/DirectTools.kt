@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.util.UUID
+import kotlinx.coroutines.delay
 
-private val towns=mapOf("YAOUNDE" to "Yaoundé","DOUALA" to "Douala","BAFOUSSAM" to "Bafoussam","BAMENDA" to "Bamenda","GAROUA" to "Garoua","MAROUA" to "Maroua","BUEA" to "Buea","BERTOUA" to "Bertoua","EBOLOWA" to "Ebolowa","NGAOUNDERE" to "Ngaoundéré")
+internal val towns=mapOf("YAOUNDE" to "Yaoundé","DOUALA" to "Douala","BAFOUSSAM" to "Bafoussam","BAMENDA" to "Bamenda","GAROUA" to "Garoua","MAROUA" to "Maroua","BUEA" to "Buea","BERTOUA" to "Bertoua","EBOLOWA" to "Ebolowa","NGAOUNDERE" to "Ngaoundéré")
 private val domains=mapOf("EMPLOYMENT_RECRUITMENT" to "Emploi & Recrutement","EDUCATION_CAMPUS" to "Éducation & Campus","TECH_DIGITAL" to "Technologie & Numérique","AI" to "Intelligence artificielle","FINTECH" to "Finance & FinTech","TELECOM" to "Télécommunications","ENTREPRENEURSHIP" to "Entrepreneuriat & Startups","MOBILITY" to "Mobilité professionnelle & internationale","INSTITUTIONAL" to "Institutionnel & Développement","NGO_IMPACT" to "ONG & Impact social","INDUSTRY_ENGINEERING" to "Industrie & Ingénierie","HEALTH" to "Santé","AGRICULTURE" to "Agriculture & Agro-industrie","ENERGY_ENVIRONMENT" to "Énergie & Environnement","COMMERCE_MARKETING" to "Commerce & Marketing","CULTURE_CREATIVE" to "Culture & Industries créatives","SPORT_YOUTH" to "Sport & Jeunesse","RESEARCH_INNOVATION" to "Recherche & Innovation","OTHER" to "Autre")
 private val englishDomains=mapOf("EMPLOYMENT_RECRUITMENT" to "Employment and recruitment","EDUCATION_CAMPUS" to "Education and campus","TECH_DIGITAL" to "Technology and digital","AI" to "Artificial intelligence","FINTECH" to "Finance and fintech","TELECOM" to "Telecommunications","ENTREPRENEURSHIP" to "Entrepreneurship and startups","MOBILITY" to "Professional and international mobility","INSTITUTIONAL" to "Institutions and development","NGO_IMPACT" to "NGOs and social impact","INDUSTRY_ENGINEERING" to "Industry and engineering","HEALTH" to "Health","AGRICULTURE" to "Agriculture and agribusiness","ENERGY_ENVIRONMENT" to "Energy and environment","COMMERCE_MARKETING" to "Commerce and marketing","CULTURE_CREATIVE" to "Culture and creative industries","SPORT_YOUTH" to "Sport and youth","RESEARCH_INNOVATION" to "Research and innovation","OTHER" to "Other")
 private fun JSONObject.items(k:String)=if(optJSONArray(k)==null) emptyList() else rows(k)
@@ -59,6 +59,10 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
     if(busy)LinearProgressIndicator()
     if(message.isNotBlank())Text(message)
     val empty=t("Aucun élément disponible.","No items available.")
+    if(page in providerPages && data.optBoolean("providerDenied")){
+        Text(t("Cette file exige un prestataire actif et vérifié de la catégorie concernée.","This queue requires an active, verified provider in the matching category."))
+        return
+    }
     when(page){
         Desk.SETUP,Desk.INDEX->{
             val setup=page==Desk.SETUP
@@ -94,11 +98,17 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
             }){Text(t("Partager le lien","Share link"))}
         }
         Desk.PASS->{
-            val pass=data.optJSONObject("pass")
-            if(pass==null)Text(empty) else {
-                SelectionContainer{Text(pass.line("passCode","status","expiresAt"))}
-                pass.items("passUsages").forEach{Text(it.line("usedAt","createdAt","status"))}
+            var fresh by remember(data){mutableStateOf(true)}
+            LaunchedEffect(data){delay(30000);fresh=false}
+            val pass=if(fresh)mobilityPass(data) else null
+            if(pass==null)Text(if(!fresh)t("Actualisez pour vérifier votre pass.","Refresh to verify your pass.")
+                else if(data.optJSONObject("pass")?.optInt("passUsages",-1)==0)t("Ce pass est épuisé.","This pass is exhausted.")
+                else t("Aucun pass utilisable.","No usable pass."))
+            else{
+                Text(pass.first,style=MaterialTheme.typography.titleMedium)
+                Text(t("Utilisations restantes","Uses remaining")+" · "+pass.second)
             }
+            OutlinedButton(onClick={open(Desk.STATUS)}){Text(t.name(Desk.STATUS))}
             OutlinedButton(onClick={open(Desk.REQUEST)}){Text(t.name(Desk.REQUEST))}
         }
         Desk.REQUEST->{
@@ -108,18 +118,27 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                 var to by remember{mutableStateOf("DOUALA")}
                 var type by remember{mutableStateOf("CHAMBRE")}
                 var done by remember{mutableStateOf(false)}
-                val request=remember(id,from,to,type){UUID.randomUUID().toString()}
+                var total by remember(id,from,to,type){mutableStateOf<Int?>(null)}
                 Choice(t("Départ","From"),towns,from,!busy&&!done){from=it}
                 Choice(t("Arrivée","To"),towns,to,!busy&&!done){to=it}
                 Choice(t("Logement","Housing"),mapOf("CHAMBRE" to t("Chambre","Room"),"STUDIO" to "Studio","APPART" to t("Appartement","Apartment")),type,!busy&&!done){type=it}
-                Button(enabled=!busy&&!done&&from!=to,onClick={confirm(t.name(page)+" · "+towns[from]+" → "+towns[to]){
-                    val body=JSONObject().put("requestId",request).put("applicationId",id).put("departKey",from).put("arriveeKey",to).put("typeLocal",type)
-                    val reply=session.call("/mobility/request","POST",body).getJSONObject("request")
-                    check(reply.field("id")==request)
-                    done=true
-                    reply.line("id","status")
-                }}){Text(t("Déposer la demande","Submit request"))}
+                OutlinedButton(enabled=!busy&&!done&&from!=to,onClick={runTask{
+                    val estimate=session.call("/mobility/estimate?depart="+from+"&arrivee="+to+"&type="+type)
+                    val amount=estimate.getInt("total")
+                    check(amount>0 && amount==estimate.getInt("transportCost")+2*estimate.getInt("housingCost")+estimate.getInt("movingCost"))
+                    total=amount
+                    ""
+                }}){Text(t("Estimer les frais","Estimate costs"))}
+                total?.let{amount->
+                    Text(t("Transport, deux mois de logement et installation","Travel, two months of housing and moving")+" · "+amount+" FCFA")
+                    Button(enabled=!busy&&!done&&from!=to,onClick={confirm(t.name(page)+" · "+towns[from]+" → "+towns[to]+" · "+amount+" FCFA"){
+                        val receipt=session.submitMobility(id,MobilityDraft(from,to,type))
+                        done=true
+                        t("Dossier vérifié","Request verified")+" · "+receipt
+                    }}){Text(t("Déposer la demande","Submit request"))}
+                }
             }
+            OutlinedButton(onClick={open(Desk.STATUS)}){Text(t.name(Desk.STATUS))}
         }
         Desk.PUBLISH->PublishEvent(t,session,busy,::confirm,::runTask)
         Desk.INSTITUTE,Desk.INST_MOB->{
@@ -137,7 +156,14 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
         }
         Desk.PROVIDER->{
             Text(data.optJSONObject("provider")?.line("legalName","providerType","status","kycStatus")?:empty)
-            listOf(Desk.DEMAND,Desk.FOLDERS,Desk.TRIPS,Desk.HOUSING,Desk.FUND,Desk.CHECKS,Desk.STATS).forEach{p->
+            val permitted=providerTargets(data)
+            if(permitted.isEmpty())Text(t("Les opérations exigent un dossier actif et vérifié.","Operations require a verified, active account."))
+            val allowedType=data.optJSONObject("provider")?.field("providerType").let{if(it=="FINANCE")"FINANCING" else it}
+            if(permitted.isNotEmpty()&&data.optJSONArray("services")!=null){
+                val count=data.items("services").count{it.field("serviceType")==allowedType}
+                Text(t("Services de votre catégorie","Services in your category")+" · "+count)
+            }
+            permitted.forEach{p->
                 OutlinedButton(onClick={open(p)}){Text(t.name(p))}
             }
         }
@@ -149,11 +175,12 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
         }
         else->{
             val entries=data.items("assignments").filter{
-                val transport=it.related("MobilityProviderService").field("serviceType")=="TRANSPORT"
+                val service=it.related("MobilityProviderService").field("serviceType")
+                if(service!=data.field("verifiedService"))return@filter false
+                val transport=service=="TRANSPORT"
                 when(page){
                     Desk.CHECKS->transport&&it.field("status")=="IN_PROGRESS"
                     Desk.TRIPS->transport
-                    Desk.DEMAND->it.field("status")=="PROPOSED"
                     else->true
                 }
             }

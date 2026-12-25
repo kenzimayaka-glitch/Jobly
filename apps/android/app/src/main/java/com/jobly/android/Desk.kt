@@ -104,8 +104,30 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1):JSONObject {
     require(tab in Desk.allowed(role) && page>0)
     if(tab.api.isBlank())return JSONObject()
-    val data=try{call(tab.api+if(tab==Desk.JOBS)"?page=$page&limit=20" else "")}catch(e:JoblyFailure){if(tab==Desk.STATUS && e.status==404)JSONObject().put("empty",true) else throw e}
+    val suffix=when{
+        tab==Desk.JOBS->"?page=$page&limit=20"
+        tab==Desk.STATS->"&nativePage=$page"
+        tab==Desk.CHECKS->"?nativePage=$page&validation=1"
+        tab in providerPages || tab==Desk.PROGRAMS->"?nativePage=$page"
+        else->""
+    }
+    val data=try{call(tab.api+suffix)}catch(e:JoblyFailure){if(tab==Desk.STATUS && e.status==404)JSONObject().put("empty",true) else throw e}
     if(!data.optBoolean("available",true))throw JoblyFailure(503)
+    if(tab in providerPages){
+        val me=call(Desk.PROVIDER.api)
+        if(tab !in providerTargets(me))return JSONObject().put("providerDenied",true)
+        val service=me.getJSONObject("provider").field("providerType").let{if(it=="FINANCE")"FINANCING" else it}
+        data.put("verifiedService",service)
+    }
+    if(tab in providerPages || tab==Desk.PROGRAMS){
+        val paging=data.optJSONObject("pagination")
+        if(paging!=null){
+            val key=when(tab){Desk.PROGRAMS->"programs";Desk.FUND,Desk.HOUSING->"services";Desk.STATS->"rows";else->"assignments"}
+            val n=data.getJSONArray(key).length()
+            check(paging.optInt("page")==page && paging.opt("hasPrevious")== (page>1))
+            check(paging.opt("hasNext") is Boolean && n<=50 && (!paging.optBoolean("hasNext")||n==50))
+        } else if(tab in providerPages)throw JoblyFailure(503)
+    }
     if(tab==Desk.OFFERS){
         val counts=try{call(Desk.INBOX.api).rows("applications").groupingBy{it.field("recruiterJobId")}.eachCount()}
         catch(e:JoblyFailure){if(e.status==401)throw e else null}
