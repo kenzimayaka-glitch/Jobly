@@ -1,0 +1,17 @@
+name: Jobly • R10 • Garde-fous de signature éditeur
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/sign-jobly.sh', 'scripts/release/jobly-signing-contract.sh', 'public/.well-known/assetlinks.json', '.github/workflows/jobly-commercial-publisher.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publisher-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/release/jobly-signing-contract.sh
