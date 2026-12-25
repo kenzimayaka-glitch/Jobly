@@ -34,8 +34,19 @@ manifest = {'commit':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],
 for i,(name,(title,ids,scope)) in enumerate(SCENES.items()):
     p = OUT / (name+'.mp4')
     assert 4000 < p.stat().st_size < 8500000, name
-    streams = json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(p)]))['streams']
-    assert len(streams)==1 and streams[0]['codec_type']=='video'
+    def probe(path):
+        return json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(path)]))['streams']
+    # Android screenrecord can add timed metadata tracks. Strip all metadata
+    # before exposing the file, then require a single silent video stream.
+    kinds = [s['codec_type'] for s in probe(p)]
+    print(name,'recorded tracks:',kinds,flush=True)
+    assert kinds.count('video') == 1 and 'audio' not in kinds, (name,kinds)
+    clean = OUT / (name+'.clean.mp4')
+    sp.run(['ffmpeg','-v','error','-xerror','-y','-i',str(p),'-map','0:v:0','-map_metadata','-1',
+            '-an','-sn','-dn','-c:v','copy','-movflags','+faststart',str(clean)],check=True)
+    clean.replace(p)
+    streams = probe(p)
+    assert len(streams)==1 and streams[0]['codec_type']=='video', (name,[s['codec_type'] for s in streams])
     stream = streams[0]
     duration = float(stream['duration'])
     assert 1.5 <= duration <= 31 and int(stream['nb_frames']) >= 4, (name, duration,stream.get('nb_frames'))
