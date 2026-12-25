@@ -22,11 +22,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.72.7
-      - name: Run isolated GoTrue, device guards, private Storage and 14 application scenarios
-        run: bash scripts/release/fullstack/start.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -39,10 +34,17 @@ jobs:
           cp scripts/release/r05/NativeOfferConnectedTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
           sudo chmod 666 /dev/kvm
           cd apps/android
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
           mkdir -p app/src/debug/res/xml
           echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/debug/res/xml/r05_loopback.xml
           sed -i 's|<application |<application android:networkSecurityConfig="@xml/r05_loopback" |' app/src/debug/AndroidManifest.xml
           gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+      - name: Run isolated GoTrue, device guards, private Storage and 14 application scenarios
+        run: bash scripts/release/fullstack/start.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
