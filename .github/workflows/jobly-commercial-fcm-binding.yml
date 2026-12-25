@@ -31,6 +31,10 @@ jobs:
         with:
           gradle-version: '8.13'
           cache-disabled: true
+      - name: Vérifier les deux scripts du runner
+        run: |
+          bash -n scripts/release/r03-binding/register.sh
+          bash -n scripts/release/r03-binding/start.sh
       - name: Construire uniquement sur le runner avec la configuration cliente Jobly
         working-directory: apps/android
         env:

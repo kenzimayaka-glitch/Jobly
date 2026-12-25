@@ -129,85 +129,88 @@ internal suspend fun fetchDeskPhoto(link:URI):Bitmap=withContext(Dispatchers.IO)
         if(!expanded)OutlinedButton(enabled=!busy,modifier=Modifier.testTag("profile-photo"),onClick={expanded=true}){
             Text(t("Photo de profil · facultative","Profile photo · optional"))
         }
-        if(!expanded)return@key
-        val scope=rememberCoroutineScope()
-        var current by remember{mutableStateOf<DeskPhoto?>(null)}
-        var draft by remember{mutableStateOf<ByteArray?>(null)}
-        var working by remember{mutableStateOf(false)}
-        var reading by remember{mutableStateOf(true)}
-        var saving by remember{mutableStateOf(false)}
-        var retry by remember{mutableIntStateOf(0)}
-        var saved by remember{mutableStateOf(false)}
-        var failed by remember{mutableStateOf(false)}
-        val pending=draft
-        DisposableEffect(pending){onDispose{pending?.fill(0)}}
-        fun failure(e:Exception){
-            if(e is JoblyFailure && e.status==401)expired() else failed=true
+        if(expanded)DeskPhotoEditor(session,t,ticket,busy,expired){expanded=false}
+    }
+}
+
+@Composable private fun DeskPhotoEditor(session:JoblySession,t:DeskLanguage,ticket:Long,busy:Boolean,expired:()->Unit,close:()->Unit){
+    val scope=rememberCoroutineScope()
+    var current by remember{mutableStateOf<DeskPhoto?>(null)}
+    var draft by remember{mutableStateOf<ByteArray?>(null)}
+    var working by remember{mutableStateOf(false)}
+    var reading by remember{mutableStateOf(true)}
+    var saving by remember{mutableStateOf(false)}
+    var retry by remember{mutableIntStateOf(0)}
+    var saved by remember{mutableStateOf(false)}
+    var failed by remember{mutableStateOf(false)}
+    val pending=draft
+    DisposableEffect(pending){onDispose{pending?.fill(0)}}
+    fun failure(e:Exception){
+        if(e is JoblyFailure && e.status==401)expired() else failed=true
+    }
+    LaunchedEffect(retry){
+        reading=true
+        failed=false
+        try{current=session.profilePhoto(ticket)}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){failure(e)}
+        finally{reading=false}
+    }
+    fun update(change:suspend ()->DeskPhoto){
+        if(working || busy || saving || reading)return
+        saving=true
+        failed=false
+        saved=false
+        scope.launch{
+            try{
+                current=change()
+                draft=null
+                saved=true
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){current=null;failure(e)}
+            finally{saving=false}
         }
-        LaunchedEffect(retry){
-            reading=true
-            failed=false
-            try{current=session.profilePhoto(ticket)}
-            catch(e:CancellationException){throw e}
-            catch(e:Exception){failure(e)}
-            finally{reading=false}
+    }
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Text(t("Votre nouvelle photo remplacera la précédente et restera privée, même si votre profil est visible.",
+            "Your new photo will replace the previous one and stay private, even if your profile is visible."))
+        if(reading || saving || working)LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(failed){
+            Text(t("État de la photo non confirmé. Vérifiez avant de réessayer.",
+                "Photo status unconfirmed. Check before trying again."),
+                Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
+            TextButton(enabled=!busy && !saving && !reading,onClick={retry++}){Text(t("Vérifier ma photo","Check my photo"))}
         }
-        fun update(change:suspend ()->DeskPhoto){
-            if(working || busy || saving || reading)return
-            saving=true
-            failed=false
-            saved=false
-            scope.launch{
-                try{
-                    current=change()
-                    draft=null
-                    saved=true
-                }catch(e:CancellationException){throw e}
-                catch(e:Exception){current=null;failure(e)}
-                finally{saving=false}
+        if(saved)Text(t("Photo enregistrée en privé.","Photo saved privately."),
+            Modifier.testTag("photo-saved").semantics{liveRegion=LiveRegionMode.Polite})
+        val photo=current
+        if(photo!=null){
+            Text(when{
+                photo.published->t("Photo actuelle publique","Current photo is public")
+                photo.legacy->t("Ancienne photo privée","Legacy private photo")
+                photo.image!=null->t("Photo actuelle privée","Current photo is private")
+                else->t("Aucune photo enregistrée","No photo saved")
+            })
+            photo.image?.let{Image(it.asImageBitmap(),t("Photo de profil enregistrée","Saved profile photo"),Modifier.size(104.dp))}
+            if(photo.published && pending==null){
+                TextButton(enabled=!busy && !saving && !working,onClick={update{
+                    session.hideProfilePhoto(ticket)
+                    DeskPhoto(photo.image,false,false)
+                }}){Text(t("Rendre ma photo privée","Make my photo private"))}
             }
-        }
-        Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Text(t("Votre nouvelle photo remplacera la précédente et restera privée, même si votre profil est visible.",
-                "Your new photo will replace the previous one and stay private, even if your profile is visible."))
-            if(reading || saving || working)LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(failed){
-                Text(t("État de la photo non confirmé. Vérifiez avant de réessayer.",
-                    "Photo status unconfirmed. Check before trying again."),
-                    Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
-                TextButton(enabled=!busy && !saving && !reading,onClick={retry++}){Text(t("Vérifier ma photo","Check my photo"))}
-            }
-            if(saved)Text(t("Photo enregistrée en privé.","Photo saved privately."),
-                Modifier.testTag("photo-saved").semantics{liveRegion=LiveRegionMode.Polite})
-            val photo=current
-            if(photo!=null){
-                Text(when{
-                    photo.published->t("Photo actuelle publique","Current photo is public")
-                    photo.legacy->t("Ancienne photo privée","Legacy private photo")
-                    photo.image!=null->t("Photo actuelle privée","Current photo is private")
-                    else->t("Aucune photo enregistrée","No photo saved")
-                })
-                photo.image?.let{Image(it.asImageBitmap(),t("Photo de profil enregistrée","Saved profile photo"),Modifier.size(104.dp))}
-                if(photo.published && pending==null){
-                    TextButton(enabled=!busy && !saving && !working,onClick={update{
-                        session.hideProfilePhoto(ticket)
-                        DeskPhoto(photo.image,false,false)
-                    }}){Text(t("Rendre ma photo privée","Make my photo private"))}
-                }
-                NativeProfilePhotoPicker(ticket.toString(),pending,busy || saving,
-                    {draft=it;saved=false},{working=it},t)
-                if(pending!=null)key(pending){
-                    PrivatePhotoConsent(t,busy || working || saving){consent->
-                        update{
-                            session.savePrivatePhoto(ticket,pending,consent)
-                            DeskPhoto(checkNotNull(BitmapFactory.decodeByteArray(pending,0,pending.size)),false,false)
-                        }
+            NativeProfilePhotoPicker(ticket.toString(),pending,busy || saving,
+                {draft=it;saved=false},{working=it},t)
+            if(pending!=null)key(pending){
+                PrivatePhotoConsent(t,busy || working || saving){consent->
+                    update{
+                        session.savePrivatePhoto(ticket,pending,consent)
+                        DeskPhoto(checkNotNull(BitmapFactory.decodeByteArray(pending,0,pending.size)),false,false)
                     }
                 }
             }
-            TextButton(enabled=!busy && !working && !saving,onClick={expanded=false}){
-                Text(t("Fermer","Close"))
-            }
+        }
+        TextButton(enabled=!busy && !working && !saving,onClick=close){
+            Text(t("Fermer","Close"))
         }
     }
 }

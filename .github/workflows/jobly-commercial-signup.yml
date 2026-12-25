@@ -36,6 +36,8 @@ jobs:
           cp scripts/release/connected-signup/JoblySignupConnectedTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
           sudo chmod 666 /dev/kvm
           cd apps/android
+          # Only this disposable job uses Google's Maven Central mirror, for runner HTTP 429 responses.
+          sed -i '/^ *mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' settings.gradle.kts
           mkdir -p app/src/debug/res/xml
           echo '<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>' > app/src/debug/res/xml/r01_loopback.xml
           sed -i 's|<application |<application android:networkSecurityConfig="@xml/r01_loopback" |' app/src/debug/AndroidManifest.xml
