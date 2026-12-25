@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+app=com.jobly.android
+reader=com.android.talkback
+component=$reader/com.google.android.marvin.talkback.TalkBackService
+proof="$RUNNER_TEMP/speech-proof.txt"
+: > "$proof"
+report(){ printf '%s\n' "$*" | tee -a "$proof"; }
+markers(){ adb logcat -b main -d -v raw -s JoblyTB:I '*:S' | tr -d '\r'; }
+diagnose(){
+  markers | grep -E '^(READY (fr|en)|CALLER_VALID|OTHER_CALLER|READER_PACKAGE_MISSING|ENGINE_STARTED|HOVER_ENTER|DIRECT_TOUCH|FOCUS [0-9 ]+|REQUEST (emplois|carrière|candidatures|jobs|career|applications)|TARGETS (fr|en) [0-9 ]+|OPENED (fr|en))$' | tail -18 || true
+}
+cleanup(){
+  result=$?
+  set +e
+  if (( result )); then
+    echo '::error::TalkBack, speech request or gesture could not be confirmed.'
+    diagnose
+    adb shell dumpsys window | grep -m1 'mCurrentFocus=' | cut -c1-130
+    adb shell dumpsys activity services com.jobly.android | grep -E 'SpeechProbe|com.android.talkback' | cut -c1-140 | head -8
+    adb logcat -d -b crash -v raw | grep -E '^(Process: (com.android.talkback|com.jobly.android)|[a-z.]+[A-Za-z]+(Error|Exception):|Caused by: )' | cut -d: -f1-2 | tail -10
+  fi
+  adb shell settings put secure accessibility_enabled 0 >/dev/null
+  adb shell settings delete secure enabled_accessibility_services >/dev/null
+  adb shell settings delete secure tts_default_synth >/dev/null
+  adb uninstall "$reader" >/dev/null
+  adb uninstall "$app" >/dev/null
+  exit "$result"
+}
+trap cleanup EXIT
+await_line(){
+  local label=$1
+  local n
+  for ((n=0; n<${2:-50}; n++)); do
+    if markers | grep -Fx "$label" >/dev/null; then return 0; fi
+    sleep .3
+  done
+  echo "Missing verified signal: $label"
+  return 1
+}
+focused(){
+  adb shell dumpsys window | awk -v component="$1" '/mCurrentFocus=/ && index($0,component) {found=1} END {exit !found}'
+}
+show_fixture(){
+  local attempt
+  for attempt in 1 2 3; do
+    adb shell input keyevent KEYCODE_HOME
+    sleep 2
+    adb logcat -b main -c
+    adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
+    if await_line "READY $lang"; then
+      sleep 3
+      if focused "$app/$app.TalkBackSurface" || focused "$app/.TalkBackSurface"; then return 0; fi
+    fi
+    echo 'Test screen did not keep focus during reader onboarding.'
+  done
+  return 1
+}
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell cmd statusbar collapse
+adb shell cmd connectivity airplane-mode enable
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell settings put system screen_off_timeout 1800000
+adb shell getprop ro.product.cpu.abilist
+adb install "$RUNNER_TEMP/reader.apk"
+adb install apps/android/app/build/outputs/apk/debug/app-debug.apk
+adb logcat -b main -c
+# A newly installed package starts stopped. Bring up the isolated surface once
+# so the framework can bind its TTS service before enabling the screen reader.
+adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang fr
+adb shell input keyevent KEYCODE_HOME
+adb shell settings put secure tts_default_synth "$app"
+adb shell settings get secure tts_default_synth | tr -d '\r' | grep -Fx "$app"
+adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep 'com.jobly.android'
+adb shell settings put secure enabled_accessibility_services "$component"
+adb shell settings put secure accessibility_enabled 1
+# Cold starts can put TrainingActivity above the app long after TTS binds.
+# First require the reader's actual TTS handshake, then leave the tutorial.
+await_line ENGINE_STARTED 240
+await_line CALLER_VALID 240
+for _ in {1..30}; do
+  if focused 'com.android.talkback/com.google.android.accessibility.talkback.trainingcommon.TrainingActivity'; then
+    echo 'TalkBack first-run tutorial has focus.'
+    break
+  fi
+  sleep .5
+done
+sleep 3
+diagnose
+report "Google TalkBack 229212fdf5842191d0a93fc95d9ca1423b346866 · API 35 · trace of synthesis requests only"
+adb shell settings put secure show_ime_with_hard_keyboard 0
+for lang in fr en; do
+  show_fixture
+  diagnose
+  if [[ $lang == fr ]]; then
+    jobs=emplois; files=candidatures; career=carrière
+  else
+    jobs=jobs; files=applications; career=career
+  fi
+  report "Google TalkBack active · physical keyboard events · $lang"
+  stage=0
+  for step in {1..35}; do
+    adb logcat -b main -c
+    adb shell input keyboard keyevent KEYCODE_TAB
+    sleep 1
+    diagnose
+    case "$stage" in
+      0) match="$jobs" ;;
+      1) match="$files" ;;
+      2) match="$career" ;;
+    esac
+    if markers | grep -Fx "OPENED $lang" >/dev/null; then echo "Unexpected activation"; exit 1; fi
+    if markers | grep -Fx "REQUEST $match" >/dev/null; then
+      markers | grep -Fx CALLER_VALID >/dev/null
+      report "Keyboard → TalkBack → TTS | $lang | $match"
+      stage=$((stage+1))
+      if [[ $stage -eq 3 ]]; then break; fi
+    fi
+  done
+  [[ "$stage" == 3 ]]
+  adb logcat -b main -c
+  adb shell input keyboard keyevent KEYCODE_DPAD_LEFT
+  await_line "REQUEST $files"
+  markers | grep -Fx CALLER_VALID >/dev/null
+  adb shell input keyboard keyevent KEYCODE_ENTER
+  await_line "OPENED $lang"
+  [[ $(markers | grep -Fxc "OPENED $lang") == 1 ]]
+  report "Keyboard Enter · /candidatures · $lang"
+done
+[[ $(grep -c '^Keyboard → TalkBack → TTS' "$proof") == 6 ]]
+[[ $(grep -c '^Keyboard Enter' "$proof") == 2 ]]
