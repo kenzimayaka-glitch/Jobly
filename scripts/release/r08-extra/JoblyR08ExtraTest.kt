@@ -244,6 +244,7 @@ class JoblyR08ExtraTest {
         ui.onNodeWithText("Soumettre le dossier").assertDoesNotExist()
         capture("16-kyc-consentement-partiel")
         // Separate server state after refresh. This test never uploads an identity document.
+        ui.onNodeWithTag("ready"+Desk.PARTNER_START.route).performScrollToIndex(0)
         text("Actualiser").performClick()
         text("Dossier transmis")
         ui.onNodeWithText("SUBMITTED").assertDoesNotExist()
@@ -284,5 +285,56 @@ class JoblyR08ExtraTest {
         text("En attente")
         ui.onNodeWithText("PENDING").assertDoesNotExist()
         capture("20-paiement-evenement")
+    }
+
+    // This is a regression check on the rendered logo and its white backing.
+    // It does not certify the contrast of the entire screen.
+    private fun checkWordmark() {
+        val image=ui.onNodeWithContentDescription("JOBLY").assertIsDisplayed().captureToImage()
+        val pixels=IntArray(image.width*image.height)
+        image.readPixels(pixels)
+        var paper=0
+        var navy=0
+        for(color in pixels){
+            val luminance=android.graphics.Color.luminance(color)
+            if(luminance>=0.88f)paper++
+            if(luminance<=0.15f && android.graphics.Color.blue(color)>android.graphics.Color.red(color)+35)navy++
+        }
+        // These two bands have contrast >= (0.88 + 0.05)/(0.15 + 0.05) = 4.65.
+        // Require sizable regions: one stray pixel cannot pass the check.
+        assertTrue("Missing light logo backing",paper>pixels.size/5)
+        assertTrue("Missing dark blue lettering",navy>pixels.size/100)
+    }
+
+    @Test fun authenticationLogoContrast() {
+        val state=NativeSignupOtpState("sample-nonce-2026")
+        show {
+            NativeSignupOtpScreen(state,false,{error("Unexpected verification")},
+                {error("Unexpected resend")},{error("Unexpected continuation")},{})
+        }
+        ui.onNodeWithText("Vérifiez votre adresse e-mail").assertIsDisplayed()
+        ui.onNodeWithText("Vérifier").assertIsNotEnabled()
+        capture("21-logo-inscription")
+        checkWordmark()
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun talentHomeWithoutPortrait() {
+        dark.value=true
+        val sample=NativeTalentHomeData(firstName="Sam",offers=3,applications=1,completion=87,
+            recommendations=listOf(NativeTalentOffer("job01","recruiter","Analyste","Atelier","Douala",93)))
+        show {
+            NativeTalentHomeScreen(sample,"fr",{error("Unexpected navigation")},{error("Unexpected search")},{},motion=false)
+        }
+        ui.onNodeWithContentDescription("Votre portrait de profil").assertDoesNotExist()
+        ui.onNodeWithText("Bonjour, Sam !").assertIsDisplayed()
+        ui.onNodeWithText("Parler à J’IA").assertIsDisplayed().assertIsEnabled()
+        val intro=ui.onNodeWithText("Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités.")
+        val bodyWidth=intro.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
+        val screenWidth=ui.onRoot().fetchSemanticsNode().boundsInRoot.width
+        assertTrue("Hero text still reserves the empty portrait column",bodyWidth>screenWidth*0.60f)
+        capture("22-accueil-sans-portrait")
+        checkWordmark()
+        assertTrue(requests.isEmpty())
     }
 }
