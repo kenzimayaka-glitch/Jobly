@@ -2,7 +2,7 @@ name: JOBLY • R08 · activation des menus par rôle à 150 %
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-117-menus.yml', 'scripts/release/menu117/**']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/NativeTalentHomeScreen.kt', '.github/workflows/jobly-117-menus.yml', 'scripts/release/menu117/**']
   workflow_dispatch:
 permissions:
   contents: read

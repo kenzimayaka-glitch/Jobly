@@ -2,7 +2,7 @@ name: Jobly • R01 • Inscription Android, courriel, coupure et reconnexion
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['scripts/release/connected-signup/**', 'apps/android/app/src/main/java/com/jobly/android/Enrolment.kt', '.github/workflows/jobly-commercial-signup.yml']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/NativeAuthHero.kt', 'scripts/release/connected-signup/**', 'apps/android/app/src/main/java/com/jobly/android/Enrolment.kt', '.github/workflows/jobly-commercial-signup.yml']
   workflow_dispatch:
 permissions:
   contents: read

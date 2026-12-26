@@ -2,7 +2,7 @@ name: Jobly • R06 • Appairage natif et révocation ciblée
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['scripts/release/r06-native/**','.github/workflows/jobly-r06-native.yml','apps/android/app/src/main/java/com/jobly/android/MerchantPairing*.kt','apps/android/app/src/main/java/com/jobly/android/PaymentSmsDeviceCredentials.kt']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/JoblyDeskActivity.kt', 'scripts/release/r06-native/**','.github/workflows/jobly-r06-native.yml','apps/android/app/src/main/java/com/jobly/android/MerchantPairing*.kt','apps/android/app/src/main/java/com/jobly/android/PaymentSmsDeviceCredentials.kt']
   workflow_dispatch:
 permissions:
   contents: read

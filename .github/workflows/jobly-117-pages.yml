@@ -2,7 +2,7 @@ name: JOBLY • Parcours Android ciblés du registre 117
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-117-pages.yml', 'scripts/release/pages117/**']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/DeskRecruitmentActions.kt', '.github/workflows/jobly-117-pages.yml', 'scripts/release/pages117/**']
   workflow_dispatch:
 permissions:
   contents: read

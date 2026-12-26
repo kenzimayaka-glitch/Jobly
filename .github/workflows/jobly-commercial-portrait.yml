@@ -2,7 +2,7 @@ name: Jobly • R08 • Mesures de la parallaxe du portrait
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['scripts/release/r08-portrait/**', '.github/workflows/jobly-commercial-portrait.yml']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/NativeTalentHomeScreen.kt', 'scripts/release/r08-portrait/**', '.github/workflows/jobly-commercial-portrait.yml']
   workflow_dispatch:
 permissions:
   contents: read
