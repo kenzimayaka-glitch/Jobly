@@ -142,7 +142,9 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
     val scroll=rememberScrollState()
     val motion=authMotion()
     val reveal=remember { androidx.compose.animation.core.Animatable(if(motion)0f else 1f) }
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(step) {
+        focus.clearFocus(force=true)
         scroll.scrollTo(0)
         if(motion){reveal.snapTo(0f);reveal.animateTo(1f,tween(320))}
     }
@@ -153,7 +155,7 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
                 .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
-                content()
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
             }
         }
     }

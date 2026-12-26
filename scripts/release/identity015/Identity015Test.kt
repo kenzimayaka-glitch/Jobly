@@ -28,6 +28,7 @@ class Identity015Test {
 
     private fun capture(name:String) {
         ui.waitForIdle()
+        SystemClock.sleep(450)
         val device=InstrumentationRegistry.getInstrumentation()
         // Android may still be composing the new activity's first frame after
         // Compose becomes idle. Keep only a real, non-uniform device frame.
