@@ -63,7 +63,7 @@ print(data.decode('utf-8','replace'))
 sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]))
 PY
 }
-out=Jobly-0.1.1-2-signe.apk
+out=Jobly-0.1.2-3-signe.apk
 if run_signer > reject.log; then exit 1; fi
 grep -F 'certificat officiel Jobly incorrect' reject.log
 test ! -e "$out"

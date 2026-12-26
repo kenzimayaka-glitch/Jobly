@@ -20,7 +20,7 @@ public final class JoblySign {
     private static final String APK_SHA256 = "__CANDIDATE_DIGEST__";
     private static final String CERT_SHA256 = "718d7af334ea5989be999afbd40f9e354059d83b823171a29c213d058e721197";
     private static final String ALIAS = "jobly-release";
-    private static final String RESULT = "Jobly-0.1.1-2-signe.apk";
+    private static final String RESULT = "Jobly-0.1.2-3-signe.apk";
     private static final HexFormat HEX = HexFormat.of();
 
     private static byte[] digest(Path file) throws Exception {
