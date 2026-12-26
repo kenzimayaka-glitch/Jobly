@@ -24,8 +24,10 @@ function scenario() {
         eq(key, value) { filters[key] = value; return this; },
         select() { return this; },
         delete() { operation = "delete"; return this; },
-        insert() {
+        insert(row) {
+          operation = "insert";
           assert.ok(["JiaIntelligenceTrace", "AuditLog"].includes(table));
+          assert.equal(row.userId, "owner");
           f.traces++;
           return this;
         },
@@ -45,8 +47,9 @@ function scenario() {
           f.settled++;
           return { data: { id: "usage" } };
         },
-        // The compensating DELETE is an awaited PostgREST builder.
+        // PostgREST resolves INSERTs without select() and the compensating DELETE here.
         then(resolve) {
+          if (operation === "insert") return resolve({ error: null });
           assert.equal(operation, "delete");
           assert.equal(table, "AiUsage");
           assert.deepEqual(filters, {
@@ -129,6 +132,7 @@ test("J’IA · mocked approved request settles once, exhausted quota never cont
   const result = await f.run();
   assert.equal(result.ok, true);
   assert.equal(result.credits, 1);
+  assert.equal(f.traces, 3);
   assert.deepEqual([f.reads, f.reservations, f.providerCalls, f.settled, f.releases], [1, 1, 1, 1, 0]);
   const blocked = scenario();
   blocked.quota = false;
