@@ -51,9 +51,11 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
-          target: google_apis
+          target: default
           disable-animations: true
           script: |
+            adb shell am wait-for-broadcast-idle
+            adb shell input keyevent KEYCODE_WAKEUP
             adb shell settings put secure show_ime_with_hard_keyboard 0
             adb shell cmd connectivity airplane-mode enable
             adb shell svc wifi disable

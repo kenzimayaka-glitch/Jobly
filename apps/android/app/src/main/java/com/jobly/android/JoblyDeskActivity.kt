@@ -667,6 +667,9 @@ private fun payoutProviderLabel(code:String)=when(code){
 
 internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
     "ACTIVE"->t("Actif","Active")
+    "PROPOSED"->t("Proposée","Proposed")
+    "DEFERRED"->t("Reportée","Deferred")
+    "ABANDONED"->t("Abandonnée","Abandoned")
     "SUSPENDED"->t("Suspendu","Suspended")
     "ASSIGNED"->t("Affecté","Assigned")
     "COMPLETED"->t("Terminé","Completed")
@@ -1423,10 +1426,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.PROFILE->{
                 val profile=data.optJSONObject("profile")
-                Text(data.optJSONObject("user")?.field("displayName").orEmpty(),style=MaterialTheme.typography.headlineMedium)
-                Text(profile?.field("headline").orEmpty())
-                Text(profile?.field("location").orEmpty())
-                Text(profile?.field("summary").orEmpty())
+                data.optJSONObject("user")?.field("displayName")?.takeIf{it.isNotBlank()}?.let{Text(it,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
+                listOf("headline","location","summary").mapNotNull{key->profile?.field(key)?.takeIf{it.isNotBlank()}}.forEach{Text(it)}
                 DeskProfilePhoto(session,t,busy,expired)
                 if(profile!=null)EditProfile(false,profile,t,session,busy,write)
                 Text(profile?.strings("targetRoles")?.joinToString(" · ").orEmpty())
@@ -1490,12 +1491,21 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     OutlinedButton(onClick={open(Desk.ALERTS)}){Text(t.name(Desk.ALERTS))}
                 }else OutlinedButton(onClick={open(Desk.PARTNER_START)}){Text(t.name(Desk.PARTNER_START))}
             }
-            Desk.ID->SelectionContainer{Text(data.optJSONObject("user")?.field("username").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)}
+            Desk.ID->{
+                val username=data.optJSONObject("user")?.field("username").orEmpty()
+                Surface(Modifier.fillMaxWidth(),color=AlphaDesign.Sapphire,contentColor=androidx.compose.ui.graphics.Color.White,shape=MaterialTheme.shapes.large){
+                    Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                        Text(t("Mon identifiant Jobly","My Jobly ID"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium,color=AlphaDesign.Canary)
+                        SelectionContainer{Text(username.ifBlank{missing},style=MaterialTheme.typography.headlineMedium)}
+                    }
+                }
+                if(username.isNotBlank())Text(t("Utilisez cet identifiant pour vous connecter. Gardez votre mot de passe privé.","Use this ID to sign in. Keep your password private."))
+            }
             Desk.PLAN->{
                 val sub=data.optJSONObject("subscription")
                 Text(sub?.field("planCode").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
-                Text(statusLabel(sub?.field("status").orEmpty(),t))
-                Text(deskLocalDate(sub?.field("currentPeriodEnd").orEmpty(),t,showTime=false))
+                sub?.field("status")?.takeIf{it.isNotBlank()}?.let{Text(statusLabel(it,t))}
+                deskLocalDate(sub?.field("currentPeriodEnd").orEmpty(),t,showTime=false).takeIf{it.isNotBlank()}?.let{Text(it)}
                 PlanDetails(data,t,open)
                 TalentRenewal(session,t,expired)
             }
@@ -1519,8 +1529,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.REFERRAL->{
-                SelectionContainer{Text(data.field("code"),style=MaterialTheme.typography.headlineMedium)}
-                SelectionContainer{Text(data.field("link"))}
+                data.field("code").takeIf{it.isNotBlank()}?.let{code->SelectionContainer{Text(code,style=MaterialTheme.typography.headlineMedium)}}
+                if(data.field("link").isBlank())Text(t("Votre lien de parrainage n’est pas encore disponible.","Your referral link is not yet available."))
+                else SelectionContainer{Text(data.field("link"))}
                 val context=androidx.compose.ui.platform.LocalContext.current
                 val referral=data.field("link")
                 if(referral.startsWith("https://"))OutlinedButton(onClick={

@@ -182,15 +182,18 @@ class DeskTalentDeepTest {
             }
         }
         ui.onNodeWithText("Learn auditing").assertExists()
-        ui.onNodeWithText("Ledger · PROPOSED").assertExists()
+        ui.onNodeWithText("Ledger · Proposed").assertExists()
+        ui.onNodeWithText("Ledger · PROPOSED").assertDoesNotExist()
         tap("Manage my missions")
         ui.onNodeWithText("Review the entries").assertExists()
+        ui.onNodeWithText("Proposed · 0 %").assertExists()
         tap("Accept")
         decide("Cancel")
         assertEquals(listOf("GET","GET"),calls.map{it.method})
         tap("Accept")
         decide("Confirm")
-        ui.waitUntil(8000){ui.onAllNodesWithText("Ledger · ACCEPTED").fetchSemanticsNodes().isNotEmpty()}
+        ui.waitUntil(8000){ui.onAllNodesWithText("Ledger · Accepted").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Ledger · ACCEPTED").assertDoesNotExist()
         assertEquals(listOf("GET","GET","POST","GET"),calls.map{it.method})
         assertEquals("/career-brain",calls.last().path)
         tap("Career journey")

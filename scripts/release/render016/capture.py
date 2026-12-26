@@ -13,7 +13,25 @@ internal val routeID=mapOf(
 internal fun saveFrame016(key:String){
     val dev=InstrumentationRegistry.getInstrumentation()
     android.os.SystemClock.sleep(230)
-    val raw=checkNotNull(dev.uiAutomation.takeScreenshot())
+    // Read the test activity's own window, not another process layered over it.
+    // The three workspace dialogs live in separate windows, so use the display for them.
+    val raw=if(key.take(5) in listOf("J-060","J-065","J-086")){
+        checkNotNull(dev.uiAutomation.takeScreenshot())
+    }else {
+        val ready=java.util.concurrent.CountDownLatch(1)
+        var image:android.graphics.Bitmap?=null
+        var result=-1
+        dev.runOnMainSync{
+            val activity=androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).first()
+            val view=activity.window.decorView
+            val pixels=android.graphics.Bitmap.createBitmap(view.width,view.height,android.graphics.Bitmap.Config.ARGB_8888)
+            image=pixels
+            android.view.PixelCopy.request(activity.window,pixels,{code->result=code;ready.countDown()},android.os.Handler(android.os.Looper.getMainLooper()))
+        }
+        check(ready.await(5,java.util.concurrent.TimeUnit.SECONDS)&&result==android.view.PixelCopy.SUCCESS)
+        checkNotNull(image)
+    }
     val image=android.graphics.Bitmap.createScaledBitmap(raw,630,raw.height*630/raw.width,true)
     val dir=java.io.File(dev.targetContext.filesDir,"screens016").apply{mkdirs()}
     java.io.File(dir,key+".jpg").outputStream().use{check(image.compress(android.graphics.Bitmap.CompressFormat.JPEG,92,it))}
@@ -115,3 +133,10 @@ p.write_text(p.read_text().rstrip()[:-1]+'''
     }
 }
 ''')
+
+for name in ['RoleFileDoorsTest','TalentFileDoorsTest']:
+    p=base/(name+'.kt')
+    s=p.read_text().replace('package com.jobly.android','package com.jobly.android\nimport androidx.compose.foundation.layout.safeDrawingPadding')
+    s=s.replace('Column(Modifier.fillMaxSize().verticalScroll','Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll').replace('Column(Modifier.verticalScroll','Column(Modifier.safeDrawingPadding().verticalScroll')
+    s=s.replace('        ui.runOnIdle{row.value=JSONObject()', '        saveFrame016("J-"+evidenceName.methodName.substring(1,4)+"-detail")\n        ui.runOnIdle{row.value=JSONObject()')
+    p.write_text(s)

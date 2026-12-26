@@ -56,7 +56,9 @@ internal fun availableMissionActions(status:String):Map<String,String>{
             HorizontalDivider()
             Text(title,style=MaterialTheme.typography.titleMedium)
             Text(entry.field("objective"))
-            Text(previous+" · "+entry.optInt("progressPercent")+" %")
+            val percent=entry.field("progressPercent").toIntOrNull()?.takeIf{it in 0..100}
+            Text(statusLabel(previous,t)+" · "+(percent?.let{"$it %"}?:t("Progression indisponible","Progress unavailable")))
+            if(percent!=null)LinearProgressIndicator(progress={percent/100f})
             for((action,next) in availableMissionActions(previous)){
                 ConfirmAction(t,labels.getValue(action),title+" · "+labels.getValue(action),busy){
                     write{

@@ -108,7 +108,9 @@ class CommercialDeskActionsTest {
         val session=logged("talent"){bad.toString()}
         show{TalentRenewal(session,t){error("Expired")}}
         tap("Renew or track my payment")
-        ui.onNodeWithText("Order pending. Do not pay without verified details.").assertExists()
+        ui.onNodeWithText("Unverified order. Reload before paying.").assertExists()
+        ui.onNodeWithText("FIXTURE",substring=true).assertDoesNotExist()
+        ui.onNodeWithText("Prepare payment").assertDoesNotExist()
         ui.onNodeWithText("QA-TEST",substring=true).assertDoesNotExist()
         ui.onNodeWithText("Check payment").assertDoesNotExist()
         assertEquals("GET",calls.single().method)
@@ -185,7 +187,8 @@ class CommercialDeskActionsTest {
         assertTrue(calls.isEmpty())
         tap("Load metrics")
         ui.onNodeWithText("Talents · 4").assertExists()
-        ui.onNodeWithText("Partners · —").assertExists()
+        ui.onNodeWithText("Partners · Unavailable").assertExists()
+        ui.onNodeWithText("Partners · 0").assertDoesNotExist()
         assertEquals("/admin/analytics",calls.single().path)
     }
 
@@ -286,5 +289,26 @@ class CommercialDeskActionsTest {
         assertTrue(enabled)
         assertEquals(listOf("GET","POST","GET"),calls.map{it.method})
         assertEquals("W-19",calls[1].body.field("code"))
+    }
+
+    @Test fun j102CountsRequireCompleteAndAvailableInbox(){
+        fun offer(inbox:String):JSONObject {
+            val user=logged("recruiter"){ call->
+                assertEquals("GET",call.method)
+                when(call.path){
+                    Desk.OFFERS.api->"""{"jobs":[{"id":"demo","title":"Fixture"}]}"""
+                    "/recruiter/applications?markViewed=0"->inbox
+                    else->error(call.path)
+                }
+            }
+            return runBlocking{user.readDesk(Desk.OFFERS)}.getJSONArray("jobs").getJSONObject(0)
+        }
+        assertFalse(offer("{}").has("received"))
+        assertFalse(offer("""{"applications":[],"pagination":{"hasNext":true}}""").has("received"))
+        assertEquals(0,offer("""{"applications":[]}""").getInt("received"))
+        assertFalse(offer("""{"applications":[{"recruiterJobId":"demo"}]}""").has("openedCount"))
+        val full=offer("""{"applications":[{"recruiterJobId":"demo","viewedAt":"2026-12-25T12:00:00Z"},{"recruiterJobId":"demo","viewedAt":null}]}""")
+        assertEquals(2,full.getInt("received"))
+        assertEquals(1,full.getInt("openedCount"))
     }
 }
