@@ -595,12 +595,33 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     }
 }
 
-private fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
+internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
     "ACTIVE"->t("Actif","Active")
     "INACTIVE"->t("Inactif","Inactive")
     "DRAFT","DISCOVERED"->t("Brouillon","Draft")
     "PUBLISHED"->t("Publiée","Published")
     "CLOSED"->t("Clôturé","Closed")
+    "HIRED"->t("Embauche confirmée","Hired")
+    "NEGOTIATION"->t("Négociation","Negotiation")
+    "WITHDRAWN"->t("Candidature retirée","Application withdrawn")
+    "OFFER_DECLINED"->t("Offre refusée","Offer declined")
+    "OFFER_ACCEPTED"->t("Offre acceptée","Offer accepted")
+    "COUNTERED"->t("Contre-proposition","Counteroffer made")
+    "SENT"->t("Envoyée","Sent")
+    "DECLINED"->t("Refusée","Declined")
+    "APPROVED"->t("Approuvé","Approved")
+    "PENDING"->t("En attente","Pending")
+    "PENDING_PAYMENT"->t("En attente de paiement","Awaiting payment")
+    "CREATED"->t("Créé","Created")
+    "SUCCESSFUL"->t("Réussi","Successful")
+    "PAID"->t("Payé","Paid")
+    "FAILED"->t("Échec","Failed")
+    "CANCELLED","CANCELED"->t("Annulé","Cancelled")
+    "REFUNDED"->t("Remboursé","Refunded")
+    "EXPIRED"->t("Expiré","Expired")
+    "FREE"->t("Gratuit","Free")
+    "TRIAL"->t("Période d’essai","Trial")
+    "PROMO"->t("Offre promotionnelle","Promotion")
     "OPEN"->t("Ouvert","Open")
     "IN_PROGRESS"->t("En cours","In progress")
     "WAITING_USER"->t("Réponse attendue","Awaiting reply")
@@ -1379,7 +1400,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Desk.PLAN->{
                 val sub=data.optJSONObject("subscription")
                 Text(sub?.field("planCode").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
-                Text(sub?.field("status").orEmpty())
+                Text(statusLabel(sub?.field("status").orEmpty(),t))
                 Text(sub?.field("currentPeriodEnd").orEmpty().take(10))
                 PlanDetails(data,t,open)
                 TalentRenewal(session,t,expired)
@@ -1842,12 +1863,12 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     if(loading)LinearProgressIndicator()
     if(message.isNotBlank())DeskNotice(message)
     workspace?.let{w->
-        NamedValue(t("Étape","Stage"),w.getJSONObject("recruitment").field("currentState"))
-        NamedValue(t("Statut","Status"),w.getJSONObject("application").field("recruitment360Status"))
+        NamedValue(t("Étape","Stage"),statusLabel(w.getJSONObject("recruitment").field("currentState"),t))
+        NamedValue(t("Statut","Status"),statusLabel(w.getJSONObject("application").field("recruitment360Status"),t))
         w.optJSONObject("offer")?.let{offer->
             NamedValue(t("Proposition","Offer"),offer.field("salaryProposed")+" "+offer.field("salaryCurrency"))
             NamedValue(t("Réponse avant le","Reply by"),offer.field("responseDeadline"))
-            NamedValue(t("État de l’offre","Offer status"),offer.field("status"))
+            NamedValue(t("État de l’offre","Offer status"),statusLabel(offer.field("status"),t))
             if(offer.field("status") in setOf("SENT","COUNTERED")){
                 key(offer){
                     var salary by remember{mutableStateOf("")}
@@ -1919,7 +1940,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         Text(t("Avis de clôture","Closing feedback"),style=MaterialTheme.typography.titleMedium)
         if(entries.isEmpty())Text(t("Aucun avis.","No reviews."))
         for(item in entries){
-            Text(item.field("status"))
+            Text(statusLabel(item.field("status"),t))
             Text(item.field("reviewText").ifBlank{item.field("comment")})
         }
         val id=localId(r.getString("id"))

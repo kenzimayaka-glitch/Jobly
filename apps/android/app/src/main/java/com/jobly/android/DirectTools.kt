@@ -354,7 +354,7 @@ internal fun eventTime(value:String):Long?{
         }}){Text(t("Consulter","View"))}
         payment?.let{
             Text(it.line("amount","currency"),style=MaterialTheme.typography.headlineSmall)
-            Text(it.field("status"))
+            Text(statusLabel(it.field("status"),t))
             Text(it.field("createdAt").take(10))
         }
         return

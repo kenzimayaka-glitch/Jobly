@@ -40,6 +40,7 @@ internal class PushBindingQueue {
         if(ticket===key)registering=false
     }
     @Synchronized fun awaitingRegistration()=registering
+    @Synchronized fun current(key:Any)=ticket===key && registering
     @Synchronized fun rotate():Any?{
         if(registering)return null
         return Any().also{ticket=it}
@@ -109,9 +110,23 @@ internal object JoblyPush {
         try{
             channel(context)
             val messenger=initialize(context)?:return false
-            runCatching { messenger.register() }.getOrElse{return false}
-            val fid=withTimeoutOrNull(12000){ids.first{fidPattern.matches(it)}}?:return false
-            return bind(context,session,owner,fid,key)
+            // A newly started device can still be negotiating its Play Services
+            // connection. Await the registration task as well as the SDK's FID
+            // callback. Only a successful task for a still-current opt-in can bind.
+            repeat(2){attempt->
+                if(!bindings.current(key) || session.owner!=owner || !permitted(context))return false
+                val completed=kotlinx.coroutines.CompletableDeferred<Boolean>()
+                val task=try{messenger.register()}catch(e:RuntimeException){return false}
+                task.addOnCompleteListener { result->completed.complete(result.isSuccessful) }
+                val ok=withTimeoutOrNull(35000L){completed.await()}?:return false
+                if(!bindings.current(key))return false
+                if(ok){
+                    val fid=withTimeoutOrNull(10000L){ids.first{fidPattern.matches(it)}}
+                    if(fid!=null)return bind(context,session,owner,fid,key)
+                }else if(task.exception !is java.io.IOException)return false
+                if(attempt==0)kotlinx.coroutines.delay(1500L)
+            }
+            return false
         }finally{bindings.finish(key)}
     }
     private suspend fun bind(context:Context,session:JoblySession,owner:String,fid:String,key:Any):Boolean{

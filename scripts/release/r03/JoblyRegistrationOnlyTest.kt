@@ -46,7 +46,16 @@ class JoblyRegistrationOnlyTest {
             session.login("fixture", "fixture")
             mark("FIREBASE_OPT_IN_ONLY")
             try {
-                check(JoblyPush.activate(context, session))
+                val activated=JoblyPush.activate(context, session)
+                if(!activated){
+                    mark(when {
+                        !JoblyPush.permitted(context)->"PERMISSION_LOST"
+                        registeredId.isNotEmpty()->"BINDING_NOT_SAVED"
+                        prefs.contains("fid")->"CALLBACK_WITHOUT_BINDING"
+                        else->"NO_REGISTRATION_CALLBACK"
+                    })
+                }
+                check(activated)
                 val options = FirebaseApp.getInstance().options
                 check(options.projectId == "jobly-276db" && options.gcmSenderId == "158734275847")
                 check(options.applicationId == "1:158734275847:android:7995c18ef404cc293961a2")

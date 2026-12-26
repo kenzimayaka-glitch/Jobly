@@ -95,7 +95,7 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     if(notice.isNotEmpty())Text(notice)
     val current=data?:return
     val sub=current.getJSONObject("subscription")
-    Text(listOf(sub.field("plan"),sub.field("status"),sub.field("currentPeriodEnd").take(10)).filter{it.isNotEmpty()}.joinToString(" · "))
+    Text(listOf(sub.field("plan"),statusLabel(sub.field("status"),t),sub.field("currentPeriodEnd").take(10)).filter{it.isNotEmpty()}.joinToString(" · "))
     if(sub.field("status")=="PENDING"){
         val order=runCatching{checkedCheckout(current)}.getOrNull()
         if(order==null){
