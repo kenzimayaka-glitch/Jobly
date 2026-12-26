@@ -23,6 +23,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       .select("*, recruiterJob:RecruiterJob!inner(recruiterUserId)")
       .eq("id", id)
       .eq("recruiterJob.recruiterUserId", user.id)
+      .in("status", ["SUBMITTED","ACKNOWLEDGED","INTERVIEW","OFFER","REJECTED","WITHDRAWN"])
       .maybeSingle();
     if (loadError) throw new Error(loadError.message);
     if (!existing) return NextResponse.json({ message: "Candidature introuvable." }, { status: 404 });

@@ -12,13 +12,20 @@ function inline(ts) {
   return stripTypeScriptTypes(ts.replace(/^import [^;]+;/gm,"").replace(/^export /gm,""),{mode:"transform"});
 }
 const code = inline(config) + "\n" + inline(route.slice(0,route.indexOf("export async function POST"))) + "\nGET";
-async function query(rows, subscription=null, authenticated=true) {
+async function query(rows, subscription=null, authenticated=true, devices=null) {
   const visited=[];
   const db={from(table){
     const where={};
     return {
       select(){return this}, order(){return this}, limit(){return this},
       eq(key,value){where[key]=value;return this},
+      is(key,value) {
+        where[key]=value;
+        assert.equal(table,"PaymentSmsDevice");
+        assert.deepEqual(where,{provider:where.provider,status:"ACTIVE",revokedAt:null});
+        const receivers=devices??[{provider:where.provider,merchantAccount:"237600000000",senderIds:["QA"],status:"ACTIVE",revokedAt:null}];
+        return {data:receivers.filter(row=>Object.keys(where).every(k=>where[k]===row[k]))};
+      },
       async maybeSingle(){
         if(table==="Subscription")return {data:subscription};
         assert.equal(table,"PaymentSmsProviderConfig");
@@ -61,4 +68,13 @@ test("both providers accepted when complete, no lookup for anonymous requests",a
   const {result,visited}=await query(rows,null,false);
   assert.equal(result.status,401);
   assert.deepEqual(visited,[]);
+});
+
+test("R06 inactive or unrelated receivers cannot reconcile a merchant payment", async()=>{
+  const receiver={provider:"SMS_MTN",merchantAccount:"237600000000",senderIds:["QA"],status:"ACTIVE",revokedAt:null};
+  for(const devices of [[],[{...receiver,provider:"SMS_ORANGE"}],[{...receiver,merchantAccount:"237600000001"}],
+    [{...receiver,status:"REVOKED"}],[{...receiver,revokedAt:"2026-01-01"}],[{...receiver,senderIds:[" "]}]]){
+    assert.deepEqual((await query({SMS_MTN:good},null,true,devices)).result.body.paymentProviders,[]);
+  }
+  assert.deepEqual((await query({SMS_MTN:good},null,true,[receiver])).result.body.paymentProviders,["SMS_MTN"]);
 });

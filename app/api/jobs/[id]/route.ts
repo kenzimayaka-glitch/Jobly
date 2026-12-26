@@ -149,10 +149,10 @@ export async function POST(request: NextRequest, context: Context) {
       const existing=await db.from("Application").select("id,submittedAt").eq("userId",actor).eq("recruiterJobId",id).maybeSingle();
       if(existing.error) return reply("UNAVAILABLE",503);
       if(existing.data){
-        const receipt=await db.from("jobly_direct_receipts").select("sent_at").eq("application",existing.data.id).eq("recruiter",offer.recruiterUserId).maybeSingle();
+        const receipt=await db.from("jobly_direct_receipts").select("sent_at").eq("application",existing.data.id).eq("recruiter",offer.recruiterUserId).eq("candidate_account",actor).maybeSingle();
         if(receipt.error) return reply("UNAVAILABLE",503);
-        if(!receipt.data || !existing.data.submittedAt) return NextResponse.json({state:"EXISTING",revision},{status:409});
-        return NextResponse.json({state:"RECEIVED",revision,reference:existing.data.id,submittedAt:receipt.data.sent_at});
+        if(!receipt.data?.sent_at || !existing.data.submittedAt) return NextResponse.json({state:"EXISTING",revision},{status:409,headers:{"Cache-Control":"private, no-store"}});
+        return NextResponse.json({state:"RECEIVED",revision,reference:existing.data.id,submittedAt:receipt.data.sent_at},{headers:{"Cache-Control":"private, no-store"}});
       }
     }
     if(offer.status!=="published" || !resolveEffectivePublicationDate({sourcePublishedAt:offer.createdAt,firstHarvestAt:null,createdAt:offer.createdAt,deadline:null}).visible) return reply("CLOSED",410);

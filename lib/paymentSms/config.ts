@@ -39,11 +39,24 @@ export async function getPaymentSmsCheckoutConfig(
     .maybeSingle();
   if (error) throw new Error("PAYMENT_SMS_CONFIG_READ_FAILED");
   if (!data) throw new Error(provider === "SMS_MTN" ? "JOBLY_MTN_NOT_CONFIGURED" : "JOBLY_ORANGE_NOT_CONFIGURED");
+  const merchantAccount = normalizeMerchantAccount(String(data.merchantAccount || ""));
+  const merchantCode = validateMerchantCode(provider, String(data.merchantCode || ""));
+  // The finalizer requires a trusted SMS from an active receiver for this exact merchant.
+  const { data: devices, error: lookupError } = await supabase
+    .from("PaymentSmsDevice")
+    .select("merchantAccount,senderIds")
+    .eq("provider", provider)
+    .eq("status", "ACTIVE")
+    .is("revokedAt", null);
+  if (lookupError || !Array.isArray(devices) || !devices.some(device =>
+    String(device.merchantAccount || "").replace(/\D/g, "") === merchantAccount &&
+    Array.isArray(device.senderIds) && device.senderIds.some((sender: unknown) => typeof sender === "string" && sender.trim())
+  )) throw new Error("PAYMENT_SMS_RECEIVER_UNAVAILABLE");
   return {
     provider,
     providerLabel: provider === "SMS_MTN" ? "MTN Mobile Money" : "Orange Money",
-    merchantAccount: normalizeMerchantAccount(String(data.merchantAccount || "")),
-    merchantCode: validateMerchantCode(provider, String(data.merchantCode || "")),
+    merchantAccount,
+    merchantCode,
   };
 }
 

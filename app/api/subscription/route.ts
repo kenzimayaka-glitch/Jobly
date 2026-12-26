@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
       throw productError;
     }
 
-    const [resolved, latestResult, paymentProviders] = await Promise.all([
+    const [resolved, latestResult, providerConfigs] = await Promise.all([
       resolveActiveEntitlements(supabase, user.id, productType),
       supabase
         .from("Subscription")
@@ -70,8 +70,7 @@ export async function GET(request: NextRequest) {
       // Publish only usable operator IDs. Credentials and diagnostic reasons stay private.
       Promise.all((["SMS_MTN", "SMS_ORANGE"] as const).map(async provider => {
         try {
-          await getPaymentSmsCheckoutConfig(supabase, provider);
-          return provider;
+          return await getPaymentSmsCheckoutConfig(supabase, provider);
         } catch {
           return null;
         }
@@ -89,7 +88,7 @@ export async function GET(request: NextRequest) {
     const paymentResult = latestSubscription?.status === "PENDING"
       ? await supabase
           .from("Payment")
-          .select("id,status,amount,currency,provider,createdAt,payerPhone,reportedTransactionId,smsMerchantAccount")
+          .select("id,subscriptionId,status,amount,currency,provider,createdAt,payerPhone,reportedTransactionId,smsMerchantAccount")
           .eq("subscriptionId", latestSubscription.id)
           .eq("userId", user.id)
           .in("status", ["CREATED", "PENDING"])
@@ -109,12 +108,11 @@ export async function GET(request: NextRequest) {
           .eq("paymentId", existingPayment.id)
           .maybeSingle();
         if (orderConfigError) throw new Error("PAYMENT_SMS_ORDER_CONFIG_READ_FAILED");
-        const config = buildPaymentSmsUssd(existingPayment.provider as PaymentSmsProvider, Number(existingPayment.amount), {
-          provider: existingPayment.provider as PaymentSmsProvider,
-          providerLabel: existingPayment.provider === "SMS_MTN" ? "MTN Mobile Money" : "Orange Money",
-          merchantAccount: String(existingPayment.smsMerchantAccount || ""),
-          merchantCode: String(orderConfig?.merchantCode || ""),
-        });
+        const active = providerConfigs.find(item => item?.provider === existingPayment.provider);
+        // A saved order remains traceable after revocation, but must not invite another payment.
+        if (!active || active.merchantAccount !== existingPayment.smsMerchantAccount ||
+            active.merchantCode !== orderConfig?.merchantCode) throw new Error("PAYMENT_SMS_CONFIG_CHANGED");
+        const config = buildPaymentSmsUssd(active.provider, Number(existingPayment.amount), active);
         checkout = { provider: config.provider, providerLabel: config.providerLabel, merchantAccount: config.merchantAccount, paymentCode: config.paymentCode, ussdCode: config.ussdCode, amount: existingPayment.amount, currency: existingPayment.currency, paymentReference: existingPayment.id, payerPhone: existingPayment.payerPhone, reportedTransactionId: existingPayment.reportedTransactionId };
       } catch { /* Never invent a payment code when configuration is missing. */ }
     }
@@ -131,7 +129,7 @@ export async function GET(request: NextRequest) {
           ? (resolved.subscription.status === "TRIAL" ? resolved.subscription.trialEndsAt : resolved.subscription.currentPeriodEnd)
           : resolved.promo?.endsat || null,
       },
-      paymentProviders: paymentProviders.filter(provider => provider !== null),
+      paymentProviders: providerConfigs.flatMap(item => item ? [item.provider] : []),
       payment: paymentResult.data || null,
       checkout,
       entitlements: productEntitlements(productType, resolved.planCode),
@@ -198,7 +196,14 @@ export async function POST(request: NextRequest) {
       );
     }
     if (idempotency.existing) {
-      return NextResponse.json(idempotency.existing.response, { status: idempotency.existing.statusCode });
+      const previous = idempotency.existing.response;
+      if (smsCheckout && previous?.checkout) {
+        const current = buildPaymentSmsUssd(smsCheckout.provider, Number(previous.checkout.amount), smsCheckout);
+        if (previous.checkout.provider !== current.provider || previous.checkout.paymentCode !== current.paymentCode ||
+            previous.checkout.merchantAccount !== current.merchantAccount)
+          return jsonError("Coordonnées de paiement modifiées. Actualisez votre commande.", 409, "PAYMENT_SMS_CONFIG_CHANGED");
+      }
+      return NextResponse.json(previous, { status: idempotency.existing.statusCode });
     }
 
     if (body.quotedXaf !== undefined && body.quotedXaf !== productPrice(productType,planCode,interval))

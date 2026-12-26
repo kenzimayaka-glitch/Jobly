@@ -35,6 +35,8 @@ export async function GET(req: NextRequest) {
       .from("Application")
       .select("*")
       .in("recruiterJobId", ownJobIds)
+      // A prepared letter belongs to the candidate until the application is sent.
+      .in("status", ["SUBMITTED","ACKNOWLEDGED","INTERVIEW","OFFER","REJECTED","WITHDRAWN"])
       .order("updatedAt", { ascending: false });
     if (appsError) throw new Error(appsError.message);
 
