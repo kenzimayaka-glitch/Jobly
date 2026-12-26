@@ -3,7 +3,8 @@ begin read only;
 do $$
 begin
   if (select count(*) from public."Partner") <> 2
-    or (select count(*) from public."User") <> 4
+    or (select count(*) from public."User") <> 5
+    or (select count(*) from public."User" where "authUserId" is not null) <> 4
     or (select count(*) from public."Profile") <> 2
     or (select count(*) from auth.users) <> 5 then
     raise exception 'Unexpected identity or partner count';
@@ -29,7 +30,10 @@ begin
 
   if not exists (select 1 from auth.users a where a.email='unknown@example.com'
       and a.email_confirmed_at is not null and a.raw_user_meta_data->>'jobly_referral' is null
-      and not exists (select 1 from public."User" u where u."authUserId"=a.id))
+      and not exists (select 1 from public."User" u where u."authUserId"=a.id)
+      and exists (select 1 from public."User" seed where seed.id=a.id and seed.email=a.email
+        and seed."authUserId" is null and seed.username is null and seed.role='TALENT'
+        and seed."privacyAcceptedAt" is null and seed."aiWelcomeCredits"=0 and seed."aiWelcomeGrantedAt" is null))
     or exists(select 1 from public."Commission")
     or has_table_privilege('ci_api','public."Commission"','INSERT') then
     raise exception 'Unknown referral was attributed or commission boundary changed';

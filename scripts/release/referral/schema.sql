@@ -1,5 +1,5 @@
 -- Applied after R01 only inside its temporary PostgreSQL container.
-alter table public."User" add role text not null default 'TALENT';
+-- The shared registration fixture already defines the TALENT role.
 create table public."AdminIdentity" ("authUserId" uuid, "ownerUserId" uuid, active boolean);
 create table public."Partner" (
   id uuid primary key default gen_random_uuid(), "userId" uuid unique not null references "User"(id),
