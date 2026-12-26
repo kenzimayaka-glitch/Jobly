@@ -29,7 +29,7 @@ jobs:
           {
             echo '### Admission technique en lecture seule'
             echo
-            echo 'Domaine interrogé `https://jobly-c0651.vercel.app`. La révision de cette campagne identifie les tests et les sources de comparaison. Elle ne certifie pas le déploiement actif.'
+            echo 'Cible vérifiée pour la recette de `54465632`. Domaine interrogé `https://jobly-c0651.vercel.app`. La révision de cette campagne identifie les tests et les sources de comparaison. Elle ne certifie pas le déploiement actif.'
             echo
             echo 'Ces contrôles ne valident ni les opérations connectées, ni les migrations, ni les permissions Google accordées, ni la génération J’IA, ni la conformité juridique.'
             echo

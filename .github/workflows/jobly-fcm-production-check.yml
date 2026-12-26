@@ -1,0 +1,41 @@
+name: Jobly • Vérification Firebase de production sans envoi
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-fcm-production-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  validation:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Vérifier la route privée puis le mode validate_only sur la production Jobly
+        shell: bash
+        env:
+          VALIDATION: ${{ secrets.JOBLY_FCM_VALIDATION_SECRET }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, http.client, ssl
+          credential = os.environ["VALIDATION"]
+          if not re.fullmatch("[A-Za-z0-9_-]{32,128}",credential):
+              raise SystemExit("Paramètre de validation absent ou invalide")
+          def check(headers, expected):
+              connection = http.client.HTTPSConnection("jobly-c0651.vercel.app",timeout=52,context=ssl.create_default_context())
+              try:
+                  connection.request("POST","/api/cron/jobly-notifications/validate",body=b"",headers=headers)
+                  result = connection.getresponse()
+                  print("Contrôle de la route dédiée · HTTP",result.status,flush=True)
+                  if result.status != expected:
+                      raise SystemExit("État de validation inattendu")
+                  if result.read(1) or "no-store" not in (result.getheader("Cache-Control") or ""):
+                      raise SystemExit("Réponse de validation non conforme")
+              finally:
+                  connection.close()
+          check({},401)
+          check({"Authorization":"Bearer "+credential},204)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
+              print("Route privée et validation Firebase HTTP v1 confirmées. Aucun appareil ciblé, aucun envoi. La réception sur téléphone reste distincte.",file=summary)
+          PY
