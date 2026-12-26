@@ -69,7 +69,8 @@ class JoblyImeTest {
     private fun input(field:SemanticsNodeInteraction,value:String){
         field.performScrollTo().assertIsDisplayed().performTouchInput{click()}
         ui.waitUntil(14000){imeBottom()>ui.density.density*120f}
-        field.performTextReplacement(value).assertIsFocused().assertTextContains(value)
+        field.performTextReplacement(value)
+        field.assertIsFocused().assertTextContains(value)
     }
 
     private fun record(name:String,node:SemanticsNodeInteraction,keyboard:Boolean){
