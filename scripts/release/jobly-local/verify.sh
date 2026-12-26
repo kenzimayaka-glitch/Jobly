@@ -37,7 +37,30 @@ testpin=$(keytool -exportcert -alias jobly-release -keystore "$store" -storepass
 sed "s/__CANDIDATE_DIGEST__/$digest/" "$src/JoblySign.java" > JoblySign.java
 run_signer() {
   javac --release 17 -cp apksig.jar JoblySign.java
-  printf 'fixture\n' | script -qec 'java -cp .:apksig.jar JoblySign' /dev/null
+  # Java's console enables hidden input on demand. Do not send the
+  # disposable password until the prompt is actually visible.
+  timeout 30s python3 - <<'PY'
+import errno, os, pty, sys
+pid, fd = pty.fork()
+if pid == 0:
+    os.execlp('java','java','-cp','.:apksig.jar','JoblySign')
+prompt = b'Mot de passe du magasin Jobly'
+data = b''
+sent = False
+while True:
+    try:
+        chunk = os.read(fd, 2048)
+    except OSError as e:
+        if e.errno != errno.EIO: raise
+        break
+    if not chunk: break
+    data += chunk
+    if not sent and prompt in data:
+        os.write(fd, b'fixture\n')
+        sent = True
+print(data.decode('utf-8','replace'))
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]))
+PY
 }
 out=Jobly-0.1.1-2-signe.apk
 if run_signer > reject.log; then exit 1; fi
