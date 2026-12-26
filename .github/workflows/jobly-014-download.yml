@@ -29,10 +29,14 @@ jobs:
           grep -Fx 'Number of signers: 1' checks
           "$bt/aapt" dump badging "$apk" > badging
           grep -F "package: name='com.jobly.android' versionCode='5' versionName='0.1.4'" badging
+      - name: Vérifier le stockage Git du fichier complet
+        run: |
+          set -euo pipefail
+          python3 -c 'import base64,json; print(json.dumps(dict(content=base64.b64encode(open("Jobly-0.1.4-5-signe.apk","rb").read()).decode(),encoding="base64")))' | gh api --method POST "repos/$GH_REPO/git/blobs" --input - --jq .sha | grep -Fx 2819cd6bca5883d14ecf066e313a13f3be45b8ec
       - name: Publier la préversion signée
         run: |
           set -euo pipefail
-          gh release create jobly-android-v0.1.4-5 Jobly-0.1.4-5-signe.apk SHA256SUMS.txt --target 10f1909743463c08e264cacd1a27d684165287bb --prerelease --title "Jobly Android 0.1.4 (5)" --notes "Version signée pour la recette. Sur Android, téléchargez le fichier APK puis ouvrez-le pour lancer l’installation. Les anciennes installations signées avec un certificat différent ne peuvent pas être mises à jour directement. Les validations commerciales restent en cours."
+          gh release create jobly-android-v0.1.4-5 Jobly-0.1.4-5-signe.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Jobly Android 0.1.4 (5)" --notes "Version signée pour la recette. Sur Android, téléchargez le fichier APK puis ouvrez-le pour lancer l’installation. Les anciennes installations signées avec un certificat différent ne peuvent pas être mises à jour directement. Les validations commerciales restent en cours."
       - name: Vérifier le téléchargement public sans authentification
         run: |
           set -euo pipefail
