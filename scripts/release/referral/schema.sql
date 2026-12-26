@@ -3,7 +3,8 @@
 create table public."AdminIdentity" ("authUserId" uuid, "ownerUserId" uuid, active boolean);
 create table public."Partner" (
   id uuid primary key default gen_random_uuid(), "userId" uuid unique not null references "User"(id),
-  "referralCode" text unique not null, "kycStatus" text not null
+  "referralCode" text unique not null, "kycStatus" text not null,
+  "payoutProvider" text, "payoutPhone" text, "partnerType" text
 );
 create table public."PartnerKyc" ("partnerId" uuid primary key references "Partner"(id), status text not null);
 create table public."Commission" (

@@ -52,6 +52,7 @@ const signup="POST /auth/android-signup";
 const otp="GET /otp";
 const link="GET /partner/native-referral";
 const ledger="GET /partner/commissions";
+const payment="GET /partner/native-referral?view=/partner/payment&page=1";
 const identity="GET /auth/identity-status";
 const login="POST /auth/username/login";
 const submit="POST /auth/complete-signup";
@@ -62,7 +63,7 @@ const expected=[
   signup,otp,signup, // fresh verification for a completed identity, different valid code
   signup,otp,signup, // unknown partner
   login,"GET /me",identity,link,login,"GET /me",identity,link,
-  ledger,ledger
+  payment,ledger,payment,ledger
 ];
 const attempts=[
   ["link@example.com",one.code,200],["code@example.com",two.code,200],
@@ -122,6 +123,13 @@ createServer(async(req,res)=>{
         assert.match(reply.headers.get("cache-control")||"",/no-store/);
       }else assert.ok(!payload.code && !payload.link);
       links++;
+    }
+    if(key===payment){
+      assert.ok(bearer==="Bearer "+(ledgers?two:one).token);
+      assert.match(reply.headers.get("cache-control")||"",/no-store/);
+      assert.deepEqual(payload,{route:"/partner/payment",kyc:"VERIFIED",payout:null,
+        totals:{payable:0,paid:0,pending:0},payoutDetails:{provider:null,phone:null},
+        history:[],page:1,hasPrevious:false,hasNext:false});
     }
     if(key===ledger){
       assert.ok(bearer==="Bearer "+(ledgers?two:one).token);

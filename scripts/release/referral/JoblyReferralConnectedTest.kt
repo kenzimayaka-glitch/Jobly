@@ -23,7 +23,8 @@ class JoblyReferralConnectedTest {
             withContext(Dispatchers.IO) {
                 check(path in setOf("/fixture", "/otp", "/me", "/auth/android-signup", "/auth/complete-signup",
                     "/auth/username/check?username=JB-LINK", "/auth/username/check?username=JB-CODE",
-                    "/auth/identity-status", "/auth/username/login", "/partner/native-referral", "/partner/commissions"))
+                    "/auth/identity-status", "/auth/username/login", "/partner/native-referral", "/partner/commissions",
+                    "/partner/native-referral?view=/partner/payment&page=1"))
                 val c=URL("http://127.0.0.1:18776"+path).openConnection(Proxy.NO_PROXY) as HttpURLConnection
                 try {
                     c.instanceFollowRedirects=false
@@ -110,7 +111,11 @@ class JoblyReferralConnectedTest {
         check(firstId!=secondId)
         mark("DISTINCT_TALENT_SESSIONS")
         for (actor in listOf(one,two)) {
-            val ledger=api.request(Desk.PAY.api,"GET",null,actor)
+            val current=api.request(Desk.PAY.api+"&page=1","GET",null,actor)
+            check(current.getString("route")==Desk.PAY.route && current.getInt("page")==1)
+            check(current.getJSONArray("history").length()==0 && !current.getBoolean("hasNext") && !current.getBoolean("hasPrevious"))
+            for (key in listOf("payable","pending","paid")) check(current.getJSONObject("totals").getInt(key)==0)
+            val ledger=api.request("/partner/commissions","GET",null,actor)
             check(ledger.getJSONArray("commissions").length()==0)
             for (key in listOf("payable","pending","paid")) check(ledger.getJSONObject("totals").getInt(key)==0)
         }
