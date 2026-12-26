@@ -14,7 +14,7 @@ def instrument(case):
     result=adb('shell','am','instrument','-w','-e','class','com.jobly.android.MerchantSmsWireTest#'+case,
                'com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner')
     if 'OK (1 test)' not in result:
-        print([s.strip()[:160] for s in result.splitlines() if 'MerchantSmsWireTest.kt:' in s or 'Exception:' in s][:5])
+        print([s.strip()[:160] for s in result.splitlines() if 'MerchantSmsWireTest.kt:' in s or 'JoblyFailure:' in s][:5])
         raise RuntimeError('Instrumentation '+case+' failed')
 def inject(sender,body):
     assert sender in ['55570','55571','55572'] and len(body)<160
@@ -31,7 +31,7 @@ def check_progress(label,condition,limit):
 
 assert adb('get-serialno').startswith('emulator-') and adb('shell','getprop','ro.kernel.qemu')=='1'
 instrument('register')
-print('PASS registered two temporary merchant profiles in Android Keystore',flush=True)
+print('PASS ADMIN session configured two operators and paired both receivers over private HTTPS using Android Keystore',flush=True)
 texts=read('inbound')
 assert len(texts)==2
 inject('55570',texts[0][1])
@@ -53,4 +53,5 @@ check_progress('second Android delivery',lambda d:all(d['matches']),100)
 time.sleep(3)
 assert read('result')['ok'] is True
 instrument('dispose')
+assert read('complete')['ok'] is True
 print('PASS both products, queue cleared, temporary profiles removed')

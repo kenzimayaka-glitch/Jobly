@@ -10,13 +10,24 @@ export async function GET(request: NextRequest) {
     if (identityError) throw new Error(identityError.message);
     if (!identity?.active) return err("Identité ADMIN maître inactive.", 403, "ADMIN_IDENTITY_INACTIVE");
 
-    const { data: devices, error } = await supabase.from("PaymentSmsDevice")
-      .select("id,label,provider,merchantAccount,timeZone,senderIds,status,lastSeenAt,createdAt,revokedAt")
-      .eq("status", "ACTIVE")
+    // A remote revocation or the active-device pagination limit can hide a locally
+    // saved pairing. Only explicitly requested devices may include revoked rows.
+    const query = request.nextUrl?.searchParams ?? new URL(request.url).searchParams;
+    const filters = query.getAll("localIds");
+    const ids = filters.length ? filters[0].toLowerCase().split(",") : [];
+    const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+    if (filters.length > 1 || ids.length > 10 || new Set(ids).size !== ids.length || ids.some(id => !uuid.test(id))) {
+      return err("Identifiants de téléphones invalides.", 400, "INVALID_DEVICE_IDS");
+    }
+    const selection = supabase.from("PaymentSmsDevice")
+      .select("id,label,provider,merchantAccount,timeZone,senderIds,status,lastSeenAt,createdAt,revokedAt");
+    const { data: devices, error } = await (ids.length
+      ? selection.in("id", ids)
+      : selection.eq("status", "ACTIVE"))
       .order("createdAt", { ascending: false })
-      .limit(50);
+      .limit(ids.length || 50);
     if (error) throw new Error(error.message);
-    return NextResponse.json({ devices: devices || [] });
+    return NextResponse.json({ devices: devices || [] }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return err(error instanceof Error ? error.message : "Liste des téléphones indisponible.", 500);
   }
