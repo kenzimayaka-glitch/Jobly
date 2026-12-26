@@ -1,5 +1,11 @@
 # JOBLY · 26 décembre 2026 · Android 0.1.4 (5) et Mobile Money
 
+[Télécharger Jobly-0.1.4-5-signe.apk](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.4-5/Jobly-0.1.4-5-signe.apk) · [Préversion GitHub](https://github.com/kenzimayaka-glitch/Jobly/releases/tag/jobly-android-v0.1.4-5) · [SHA256SUMS.txt](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.4-5/SHA256SUMS.txt)
+
+Sur Android, ouvrir le fichier APK téléchargé et confirmer l’installation. Si Android le demande, autoriser temporairement cette source, puis retirer l’autorisation après installation. En cas de conflit avec une ancienne signature, préserver les données avant toute désinstallation.
+
+Le [contrôle de publication](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51961802972) a téléchargé le fichier sans authentification et confirmé son empreinte SHA-256 `5d40bff7f93216bae784ed2e08c9159689ed96ae3680e775f96c48ad9e818207`. La préversion publique conserve le binaire signé du commit Android `10f19097`. La qualification commerciale reste ouverte.
+
 **Diffusion commerciale en attente.** [Preuves et reprise de R06](docs/design/JOBLY-R06-20261226.md). Le candidat utilise les sources `10f19097`. Les deux vérifications complémentaires sont vertes au dernier passage. La nouvelle clé est adoptée. L’APK signé v2 et v3 est vérifié et l’association du domaine a été mise à jour. Les anciens kits de signature sont obsolètes.
 
 - [Android](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51956973750) · 278/278. Les 13 tests dédiés à l’appairage et les deux simulations SMS ont réussi sur émulateur.
