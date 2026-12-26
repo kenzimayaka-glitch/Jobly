@@ -1,0 +1,130 @@
+name: Jobly • 0.1.4 (5) • Signature éditeur et contrôle Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-publisher-014.yml']
+permissions:
+  contents: read
+jobs:
+  publisher:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225' && contains(github.event.head_commit.message, '[publisher-014]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 10f1909743463c08e264cacd1a27d684165287bb
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Reproduire le candidat épinglé sans identité de signature
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 10f1909743463c08e264cacd1a27d684165287bb
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          gradle --no-daemon :app:assembleNativeRc
+          apk=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
+          test -s "$apk"
+          cp "$apk" "$RUNNER_TEMP/candidate.apk"
+      - name: Confirmer les 205 entrées exactes du candidat validé dans le run 51956973754
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 -I - <<'PY'
+          from zipfile import ZipFile
+          import hashlib
+          with ZipFile('candidate.apk') as apk:
+              assert apk.testzip() is None
+              data={i.filename:hashlib.sha256(apk.read(i)).hexdigest() for i in apk.infolist()}
+              assert len(data)==len(apk.infolist())==205
+              digest=hashlib.sha256(''.join(k+'\t'+data[k]+'\n' for k in sorted(data)).encode()).hexdigest()
+              assert digest=='547db6b59c84dd14838771fd79c0390a09e0a21057a33a7033bbcbaf8ace697b', 'Candidate content mismatch'
+          print('PASS 205 original entries')
+          PY
+          sha256sum candidate.apk
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/aapt" dump badging candidate.apk > info
+          grep -Fq "package: name='com.jobly.android' versionCode='5' versionName='0.1.4'" info
+          grep -Fq "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" info
+          if grep -q application-debuggable info; then exit 2; fi
+          "$bt/zipalign" -c -P 16 4 candidate.apk
+          if "$bt/apksigner" verify candidate.apk >/dev/null 2>&1; then exit 3; fi
+          cat > transport.pem <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEJzCCAo+gAwIBAgIUFwmH2zhp3I9ryF6kJs6G4zqBowkwDQYJKoZIhvcNAQEL
+          BQAwIzEhMB8GA1UEAwwYSm9ibHktdHJhbnNwb3J0LXByaXbDg8KpMB4XDTI2MTIy
+          NjE0MDIyMloXDTI2MTIyNzE0MDIyMlowIzEhMB8GA1UEAwwYSm9ibHktdHJhbnNw
+          b3J0LXByaXbDg8KpMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA4fy0
+          kSwUID5SYNlnhgGAyqc55CoQg3g798gz1JrrmRYRK3XAxorTRNwEnP9ZXHF3lr2C
+          T/u8hKm+6djJfJ/M1BFbA8+QjXAtJ3cvx4HIfd23n46DidE/1nPmLC0VJas23yYO
+          ZAHZeS8O5btqI8Z6Zs02B0Puo14X5H4P4c5S3zRlAXjfX6/JAQe9fQuEXxd8ZSuy
+          yLTGGemDqg8ueq7wqxpLmkVw7WORU1EIk3/BirqugAyabh1oMdYj9rI+fhONPo9E
+          iJwbpwLCk1WMrTY1kcw+ucbM6JRdw1IgAi8rK3IBY1+U9geO/pcuoCD4GYsWdmWZ
+          E+x5usMRgJdMaYspbJ6sViSV5RA7Pw5Tw8o6Ve3o7IhEhOi4hiiUVuKVUnf0DCN5
+          l3aWsAvr+fg9Jl84ngcPPYD1DxRmVGY/D4yw03nzDU0uphvJkGCdXN+OiNmjFtx/
+          BapwwNdVxAT6XybOXVm+Z2qE3+DOn/pD+i9h7KA1NdMl7To9v4Bt0HiywaJRAgMB
+          AAGjUzBRMB0GA1UdDgQWBBTqIf/NQkmkAo+DsbDwgHgPQfR8SDAfBgNVHSMEGDAW
+          gBTqIf/NQkmkAo+DsbDwgHgPQfR8SDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3
+          DQEBCwUAA4IBgQA4Ew9PPGSZ/QJv7kJ66wUGRtL+mrw9grJUCkbUy02985ejPQY8
+          PggfMGRZhV4Rbak2zC2LC4HQX/G6HLOZIYf8p5z7TS+WJtSx0mWXxEpPGNXBjzx9
+          tnKV+5urMbMhoM9XvjJn/AVOammyvSa8F9dB6bKxE/vVc8Q2WZf/X+Xduwfpt8kA
+          MT23mQq/CuXrGa8rBkYkwVoZmbmgk1RXxHLlocYI9DnGiUnZyr1kU0os/Q6CV17l
+          fUKHDEam11ZKy0H4XhCcewau4HhQOzkcE5VmUsNOlqtnYxsC/WBxHlKRHS3AIBdj
+          9EHiZTZu9Qaxo8K1W2fUDh+PZvH+Xh4UL4zyNaGpfotiklhTMu1CMIkU6iaJ9iUy
+          KrL3MNayr+rZCiX/43bgT13SK7Zj5WptgTpXHn/ffNsLR2aWVMgOJucFbPcQ+5rv
+          8tal4UB+aIp3sKUMHT2ulu583V33wX/Isr4G4Axs9nVI3RCmzSjaoiC64m7lRgxC
+          SdPIXakGFNi8M5s=
+          -----END CERTIFICATE-----
+          CERT
+          openssl x509 -in transport.pem -noout -fingerprint -sha256 | grep -q '16:8C:CD:41:6F:FE:A5:B6:52:FF:44:EC:02:43:B4:62:8C:70:82:40:F1:62:EA:AE:DA:68:41:12:15:43:29:1D'
+      - name: Signer exclusivement avec l’identité Jobly connue
+        env:
+          KEYSTORE_B64: ${{ secrets.JOBLY_RELEASE_KEYSTORE_BASE64 }}
+          PUBLISHER_ALIAS: ${{ secrets.JOBLY_RELEASE_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.JOBLY_RELEASE_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.JOBLY_RELEASE_KEY_PASSWORD }}
+          PUBLIC_CERTIFICATE: ${{ vars.JOBLY_RELEASE_CERT_SHA256 }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          pub=718d7af334ea5989be999afbd40f9e354059d83b823171a29c213d058e721197
+          if [ "$(printf %s "$PUBLIC_CERTIFICATE" | tr -d '[:space:]:' | tr 'A-F' 'a-f')" != "$pub" ]; then echo '::error::Public pin does not match Jobly'; exit 4; fi
+          if [[ -z "$KEYSTORE_B64" || -z "$PUBLISHER_ALIAS" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" ]]; then echo '::error::Publisher configuration incomplete'; exit 5; fi
+          private=$(mktemp -d)
+          trap 'rm -rf -- "$private"' EXIT
+          if ! printf %s "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$private/store" 2>/dev/null; then echo '::error::Invalid keystore packaging'; exit 6; fi
+          unset KEYSTORE_B64
+          if ! keytool -exportcert -keystore "$private/store" -alias "$PUBLISHER_ALIAS" -storepass:env STORE_PASSWORD > "$private/pub.der" 2>/dev/null; then echo '::error::Keystore, store password or alias unavailable'; exit 7; fi
+          if [[ "$(sha256sum "$private/pub.der" | cut -d ' ' -f1)" != "$pub" ]]; then echo '::error::Incorrect publisher certificate'; exit 8; fi
+          openssl x509 -inform DER -in "$private/pub.der" -noout -checkend 0
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          if ! "$bt/apksigner" sign --ks "$private/store" --ks-key-alias "$PUBLISHER_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$private/signed.apk" candidate.apk >/dev/null 2>&1; then echo '::error::Signing failed with the configured key'; exit 9; fi
+          unset STORE_PASSWORD KEY_PASSWORD PUBLISHER_ALIAS
+          rm -f "$private/store"
+          "$bt/zipalign" -c -P 16 4 "$private/signed.apk"
+          "$bt/apksigner" verify --verbose --print-certs "$private/signed.apk" > "$private/check"
+          grep -E '^Verified using v2 scheme .*: true$' "$private/check"
+          grep -E '^Verified using v3 scheme .*: true$' "$private/check"
+          grep -Fx 'Number of signers: 1' "$private/check"
+          actual=$(sed -nE 's/^.*[Cc]ertificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$private/check" | tr 'A-F' 'a-f' | sort -u)
+          test "$actual" = "$pub"
+          printf 'APK SHA-256 %s\n' "$(sha256sum "$private/signed.apk" | cut -d ' ' -f1)"
+          echo 'PASS Jobly publisher, alignment, version and package'
+          openssl cms -encrypt -binary -aes-256-cbc -in "$private/signed.apk" -outform DER -out Jobly-publisher.cms transport.pem
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Jobly-014-transfert-chiffre
+          retention-days: 1
+          if-no-files-found: error
+          path: ${{ runner.temp }}/Jobly-publisher.cms
