@@ -13,6 +13,10 @@ create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 create table "User" (
  id text primary key, role text not null, "authUserId" uuid not null unique, "privacyAcceptedAt" timestamptz
 );
+create table "AdminIdentity" (
+ id text primary key default gen_random_uuid()::text, "ownerUserId" text not null,
+ "authUserId" uuid not null, active boolean not null
+);
 create table "Subscription" (
  id text primary key default gen_random_uuid()::text, "userId" text, "productType" text, "planCode" text,
  status text, "currentPeriodStart" timestamptz, "currentPeriodEnd" timestamptz, "trialStartedAt" timestamptz,

@@ -1,6 +1,7 @@
 
 const config={GEMINI_API_KEY:"fixture-offline",SUPABASE_URL:"https://ai.invalid",SUPABASE_ANON_KEY:"fixture"};
-let edge,who,mode;
+config.SUPABASE_SERVICE_ROLE_KEY = "isolated-service";
+let edge,who,mode,identityFlags;
 const calls=[];
 async function model(url,init){
   const target=new URL(url);
@@ -24,9 +25,14 @@ function loadCore(filename){
     assert.equal(id,"https://esm.sh/@supabase/supabase-js@2");
     return {createClient:(url,key,options)=>{
       assert.equal(url,config.SUPABASE_URL);
+      if (key === config.SUPABASE_SERVICE_ROLE_KEY && key) {
+        assert.equal(options.global,undefined);
+        assert.equal(options.auth.persistSession,false);
+        return db;
+      }
       assert.equal(key,config.SUPABASE_ANON_KEY);
       assert.equal(options.global.headers.Authorization,"Bearer fixture");
-      return {auth:{getUser:async()=>({data:{user:who?{id:who}:null},error:null})}};
+      return {auth:{getUser:async()=>({data:{user:who?{id:who,app_metadata:identityFlags}:null},error:null})}};
     }};
   },{env:{get:key=>config[key]},serve:handler=>{edge=handler}},model);
   return api;
@@ -58,7 +64,11 @@ test("Gateway to ai-core to simulated Gemini, two text parts and one credit entr
   for(const {target,init} of calls){
     assert.equal(target.origin,"https://generativelanguage.googleapis.com");
     assert.equal(target.pathname,"/v1beta/models/gemini-2.5-flash:generateContent");
-    assert.equal(target.searchParams.get("key"),config.GEMINI_API_KEY);
+    assert.equal(target.search,"");
+    assert.ok(new Headers(init.headers).get("x-goog-api-key")===config.GEMINI_API_KEY);
+    assert.equal(init.redirect,"error");
+    assert.ok(!init.body.includes(config.SUPABASE_SERVICE_ROLE_KEY));
+    assert.ok(!new Headers(init.headers).has("X-Jobly-AI-Usage"));
     assert.equal(init.method,"POST");
     const payload=JSON.parse(init.body);
     assert.equal(payload.generationConfig.responseMimeType,"application/json");
@@ -119,4 +129,89 @@ test("Repeated offline fallback leaves the last credits available for an actual 
   assert.equal(generated.provider,"GEMINI");
   assert.equal(generated.remaining,0);
   assert.equal((await entries(id)).length,1);
+});
+
+const direct=(body,usage)=>edge(new Request("https://ai.invalid/functions/v1/ai-core",{
+  method:"POST",headers:{authorization:"Bearer fixture",...(usage?{"X-Jobly-AI-Usage":usage}:{})},
+  body:JSON.stringify(body)
+}));
+
+test("Edge rejects missing or withdrawn consent, pending identities and missing service configuration",async()=>{
+  const owner=who=await account(),count=calls.length;
+  const body={operation:"WEB_RESEARCH",input:{query:"fixture"},context:{behavior:{consented:true}}};
+  await query(db.from("User").update({privacyAcceptedAt:null}).eq("id",owner));
+  assert.equal((await direct(body)).status,403);
+  who=await account();
+  const key=config.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    identityFlags={jobly_activation_pending:true};
+    assert.equal((await direct(body)).status,403);
+    identityFlags={jobly_managed_v2:true};
+    assert.equal((await direct(body)).status,403);
+    identityFlags=undefined;
+    delete config.SUPABASE_SERVICE_ROLE_KEY;
+    assert.equal((await direct(body)).status,503);
+  } finally {
+    identityFlags=undefined;
+    config.SUPABASE_SERVICE_ROLE_KEY=key;
+  }
+  assert.equal(calls.length,count);
+});
+
+test("Edge rejects missing reservation, changed request, wrong operation and a different owner before model contact",async()=>{
+  mode="valid";
+  const owner=who=await account();
+  const phrase="Synthetic consent flow";
+  assert.ok((await invoke(owner,phrase)).ok);
+  const [entry]=await entries(owner);
+  const count=calls.length;
+  const body={operation:"LEARNING",input:{goal:phrase},context:{
+    profile:{},skills:[],experiences:[],memory:[],behavior:{eventCount:0,consented:true}
+  }};
+  assert.equal((await direct(body)).status,403);
+  assert.equal((await direct({...body,input:{goal:"changed"}},entry.id)).status,403);
+  assert.equal((await direct({...body,operation:"MATCHING"},entry.id)).status,403);
+  who=await account();
+  assert.equal((await direct(body,entry.id)).status,403);
+  assert.equal(calls.length,count);
+  assert.equal((await entries(owner)).length,1);
+  assert.deepEqual(await entries(who),[]);
+});
+
+test("Edge CEO authorization requires an active AdminIdentity owned by the verified Auth identity",async()=>{
+  mode="valid";
+  const body={operation:"CEO_CHAT",input:{message:"Synthèse interne"}};
+  const count=calls.length;
+  who=await account();
+  assert.equal((await direct(body)).status,403);
+  const owner=who=await account("ADMIN");
+  assert.equal((await direct(body)).status,403);
+  await query(db.from("AdminIdentity").insert({ownerUserId:owner,authUserId:owner,active:false}));
+  assert.equal((await direct(body)).status,403);
+  assert.equal(calls.length,count);
+  await query(db.from("AdminIdentity").update({active:true}).eq("ownerUserId",owner));
+  const granted=await direct(body);
+  assert.equal(granted.status,200);
+  assert.equal((await granted.json()).provider,"GEMINI");
+  assert.equal(calls.length,count+1);
+});
+
+test("CV fallback preserves the expanded repository fields and never invents absent work history", async () => {
+  const owner=who=await account();
+  mode="unavailable";
+  const count=calls.length;
+  const reply=await runAiGateway(new next.NextRequest("https://jobly.invalid/api/ai/CV_INTELLIGENCE",{
+    method:"POST",headers:{"x-ci-identity":owner,authorization:"Bearer fixture"}
+  }),"CV_INTELLIGENCE",{cvText:"Exemple Test\nSkills\nKotlin\nLanguages\nBasque"});
+  assert.equal(calls.length,count+1);
+  const payload=JSON.parse(calls[count].init.body);
+  const prompt=payload.contents[0].parts[0].text;
+  assert.ok(prompt.includes("referencesVisible") && prompt.includes("achievements"));
+  assert.equal(reply.provider,"DETERMINISTIC");
+  assert.equal(reply.credits,0);
+  assert.deepEqual(await entries(owner),[]);
+  assert.equal(reply.output.profile.experience,"");
+  assert.deepEqual(reply.output.profile.languages,["Basque"]);
+  assert.equal(reply.output.profile.referencesVisible,false);
+  assert.deepEqual(reply.output.profile.references,[]);
 });

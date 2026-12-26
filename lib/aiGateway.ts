@@ -75,7 +75,7 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
       return latest.error?{ok:false,status:503,message:"Consentement J’IA indisponible."}:denied;
     }
     const response=await fetch(`${supabaseUrl.replace(/\/$/,"")}/functions/v1/ai-core`,{
-      method:"POST",headers:{Authorization:authorization,apikey:supabaseKey,"Content-Type":"application/json"},
+      method:"POST",headers:{Authorization:authorization,apikey:supabaseKey,"Content-Type":"application/json","X-Jobly-AI-Usage":usageId},
       body:JSON.stringify({operation:op,input:safeInput,context,priority:"BALANCED"}),
       cache:"no-store",redirect:"error",signal:AbortSignal.timeout(35000)
     });
