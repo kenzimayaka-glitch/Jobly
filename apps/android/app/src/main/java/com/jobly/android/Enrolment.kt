@@ -175,9 +175,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }}finally{busy=false}
         }
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    IdentityPanel(t,stage){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
-        Text(t("Créer un compte","Create account"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
+        Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");else->t("Créer un compte","Create account")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
         if(issue.isNotBlank())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
         if(busy)LinearProgressIndicator()
@@ -198,7 +198,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     Checkbox(consent,null,enabled=!busy)
                     Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))
                 }
-                Button(enabled=!busy && consent && validEmail,onClick={runTask{
+                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && validEmail,onClick={runTask{
                     referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
                     enrollment.start(email);stage=1
                 }}){Text(t("Recevoir mon code","Send my code"))}
@@ -206,16 +206,18 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             1->{
                 Text(email)
                 OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                ProofProgress(otp)
                 OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
                 OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
-                Button(enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
+                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     try{enrollment.confirm(otp,password,referral,consent);stage=2}
                     finally{password="";confirmation="";otp=""}
                 }}){Text(t("Vérifier mon adresse","Verify email"))}
                 TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}
             }
             2->{
+                NativeOtpSuccess(authMotion(),Modifier.align(Alignment.CenterHorizontally))
                 val labels=mapOf("firstName" to t("Prénom","First name"),"lastName" to t("Nom","Last name"),"phone" to t("Téléphone","Phone"),"country" to t("Code pays","Country code"),"username" to t("Identifiant JB-…","JB-… username"))
                 val username=fields["username"].orEmpty()
                 val validName=signupIdentifier(username)!=null
@@ -230,7 +232,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     "Après JB-, utilisez de 2 à 37 caractères (A–Z, 0–9), avec des tirets simples entre les groupes. Exemple JB-ALICE.",
                     "Use 2 to 37 characters after JB- (A–Z, 0–9), with single hyphens between groups. Example JB-ALICE."
                 ))
-                Button(enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
+                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
                     val profile=fields.toMap()
                     try{
                         account=enrollment.submitProfile(profile)

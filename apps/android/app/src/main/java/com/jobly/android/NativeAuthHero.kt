@@ -1,6 +1,13 @@
 package com.jobly.android
 
 import android.os.SystemClock
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -58,7 +65,7 @@ private val phrases = listOf(
     "continuez à grandir et à vous surpasser.", "accompagnez l'évolution de vos talents."
 )
 
-// The invitation scene deliberately has a neutral backdrop until the approved email photo exists.
+// Use the bundled talent portrait until the dedicated invitation photograph is approved.
 // No credential, role or account data is collected by this visual component.
 private val englishPhrases = listOf(
     "find a job that matches your ambitions.", "discover the people who will shape your future.",
@@ -81,7 +88,7 @@ private val englishPhrases = listOf(
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(resumed, motion) {
         if (!resumed || !motion) return@LaunchedEffect
-        val start = SystemClock.elapsedRealtime() - elapsed
+        val start = authEpoch
         while (true) { elapsed = (SystemClock.elapsedRealtime() - start) % NativeAuthTimeline.CYCLE_MS; delay(50) }
     }
     var wallTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -91,15 +98,20 @@ private val englishPhrases = listOf(
     val locale = if (language == deviceLocale.language) deviceLocale else java.util.Locale.forLanguageTag(language)
     val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
-    val heroHeight = if (compact) 72.dp else 240.dp
+    val heroHeight = if (compact) 84.dp else 224.dp
     Box(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
         Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
             Box(Modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
-                approvedScenes[scene]?.let { drawable ->
-                    Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Fit,
+                val drawable = approvedScenes[scene]
+                if (drawable == null) {
+                    val ctx = LocalContext.current
+                    val portrait = remember(ctx) { ctx.assets.open("ecosystem/talent-20.jpg").use { android.graphics.BitmapFactory.decodeStream(it).asImageBitmap() } }
+                    Image(portrait,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                } else {
+                    Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Crop,
                         alpha = 0.95f, modifier = Modifier.fillMaxSize())
                 }
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color.Transparent, Color(0xE6081B33)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color(0x10081B33), Color(0xEE041331), Color(0xFF06142C)))))
             }
         }
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -116,8 +128,42 @@ private val englishPhrases = listOf(
                     append(if (english) (if (talent) "Candidates, " else "Recruiters, ") else if (talent) "Chers talents, " else "Chers recruteurs, ")
                 }
                 withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(if (english) englishPhrases[index] else phrases[index]) }
-            }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+            }, modifier = Modifier.align(Alignment.BottomStart).padding(start=20.dp,end=20.dp,bottom=24.dp),
                 color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+private val authEpoch = SystemClock.elapsedRealtime()
+internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()
+
+@Composable internal fun IdentityPanel(t:DeskLanguage,step:Int,content:@Composable ColumnScope.()->Unit) {
+    val compact=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<520
+    val scroll=rememberScrollState()
+    val motion=authMotion()
+    val reveal=remember { androidx.compose.animation.core.Animatable(if(motion)0f else 1f) }
+    LaunchedEffect(step) {
+        scroll.scrollTo(0)
+        if(motion){reveal.snapTo(0f);reveal.animateTo(1f,tween(320))}
+    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter){
+        Column(Modifier.widthIn(max=560.dp).fillMaxSize().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy((-16).dp)){
+            NativeAuthHero(motion,compact=compact,language=if(t.english)"en" else "fr")
+            Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
+                .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
+                content()
+            }
+        }
+    }
+}
+@Composable internal fun ProofProgress(value:String){
+    if(value.any{!it.isDigit()})return
+    val count=maxOf(6,value.length.coerceAtMost(10))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        repeat(count){i->
+            Box(Modifier.weight(1f).height(6.dp).background(if(i<value.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(8.dp)))
         }
     }
 }

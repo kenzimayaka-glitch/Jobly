@@ -98,8 +98,8 @@ internal class DeskLanguage(val english:Boolean){
             val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
             if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done,t=t) else when(portal){
                 "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),close=done)
-                "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
-                "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
+                "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{en=it=="en"})
+                "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{en=it=="en"})
                 "/pass"->{
                     var input by remember{mutableStateOf("")}
                     var route by remember{mutableStateOf("")}
@@ -117,18 +117,19 @@ internal class DeskLanguage(val english:Boolean){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
-            Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement=Arrangement.spacedBy(16.dp)){
+            IdentityPanel(t,-1){
+
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     TextButton(onClick=onExit){Text(t("Retour","Back"))}
                     TextButton(onClick={en=!en}){Text(t("English","Français"))}
                 }
-                Text("Jobly",style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
-                Text(t("Connexion par identifiant","Sign in with your username"),style=MaterialTheme.typography.headlineSmall)
+
+                Text(t("Connexion par identifiant","Sign in with your username"),style=MaterialTheme.typography.titleLarge)
                 OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
                 OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
-                TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
+
+
                 Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."))
                 if(error.isNotBlank())DeskNotice(error)
                 Button(onClick={
@@ -154,6 +155,10 @@ internal class DeskLanguage(val english:Boolean){
                 },enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
                 }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    TextButton(enabled=!busy,onClick={secret="";portal="/join"},modifier=Modifier.testTag("native/join")){Text(t("Créer un compte","Sign up"))}
+                    TextButton(enabled=!busy,onClick={secret="";portal="/auth/recovery"},modifier=Modifier.testTag("native/auth/recovery")){Text(t("Mot de passe oublié","Forgot password"))}
+                }
                 var selector by remember{mutableStateOf(false)}
                 val spaces=mapOf("talent" to "Talent","recruiter" to t("Recruteur","Recruiter"),"partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution"))
                 OutlinedButton(enabled=!busy,onClick={selector=true},modifier=Modifier.testTag("native/ecosystem")){
@@ -166,12 +171,14 @@ internal class DeskLanguage(val english:Boolean){
                         }
                     }},confirmButton={TextButton(onClick={selector=false}){Text(t("Fermer","Close"))}})
 
-                listOf("/join" to t("Créer un compte","Sign up"),"/auth/recovery" to t("Mot de passe oublié","Forgot password"),
+                TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
+                listOf(
                     "/auth/activation" to t("Activer un compte","Activate account"),"/pass" to t("Vérifier un pass","Check a pass"),
                     "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download"),
                     "/legal/privacy" to t("Confidentialité","Privacy"),"/legal/terms" to t("Conditions","Terms")).forEach{(path,label)->
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
+                Text("© NAXA",style=MaterialTheme.typography.labelSmall,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }else if(LocalSelectedField.current!=null && (session.role!="talent" || session.institutionOnly)){
             val request=LocalSelectedField.current

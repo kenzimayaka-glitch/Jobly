@@ -12,6 +12,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
       - run: |
-          git ls-files | grep -Ei '(auth|identity|onboarding|login|activation|recovery|otp|welcome|logo|signup|inscription|kyc|invitation)' | grep -E '(^apps/android|^public/|^docs/design)' | sed 's|.*/com/jobly/android/||' | head -200
-          git ls-files apps/android | grep -Ei '\.(webp|jpg|png)$' | head -50
+          sudo chmod 666 /dev/kvm
+          cp scripts/release/identity015/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+          mkdir shots
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell wm dismiss-keyguard
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb install -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            adb shell am instrument -w -e class com.jobly.android.Identity015Test com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb exec-out run-as com.jobly.android tar cf - files/identity015 | tar xf - -C shots
+            grep -F 'OK (2 tests)' result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity015
+          path: shots

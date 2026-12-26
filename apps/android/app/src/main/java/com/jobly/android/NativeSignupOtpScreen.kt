@@ -84,7 +84,7 @@ internal data class NativeSignupOtpState(val nonce: String, val busy: Boolean = 
         TextButton(onClick = onClose, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Autres options de vérification") }
     }
 }
-@Composable private fun NativeOtpSuccess(motion: Boolean, modifier: Modifier = Modifier) {
+@Composable internal fun NativeOtpSuccess(motion: Boolean, modifier: Modifier = Modifier) {
     var started by remember { mutableStateOf(!motion) }
     LaunchedEffect(Unit) { started = true }
     val progress by animateFloatAsState(if (started) 1f else 0f, tween(if (motion) 650 else 0), label = "verified")
