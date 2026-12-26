@@ -1,3 +1,12 @@
+# JOBLY · 26 décembre 2026 · Android 0.1.4 (5) et Mobile Money
+
+**Diffusion commerciale en attente.** [Preuves et reprise de R06](docs/design/JOBLY-R06-20261226.md). Le candidat utilise les sources `10f19097`. Les deux vérifications complémentaires sont vertes au dernier passage. La clé GitHub correspond à la variable publique et diffère du certificat historique. La signature est suspendue jusqu’au choix de l’éditeur.
+
+- [Android](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51956973750) · 278/278. Les 13 tests dédiés à l’appairage et les deux simulations SMS ont réussi sur émulateur.
+- Production · 31 contrôles sur le domaine. La configuration sur les SIM marchandes et la recette réelle MTN et Orange restent à confirmer. Les sections suivantes sont historiques.
+
+---
+
 # JOBLY · 26 décembre 2026 · Correctifs Android 0.1.3 (4) et serveur
 
 **Les sept points techniques du contre-audit ont été traités. La diffusion commerciale reste suspendue.** [Correctifs, justificatifs GitHub et conditions de levée](docs/design/JOBLY-CORRECTIFS-20261226.md).
