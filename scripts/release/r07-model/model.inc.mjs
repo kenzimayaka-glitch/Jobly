@@ -266,3 +266,53 @@ for(const [op,cost,input] of [
     await verifyPayment();
   });
 }
+
+test("R07 two-second replay with dated memory reuses one SQL reservation through ai-core", async()=>{
+  const owner=who=await account();
+  mode="valid";
+  const adapter=adapters.get(resolve("lib/jiaContext.ts"));
+  const original=adapter.buildJiaContext;
+  const file=resolve("lib/jiaContext.ts");
+  const {outputText}=ts.transpileModule(readFileSync(file,"utf8"),{
+    fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+  });
+  let now=Date.parse("2026-12-26T23:59:59Z");
+  const api={};
+  compileFunction(outputText,["exports","require","Date"],{filename:file})(api,id=>{
+    assert.equal(id,"@/lib/careerBrain");
+    return {buildCareerBrainContext:async()=>({careerTwin:{gaps:[]}})};
+  },class extends Date{static now(){return now}});
+  const memory={id:"qa",memory_type:"target",content:{value:"QA"},confidence:0.8,
+    last_seen_at:"2026-12-25T23:59:59Z"};
+  const local={
+    from(table){
+      if(table==="User")return db.from(table);
+      const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,
+        maybeSingle:()=>({data:null}),then:done=>done({data:table==="jia_memory_unified"?[memory]:[]})};
+      return q;
+    }
+  };
+  try {
+    adapter.buildJiaContext=(_,id,request)=>api.buildJiaContext(local,id,request);
+    const first=await invoke(owner,"QA memory");
+    assert.equal(first.provider,"GEMINI");
+    assert.equal(first.remaining,28);
+    const [originalUsage]=await entries(owner);
+    now+=2000;
+    const replay=await invoke(owner,"QA memory");
+    assert.equal(replay.provider,"GEMINI");
+    assert.equal(replay.remaining,28);
+    const records=await entries(owner);
+    assert.equal(records.length,1);
+    assert.equal(records[0].id,originalUsage.id);
+    assert.equal(records[0].requestHash,originalUsage.requestHash);
+    assert.equal(records[0].credits,2);
+    memory.content.value="Kotlin";
+    const changed=await invoke(owner,"QA memory");
+    assert.equal(changed.provider,"GEMINI");
+    assert.equal(changed.remaining,26);
+    assert.equal((await entries(owner)).length,2);
+  } finally {
+    adapter.buildJiaContext=original;
+  }
+});

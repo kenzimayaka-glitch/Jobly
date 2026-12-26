@@ -196,14 +196,52 @@ export async function POST(request: NextRequest) {
       );
     }
     if (idempotency.existing) {
+      // The key identifies the order, not a permanent invitation to pay.
+      // Recheck its owner, subscription, immutable SMS snapshot and payment.
       const previous = idempotency.existing.response;
-      if (smsCheckout && previous?.checkout) {
-        const current = buildPaymentSmsUssd(smsCheckout.provider, Number(previous.checkout.amount), smsCheckout);
-        if (previous.checkout.provider !== current.provider || previous.checkout.paymentCode !== current.paymentCode ||
-            previous.checkout.merchantAccount !== current.merchantAccount)
-          return jsonError("Coordonnées de paiement modifiées. Actualisez votre commande.", 409, "PAYMENT_SMS_CONFIG_CHANGED");
-      }
-      return NextResponse.json(previous, { status: idempotency.existing.statusCode });
+      const paymentId = previous?.payment?.id;
+      const subscriptionId = previous?.subscription?.id;
+      const stale = () => jsonError(
+        "Cette commande a changé. Ne payez pas à nouveau. Rechargez votre abonnement.",
+        409, "PAYMENT_STATE_CHANGED",
+      );
+      if (!smsCheckout || !paymentId || !subscriptionId || !previous?.checkout ||
+          previous.checkout.paymentReference !== paymentId || previous.payment.subscriptionId !== subscriptionId ||
+          previous.subscription.productType !== productType || previous.subscription.requestedPlan !== planCode ||
+          previous.payment.userId !== user.id || previous.payment.amount !== previous.checkout.amount ||
+          previous.payment.payerPhone !== normalizedPayerPhone || previous.checkout.payerPhone !== normalizedPayerPhone)
+        return stale();
+
+      const [subscriptionResult, configResult] = await Promise.all([
+        supabase.from("Subscription").select("id")
+          .eq("id", subscriptionId).eq("userId", user.id).eq("productType", productType)
+          .eq("status", "PENDING").eq("planCode", planCode).eq("billingInterval", interval)
+          .eq("provider", providerName).eq("priceAmount", previous.payment.amount).eq("priceCurrency", "XAF")
+          .maybeSingle(),
+        supabase.from("PaymentSmsOrderConfig").select("merchantCode").eq("paymentId", paymentId).maybeSingle(),
+      ]);
+      if (subscriptionResult.error || configResult.error)
+        return jsonError("Vérification de la commande indisponible.", 503, "PAYMENT_STATE_UNAVAILABLE");
+      if (!subscriptionResult.data) return stale();
+
+      const current = buildPaymentSmsUssd(smsCheckout.provider, Number(previous.checkout.amount), smsCheckout);
+      if (configResult.data?.merchantCode !== smsCheckout.merchantCode ||
+          previous.checkout.provider !== current.provider || previous.checkout.paymentCode !== current.paymentCode ||
+          previous.checkout.ussdCode !== current.ussdCode || previous.checkout.merchantAccount !== current.merchantAccount)
+        return jsonError("Coordonnées de paiement modifiées. Actualisez votre commande.", 409, "PAYMENT_SMS_CONFIG_CHANGED");
+
+      // Read the payment last so settlement during configuration lookup also closes the replay.
+      const paymentResult = await supabase.from("Payment").select("id")
+        .eq("id", paymentId).eq("userId", user.id).eq("subscriptionId", subscriptionId)
+        .eq("idempotencyKey", idempotency.existing.key).eq("provider", providerName)
+        .eq("amount", previous.payment.amount).eq("currency", "XAF").eq("payerPhone", normalizedPayerPhone)
+        .eq("smsMerchantAccount", current.merchantAccount).eq("status", "PENDING").maybeSingle();
+      if (paymentResult.error)
+        return jsonError("Vérification du paiement indisponible.", 503, "PAYMENT_STATE_UNAVAILABLE");
+      if (!paymentResult.data) return stale();
+      return NextResponse.json(previous, {
+        status: idempotency.existing.statusCode, headers: { "Cache-Control": "private, no-store" },
+      });
     }
 
     if (body.quotedXaf !== undefined && body.quotedXaf !== productPrice(productType,planCode,interval))
@@ -297,7 +335,7 @@ export async function POST(request: NextRequest) {
         entitlementGranted: false,
       };
       await saveIdempotentResult(user.id, "/api/subscription", idempotency.key, idempotency.hash, 201, response);
-      return NextResponse.json(response, { status: 201 });
+      return NextResponse.json(response, { status: 201, headers: { "Cache-Control": "private, no-store" } });
     }
 
     throw new Error("PAYMENT_SMS_NOT_CONFIGURED");

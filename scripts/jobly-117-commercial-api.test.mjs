@@ -22,7 +22,7 @@ function fixture() {
   const tables={
     User:[{...talent,cvOriginalStoragePath:talent.authUserId+"/"+crypto.randomUUID()+".pdf",
       cvOriginalUploadedAt:"2026-01-02T10:30:00Z",cvOriginalFileName:"qa.pdf"},recruiter,other],
-    RecruiterJob:[],RecruiterProfile:[],Job:[],Application:[],jobly_direct_receipts:[],
+    RecruiterJob:[],RecruiterProfile:[],Job:[],JobHarvestCapture:[],Application:[],jobly_direct_receipts:[],
     Profile:[{userId:talent.id,headline:"QA"}],Experience:[],Skill:[],Education:[],
     Subscription:[],Payment:[],PaymentSmsProviderConfig:[],PaymentSmsDevice:[],
     PaymentSmsOrderConfig:[],IdempotencyKey:[],PaymentSmsReceipt:[],
@@ -76,7 +76,7 @@ function fixture() {
 
 test("R04 classic applications populate SQL NOT NULL fields and stay private before submission",async()=>{
   const {db,tables,handler}=fixture();
-  const {POST}=handler("applications","POST");
+  const {POST}=handler("applications","POST",["supabase/functions/_shared/job-freshness.ts","lib/applicationOffer.ts"]);
   const inbox=handler("recruiter/applications","GET");
   const decision=handler("recruiter/applications/[id]","PATCH");
   db.rpc=(name,args)=>({single:async()=>{

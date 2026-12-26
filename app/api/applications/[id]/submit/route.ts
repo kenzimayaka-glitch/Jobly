@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import PDFDocument from "pdfkit";
+import { ApplicationOfferError, checkApplicationOffer } from "../../../../../lib/applicationOffer";
 import { adminClient, ensureUser, getAuthUser } from "../../../../../lib/server-auth";
 import { checkWeeklyApplicationQuota } from "../../../../../lib/entitlements";
 import { decryptToken, encryptToken } from "../../../../../lib/candidateGmail";
@@ -138,7 +139,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (offerError) throw new Error(offerError.message);
     if (!offer) return NextResponse.json({ message: "L'offre n'est plus disponible." }, { status: 404 });
     const profile = (offer.applicationProfile && typeof offer.applicationProfile === "object" ? offer.applicationProfile : {}) as Record<string, unknown>;
-    const recipient = profileValue(profile, ["applicationEmail", "email", "recipientEmail", "recipient"]);
+    let unavailableReason: string | null = null;
+    if (application.status === "USER_REVIEW" || application.status === "PREPARED") {
+      try {
+        await checkApplicationOffer(supabase, table, offer);
+      } catch (error) {
+        if (!(error instanceof ApplicationOfferError)) throw error;
+        unavailableReason = error.message;
+      }
+    }
+    const recipient = unavailableReason ? null : profileValue(profile, ["applicationEmail", "email", "recipientEmail", "recipient"]);
     const company = application.jobId && offer.companyId ? ((await supabase.from("Company").select("name").eq("id", offer.companyId).maybeSingle()).data?.name || "l'entreprise") : (offer.companyName || "l'entreprise");
     const subject = profileValue(profile, ["subject", "emailSubject"]) || `Candidature — ${String(offer.title || "Offre Jobly")}`;
     return NextResponse.json({
@@ -146,6 +156,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       job: { title: offer.title, company, location: offer.location || null },
       channel: String(application.sourceType || "EMAIL"),
       recipient,
+      unavailableReason,
       subject,
     });
   } catch (error) {
@@ -192,7 +203,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!targetId) throw new Error("Cible de candidature manquante.");
     const { data: offer, error: offerError } = await supabase.from(table).select("*").eq("id", targetId).maybeSingle();
     if (offerError) throw new Error(offerError.message);
-    if (!offer) throw new Error("L'offre n'est plus disponible.");
+    await checkApplicationOffer(supabase, table, offer);
 
     const applicationProfile = (offer.applicationProfile && typeof offer.applicationProfile === "object" ? offer.applicationProfile : {}) as Record<string, unknown>;
     const requestedChannel = String(claimedApplication.sourceType || "").toUpperCase();
@@ -202,7 +213,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     const recipient = profileValue(applicationProfile, ["applicationEmail", "email", "recipientEmail", "recipient"]);
-    if (body?.expectedRecipient!==undefined && body.expectedRecipient!==recipient) throw new Error("Le destinataire a changé. Relisez votre candidature.");
+    if (body?.expectedRecipient!==undefined && body.expectedRecipient!==recipient) throw new ApplicationOfferError("Le destinataire a changé. Relisez votre candidature.", 409);
     if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new Error("L'offre ne fournit pas d'adresse email de candidature vérifiable.");
 
     const { data: gmail, error: gmailError } = await supabase.from("CandidateGmailConnection").select("*").eq("userId", user.id).maybeSingle();
@@ -222,6 +233,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const emailBody = candidateLetter || claimedApplication.letterText || `Bonjour,\n\nVeuillez trouver ci-joint ma candidature au poste de ${String(offer.title || "")} .\n\nCordialement,\n${String(user.displayName || user.firstName || "Candidat")}`;
     const filename = `CV-${String(offer.title || "Jobly").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 70) || "Jobly"}.pdf`;
     const cvPdf = await renderCvPdf(String(claimedApplication.tailoredCvText || "CV non disponible."));
+    // A publication or its destination can change during token refresh or PDF rendering.
+    const latest = await supabase.from(table).select("*").eq("id", targetId).maybeSingle();
+    if (latest.error) throw new Error("Impossible de vérifier l'offre avant envoi.");
+    await checkApplicationOffer(supabase, table, latest.data);
+    const currentProfile = latest.data.applicationProfile || {};
+    const latestRecipient = profileValue(currentProfile, ["applicationEmail", "email", "recipientEmail", "recipient"]);
+    if (latestRecipient !== recipient || latest.data.title !== offer.title ||
+        profileValue(currentProfile, ["subject", "emailSubject"]) !== profileValue(applicationProfile, ["subject", "emailSubject"])) {
+      throw new ApplicationOfferError("L'offre a changé. Relisez votre candidature.", 409);
+    }
     const sent = await sendGmail(accessToken, gmail.googleEmail, recipient, gmail.googleEmail, subject, emailBody, cvPdf, filename);
     emailSent = true;
 
@@ -235,6 +256,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (claimed && !emailSent && supabase && applicationId) {
       await supabase.from("Application").update({ status: previousStatus, updatedAt: new Date().toISOString() }).eq("id", applicationId).eq("status", "SUBMITTING");
     }
+    if (error instanceof ApplicationOfferError) return NextResponse.json({ message: error.message }, { status: error.status });
     return NextResponse.json({ message: error instanceof Error ? error.message : "Impossible d'envoyer la candidature." }, { status: 500 });
   }
 }

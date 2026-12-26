@@ -149,7 +149,7 @@ function fixture(user=talent){
     if(id==="pdfkit")return PDFDocument;
     const full=id.startsWith("@/")?resolve(root,id.slice(2)):resolve(dir,id);
     const file=relative(root,full);
-    assert.match(file,/^(?:lib|app\/api)\//);
+    if(file!=="supabase/functions/_shared/job-freshness")assert.match(file,/^(?:lib|app\/api)\//);
     if(Object.hasOwn(aliases,file))return aliases[file];
     if(loaded.has(file))return loaded.get(file);
     if(!cache.has(file)){
@@ -519,7 +519,7 @@ test("Consent, renewal, PDF construction, receipt and unchanged recruiter attach
   assert.equal((await grant(f)).get("gmail"),"connected");
   f.tables.CandidateGmailConnection[0].accessTokenExpiresAt="2001-01-01T00:00:00Z";
   f.captureOutbox=true;
-  const job={id:"r07",recruiterUserId:recruiter.id,title:"Software Engineer",description:"Kotlin TypeScript",
+  const job={id:"r07",status:"published",createdAt:new Date().toISOString(),applicationReady:true,recruiterUserId:recruiter.id,title:"Software Engineer",description:"Kotlin TypeScript",
     applicationProfile:{applicationEmail:recruiter.email}};
   f.tables.RecruiterJob.push(job);
   f.tables.Application.push({id:"draft",userId:talent.id,status:"USER_REVIEW",sourceType:"EMAIL",recruiterJobId:job.id,

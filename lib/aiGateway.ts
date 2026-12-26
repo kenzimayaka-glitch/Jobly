@@ -34,7 +34,9 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
   const plan:AiPlan=await getActivePlanCode(sb,user.id,product);
   const cost=AI_OPERATION_COST[op],quota=AI_CREDITS_BY_PLAN[plan];
   const safeInput=sanitizeInput(op,input);
-  const built=await buildJiaContext(sb,user.id,{operation:op,input:safeInput});
+  // ai-core v11 verifies the same memory snapshot sent in the request.
+  // Keep the snapshot stable across retries without dropping observed changes.
+  const built=await buildJiaContext(sb,user.id,{operation:op,input:safeInput,memoryConfidence:"observed"});
   if(built.error||!built.context)return {ok:false,status:500,message:"Contexte J’IA indisponible."};
   const context=built.context;
   // The context also reads consent. Stop if it changed while loading.

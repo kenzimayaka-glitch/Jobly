@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildCareerBrainContext, type CareerBrainContext } from "@/lib/careerBrain";
 
-export type JiaContextInput={operation:string;input?:Record<string,unknown>};
+export type JiaContextInput={
+  operation:string;
+  input?:Record<string,unknown>;
+  memoryConfidence?:"observed"|"decayed";
+};
 export type JiaContext={profile:Record<string,unknown>;skills:Array<Record<string,unknown>>;experiences:Array<Record<string,unknown>>;education:Array<Record<string,unknown>>;memory:Array<Record<string,unknown>>;behavior:{consented:boolean;eventCount:number;eventTypes:Record<string,number>;paths:Array<{path:string;count:number}>;recent:Array<{eventType:string;path:string|null;occurredAt:string;durationMs:number|null}>;lastActivityAt:string|null};gaps:string[];readiness:number;nextBestAction:string;careerBrain:CareerBrainContext;input:Record<string,unknown>;requestedModule:string};
 
 const redact=(value:unknown)=>String(value??"").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]").replace(/(?:\+?\d[\d\s().-]{7,}\d)/g,"[phone]").slice(0,4000);
@@ -26,7 +30,11 @@ export async function buildJiaContext(sb:SupabaseClient,userId:string,request:Ji
   const education=(educationResult.data||[]).map((x:any)=>({institution:redact(x.institution),degree:redact(x.degree),field:redact(x.field),startDate:x.startDate,endDate:x.endDate}));
   const memory=(memoryResult.data||[]).map((x:any)=>({
     category:redact(x.memory_type),key:redact(x.content?.key||x.id),value:x.content||{},
-    confidence:decayedConfidence(Number(x.confidence||0),x.last_seen_at),
+    // For metered calls, preserve the stored observation and its timestamp.
+    // A wall-clock adjustment would make an unchanged request look new.
+    confidence:request.memoryConfidence==="observed"
+      ? Math.max(0,Math.min(1,Number(x.confidence)||0))
+      : decayedConfidence(Number(x.confidence||0),x.last_seen_at),
     source:redact(x.source),lastObservedAt:x.last_seen_at,
     importance:Number(x.importance||0.5),relevance:Number(x.relevance||0.5),storageKind:x.storage_kind,
   }));
