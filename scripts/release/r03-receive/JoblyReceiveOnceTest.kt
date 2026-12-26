@@ -29,7 +29,7 @@ class JoblyReceiveOnceTest {
 
     @Test fun isolatedReceiptAndRemoval() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
-        check(BuildConfig.DEBUG && Build.VERSION.SDK_INT == 35 && Build.HARDWARE in setOf("ranchu", "goldfish"))
+        check(BuildConfig.DEBUG && Build.VERSION.SDK_INT == 33 && Build.HARDWARE in setOf("ranchu", "goldfish"))
         check(context.packageName == "com.jobly.android" && JoblyPush.enabled(context) && JoblyPush.permitted(context))
         val folder = context.filesDir
         fun stage(value: String) { File(folder, "probe.stage").writeText(value) }

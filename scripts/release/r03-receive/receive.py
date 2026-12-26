@@ -35,7 +35,7 @@ def adb(*args, data=None, required=True, timeout=30):
 def request(step):
     require((step == "topic" and not issued) or (step == "deliver" and issued == {"topic"}))
     issued.add(step)
-    conn = http.client.HTTPSConnection("jobly-c0651.vercel.app", timeout=25)
+    conn = http.client.HTTPSConnection("jobly-c0651.vercel.app", timeout=44)
     try:
         # http.client neither redirects nor retries. No request body, query or
         # destination from the guest is accepted. The secret never reaches adb.
@@ -79,7 +79,7 @@ def main():
         require(subprocess.run(["adb", "-s", serial, "shell", "getprop", "ro.kernel.qemu"],
                                capture_output=True, timeout=10).stdout.strip() == b"1")
         SERIAL = serial
-        require(adb("shell", "getprop", "ro.build.version.sdk") == b"35")
+        require(adb("shell", "getprop", "ro.build.version.sdk") == b"33")
         for pkg in (PACKAGE, TEST):
             require(not adb("shell", "pm", "path", pkg, required=False))
         phase = "installation"

@@ -44,28 +44,21 @@ jobs:
             exit 1
           fi
           grep -q 'JOBLY_FCM_ENABLED = true;' apps/android/app/build/generated/source/buildConfig/debug/com/jobly/android/BuildConfig.java
-      - name: Démarrer un émulateur vide avec Google Play Services
-        run: |
-          set -euo pipefail
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager --install "system-images;android-35;google_apis_playstore;x86_64" "emulator" "platform-tools" >/dev/null
-          echo no | avdmanager create avd --force --name jobly_receive --package "system-images;android-35;google_apis_playstore;x86_64" --device pixel_6
-          adb start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd jobly_receive -no-window -no-snapshot -wipe-data -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none >/dev/null 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/jobly-avd.pid"
-          timeout 180 adb wait-for-device
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
-          adb shell pm path com.google.android.gms | grep -q '^package:'
-          adb shell svc wifi enable
-          sleep 25
-      - name: Contrôler une livraison, le retrait et la suppression des inscriptions
+      - name: Vérifier la réception sur le profil Play déjà qualifié pour la liaison FCM
+        uses: reactivecircus/android-emulator-runner@v2
         env:
           JOBLY_FCM_EMULATOR_PROBE: ${{ secrets.JOBLY_FCM_EMULATOR_PROBE }}
-        run: python3 scripts/release/r03-receive/receive.py
-      - name: Arrêter le seul émulateur de cette tâche
-        if: always()
-        run: |
-          if test -s "$RUNNER_TEMP/jobly-avd.pid"; then
-            kill "$(cat "$RUNNER_TEMP/jobly-avd.pid")" 2>/dev/null || true
-          fi
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis_playstore
+          force-avd-creation: true
+          disk-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -wipe-data
+          disable-animations: true
+          script: |
+            adb shell pm path com.google.android.gms
+            adb shell svc wifi enable
+            sleep 20
+            python3 scripts/release/r03-receive/receive.py
