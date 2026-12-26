@@ -13,6 +13,7 @@ url='https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.13
 for ext in pom jar; do
   curl --proto '=https' --retry 3 -fsSL "$url.$ext" -o "apksig.$ext"
 done
+echo 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89  apksig.jar' | sha256sum -c -
 grep -qi Apache apksig.pom
 cp /usr/share/common-licenses/Apache-2.0 LICENSE-apksig.txt
 sha256sum apksig.jar apksig.pom LICENSE-apksig.txt | tee SHA256SUMS
