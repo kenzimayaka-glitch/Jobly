@@ -1,3 +1,13 @@
+# 26/12/2026 — JOBLY Android · Candidat 0.1.1 (2)
+
+[Décision et preuves par réserve](docs/design/JOBLY-REPRISE-20261226.md) · [Contrôles complémentaires](docs/design/JOBLY-117-COMPLEMENT-20261226.md) · [Registre de référence des 117 destinations](docs/design/JOBLY-117-AUDIT-20261225.md)
+
+**Diffusion commerciale suspendue.** Branche `qa/jobly-commercial-20261225`. Sources Android `369ce06d`, serveur candidat `86de7800`, production `8a54e627`. Les 273 tests Android, 35 scénarios ciblés, 318 contrôles serveur et 44 essais d’API ont réussi dans leurs périmètres. Leurs résultats ne s’additionnent pas. Firebase a validé la liaison et la révocation sur comptes isolés. Le kit privé contient l’APK non signé et le programme local attaché au certificat éditeur.
+
+R05 et R09 sont validées pour la qualification technique. R01, R02, R04, R06, R07 et R08 restent partielles. R03 requiert l’émetteur dédié et R10 la signature officielle. R11 reste le contrôle sur téléphone. Les deux changements de schéma et le serveur candidat doivent encore être autorisés et appliqués. Aucun paiement, envoi distant ou lancement commercial.
+
+## Historique
+
 # 25/12/2026 — JOBLY Android • Diffusion commerciale suspendue
 
 [Décision et preuves par réserve](docs/design/JOBLY-CLOTURE-20261225.md) · [Registre des 117 destinations](docs/design/JOBLY-117-QA-20261224.md)

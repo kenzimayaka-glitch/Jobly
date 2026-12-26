@@ -1,0 +1,53 @@
+name: Jobly • Registre du 26 décembre, captures et décision de diffusion
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - 'docs/design/JOBLY-REPRISE-20261226.md'
+      - 'docs/design/JOBLY-117-COMPLEMENT-20261226.md'
+      - '.github/workflows/jobly-20261226.yml'
+      - 'scripts/release/report-20261226/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CAPTURES_SHA: 7ebc2667af9450c71acb0c568c107eb059f0cf92
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 18
+      - name: Vérifier les sources qualifiées et les résultats des campagnes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir private
+          git diff --exit-code 369ce06dc033fa8acdc19d68c4e5543ecf14589d HEAD -- apps/android
+          git diff --exit-code 86de7800c0198d2bd1cd3549a51c2abd2f498236 HEAD -- app lib components public package.json pnpm-lock.yaml supabase
+          for id in $(jq -r '.[][0]' scripts/release/report-20261226/runs.json | sort -u); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -er --arg repo "$GITHUB_REPOSITORY" 'select(.conclusion=="success" and .repository.full_name==$repo and .head_branch=="qa/jobly-commercial-20261225") | [.id,.head_sha,.conclusion]|@tsv'
+          done
+          gh run download 51916371737 -n JOBLY-R08-extra-API35 --dir private/shots
+          (cd private/shots && zip -0q ../screens.zip manifest.json *.png)
+      - name: Relire les 117 destinations et les 22 empreintes PNG
+        run: python3 scripts/release/report-20261226/handout.py
+      - name: Vérifier la lecture hors ligne, les filtres et la galerie sur téléphone et ordinateur
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reader"
+          "$RUNNER_TEMP/reader/bin/pip" install -q playwright==1.55.0
+          "$RUNNER_TEMP/reader/bin/python" scripts/release/report-20261226/check.py private/Jobly-Recette-20261226.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-Recette-20261226
+          path: |
+            private/Jobly-Recette-20261226.html
+            private/report-*.png
+          retention-days: 7
+          if-no-files-found: error

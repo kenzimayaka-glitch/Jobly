@@ -1,0 +1,86 @@
+{
+  "pages": [
+    51913215232,
+    "Actions Android"
+  ],
+  "res": [
+    51914565458,
+    "Parcours Android"
+  ],
+  "api": [
+    51914908509,
+    "API et SQL"
+  ],
+  "tb": [
+    51912713225,
+    "TalkBack"
+  ],
+  "signup": [
+    51912677515,
+    "Inscription"
+  ],
+  "details": [
+    51913976357,
+    "Fiches"
+  ],
+  "reg": [
+    51913976343,
+    "Inscription Firebase"
+  ],
+  "bind": [
+    51913976805,
+    "Liaison et révocation"
+  ],
+  "display": [
+    51913976442,
+    "Affichage local"
+  ],
+  "races": [
+    51914908501,
+    "Concurrence"
+  ],
+  "extra": [
+    51916371737,
+    "Captures"
+  ],
+  "hero": [
+    51916371737,
+    "Contraste et accueil"
+  ],
+  "rc": [
+    51914565489,
+    "Candidat optimisé"
+  ],
+  "full": [
+    51914565468,
+    "Campagne Android"
+  ],
+  "types": [
+    51914908516,
+    "Contrôles et compilation"
+  ],
+  "contracts": [
+    51914908515,
+    "Contrats du serveur"
+  ],
+  "register": [
+    51914908534,
+    "Registre"
+  ],
+  "access": [
+    51912677495,
+    "Paramètres accessibles"
+  ],
+  "local": [
+    51915601625,
+    "Signature hors ligne"
+  ],
+  "momo": [
+    51913215307,
+    "Mobile Money"
+  ],
+  "video": [
+    51913976404,
+    "Vidéos Android"
+  ]
+}
