@@ -147,7 +147,8 @@ class TalentFileDoorsTest {
         val row = JSONObject().put("id","event61")
         show { session -> EventInfo(session, row, language) { fail("Unexpected session expiry") } }
         visible("Salle QA")
-        visible("PHYSICAL")
+        visible("En présentiel")
+        ui.onNodeWithText("PHYSICAL").assertDoesNotExist()
         visible("Collectif QA")
         visible("https://example.test/inscription")
         visible("14 janvier 2027")

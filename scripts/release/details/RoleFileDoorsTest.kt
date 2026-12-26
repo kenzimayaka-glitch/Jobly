@@ -99,6 +99,9 @@ class RoleFileDoorsTest {
         val row=mutableStateOf(JSONObject().put("id","ac1"))
         show{ManagedAccount(t,session,row.value,expired)}
         visible("Atlas QA")
+        visible("Partner")
+        visible("Active")
+        ui.onNodeWithText("ACTIVE").assertDoesNotExist()
         visible("Douala")
         ui.runOnIdle{row.value=JSONObject().put("id","ac2")}
         visible("No response available. Check your connection.")

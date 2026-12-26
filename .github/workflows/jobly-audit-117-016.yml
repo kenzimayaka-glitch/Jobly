@@ -2,7 +2,7 @@ name: Jobly • 117 destinations et captures Android 0.1.6
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-audit-117-016.yml', 'scripts/release/render016/**']
+    paths: ['.github/workflows/jobly-audit-117-016.yml', 'scripts/release/render016/**', 'scripts/release/details/*DoorsTest.kt']
   workflow_dispatch:
 permissions:
   contents: read

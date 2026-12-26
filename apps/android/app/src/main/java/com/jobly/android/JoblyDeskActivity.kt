@@ -612,7 +612,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         Desk.SPACES->if(r.optBoolean("enabled"))t("Actif","Active") else t("Inactif","Inactive")
                         Desk.MATCH->r.field("matchPercent").let{if(it.isBlank())"" else t("Compatibilité","Match")+" · "+it+" %"}
                         Desk.ALERTS->deskLocalDate(r.field("createdAt"),t,showTime=false)
-                        else->listOf("companyName","jobTitle","location","headline","accountType").map{r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
+                        else->listOf("companyName","jobTitle","location","headline","accountType").map{if(it=="accountType")partnerTypeLabel(r.field(it),t) else r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
                     }
                     if(secondary.isNotBlank())Text(secondary)
                     if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
@@ -653,6 +653,14 @@ internal fun partnerKycLabel(code:String,t:DeskLanguage)=when(code.trim().upperc
 }
 
 private fun partnerTypeLabel(code:String,t:DeskLanguage)=when(code){
+    "PARTNER"->t("Partenaire","Partner")
+    "RECRUITER"->t("Recruteur","Recruiter")
+    "TALENT"->"Talent"
+    "ADMIN"->t("Administrateur","Administrator")
+    "MOBILITY_PARTNER"->t("Prestataire mobilité","Mobility provider")
+    "FINANCE"->t("Financement","Financing")
+    "HOUSING"->t("Logement","Housing")
+    "TRANSPORT"->"Transport"
     "BRAND_AMBASSADOR"->t("Ambassadeur de marque","Brand ambassador")
     "BUSINESS"->t("Entreprise","Business")
     "INSTITUTION"->t("Institution","Institution")
@@ -1256,11 +1264,11 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.CV->{
                 val profile=data.optJSONObject("profile")
-                Text(data.optJSONObject("user")?.field("displayName").orEmpty(),style=MaterialTheme.typography.titleLarge)
-                Text(profile?.field("headline").orEmpty())
-                Text(profile?.field("summary").orEmpty())
+                data.optJSONObject("user")?.field("displayName")?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.titleLarge)}
+                profile?.field("headline")?.takeIf{it.isNotBlank()}?.let{Text(it)}
+                profile?.field("summary")?.takeIf{it.isNotBlank()}?.let{Text(it)}
                 for((key,label) in mapOf("experiences" to t("Expériences","Experience"),"education" to t("Formation","Education"),"skills" to t("Compétences","Skills"))){
-                    Text(label,style=MaterialTheme.typography.titleMedium)
+                    Text(label,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
                     val entries=data.optJSONArray(key)
                     if(entries==null)Text(missing)
                     else if(entries.length()==0)Text(t("Aucun élément","No entries"))
@@ -1607,7 +1615,12 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     if(error.isNotBlank())DeskNotice(error)
     event?.let{e->
         NamedValue(t("Lieu","Venue"),e.field("venue"))
-        NamedValue("Mode",e.field("mode"))
+        NamedValue("Mode",when(val mode=e.field("mode")){
+            "PHYSICAL","IN_PERSON"->t("En présentiel","In person")
+            "ONLINE","VIRTUAL"->t("En ligne","Online")
+            "HYBRID"->t("Hybride","Hybrid")
+            else->mode.replace('_',' ')
+        })
         NamedValue(t("Organisateur","Organizer"),e.field("organizerName"))
         NamedValue(t("Inscription","Registration"),e.field("registrationUrl"))
         DeskEventRegistration(e,t,session,expired)
@@ -2138,8 +2151,8 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     else if(account==null)LinearProgressIndicator()
     account?.let{a->
         NamedValue(t("Organisation","Organization"),a.field("organizationName"))
-        NamedValue(t("Compte","Account"),a.field("accountType"))
-        NamedValue(t("État","Status"),a.field("status"))
+        NamedValue(t("Compte","Account"),partnerTypeLabel(a.field("accountType"),t))
+        NamedValue(t("État","Status"),statusLabel(a.field("status"),t))
         NamedValue(t("Ville","City"),a.field("city"))
         NamedValue(t("Pays","Country"),a.field("country"))
         NamedValue(t("Créé le","Created"),deskLocalDate(a.field("createdAt"),t,showTime=false))

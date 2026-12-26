@@ -72,7 +72,9 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
             when(category){
                 "public"->{
                     Text(d.field("companyName"),style=MaterialTheme.typography.titleLarge)
-                    Text(d.field("city")+" · "+d.field("stage")+" · v"+d.field("version"))
+                    val info=listOf(d.field("city"),d.field("stage"),d.field("version").let{if(it.isBlank())"" else "v"+it}).filter{it.isNotBlank()}
+                    if(info.isNotEmpty())Text(info.joinToString(" · "))
+                    if(d.rows("posts").isEmpty())Text(t("Aucun poste publié.","No published positions."))
                     d.rows("posts").forEach{post->
                         Text(post.field("title"),style=MaterialTheme.typography.titleMedium)
                         post.strings("entries").forEachIndexed{i,name->Text((i+1).toString()+". "+name)}
@@ -95,7 +97,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                 }
                 "shared"->{
                     Text(d.field("title"),style=MaterialTheme.typography.titleLarge)
-                    Text(t("Fin du partage","Sharing expires")+" · "+deskLocalDate(d.field("shareExpiresAt"),t,showTime=false))
+                    deskLocalDate(d.field("shareExpiresAt"),t,showTime=false).takeIf{it.isNotBlank()}?.let{Text(t("Fin du partage","Sharing expires")+" · "+it)}
                     Text(readableOutput(d.opt("payload")))
                 }
                 "recruiter"->{
@@ -105,7 +107,8 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                     else for(i in 0 until entries.length()){
                         val row=entries.optJSONObject(i)?:continue
                         HorizontalDivider()
-                        Text(row.field("name")+" · "+row.field("matchPercent")+" %")
+                        val score=row.field("matchPercent").toFloatOrNull()?.takeIf{it in 0f..100f}
+                        Text(row.field("name")+if(score==null)"" else " · "+row.field("matchPercent")+" %")
                         Text(row.field("headline"))
                         Text(row.strings("skills").joinToString(" · "))
                     }
