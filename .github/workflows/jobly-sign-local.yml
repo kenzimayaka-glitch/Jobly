@@ -28,21 +28,21 @@ jobs:
       - name: Tester un APK minimal et une identité éphémère sans secret éditeur
         run: bash scripts/release/jobly-local/verify.sh
       - name: Lire la référence du candidat désigné
-        if: inputs.package_candidate == true
+        if: inputs.package_candidate == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[package-jobly]'))
         id: candidate
         run: |
           set -euo pipefail
           id=$(jq -er '.runId|select(test("^[0-9]+$"))' scripts/release/jobly-local/candidate.json)
           echo "run=$id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
-        if: inputs.package_candidate == true
+        if: inputs.package_candidate == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[package-jobly]'))
         with:
           name: Jobly-Firebase-RC-metadata
           run-id: ${{ steps.candidate.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/jobly-preflight
       - name: Lier le programme hors ligne aux empreintes vérifiées du candidat et de l’éditeur
-        if: inputs.package_candidate == true
+        if: inputs.package_candidate == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[package-jobly]'))
         run: |
           set -euo pipefail
           src="$PWD/scripts/release/jobly-local"
@@ -50,7 +50,7 @@ jobs:
           jq -e --slurpfile pinned "$src/candidate.json" '
             .commit==$pinned[0].commit and .runId==$pinned[0].runId and
             .unsignedApkSha256==$pinned[0].sha256 and .package=="com.jobly.android" and
-            .versionName=="0.1.2" and .versionCode==3 and .preflight=="passed" and
+            .versionName=="0.1.3" and .versionCode==4 and .preflight=="passed" and
             .publisherSigned==false and .distributionApproved==false and .matchingApplicationContents==true
           ' "$meta"
           pin=$(jq -er '.expectedPublisherSha256|select(test("^[a-f0-9]{64}$"))' "$meta")
