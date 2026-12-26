@@ -1,3 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient, ensureUser, getAuthUser } from "../../../../../lib/server-auth";
-export async function GET(req:NextRequest){try{const auth=await getAuthUser(req);if(!auth)return NextResponse.json({message:"Session requise."},{status:401});const sb=adminClient(),me=await ensureUser(sb,auth);if(me.role!=="RECRUITER"&&me.role!=="ADMIN")return NextResponse.json({message:"Espace recruteur requis."},{status:403});const id=new URL(req.url).searchParams.get("userId");if(!id)return NextResponse.json({message:"Talent manquant."},{status:400});const p=await sb.from("Profile").select("userId,firstName,lastName,headline,summary,location,targetRoles,publicDiscoverable").eq("userId",id).eq("publicDiscoverable",true).maybeSingle();if(p.error)throw new Error(p.error.message);if(!p.data)return NextResponse.json({message:"Profil public introuvable."},{status:404});const [u,e,s]=await Promise.all([sb.from("User").select("displayName,profilePhotoUrl,executiveSummary,portfolioBusiness,advertisingVideoUrl,pitchVideoUrl,pitchVideoDurationMs").eq("id",id).single(),sb.from("Experience").select("title,company,startDate,endDate,description").eq("userId",id).order("startDate",{ascending:false}),sb.from("Skill").select("name,level").eq("userId",id).order("name")]);if(u.error||e.error||s.error)throw new Error((u.error||e.error||s.error)?.message||"Erreur");return NextResponse.json({profile:p.data,user:u.data,experiences:e.data||[],skills:s.data||[]});}catch(e){return NextResponse.json({message:e instanceof Error?e.message:"Impossible de charger le profil."},{status:500});}}
+import { publicationHeaders } from "@/lib/talentPublication";
+
+export async function GET(request: NextRequest) {
+  const json = (body: unknown, status = 200) =>
+    NextResponse.json(body, { status, headers: publicationHeaders });
+  const hidden = () => json({ message: "Profil public introuvable." }, 404);
+  try {
+    const auth = await getAuthUser(request);
+    if (!auth) return json({ message: "Session requise." }, 401);
+    const db = adminClient();
+    const me = await ensureUser(db, auth);
+    if (me.role !== "RECRUITER" && me.role !== "ADMIN") {
+      return json({ message: "Espace recruteur requis." }, 403);
+    }
+    const id = new URL(request.url).searchParams.get("userId");
+    if (!id) return json({ message: "Talent manquant." }, 400);
+    const visible = await db.from("Profile").select("userId").eq("userId", id)
+      .eq("publicDiscoverable", true).maybeSingle();
+    if (visible.error) throw visible.error;
+    if (!visible.data) return hidden();
+    const [user, experiences, skills] = await Promise.all([
+      db.from("User")
+        .select("displayName,profilePhotoUrl,executiveSummary,portfolioBusiness,advertisingVideoUrl,pitchVideoUrl,pitchVideoDurationMs")
+        .eq("id", id).single(),
+      db.from("Experience").select("title,company,startDate,endDate,description")
+        .eq("userId", id).order("startDate", { ascending: false }),
+      db.from("Skill").select("name,level").eq("userId", id).order("name"),
+    ]);
+    if (user.error || experiences.error || skills.error) throw new Error("Données indisponibles");
+    const profile = await db.from("Profile")
+      .select("userId,firstName,lastName,headline,summary,location,targetRoles,publicDiscoverable")
+      .eq("userId", id).eq("publicDiscoverable", true).maybeSingle();
+    if (profile.error) throw profile.error;
+    if (!profile.data) return hidden();
+    return json({ profile: profile.data, user: user.data, experiences: experiences.data, skills: skills.data });
+  } catch {
+    return json({ message: "Impossible de charger le profil." }, 500);
+  }
+}

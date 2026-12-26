@@ -82,21 +82,38 @@ export async function getGmailAccessToken(req: NextRequest) {
   if (expiresAt > Date.now() + 60_000) return { token: decryptToken(connection.encryptedAccessToken), context };
   if (!connection.encryptedRefreshToken) throw new Error("La session Gmail a expiré. Reconnecte Gmail.");
 
+  if (!connection.updatedAt || !connection.connectedAt) {
+    throw new RecruiterGmailAccessError("Reconnexion Gmail requise.", 409);
+  }
   const { clientId, clientSecret } = googleClientCredentials();
   const refreshToken = decryptToken(connection.encryptedRefreshToken);
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }),
+    cache: "no-store",
+    redirect: "error",
   });
-  const refreshed = await response.json();
-  if (!response.ok || !refreshed.access_token) throw new Error("Impossible de renouveler l'accès Gmail. Reconnecte Gmail.");
+  const refreshed = await response.json().catch(() => null);
+  const lifetime = Number(refreshed?.expires_in ?? 3600);
+  if (!response.ok || typeof refreshed?.access_token !== "string" || !refreshed.access_token.trim() ||
+      !Number.isSafeInteger(lifetime) || lifetime <= 0 || lifetime > 86400) {
+    throw new RecruiterGmailAccessError("Impossible de renouveler l'accès Gmail. Reconnecte Gmail.", 502);
+  }
 
-  await context.supabase.from("RecruiterGmailConnection").update({
+  // Consent may have been withdrawn, replaced, or refreshed by another tab
+  // while Google was responding. Attach the new token only to this revision.
+  const saved = await context.supabase.from("RecruiterGmailConnection").update({
     encryptedAccessToken: encryptToken(refreshed.access_token),
-    accessTokenExpiresAt: new Date(Date.now() + Number(refreshed.expires_in || 3600) * 1000).toISOString(),
+    accessTokenExpiresAt: new Date(Date.now() + lifetime * 1000).toISOString(),
     updatedAt: new Date().toISOString(),
-  }).eq("recruiterUserId", context.user.id);
+  }).eq("recruiterUserId", context.user.id)
+    .eq("connectedAt", connection.connectedAt).eq("updatedAt", connection.updatedAt)
+    .select("recruiterUserId").maybeSingle();
+  if (saved.error) throw new RecruiterGmailAccessError("Enregistrement Gmail indisponible.", 503);
+  if (saved.data?.recruiterUserId !== context.user.id) {
+    throw new RecruiterGmailAccessError("La liaison Gmail a changé. Actualisez son état.", 409);
+  }
   return { token: refreshed.access_token as string, context };
 }
 

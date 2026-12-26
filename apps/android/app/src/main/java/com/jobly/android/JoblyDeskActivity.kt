@@ -48,6 +48,10 @@ internal class JoblyDeskActivity: ComponentActivity(){
             intent.clipData=null
         }
         intent.data=null
+        if(incoming?.gmailStatus==true && GmailBrowserReturn.returnToCaller(this)){
+            finish()
+            return
+        }
         val motion=android.provider.Settings.Global.getFloat(contentResolver,android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
         setContent { AlphaDesignTheme("system",motion=motion){ CompositionLocalProvider(LocalSelectedField provides selectedField){JoblyDesk(entry=incoming,onExit={finish()})} } }
     }
@@ -172,7 +176,7 @@ internal class DeskLanguage(val english:Boolean){
                 Text(t("Cette action nécessite un compte talent.","This action requires a talent account."))
                 TextButton(onClick={request?.cancel()}){Text(t("Retour","Back"))}
             }
-        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty()){expired->
+        }else DeskWorkspace(session,t,{en=!en},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty(),launch?.gmailStatus==true){expired->
             JoblyPush.clearLocal(context)
             scope.launch {
                 if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
@@ -194,7 +198,7 @@ private class JobFeedOptions(var term:String="",var alphabetical:Boolean=false)
 private val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
 private val LocalJobPosting = compositionLocalOf { "" }
 
-@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,posting:String="",logout:(Boolean)->Unit){
+@Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,posting:String="",startGmail:Boolean=false,logout:(Boolean)->Unit){
     if(session.institutionOnly){
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
@@ -229,7 +233,13 @@ private val LocalJobPosting = compositionLocalOf { "" }
         return
     }
     var pendingPosting by remember(session.owner){ mutableStateOf(if(session.role=="talent")posting else "") }
-    var history by remember{mutableStateOf(if(pendingPosting.isNotBlank() && Desk.SHARE_JOB in routes)listOf(home,Desk.SHARE_JOB) else if(startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS)listOf(home,Desk.ALERTS) else if(startJobs && session.role=="talent" && Desk.JOBS in routes)listOf(home,Desk.JOBS) else listOf(home))}
+    var history by remember{mutableStateOf(when{
+        pendingPosting.isNotBlank() && Desk.SHARE_JOB in routes -> listOf(home,Desk.SHARE_JOB)
+        startAlerts && Desk.ALERTS in routes && home!=Desk.ALERTS -> listOf(home,Desk.ALERTS)
+        startJobs && session.role=="talent" && Desk.JOBS in routes -> listOf(home,Desk.JOBS)
+        startGmail && session.role=="talent" && Desk.GMAIL in routes -> listOf(home,Desk.GMAIL)
+        else -> listOf(home)
+    })}
     val page=history.last()
     LaunchedEffect(page){if(page!=Desk.SHARE_JOB)pendingPosting=""}
     var menu by remember{mutableStateOf(false)}
@@ -573,7 +583,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     TextButton(enabled=current.optBoolean("hasMore"),onClick={number++;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
                 }
             }
-        }else item{DeskSummary(page,current,t,open,session,saving,write,expired)}
+        }else item{DeskSummary(page,current,t,open,session,saving,write,expired){revision++}}
         if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE || page==Desk.ACCOUNTS || page==Desk.PAY) && current.optJSONObject("pagination")!=null)item{
             val paging=current.getJSONObject("pagination")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -1083,7 +1093,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
 }
 
-@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit){
+@Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit,refresh:()->Unit){
     val missing=t("Indisponible","Unavailable")
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
         when(page){
@@ -1310,6 +1320,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Desk.COMPANY->data.optJSONObject("profile")?.let{EditProfile(true,it,t,session,busy,write)}?:Text(missing)
             Desk.GMAIL->{
                 val linked=data.opt("connected") as? Boolean
+                val browserReturn=rememberGmailReturn(session,refresh)
                 val context=androidx.compose.ui.platform.LocalContext.current
                 val scope=rememberCoroutineScope()
                 var waiting by remember{mutableStateOf(false)}
@@ -1327,8 +1338,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     }
                     false->{
                         Text(t("Aucun compte connecté","No connected account"))
-                        Text(t("Autorisez l’envoi depuis votre adresse Gmail dans le navigateur, puis revenez ici et appuyez sur Actualiser.",
-                            "Allow sending from your Gmail address in the browser, then return here and tap Refresh."))
+                        Text(t("Autorisez l’envoi depuis votre adresse Gmail dans le navigateur. Au retour, Jobly vérifiera la connexion. Si besoin, appuyez sur Actualiser.",
+                            "Allow sending from your Gmail address in the browser. Jobly checks the connection when you return. Tap Refresh if needed."))
                         Button(enabled=!busy && !waiting,onClick={
                             if(!waiting){
                                 waiting=true
@@ -1338,7 +1349,10 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                                         val consent=session.gmailConsent()
                                         val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(consent))
                                         intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
-                                        context.startActivity(intent)
+                                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        browserReturn?.start()
+                                        try{context.startActivity(intent)}
+                                        catch(e:Exception){browserReturn?.cancel();throw e}
                                     }catch(e:CancellationException){throw e}
                                     catch(e:android.content.ActivityNotFoundException){feedback=t("Navigateur indisponible.","Browser unavailable.")}
                                     catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else feedback=t.error(e)}

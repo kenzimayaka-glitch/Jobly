@@ -6,7 +6,8 @@ import org.json.JSONObject
 // Only retain the validated fields in memory. No remote call or submission on receipt.
 internal class NativeEntry(
     val page:String="", val share:String="", val referral:String="",
-    val offer:Pair<String,String>?=null, val jobs:Boolean=false,val alerts:Boolean=false, val posting:String=""
+    val offer:Pair<String,String>?=null, val jobs:Boolean=false,val alerts:Boolean=false, val posting:String="",
+    val gmailStatus:Boolean=false
 ){
     fun applyTo(session:JoblySession){
         if(!jobs || session.role!="talent" || session.institutionOnly)return
@@ -37,6 +38,12 @@ internal fun nativeEntry(raw:String?,base:String=BuildConfig.JOBLY_BASE_URL):Nat
     val path=url.rawPath
     when {
         path=="/jobs" && url.rawQuery==null -> NativeEntry(jobs=true)
+        // A callback can only request a status check. The client never imports
+        // a token or treats a query parameter as proof of consent.
+        path=="/jobs" && url.rawQuery in setOf(
+            "gmail=connected", "gmail=error&reason=access_denied",
+            "gmail=error&reason=oauth_failed", "gmail=error&reason=send_permission_required"
+        ) -> NativeEntry(gmailStatus=true)
         path.startsWith("/jobs/") || path.startsWith("/offre/") -> NativeEntry(offer=parseJobLink(raw,base),jobs=true)
         path=="/join" -> NativeEntry(page=path,referral=if(url.rawQuery==null)"" else referralFrom(raw,base))
         url.rawQuery==null && NativePublicPassContract.code(path)!=null -> NativeEntry(page=path)

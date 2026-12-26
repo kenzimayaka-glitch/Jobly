@@ -3,11 +3,20 @@ package com.jobly.android
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -43,6 +52,14 @@ internal fun proofFromLink(raw:String,recovery:Boolean,base:String=BuildConfig.J
     hash
 }.getOrNull()
 
+// Match normalizeRecoveryEmail in lib/recovery-policy.ts, including the
+// length limit. Never send a truncated version of a pasted email address.
+internal fun signupEmail(raw:String):String?{
+    val email=raw.trim().lowercase(Locale.ROOT)
+    return email.takeIf{it.length<=254 && it.none{ch->ch.isWhitespace() || ch.isISOControl()} &&
+        it.matches(Regex("[^@]+@[^@]+[.][^@]+"))}
+}
+
 /** Same rules as canonicalJoblyIdentifier, for new registrations only. */
 internal fun signupIdentifier(raw:String):String? {
     val name=Normalizer.normalize(raw.trim(),Normalizer.Form.NFKC).uppercase(Locale.ROOT)
@@ -60,10 +77,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     suspend fun start(address:String){
         clear()
         val ticket=generation
-        val normalized=address.trim().lowercase(java.util.Locale.ROOT)
-        require(normalized.length<=254 && normalized.contains('@'))
+        val normalized=requireNotNull(signupEmail(address))
         val reply=transport.request("/auth/android-signup","POST",JSONObject().put("action","start").put("email",normalized),"")
-        check(ticket==generation && reply.getBoolean("requested"))
+        check(ticket==generation && reply.opt("requested")==true)
         email=normalized
     }
     suspend fun confirm(otp:String,password:String,referral:String,accepted:Boolean){
@@ -133,10 +149,10 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     var issue by remember{mutableStateOf("")}
     var account by remember{mutableStateOf("")}
     val fields=remember{mutableStateMapOf<String,String>()}
-    var privacy by remember{mutableStateOf(false)}
+    var document by remember{mutableStateOf("")}
     DisposableEffect(enrollment){onDispose{enrollment.clear()}}
-    BackHandler{if(privacy)privacy=false else if(!busy)close()}
-    if(privacy){NativePublicPage("/legal/privacy",{privacy=false},Modifier.fillMaxSize(),t.english);return}
+    BackHandler{if(document.isNotEmpty())document="" else if(!busy)close()}
+    if(document.isNotEmpty()){NativePublicPage(document,{document=""},Modifier.fillMaxSize(),t.english);return}
     fun runTask(block:suspend ()->Unit){
         if(busy)return
         busy=true;issue=""
@@ -156,17 +172,28 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
-        Text(t("Créer un compte","Create account"),style=MaterialTheme.typography.headlineMedium)
+        Text(t("Créer un compte","Create account"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
-        if(issue.isNotBlank())Text(issue,color=MaterialTheme.colorScheme.error)
+        if(issue.isNotBlank())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
         if(busy)LinearProgressIndicator()
         when(stage){
             0->{
-                OutlinedTextField(email,{email=it.take(254)},Modifier.fillMaxWidth().testTag("native-signup-email"),label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy)
+                val validEmail=signupEmail(email)!=null
+                OutlinedTextField(email,{email=it;issue=""},Modifier.fillMaxWidth().testTag("native-signup-email"),
+                    label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy,
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),
+                    isError=email.isNotBlank() && !validEmail,
+                    supportingText={if(email.isNotBlank() && !validEmail)Text(t("Vérifiez votre adresse e-mail.","Check your email address."))})
                 OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
-                TextButton(onClick={privacy=true},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
-                Row{Checkbox(consent,{consent=it},enabled=!busy);Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))}
-                Button(enabled=!busy && consent && email.contains('@'),onClick={runTask{
+                TextButton(onClick={document="/legal/terms"},enabled=!busy){Text(t("Conditions d’utilisation","Terms of use"))}
+                TextButton(onClick={document="/legal/privacy"},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
+                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-signup-consent")
+                    .toggleable(value=consent,enabled=!busy,role=Role.Checkbox,onValueChange={consent=it}),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                    Checkbox(consent,null,enabled=!busy)
+                    Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))
+                }
+                Button(enabled=!busy && consent && validEmail,onClick={runTask{
                     referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
                     enrollment.start(email);stage=1
                 }}){Text(t("Recevoir mon code","Send my code"))}
@@ -174,9 +201,10 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             1->{
                 Text(email)
                 OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
-                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
-                Button(enabled=!busy && password==confirmation && NativeRecoveryContract.password(password) && otp.length>=6,onClick={runTask{
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
+                Button(enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     try{enrollment.confirm(otp,password,referral,consent);stage=2}
                     finally{password="";confirmation="";otp=""}
                 }}){Text(t("Vérifier mon adresse","Verify email"))}

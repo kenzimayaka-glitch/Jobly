@@ -517,7 +517,7 @@
     {
       "route": "/cv/share/[token]",
       "source": "app/cv/share/[token]/page.tsx",
-      "blob": "a64e63d6c9ba804a464b14444dbe7394d9ea1aef",
+      "blob": "bd647b883736ac1d91d89ddfa89450b5276c2002",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
@@ -762,7 +762,7 @@
     {
       "route": "/opportunities",
       "source": "app/opportunities/page.tsx",
-      "blob": "5f03721508a5b15d6e1819464daa31d920072110",
+      "blob": "c3b3fbba910e3411765c16eca618d00cb9915949",
       "bulk": "B4",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "TO_AUDIT_BEFORE_MIGRATION",
@@ -1498,7 +1498,7 @@
     {
       "route": "/api/cv-share/[token]",
       "source": "app/api/cv-share/[token]/route.ts",
-      "blob": "d03e547ce35b9a384161a85622f27f6501e90321"
+      "blob": "7ed09926eab56629aa430dfb365d6c92e84ad1bc"
     },
     {
       "route": "/api/cv-share",
@@ -1898,7 +1898,7 @@
     {
       "route": "/api/opportunities",
       "source": "app/api/opportunities/route.ts",
-      "blob": "3cde58cf31748898c8204f91298097ca16449443"
+      "blob": "534e2b4732409ed43d2b2083300808ba055857f8"
     },
     {
       "route": "/api/opportunity-cascade",
@@ -2033,7 +2033,7 @@
     {
       "route": "/api/recruiter/discover/[token]",
       "source": "app/api/recruiter/discover/[token]/route.ts",
-      "blob": "b3b35332e0312c343574238809d98c253d525c36"
+      "blob": "1a12a52f5c2acab64f9d420e11b88b5d98fad031"
     },
     {
       "route": "/api/recruiter/gmail/attachment",
@@ -2083,12 +2083,12 @@
     {
       "route": "/api/recruiter/talents/profile",
       "source": "app/api/recruiter/talents/profile/route.ts",
-      "blob": "70119e498e0908cb1e272cbf19b3b998b0595606"
+      "blob": "a4d85a264b269c4adcc38a69428cf8ad212ad4b0"
     },
     {
       "route": "/api/recruiter/talents",
       "source": "app/api/recruiter/talents/route.ts",
-      "blob": "ebe1321f20afcc7c126b7b786fa666dbb0315a18"
+      "blob": "32edc01d83c906584512776edcdaf77600ab2b17"
     },
     {
       "route": "/api/recruitment360/applications/[id]/state",

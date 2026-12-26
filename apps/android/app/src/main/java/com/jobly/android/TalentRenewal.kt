@@ -12,6 +12,14 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.UUID
 
+// JSONObject.getInt silently truncates fractions and accepts numeric strings.
+// Jobly quotes whole, positive XAF amounts.
+private fun JSONObject.positiveXaf(key:String):Int?=when(val raw=opt(key)){
+    is Int->raw.takeIf{it>0}
+    is Long->raw.takeIf{it in 1L..Int.MAX_VALUE.toLong()}?.toInt()
+    else->null
+}
+
 internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
     val payment=result.getJSONObject("payment")
     val order=result.getJSONObject("checkout")
@@ -20,11 +28,37 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
     check(payment.field("status") in setOf("PENDING","CREATED"))
     check(localId(payment.getString("id"))==order.field("paymentReference"))
     check(payment.field("currency")=="XAF" && order.field("currency")=="XAF")
-    check(order.getInt("amount")>0 && payment.getInt("amount")==order.getInt("amount"))
-    check(amount==null || amount==order.getInt("amount"))
+    val price=checkNotNull(order.positiveXaf("amount"))
+    check(payment.positiveXaf("amount")==price && (amount==null || amount==price))
+    if(payment.has("subscriptionId"))check(payment.field("subscriptionId").isNotBlank() &&
+        payment.field("subscriptionId")==plan.field("id"))
+    if(payment.has("smsMerchantAccount"))check(payment.field("smsMerchantAccount")==order.field("merchantAccount"))
+    if(payment.has("payerPhone"))check(payment.field("payerPhone")==order.field("payerPhone"))
     check(order.field("provider") in setOf("SMS_MTN","SMS_ORANGE") && payment.field("provider")==order.field("provider"))
     check(order.field("paymentCode").isNotBlank() && order.field("merchantAccount").isNotBlank())
     return order
+}
+
+// An active entitlement may still be the old plan. Match the operator
+// receipt and the independently reloaded subscription to the same order.
+internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JSONObject?):Boolean{
+    val order=runCatching{checkedCheckout(pending)}.getOrNull()?:return false
+    val request=pending.getJSONObject("subscription")
+    val expected=request.field("requestedPlan")
+    val id=request.field("id")
+    if(id.isBlank() || expected !in setOf("START","PREMIUM","PRO"))return false
+    val payment=reply.optJSONObject("payment")?:return false
+    val active=fresh?.optJSONObject("subscription")?:return false
+    return reply.opt("accepted")==true && reply.opt("matched")==true &&
+        payment.field("id")==order.field("paymentReference") && payment.field("status")=="SUCCESSFUL" &&
+        payment.field("subscriptionId")==id && payment.field("currency")=="XAF" &&
+        payment.positiveXaf("amount")==order.positiveXaf("amount") &&
+        payment.field("provider")==order.field("provider") &&
+        payment.field("smsMerchantAccount")==order.field("merchantAccount") &&
+        (order.field("payerPhone").isBlank() || payment.field("payerPhone")==order.field("payerPhone")) &&
+        active.field("id")==id && active.field("productType")=="TALENT" &&
+        active.field("status")=="ACTIVE" && active.field("plan")==expected &&
+        (!active.has("planCode") || active.field("planCode")==expected)
 }
 
 @Composable internal fun TalentRenewal(session:JoblySession,t:DeskLanguage,expired:()->Unit){
@@ -84,13 +118,10 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
             if(reference.isNotBlank())payload.put("transactionId",reference.trim())
             val reply=session.call("/payments/"+localId(id)+"/verify","POST",payload)
             refresh()
-            val payment=reply.optJSONObject("payment")
-            val fresh=data?.optJSONObject("subscription")
-            val subscriptionId=sub.field("id")
-            notice=if(subscriptionId.isNotBlank() && payment?.field("id")==id && payment.field("status")=="SUCCESSFUL" &&
-                fresh?.field("id")==subscriptionId && fresh?.field("status")=="ACTIVE")
+            notice=if(talentPaymentConfirmed(current,reply,data))
                 t("Paiement confirmé. Actualisez les droits.","Payment confirmed. Refresh entitlements.")
-            else t("Vérification demandée. Consultez le statut avant de payer de nouveau.","Verification requested. Check status before paying again.")
+            else t("Vérification demandée. Ne payez pas à nouveau. Si vous avez été débité, contactez l’assistance avec la référence Jobly.",
+                "Verification requested. Do not pay again. If you were charged, contact support with the Jobly reference.")+" "+id
         }}){Text(t("Vérifier le paiement","Check payment"))}
         return
     }
@@ -114,7 +145,7 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
     val period=if(annual)"annual" else "monthly"
     val interval=if(annual)"ANNUAL" else "MONTHLY"
     val plans=(0 until options.length()).mapNotNull{options.optJSONObject(it)}.filter{
-        it.field("currency")=="XAF" && it.field("code") in setOf("START","PREMIUM","PRO") && it.optInt(period)>0
+        it.field("currency")=="XAF" && it.field("code") in setOf("START","PREMIUM","PRO") && it.positiveXaf(period)!=null
     }
     for(option in plans){
         val name=option.field("code")

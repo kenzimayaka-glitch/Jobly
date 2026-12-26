@@ -43,18 +43,22 @@ for revision, paths in [(android,['apps/android']), (server, ['app','lib','publi
 
 candidate = '08ec34f5f9b31a66ee9f7c3b720a91d945b82f64'
 compiled_server = 'e0ab588dfd0ab7127e177acd2867ce5a13883b16'
+# Preserve the comparison at the signed-off source snapshot of the 25th.
+snapshot25 = '9d1e818445b39c3f0fedcf938093bf5e50056771'
+assert git('merge-base', snapshot25, 'HEAD') == snapshot25
 assert candidate in current
 for revision, paths in [(candidate,['apps/android']), (compiled_server,['app','lib','public','next.config.mjs','vercel.json','package.json','pnpm-lock.yaml','supabase/functions','supabase/migrations'])]:
     assert git('rev-parse','--verify',revision+'^{commit}') == revision
-    assert not git('diff','--name-only',revision,'HEAD','--',*paths),revision
-    print('Verified current runtime sources against',revision,paths)
+    assert not git('diff','--name-only',revision,snapshot25,'--',*paths),revision
+    print('Verified 25 December runtime sources against',revision,paths)
 
 entries = re.findall(r'^\| J-(\d{3}) \| \x60([^\x60]+)\x60 \|',catalogue,re.M)
 assert len(entries)==len(set(p for i,p in entries))==117
 assert {int(i) for i,p in entries}==set(range(1,118))
 assert {p for i,p in entries}=={r['route'] for r in register['pages']}
 old_register = json.loads(git('show',historical+':docs/design/native-route-register-20261210.json'))
-for tree,inventory,api_count in [(historical,old_register,224),('HEAD',register,226)]:
+register25 = json.loads(git('show',snapshot25+':docs/design/native-route-register-20261210.json'))
+for tree,inventory,api_count in [(historical,old_register,224),(snapshot25,register25,226),('HEAD',register,226)]:
     blobs = {path: details.split()[2] for line in git('ls-tree','-r',tree,'--','app').splitlines()
              for details,path in [line.split('\t',1)]}
     for key,total,pattern in [('pages',117,r'app/(?:.*/)?page\.tsx'),('apis',api_count,r'app/api/.+/route\.ts')]:

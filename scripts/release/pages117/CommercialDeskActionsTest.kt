@@ -54,9 +54,9 @@ class CommercialDeskActionsTest {
         var verified=false
         val session=logged("talent"){call->
             when(call.path){
-                "/subscription?productType=TALENT"->active
+                "/subscription?productType=TALENT"->if(verified)active.replace("START","PRO") else active
                 "/subscription"->pending
-                "/payments/pay1/verify"->{verified=true;"""{"payment":{"id":"pay1","status":"SUCCESSFUL"}}"""}
+                "/payments/pay1/verify"->{verified=true;"""{"accepted":true,"matched":true,"payment":{"id":"pay1","subscriptionId":"s1","status":"SUCCESSFUL","amount":7200,"currency":"XAF","provider":"SMS_ORANGE","smsMerchantAccount":"FIXTURE"}}"""}
                 else->error(call.path)
             }
         }
