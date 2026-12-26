@@ -1,0 +1,32 @@
+name: Jobly • R10 • Contrôle de la signature hors ligne
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/jobly-local/**','.github/workflows/jobly-sign-local.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Tester un APK minimal et une identité éphémère sans secret éditeur
+        run: bash scripts/release/jobly-local/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-apksig-dependency
+          path: |
+            ${{ runner.temp }}/jobly-lib/apksig.jar
+            ${{ runner.temp }}/jobly-lib/LICENSE-apksig.txt
+            ${{ runner.temp }}/jobly-lib/apksig.pom
+            ${{ runner.temp }}/jobly-lib/SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
