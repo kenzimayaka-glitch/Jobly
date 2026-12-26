@@ -182,13 +182,14 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val compact = maxHeight < 420.dp
+            val compact = maxHeight < 560.dp
             Column(Modifier.fillMaxSize()) {
             NativeAuthHero(motion, compact = compact, language = language)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stageScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NativeIdentityLanguageControl(language,changeLanguage,!busy)
                 Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.testTag("recovery-stage-"+stage), style = MaterialTheme.typography.headlineSmall)
+                        if(stage=="done") NativeOtpSuccess(motion)
                 if(!presentation.enabled){Text(t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet."));TextButton(onClick=onLegacyRecovery){Text(t("Récupérer par lien e-mail","Recover using an email link"))}}
                 else when(stage) {
                     "request" -> {
@@ -221,6 +222,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                         if(allowLink && useLink)
                             OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
                         else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        if(!useLink || !allowLink) ProofProgress(code)
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
                     "reset" -> {

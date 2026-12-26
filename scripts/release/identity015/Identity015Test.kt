@@ -73,7 +73,7 @@ class Identity015Test {
         val api=object:JoblyTransport {
             override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
                 check(path=="/auth/android-signup")
-                return JSONObject().put("requested",true)
+                return if(body?.optString("action")=="start") JSONObject().put("requested",true) else JSONObject().put("access_token","fixture")
             }
         }
         ui.setContent { AlphaDesignTheme("dark",motion=false){ JoinJobly(fr,api){} } }
@@ -82,5 +82,18 @@ class Identity015Test {
         ui.onNodeWithText("Recevoir mon code").performScrollTo().performClick()
         ui.waitUntil(12000){ui.onAllNodesWithText("Vérifiez votre e-mail").fetchSemanticsNodes().isNotEmpty()}
         capture("otp")
+        val edits=ui.onAllNodes(hasSetTextAction())
+        edits[0].performScrollTo().performTextReplacement("123456")
+        edits[1].performScrollTo().performTextReplacement("Example-015")
+        edits[2].performScrollTo().performTextReplacement("Example-015")
+        ui.onNodeWithText("Vérifier mon adresse").performScrollTo().performClick()
+        ui.waitUntil(12000){ui.onAllNodesWithTag("native-signup-firstName").fetchSemanticsNodes().isNotEmpty()}
+        capture("profile")
+    }
+    @Test fun activation(){
+        ui.setContent { AlphaDesignTheme("light",motion=false){ JoblyDesk {} } }
+        ui.onNodeWithTag("native/auth/activation").performScrollTo().performClick()
+        ui.onNodeWithTag("activation-stage-code").assertExists()
+        capture("activation")
     }
 }

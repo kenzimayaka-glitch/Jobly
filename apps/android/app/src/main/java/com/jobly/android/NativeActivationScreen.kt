@@ -215,13 +215,14 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val compact = maxHeight < 420.dp
+                val compact = maxHeight < 560.dp
                 Column(Modifier.fillMaxSize()) {
                     NativeAuthHero(motion, compact = compact, language = language)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NativeIdentityLanguageControl(language,changeLanguage,!busy)
                         Text(when(stage) { "setup" -> t("Activez votre accès","Set up your access"); "contact" -> t("Confirmez votre e-mail","Confirm your email"); "done" -> t("Compte activé","Account activated"); else -> t("Première connexion","First sign-in") }, modifier=Modifier.testTag("activation-stage-"+stage), style = MaterialTheme.typography.headlineSmall)
+                        if(stage=="done") NativeOtpSuccess(motion)
                         if(!presentation.enabled) Text(t("Ce parcours n’est pas encore disponible.","This flow is not available yet."))
                         else if (stage != "done") {
                             if (stage == "setup") {
@@ -246,6 +247,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                                         if (stage == "code") submit(ActivationAction.VERIFY_TEMP)
                                         else if (stage == "contact" && requested) submit(ActivationAction.VERIFY_EMAIL)
                                     }), singleLine = true)
+                                if(stage=="code" || requested) ProofProgress(code)
                             }
                             if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             Button(onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },

@@ -130,7 +130,6 @@ internal class DeskLanguage(val english:Boolean){
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
 
 
-                Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."))
                 if(error.isNotBlank())DeskNotice(error)
                 Button(onClick={
                     if(!busy){
@@ -159,6 +158,7 @@ internal class DeskLanguage(val english:Boolean){
                     TextButton(enabled=!busy,onClick={secret="";portal="/join"},modifier=Modifier.testTag("native/join")){Text(t("Créer un compte","Sign up"))}
                     TextButton(enabled=!busy,onClick={secret="";portal="/auth/recovery"},modifier=Modifier.testTag("native/auth/recovery")){Text(t("Mot de passe oublié","Forgot password"))}
                 }
+                Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 var selector by remember{mutableStateOf(false)}
                 val spaces=mapOf("talent" to "Talent","recruiter" to t("Recruteur","Recruiter"),"partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution"))
                 OutlinedButton(enabled=!busy,onClick={selector=true},modifier=Modifier.testTag("native/ecosystem")){

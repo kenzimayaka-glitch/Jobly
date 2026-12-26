@@ -178,6 +178,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     IdentityPanel(t,stage){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
         Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");else->t("Créer un compte","Create account")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+        if(stage<3)Text(t("Étape ${stage+1} sur 3","Step ${stage+1} of 3"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
         if(issue.isNotBlank())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
         if(busy)LinearProgressIndicator()

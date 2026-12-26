@@ -38,7 +38,7 @@ jobs:
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
             adb shell am instrument -w -e class com.jobly.android.Identity015Test com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb exec-out run-as com.jobly.android tar cf - files/identity015 | tar xf - -C shots
-            grep -F 'OK (2 tests)' result.txt
+            grep -F 'OK (3 tests)' result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
