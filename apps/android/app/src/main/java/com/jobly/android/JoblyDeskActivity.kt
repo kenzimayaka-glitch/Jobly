@@ -344,7 +344,6 @@ private val LocalJobPosting = compositionLocalOf { "" }
             Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(role=Role.Button){open(tab)}.padding(vertical=12.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                 Text(t.name(tab),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                Text("›", Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.primary)
             }
             HorizontalDivider()
         }
@@ -721,7 +720,7 @@ internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.ut
     val unknown=t("Indisponible","Unavailable")
     Text(t("Vues","Views")+" · "+row.field("views").ifBlank{unknown})
     Text(t("Candidatures","Applications")+" · "+row.field("received").ifBlank{unknown})
-    Text(t("Candidatures ouvertes","Opened applications")+" · "+row.field("openedCount").ifBlank{unknown})
+    Text(t("Ouvertures enregistrées","Recorded opens")+" · "+row.field("openedCount").ifBlank{unknown})
 }
 
 internal fun acceptsJoblyPdf(job:JSONObject):Boolean{

@@ -63,3 +63,55 @@ p.write_text(s.rstrip()[:-1]+'''
     }
 }
 ''')
+
+# Capture the surface under test before assertions take the user back.
+p=base/'JoblyEntrySurfaceTest.kt'
+s=p.read_text()
+s=s.replace('    @org.junit.After fun recordState(){','''    private var recorded=false
+    private fun captureHere(){
+        ui.waitForIdle()
+        saveFrame016("J-"+evidenceName.methodName.substring(1,4)+"-flow")
+        recorded=true
+    }
+    @org.junit.After fun recordState(){
+        if(recorded)return''')
+for mark in ['ui.onNodeWithText("← Back to JOBLY")','ui.onNodeWithTag("native-signup-close")','ui.onNodeWithText("Back").performClick()', 'ui.onNodeWithText(label).performClick()', 'ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(input)']:
+    s=s.replace('        '+mark,'        captureHere()\n        '+mark)
+p.write_text(s)
+p=base/'DeskRenderTest.kt'
+s=p.read_text().replace('        val requests=java.', '''        var tab:Desk?=null
+        val requests=java.''').replace('            ui.runOnIdle{state.value=tab to en}', '            ui.runOnIdle{fixture.tab=tab;state.value=tab to en}')
+s=s.replace('            return response.put("publicDiscoverable"', '''            val kind=when(tab){
+                Desk.FUND,Desk.FOLDERS->"FINANCE"
+                Desk.HOUSING,Desk.DEMAND->"HOUSING"
+                else->"TRANSPORT"
+            }
+            if(path==Desk.PROVIDER.api)return JSONObject().put("provider",JSONObject().put("legalName","Demo").put("providerType",kind).put("status","ACTIVE").put("kycStatus","VERIFIED"))
+            if(tab in listOf(Desk.FUND,Desk.FOLDERS,Desk.DEMAND,Desk.HOUSING,Desk.TRIPS,Desk.CHECKS,Desk.STATS)){
+                for(k in listOf("assignments","services","rows"))response.put(k,org.json.JSONArray())
+                response.put("pagination",JSONObject().put("page",1).put("hasNext",false).put("hasPrevious",false))
+            }
+            if(tab==Desk.ATS)response.put("applications",org.json.JSONArray().put(JSONObject().put("id","demo").put("candidateName","Alex").put("status","SUBMITTED").put("jobTitle","Analyste")).put(JSONObject().put("id","demo2").put("candidateName","Camille").put("status","INTERVIEW").put("jobTitle","Analyste")))
+            if(tab==Desk.CAREER)response.put("roadmap",org.json.JSONArray().put(JSONObject().put("title","Portfolio").put("action","CV")).put(JSONObject().put("title","Formation").put("action","SQL")))
+            return response.put("publicDiscoverable"''')
+p.write_text(s)
+p=base/'Identity015Test.kt'
+p.write_text(p.read_text().rstrip()[:-1]+'''
+    @Test fun talentDashboard(){
+        val events=mutableListOf<String>()
+        ui.setContent{
+            AlphaDesignTheme("dark",motion=false){
+                androidx.compose.material3.Surface(Modifier.fillMaxSize()){
+                    NativeTalentHomeScreen(NativeTalentHomeData(firstName="Sam", offers=3, applications=1,completion=87,
+                        recommendations=listOf(NativeTalentOffer("job01","recruiter","Analyste","Atelier","Douala",93))),
+                        "fr",{events.add(it)},{},{},modifier=Modifier.safeDrawingPadding(),motion=false)
+                }
+            }
+        }
+        ui.onNodeWithTag("talent-explore").assertExists()
+        saveFrame016(routeID.getValue(Desk.HOME.route)+"-talent-main")
+        ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
+        ui.runOnIdle{assertEquals(listOf("/jobs"),events)}
+    }
+}
+''')

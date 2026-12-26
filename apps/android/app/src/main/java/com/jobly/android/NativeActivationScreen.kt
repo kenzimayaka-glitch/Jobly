@@ -214,11 +214,14 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
         }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max=560.dp).fillMaxWidth().safeDrawingPadding().imePadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
+            val shortWindow=maxHeight<260.dp
+            Column(Modifier.widthIn(max=560.dp).fillMaxSize()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val showPhoto = maxHeight >= 224.dp
                 val compact = maxHeight < 560.dp
                 Column(Modifier.fillMaxSize()) {
-                    NativeAuthHero(motion, compact = compact, language = language)
+                    if(showPhoto)NativeAuthHero(motion, compact = compact, language = language)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NativeIdentityLanguageControl(language,changeLanguage,!busy)
@@ -263,7 +266,8 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                     }
                 }
             }
-            NativeKycFooter(enabled = !busy,language=language)
+            NativeKycFooter(enabled = !busy,language=language,modifier=if(shortWindow)Modifier.heightIn(max=48.dp) else Modifier)
+            }
         }
     }
 }

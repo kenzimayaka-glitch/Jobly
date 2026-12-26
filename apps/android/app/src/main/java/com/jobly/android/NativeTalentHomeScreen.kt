@@ -96,6 +96,7 @@ internal object NativeTalentHomeContract {
     BoxWithConstraints(modifier.fillMaxSize()){
     val wide=maxWidth>=720.dp
     val compact=maxWidth<380.dp || density.fontScale>=1.5f
+    val stackPortrait=maxWidth<340.dp || density.fontScale>=1.35f
     Column(Modifier.fillMaxSize()){
     Row(Modifier.weight(1f).fillMaxWidth()){
     if(wide)NativeTalentTabs(lang,true,navigate,Modifier.width(96.dp).fillMaxHeight())
@@ -181,7 +182,7 @@ internal object NativeTalentHomeContract {
                 }
                 if(data.portrait==null){
                     heroText(Modifier.fillMaxWidth().padding(16.dp))
-                }else if(maxWidth<340.dp || density.fontScale>=1.35f)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                }else if(stackPortrait)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     heroText(Modifier.fillMaxWidth())
                     heroPortrait(Modifier.align(Alignment.End).fillMaxWidth(.76f))
                 }else Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
