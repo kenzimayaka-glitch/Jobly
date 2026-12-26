@@ -18,7 +18,7 @@ import java.util.List;
 /** Offline signer for one verified Jobly release. No password arguments, files or environment variables. */
 public final class JoblySign {
     private static final String APK_SHA256 = "__CANDIDATE_DIGEST__";
-    private static final String CERT_SHA256 = "718d7af334ea5989be999afbd40f9e354059d83b823171a29c213d058e721197";
+    private static final String CERT_SHA256 = "0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a";
     private static final String ALIAS = "jobly-release";
     private static final String RESULT = "Jobly-0.1.4-5-signe.apk";
     private static final HexFormat HEX = HexFormat.of();

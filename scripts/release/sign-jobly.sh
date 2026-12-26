@@ -12,7 +12,7 @@ umask 077
 [[ $# == 2 && -f "$1" && ! -e "$2" && ! -L "$2" ]] || { echo 'Expected unsigned APK and a new output path.' >&2; exit 2; }
 [[ "$JOBLY_APPROVED_APK_SHA256" =~ ^[[:xdigit:]]{64}$ && "$JOBLY_CERT_SHA256" =~ ^[[:xdigit:]]{64}$ ]]
 # The public digest is also registered for the Jobly Android app in Firebase and Digital Asset Links.
-publisher_sha256=718d7af334ea5989be999afbd40f9e354059d83b823171a29c213d058e721197
+publisher_sha256=0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a
 [[ "${JOBLY_CERT_SHA256,,}" == "$publisher_sha256" ]] || { echo 'Certificate is not the Jobly publisher identity' >&2; exit 5; }
 [[ "$JOBLY_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
 work=$(mktemp -d "$(dirname "$2")/.jobly-release.XXXXXXXX")
