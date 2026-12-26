@@ -1,0 +1,71 @@
+name: Jobly • R03 • Réception isolée unique sur émulateur
+
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-receive-once.yml
+      - scripts/release/r03-receive/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobly-fcm-emulator-once
+  cancel-in-progress: false
+
+jobs:
+  receive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225' && github.run_attempt == '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Construire les deux APK isolés avec le client Android de Jobly
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          cp scripts/release/r03-receive/JoblyReceiveOnceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          buildlog="$RUNNER_TEMP/compile.log"
+          if ! gradle -p apps/android --no-daemon --console=plain :app:assembleDebug :app:assembleDebugAndroidTest > "$buildlog" 2>&1; then
+            grep -E '(^e: .*JoblyReceiveOnceTest|^Execution failed|^FAILURE|^BUILD FAILED)' "$buildlog" | cut -c1-260 || true
+            exit 1
+          fi
+          grep -q 'JOBLY_FCM_ENABLED = true;' apps/android/app/build/generated/source/buildConfig/debug/com/jobly/android/BuildConfig.java
+      - name: Démarrer un émulateur vide avec Google Play Services
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install "system-images;android-35;google_apis_playstore;x86_64" "emulator" "platform-tools" >/dev/null
+          echo no | avdmanager create avd --force --name jobly_receive --package "system-images;android-35;google_apis_playstore;x86_64" --device pixel_6
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd jobly_receive -no-window -no-snapshot -wipe-data -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none >/dev/null 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/jobly-avd.pid"
+          timeout 180 adb wait-for-device
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell pm path com.google.android.gms | grep -q '^package:'
+          adb shell svc wifi enable
+          sleep 25
+      - name: Contrôler une livraison, le retrait et la suppression des inscriptions
+        env:
+          JOBLY_FCM_EMULATOR_PROBE: ${{ secrets.JOBLY_FCM_EMULATOR_PROBE }}
+        run: python3 scripts/release/r03-receive/receive.py
+      - name: Arrêter le seul émulateur de cette tâche
+        if: always()
+        run: |
+          if test -s "$RUNNER_TEMP/jobly-avd.pid"; then
+            kill "$(cat "$RUNNER_TEMP/jobly-avd.pid")" 2>/dev/null || true
+          fi
