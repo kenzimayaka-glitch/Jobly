@@ -17,9 +17,3 @@ export async function GET(req:Request){
  results.push=push.status==="fulfilled"?push.value:{failed:true};
  return NextResponse.json(results);
 }
-
-// Temporary isolated emulator check. No queue, caller-selected recipients or database operations.
-export async function POST(req:Request){
- const {emulatorOnlyProbe}=await import("@/lib/jobly-fcm-wif");
- return emulatorOnlyProbe(req);
-}

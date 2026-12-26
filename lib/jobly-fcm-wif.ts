@@ -108,38 +108,3 @@ async function federatedToken(subject: string | null): Promise<string | null> {
     throw Error("FCM federation unavailable");
   }
 }
-
-/** Disposable QA deployment only. No recipients, registration tokens or payloads accepted. */
-export async function emulatorOnlyProbe(req: Request): Promise<Response> {
-  const headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"};
-  const reply = (status: number) => new Response(null, {status, headers});
-  if (Date.now() >= Date.parse("2026-12-26T09:00:00Z") ||
-      process.env.JOBLY_NOTIFICATIONS_ENABLED !== "false" ||
-      process.env.JOBLY_FCM_WIF_PROJECT_ID !== "jobly-276db" ||
-      process.env.JOBLY_FCM_WIF_PROJECT_NUMBER !== "158734275847" ||
-      req.headers.get("host") !== "jobly-c0651.vercel.app") return reply(404);
-  const raw = req.headers.get("authorization") || "";
-  if (!/^Bearer [a-f0-9]{64}$/.test(raw)) return reply(401);
-  const { createHash, createHmac, timingSafeEqual } = await import("node:crypto");
-  // Public verifier of an independent one-use credential held in GitHub Actions.
-  const pin = Buffer.from("cf9eb293b60044d3314d810e4797bc4ba441b3a096f850bb6ed088f7feab6a8b", "hex");
-  const key = raw.slice(7);
-  if (!timingSafeEqual(createHash("sha256").update(key).digest(),pin)) return reply(401);
-  const run = req.headers.get("x-jobly-run") || "";
-  const step = req.headers.get("x-jobly-step");
-  if (new URL(req.url).search || !/^[1-9][0-9]{9,12}$/.test(run) ||
-      (req.body && !(await req.body.getReader().read()).done)) return reply(400);
-  const topic = "jobly-qa-" + createHmac("sha256",key).update("jobly-emulator/"+run).digest("hex");
-  if (step === "topic") return Response.json({topic}, {headers});
-  if (step !== "deliver") return reply(400);
-  const hex = createHash("sha256").update(topic).digest("hex").slice(0,32);
-  const id = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
-  try {
-    const bearer=await federatedToken(req.headers.get("x-vercel-oidc-token"));
-    if (!bearer) return reply(503);
-    const result = await requestGoogle("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send", {
-      message: {topic, data: {id}, android: {priority:"HIGH",ttl:"120s"}},
-    },bearer);
-    return reply(typeof result?.name === "string" && /^projects\/jobly-276db\/messages\/[^/]+$/.test(result.name) ? 204 : 502);
-  } catch { return reply(503); }
-}
