@@ -1,0 +1,25 @@
+name: Jobly • Référentiel Android 117
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-audit-117-016.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          git ls-files > inventory.txt
+          git archive --format=zip HEAD apps/android/app/src/main/java apps/android/app/src/androidTest apps/android/app/src/test apps/android/app/src/main/AndroidManifest.xml apps/android/app/build.gradle.kts docs/e2e/JOBLY-ALPHA-B02-NAVIGATION.json docs/design .github/workflows scripts/release > ui.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sources-117
+          retention-days: 1
+          path: |
+            inventory.txt
+            ui.zip
