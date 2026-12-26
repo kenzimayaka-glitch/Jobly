@@ -1,6 +1,6 @@
 // Authentication is synthetic. Real ADMIN routes, pairing, payments and audit on an isolated database.
 import {createServer} from 'node:https';
-const actor={id:randomUUID(),role:"ADMIN"};
+const actor={id:'admin_'+randomUUID(),role:"ADMIN"};
 const auth={id:randomUUID()};
 const sessions=new Set();
 const serverAuth=adapters.get(resolve('lib/server-auth.ts'));
@@ -66,7 +66,7 @@ async function prepareCheckouts(){
  assert.ok(shown&&loads>=2);
  const configs=await query(db.from('PaymentSmsProviderConfig').select('provider,merchantAccount,isActive,updatedByUserId'));
  assert.equal(configs.length,2);
- assert.ok(configs.every(row=>row.isActive&&row.merchantAccount===merchant&&row.updatedByUserId===actor.id));
+ assert.ok(configs.every(row=>row.isActive&&row.merchantAccount===(row.provider==='SMS_MTN'?merchant:'237000000003')&&row.updatedByUserId===actor.id));
  console.log('PASS empty database to two active SMS configurations and Android registrations');
 for (const [provider,role,reference] of [['SMS_MTN','TALENT','98111111131'],['SMS_ORANGE','RECRUITER','MP260101.0003.TEST3']]) {
  const device=devices.get(provider);

@@ -19,11 +19,11 @@ create table if not exists public."AdminIdentity" (
 create unique index if not exists "AdminIdentity_single_active_root_idx"
   on public."AdminIdentity"(active) where active;
 
--- 20260918225000_jia_ceo_intelligence_core.sql. The reduced R06 User.id is text,
--- so use UUID adminUserId without a cross-type FK. The test checks the owner on every row.
+-- The hosted schema uses text for both User.id and CEOAuditLog.adminUserId.
+-- Make an incorrect owner fail during this isolated test.
 create table if not exists public."CEOAuditLog" (
   id uuid primary key default gen_random_uuid(),
-  "adminUserId" uuid not null,
+  "adminUserId" text not null references public."User"(id),
   action text not null,
   endpoint text,
   metadata jsonb not null default '{}'::jsonb,

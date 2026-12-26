@@ -2,7 +2,10 @@ name: JOBLY • Inscription, retour Gmail, paiements et parcours métier
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-117-residual.yml', 'scripts/release/residual117/**']
+    paths: ['.github/workflows/jobly-117-residual.yml', 'scripts/release/residual117/**',
+      'apps/android/app/src/main/java/com/jobly/android/MerchantPairing*.kt',
+      'apps/android/app/src/main/java/com/jobly/android/PaymentSms*.kt',
+      'app/api/subscription/route.ts']
   workflow_dispatch:
 permissions:
   contents: read

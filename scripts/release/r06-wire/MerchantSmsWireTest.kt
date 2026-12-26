@@ -27,7 +27,7 @@ class MerchantSmsWireTest {
         val empty = pairing.load()
         check(empty.devices.isEmpty() && empty.configs.isEmpty())
         for ((provider, sender) in listOf("SMS_MTN" to "55571", "SMS_ORANGE" to "55572")) {
-            val account = "237000000002"
+            val account = if (provider == "SMS_MTN") "237000000002" else "237000000003"
             val config = pairing.configure(provider, account, "TEST")
             check(config.active && config.account == account && config.provider == provider)
             val paired = pairing.pair(provider, account, "CI " + provider, listOf(sender))
