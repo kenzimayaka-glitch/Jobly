@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -138,6 +139,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
 @Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialReferral:String="",close:()->Unit){
     val enrollment=remember(transport){Enrolment(transport)}
     val scope=rememberCoroutineScope()
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     var email by remember{mutableStateOf("")}
     var referral by remember{mutableStateOf(initialReferral)}
     var otp by remember{mutableStateOf("")}
@@ -155,6 +157,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     if(document.isNotEmpty()){NativePublicPage(document,{document=""},Modifier.fillMaxSize(),t.english);return}
     fun runTask(block:suspend ()->Unit){
         if(busy)return
+        focus.clearFocus(force=true)
         busy=true;issue=""
         scope.launch{
             try{block()}
@@ -170,7 +173,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }}finally{busy=false}
         }
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
         Text(t("Créer un compte","Create account"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
@@ -179,12 +182,12 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         when(stage){
             0->{
                 val validEmail=signupEmail(email)!=null
-                OutlinedTextField(email,{email=it;issue=""},Modifier.fillMaxWidth().testTag("native-signup-email"),
+                OutlinedTextField(email,{email=it;issue=""},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
                     label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy,
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),
                     isError=email.isNotBlank() && !validEmail,
                     supportingText={if(email.isNotBlank() && !validEmail)Text(t("Vérifiez votre adresse e-mail.","Check your email address."))})
-                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
+                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
                 TextButton(onClick={document="/legal/terms"},enabled=!busy){Text(t("Conditions d’utilisation","Terms of use"))}
                 TextButton(onClick={document="/legal/privacy"},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-signup-consent")
@@ -200,9 +203,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             1->{
                 Text(email)
-                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
-                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
                 Button(enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     try{enrollment.confirm(otp,password,referral,consent);stage=2}
@@ -218,7 +221,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     OutlinedTextField(fields[key].orEmpty(),{
                         fields[key]=it.take(100)
                         issue=""
-                    },Modifier.fillMaxWidth().testTag("native-signup-$key"),label={Text(label)},enabled=!busy,singleLine=true,
+                    },Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-$key"),label={Text(label)},enabled=!busy,singleLine=true,
                         isError=key=="username" && username.isNotEmpty() && !validName)
                 }
                 if(!validName)Text(t(

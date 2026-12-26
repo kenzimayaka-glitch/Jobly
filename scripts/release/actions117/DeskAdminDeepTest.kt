@@ -108,8 +108,8 @@ class DeskAdminDeepTest {
         tap("Refresh")
         ui.waitUntil(8000){ui.onAllNodesWithText("No insights are available yet.").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("Fixture insight").assertDoesNotExist()
-        ui.onNodeWithText("2026-12-24").assertDoesNotExist()
-        ui.onNodeWithText("2026-12-25").assertExists()
+        ui.onNodeWithText("24 December 2026").assertDoesNotExist()
+        ui.onNodeWithText("25 December 2026").assertExists()
         assertEquals(List(2){"GET /admin/jia/intelligence"},calls.toList())
     }
 

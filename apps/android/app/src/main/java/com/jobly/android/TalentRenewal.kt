@@ -67,8 +67,10 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     var busy by remember{mutableStateOf(false)}
     var notice by remember{mutableStateOf("")}
     val scope=rememberCoroutineScope()
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     fun act(block:suspend ()->Unit){
         if(busy)return
+        focus.clearFocus(force=true)
         busy=true
         notice=""
         scope.launch{
@@ -95,7 +97,7 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     if(notice.isNotEmpty())Text(notice)
     val current=data?:return
     val sub=current.getJSONObject("subscription")
-    Text(listOf(sub.field("plan"),statusLabel(sub.field("status"),t),sub.field("currentPeriodEnd").take(10)).filter{it.isNotEmpty()}.joinToString(" · "))
+    Text(listOf(sub.field("plan"),statusLabel(sub.field("status"),t),deskLocalDate(sub.field("currentPeriodEnd"),t,showTime=false)).filter{it.isNotEmpty()}.joinToString(" · "))
     if(sub.field("status")=="PENDING"){
         val order=runCatching{checkedCheckout(current)}.getOrNull()
         if(order==null){
@@ -111,7 +113,7 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
         SelectionContainer{Text(t("Référence Jobly","Jobly reference")+" · "+id)}
         Text(t("Validez sur le téléphone de paiement. Ne saisissez jamais votre PIN ici.","Approve on the payment phone. Never enter your PIN here."))
         var reference by remember(id){mutableStateOf("")}
-        OutlinedTextField(reference,{reference=it.take(80)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,
+        OutlinedTextField(reference,{reference=it.take(80)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,
             label={Text(t("Référence opérateur facultative","Optional operator reference"))})
         Button(enabled=!busy,onClick={act{
             val payload=JSONObject()
@@ -126,7 +128,7 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
         return
     }
     var promo by remember(current){mutableStateOf("")}
-    OutlinedTextField(promo,{promo=it.take(48)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,
+    OutlinedTextField(promo,{promo=it.take(48)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,
         label={Text(t("Code promotionnel","Promotion code"))})
     ConfirmAction(t,t("Utiliser le code","Redeem code"),promo.trim(),busy||promo.isBlank()){
         act{
@@ -164,7 +166,7 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     }
     val amount=plans.firstOrNull{it.field("code")==selected}?.getInt(period)?:return
     providers.forEach{(code,label)->FilterChip(provider==code,{provider=code},{Text(label)},enabled=!busy)}
-    OutlinedTextField(phone,{phone=it.take(22)},Modifier.fillMaxWidth(),singleLine=true,enabled=!busy,
+    OutlinedTextField(phone,{phone=it.take(22)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,enabled=!busy,
         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),label={Text(t("Numéro du payeur","Payer phone number"))})
     val normalized=phone.replace(" ","").replace("-","")
     val enabled=provider in providers && normalized.matches(Regex("([+]?237)?[0-9]{9}"))

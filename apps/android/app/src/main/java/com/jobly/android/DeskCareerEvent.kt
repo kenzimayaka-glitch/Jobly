@@ -111,7 +111,7 @@ private fun DeskEventBooking(event:JSONObject,t:DeskLanguage,session:JoblySessio
         if(registered)Text(t("Votre inscription est confirmée.","Your registration is confirmed."))
         if(registered || (open && remaining!=0)){
             val label=if(registered)t("Annuler mon inscription","Cancel registration") else t("M’inscrire","Register")
-            ConfirmAction(t,label,label+" · "+event.field("title")+" · "+event.field("startAt"),loading){
+            ConfirmAction(t,label,label+" · "+event.field("title")+" · "+deskLocalDate(event.field("startAt"),t),loading){
                 if(!loading){
                     loading=true
                     scope.launch{update(if(registered)"CANCEL" else "REGISTER")}

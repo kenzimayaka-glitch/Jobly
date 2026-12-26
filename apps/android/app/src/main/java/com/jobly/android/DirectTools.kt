@@ -245,7 +245,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                     val request=item.related("MobilityRequest")
                     Text(t("Référence","Reference")+" · "+item.field("mobilityRequestId"))
                     Text(t("État et coût du dossier","Request status and cost")+" · "+request.line("status","costTotal"))
-                    Text(t("Affectation","Assignment")+" · "+item.line("createdAt","acceptedAt","completedAt"))
+                    Text(t("Affectation","Assignment")+" · "+listOf("createdAt","acceptedAt","completedAt").map{deskLocalDate(item.field(it),t)}.filter{it.isNotBlank()}.joinToString(" · "))
                     if(item.field("notes").isNotBlank())Text(item.field("notes"))
                     AssignmentFiles(session,t,id,state,expired)
                 }
@@ -299,6 +299,7 @@ internal fun eventTime(value:String):Long?{
 
 @Composable private fun PublishEvent(t:DeskLanguage,session:JoblySession,busy:Boolean,confirm:(String,suspend ()->String)->Unit,runTask:(suspend ()->String)->Unit){
     val owner=session.owner
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     val restored=remember(owner){runCatching{JSONObject(session.eventDraft.orEmpty())}.getOrNull()}
     val form=remember(owner){mutableStateMapOf<String,String>().apply{
         for(k in listOf("title","description","city","venue","startAt","endAt")){
@@ -318,14 +319,14 @@ internal fun eventTime(value:String):Long?{
     var receipt by remember{mutableStateOf<JSONObject?>(null)}
     val ack=receipt
     if(ack!=null){
-        Text(ack.line("eventId","status"))
+        Text(listOf(ack.field("eventId"),statusLabel(ack.field("status"),t)).filter{it.isNotBlank()}.joinToString(" · "))
         ack.optJSONObject("payment")?.let{payment->
             Text(payment.line("amount","currency"))
             OutlinedButton(enabled=!busy,onClick={runTask{
                 val id=localId(payment.getString("id"))
                 val result=session.call("/events/payments/"+id+"/manual").getJSONObject("payment")
                 check(result.field("id")==id)
-                result.line("amount","currency","status")
+                listOf(result.line("amount","currency"),statusLabel(result.field("status"),t)).filter{it.isNotBlank()}.joinToString(" · ")
             }}){Text(t("Consulter le paiement","Check payment status"))}
         }
         return
@@ -338,13 +339,13 @@ internal fun eventTime(value:String):Long?{
     var reopen by remember{mutableStateOf(false)}
     var reference by remember{mutableStateOf("")}
     var payment by remember{mutableStateOf<JSONObject?>(null)}
-    TextButton(enabled=!busy,onClick={reopen=!reopen;reference="";payment=null}){
+    TextButton(enabled=!busy,onClick={focus.clearFocus(force=true);reopen=!reopen;reference="";payment=null}){
         Text(if(reopen)t("Revenir au formulaire","Back to form") else t("Retrouver un paiement","Find a payment"))
     }
     if(reopen){
-        OutlinedTextField(reference,{reference=it.trim().take(160);payment=null},modifier=Modifier.fillMaxWidth(),
+        OutlinedTextField(reference,{reference=it.trim().take(160);payment=null},modifier=Modifier.fillMaxWidth().keepFieldVisible(),
             enabled=!busy,label={Text(t("Référence du paiement","Payment reference"))},singleLine=true)
-        Button(enabled=!busy && reference.matches(Regex("[a-zA-Z0-9_-]{1,160}")),onClick={runTask{
+        Button(enabled=!busy && reference.matches(Regex("[a-zA-Z0-9_-]{1,160}")),onClick={focus.clearFocus(force=true);runTask{
             payment=null
             val id=localId(reference)
             val result=session.call("/events/payments/"+id+"/manual").getJSONObject("payment")
@@ -355,7 +356,7 @@ internal fun eventTime(value:String):Long?{
         payment?.let{
             Text(it.line("amount","currency"),style=MaterialTheme.typography.headlineSmall)
             Text(statusLabel(it.field("status"),t))
-            Text(it.field("createdAt").take(10))
+            Text(deskLocalDate(it.field("createdAt"),t,showTime=false))
         }
         return
     }
@@ -397,13 +398,13 @@ internal fun eventTime(value:String):Long?{
     mapOf("title" to t("Titre","Title"),"description" to "Description","city" to t("Ville","City"),"venue" to t("Lieu","Venue"),
         "startAt" to t("Début UTC","Start UTC"),"endAt" to t("Fin UTC","End UTC")).forEach{(key,label)->
         OutlinedTextField(form[key].orEmpty(),{form[key]=it.take(if(key=="description")12000 else 180)},enabled=!busy,
-            modifier=Modifier.fillMaxWidth(),label={Text(label+if(key.endsWith("At"))" · 2027-01-30T14:30" else "")})
+            modifier=Modifier.fillMaxWidth().keepFieldVisible(),label={Text(label+if(key.endsWith("At"))" · 2027-01-30T14:30" else "")})
     }
     Row{Checkbox(internalRegistration,{internalRegistration=it},enabled=!busy);Text(t("Inscriptions dans Jobly","Registration in Jobly"))}
     val seats=capacity.toIntOrNull()
     val invalidSeats=internalRegistration && capacity.isNotEmpty() && (seats==null || seats !in 1..1000000)
     if(internalRegistration)OutlinedTextField(capacity,{capacity=it.filter{c->c in '0'..'9'}.take(7)},enabled=!busy,
-        modifier=Modifier.fillMaxWidth(),isError=invalidSeats,singleLine=true,
+        modifier=Modifier.fillMaxWidth().keepFieldVisible(),isError=invalidSeats,singleLine=true,
         label={Text(t("Places (vide si illimité)","Seats (blank if unlimited)"))})
     val start=eventTime(form["startAt"].orEmpty())
     val end=eventTime(form["endAt"].orEmpty())

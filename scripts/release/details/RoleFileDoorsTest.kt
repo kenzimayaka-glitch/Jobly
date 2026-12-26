@@ -129,7 +129,7 @@ class RoleFileDoorsTest {
         visible("This PDF will be sent to the recruiter for this job.")
         ui.runOnIdle{assertEquals(listOf("prepare","render"),transport.actions)}
         ui.onNodeWithTag("desk-apply").assertIsEnabled().performScrollTo().performClick()
-        visible("Application received · receipt1 · 2026-12-25")
+        visible("Application received · receipt1 · 25 December 2026")
         ui.onNodeWithTag("desk-apply").assertDoesNotExist()
         ui.runOnIdle{assertEquals(listOf("prepare","render","apply"),transport.actions)}
     }

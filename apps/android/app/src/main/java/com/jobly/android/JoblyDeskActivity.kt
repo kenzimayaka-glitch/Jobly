@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.KeyboardType
@@ -103,9 +104,9 @@ internal class DeskLanguage(val english:Boolean){
                     var input by remember{mutableStateOf("")}
                     var route by remember{mutableStateOf("")}
                     if(route.isNotEmpty())NativePublicPassScreen(route,done)
-                    else Column(Modifier.safeDrawingPadding().padding(20.dp)){
+                    else Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp)){
                         TextButton(onClick=done){Text(t("Retour","Back"))}
-                        OutlinedTextField(input,{input=it.trim().take(60)},label={Text(t("Code du pass","Pass code"))})
+                        OutlinedTextField(input,{input=it.trim().take(60)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,label={Text(t("Code du pass","Pass code"))})
                         Button(enabled=NativePublicPassContract.code("/pass/"+input)!=null,onClick={route="/pass/"+input}){Text(t("Consulter","View"))}
                     }
                 }
@@ -115,7 +116,8 @@ internal class DeskLanguage(val english:Boolean){
         else if(role.isBlank()){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
-            Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            val focus=androidx.compose.ui.platform.LocalFocusManager.current
+            Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement=Arrangement.spacedBy(16.dp)){
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     TextButton(onClick=onExit){Text(t("Retour","Back"))}
@@ -123,14 +125,15 @@ internal class DeskLanguage(val english:Boolean){
                 }
                 Text("Jobly",style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
                 Text(t("Connexion par identifiant","Sign in with your username"),style=MaterialTheme.typography.headlineSmall)
-                OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
-                OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
+                OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
+                OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
                 TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
                 Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."))
                 if(error.isNotBlank())DeskNotice(error)
                 Button(onClick={
                     if(!busy){
+                        focus.clearFocus(force=true)
                         busy=true
                         val pass=secret
                         secret=""
@@ -287,7 +290,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 }
             }
         }){padding->
-        Box(Modifier.fillMaxSize().padding(padding)){
+        Box(Modifier.fillMaxSize().padding(padding).clipToBounds()){
             key(page){
                 if(page==home)DeskHome(session,t,routes,open)
                 else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
@@ -468,7 +471,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         return
     }
     if(creating || row!=null){
-        Column(Modifier.fillMaxSize().testTag("ready"+page.route).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             if(page!=Desk.NEW)TextButton(enabled=!saving,onClick=close){Text(t("Retour à la liste","Back to list"))}
             if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(notice.isNotBlank())DeskNotice(notice)
@@ -494,7 +497,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(page==Desk.JOBS && alphabetical)visible.sortedBy{searchKey(it.field("title"))} else visible
     }
-    LazyColumn(Modifier.fillMaxSize().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             if(notice.isNotBlank())DeskNotice(notice)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -511,7 +514,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             val term=talentInput.trim()
             val valid=term.all{it.isLetterOrDigit() || it in " ’'-" || it.category==CharCategory.NON_SPACING_MARK} &&
                 term.split(" ").count{it.isNotBlank()}<=6
-            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,isError=!valid,
+            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,isError=!valid,
                 label={Text(t("Tous les talents visibles","All visible talent"))},
                 supportingText={Text(if(valid)t("Nom, métier ou ville","Name, occupation or city") else t("Six mots au plus, sans ponctuation spéciale.","Up to six words, no special punctuation."))})
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -522,7 +525,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(page==Desk.JOBS)item{
             OfferLink(t){selected=it}
-            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,
+            OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,
                 label={Text(t("Poste ou entreprise sur toutes les pages","Job or company across all pages"))})
             Row {
                 Button(enabled=talentInput.isNotBlank(),onClick={talentSearch=talentInput.trim();query="";filter="";number=1;revision++}){
@@ -541,7 +544,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(searchable){
             item{
-                OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
+                OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
                 if(query.isNotEmpty() || filter.isNotEmpty()){
                     Text(t("Résultats sur cette page","Results on this page")+" · "+shown.size+" / "+rows.size,
                         Modifier.semantics{liveRegion=LiveRegionMode.Polite})
@@ -564,16 +567,16 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     Text(title,style=MaterialTheme.typography.titleMedium)
                     val secondary=when(page){
                         Desk.FILES->r.optJSONObject("job")?.field("companyName").orEmpty()
-                        Desk.RSET,Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else r.field("lastSeenAt").take(10)
+                        Desk.RSET,Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else deskLocalDate(r.field("lastSeenAt"),t,showTime=false)
                         Desk.SPACES->if(r.optBoolean("enabled"))t("Actif","Active") else t("Inactif","Inactive")
                         Desk.MATCH->r.field("matchPercent").let{if(it.isBlank())"" else t("Compatibilité","Match")+" · "+it+" %"}
-                        Desk.ALERTS->r.field("createdAt").take(10)
+                        Desk.ALERTS->deskLocalDate(r.field("createdAt"),t,showTime=false)
                         else->listOf("companyName","jobTitle","location","headline","accountType").map{r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
                     }
                     if(secondary.isNotBlank())Text(secondary)
                     if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
                     if(page==Desk.OFFERS)OfferCounts(r,t)
-                    if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+r.field("interviewAt").take(10).ifBlank{"—"})
+                    if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+deskLocalDate(r.field("interviewAt"),t).ifBlank{"—"})
                 }
                 HorizontalDivider()
             }
@@ -747,9 +750,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Text(statusLabel(row.field("status"),t),style=MaterialTheme.typography.titleMedium)
         OfferCounts(row,t)
     }
-    OutlinedTextField(title,{title=it;localNotice=""},Modifier.fillMaxWidth(),label={Text(t("Intitulé du poste","Job title"))},enabled=editable,singleLine=true)
-    OutlinedTextField(location,{location=it;localNotice=""},Modifier.fillMaxWidth(),label={Text(t("Lieu","Location"))},enabled=editable,singleLine=true)
-    OutlinedTextField(description,{description=it;localNotice=""},Modifier.fillMaxWidth(),label={Text("Description")},minLines=5,enabled=editable)
+    OutlinedTextField(title,{title=it;localNotice=""},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Intitulé du poste","Job title"))},enabled=editable,singleLine=true)
+    OutlinedTextField(location,{location=it;localNotice=""},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Lieu","Location"))},enabled=editable,singleLine=true)
+    OutlinedTextField(description,{description=it;localNotice=""},Modifier.fillMaxWidth().keepFieldVisible(),label={Text("Description")},minLines=5,enabled=editable)
     if(canChoose){
         val choice=t("Accepter les candidatures en un clic avec le CV seul","Accept one-click applications with a CV only")
         Row(verticalAlignment=Alignment.CenterVertically){
@@ -783,7 +786,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         val m=messages.optJSONObject(i)?:continue
         if(m.optBoolean("isInternal"))continue
         HorizontalDivider()
-        Text(m.field("authorRole")+" · "+m.field("createdAt").take(10),style=MaterialTheme.typography.labelLarge)
+        Text(m.field("authorRole")+" · "+deskLocalDate(m.field("createdAt"),t,showTime=false),style=MaterialTheme.typography.labelLarge)
         Text(m.field("body"))
     }
 }
@@ -793,7 +796,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     var body by remember{mutableStateOf("")}
     var category by remember{mutableStateOf("GENERAL")}
     if(row==null){
-        OutlinedTextField(subject,{subject=it.take(180)},Modifier.fillMaxWidth(),singleLine=true,enabled=!busy,label={Text(t("Objet","Subject"))})
+        OutlinedTextField(subject,{subject=it.take(180)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,enabled=!busy,label={Text(t("Objet","Subject"))})
         val options=mapOf("GENERAL" to t("Général","General"),"ACCOUNT" to t("Compte","Account"),"PAYMENT" to t("Paiement","Payment"),
             "APPLICATION" to t("Candidature","Application"),"RECRUITER" to t("Recrutement","Recruiting"),"PARTNER" to t("Partenaire","Partner"),
             "MOBILITY" to t("Mobilité","Mobility"),"COMMUNITY" to t("Communauté","Community"),"TECHNICAL" to t("Technique","Technical"))
@@ -801,7 +804,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             options.forEach{(key,label)->FilterChip(category==key,{category=key},{Text(label)},enabled=!busy)}
         }
     }else ThreadMessages(row,t)
-    OutlinedTextField(body,{body=it.take(5000)},Modifier.fillMaxWidth(),label={Text("Message")},minLines=4,enabled=!busy)
+    OutlinedTextField(body,{body=it.take(5000)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text("Message")},minLines=4,enabled=!busy)
     Button(enabled=!busy && (if(row==null)subject.trim().length>=4 && body.trim().length>=10 else body.trim().length>=2),
         onClick={write{
             if(row==null){
@@ -821,8 +824,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     when(page){
         Desk.EVENTS->{
             NamedValue(t("Lieu","Location"),r.field("location"))
-            NamedValue(t("Début","Start"),r.field("startAt"))
-            NamedValue(t("Fin","End"),r.field("endAt"))
+            NamedValue(t("Début","Start"),deskLocalDate(r.field("startAt"),t))
+            NamedValue(t("Fin","End"),deskLocalDate(r.field("endAt"),t))
             NamedValue(t("Description","Description"),r.field("description"))
             EventInfo(session,r,t,expired)
         }
@@ -844,7 +847,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             NamedValue(t("Lieu","Location"),r.field("location").ifBlank{listOf(r.field("city"),r.field("country")).filter{it.isNotBlank()}.joinToString(", ")})
-            NamedValue(t("Expiration","Expiry"),expires)
+            NamedValue(t("Expiration","Expiry"),deskLocalDate(expires,t))
             val target=runCatching{java.net.URI(r.field("sourceUrl"))}.getOrNull()
             val handler=androidx.compose.ui.platform.LocalUriHandler.current
             var failed by remember(r){mutableStateOf(false)}
@@ -872,7 +875,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }){Text(t("Voir l’offre et candidater","View job and apply"))}
             }
             NamedValue(t("Lieu","Location"),r.field("location"))
-            NamedValue(t("Échéance","Deadline"),r.field("deadline"))
+            NamedValue(t("Échéance","Deadline"),deskLocalDate(r.field("deadline"),t))
             NamedValue(t("Description","Description"),r.field("description"))
 
         }
@@ -880,12 +883,12 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue("Code",r.field("code"))
             NamedValue("Budget",r.field("budgetTotal")+" "+r.field("currency"))
             NamedValue(t("Engagement","Commitment"),r.field("commitmentReference"))
-            NamedValue(t("Vérifié le","Verified on"),r.field("commitmentVerifiedAt"))
+            NamedValue(t("Vérifié le","Verified on"),deskLocalDate(r.field("commitmentVerifiedAt"),t))
         }
         Desk.PROGRAMS->{
             NamedValue(t("Code","Code"),r.field("code"))
-            NamedValue(t("Début","Start"),r.field("startsAt"))
-            NamedValue(t("Fin","End"),r.field("endsAt"))
+            NamedValue(t("Début","Start"),deskLocalDate(r.field("startsAt"),t))
+            NamedValue(t("Fin","End"),deskLocalDate(r.field("endsAt"),t))
             NamedValue(t("Description","Description"),r.field("description"))
             MobilityApplication(session,t,r,open,expired)
         }
@@ -904,47 +907,47 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Text(if(editing)t("Annuler la modification","Cancel changes") else t("Modifier l’objectif","Edit goal"))
             }
             if(editing)DeskGoalForm(session,t,busy,write,r)
-            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue(t("Mise à jour","Updated"),deskLocalDate(r.field("updatedAt"),t))
 
         }
         Desk.LISTINGS->{
-            NamedValue(t("Création","Created"),r.field("createdAt"))
-            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue(t("Création","Created"),deskLocalDate(r.field("createdAt"),t))
+            NamedValue(t("Mise à jour","Updated"),deskLocalDate(r.field("updatedAt"),t))
             NamedValue("Versions",r.optJSONArray("versions")?.length()?.toString().orEmpty())
             ListingExport(session,t,r,expired)
         }
         Desk.PROCESS->{
-            NamedValue(t("Création","Created"),r.field("createdAt"))
-            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue(t("Création","Created"),deskLocalDate(r.field("createdAt"),t))
+            NamedValue(t("Mise à jour","Updated"),deskLocalDate(r.field("updatedAt"),t))
             NamedValue(t("Lettre","Letter"),r.field("letterText"))
             RecruitmentSelection(session,t,r,busy,write)
         }
         Desk.REPORTS->{
             NamedValue(t("Rapport","Report"),r.field("reportType"))
             NamedValue(t("Format","Format"),r.field("fileFormat"))
-            NamedValue(t("Création","Created"),r.field("createdAt"))
-            NamedValue(t("Fin du partage","Sharing expires"),r.field("shareExpiresAt"))
+            NamedValue(t("Création","Created"),deskLocalDate(r.field("createdAt"),t))
+            NamedValue(t("Fin du partage","Sharing expires"),deskLocalDate(r.field("shareExpiresAt"),t))
 
         }
         Desk.CODES->{
             NamedValue(t("Code","Code"),r.field("code"))
             NamedValue(t("Formule","Plan"),r.field("planCode"))
             NamedValue(t("Début","Start"),r.field("validFrom"))
-            NamedValue(t("Expiration","Expiry"),r.field("expiresAt"))
+            NamedValue(t("Expiration","Expiry"),deskLocalDate(r.field("expiresAt"),t))
             NamedValue(t("Utilisations","Uses"),r.field("redemptionsCount"))
             NamedValue(t("Limite","Limit"),r.field("maxRedemptions"))
             AdminActions(session,t,page,r,busy,write)
 
         }
         Desk.MODERATION->{
-            NamedValue(t("Création","Created"),r.field("createdAt"))
+            NamedValue(t("Création","Created"),deskLocalDate(r.field("createdAt"),t))
             NamedValue(t("Description","Description"),r.field("description"))
             NamedValue(t("Communauté","Community"),r.optJSONObject("community")?.field("name").orEmpty())
             AdminActions(session,t,page,r,busy,write)
         }
         Desk.MANUAL->{
             EventReview(session,t,r,busy,write)
-            NamedValue(t("Dépôt","Submitted"),r.field("submittedAt"))
+            NamedValue(t("Dépôt","Submitted"),deskLocalDate(r.field("submittedAt"),t))
             NamedValue(t("Montant","Amount"),r.field("amount"))
             NamedValue(t("Devise","Currency"),r.field("currency"))
             NamedValue(t("Opérateur","Provider"),r.field("provider"))
@@ -954,7 +957,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             NamedValue(t("Compte marchand","Merchant account"),r.field("merchantAccount"))
             NamedValue(t("État","Status"),statusLabel(r.field("status"),t))
             NamedValue(t("Code masqué","Masked code"),r.field("merchantCodeHint"))
-            NamedValue(t("Mise à jour","Updated"),r.field("updatedAt"))
+            NamedValue(t("Mise à jour","Updated"),deskLocalDate(r.field("updatedAt"),t))
 
         }
         Desk.JOBS->DetailOffer(session,t,r,expired)
@@ -971,7 +974,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         }
         Desk.ALERTS->{
             Text(r.field("body"))
-            Text(r.field("createdAt"))
+            Text(deskLocalDate(r.field("createdAt"),t))
             val link=r.field("link")
             val destination=when {
                 link.startsWith("/jobs/") && session.role=="talent" -> Desk.JOBS
@@ -1010,7 +1013,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         }
         Desk.RSET,Desk.SECURITY->{
             var confirm by remember{mutableStateOf(false)}
-            Text(t("Dernière activité","Last activity")+" · "+r.field("lastSeenAt"))
+            Text(t("Dernière activité","Last activity")+" · "+deskLocalDate(r.field("lastSeenAt"),t))
             Text(r.field("userAgent"))
             if(!r.optBoolean("current",true) && r.optBoolean("active")){
                 Button(enabled=!busy,onClick={confirm=true}){Text(t("Déconnecter cet appareil","Sign out this device"))}
@@ -1027,7 +1030,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Text(r.optJSONObject("job")?.field("companyName")?:r.field("jobTitle"))
             Text(statusLabel(r.field("status"),t),style=MaterialTheme.typography.titleLarge)
             mapOf("createdAt" to t("Création","Created"),"submittedAt" to t("Envoi","Submitted"),"viewedAt" to t("Consultation","Viewed"),"interviewAt" to t("Entretien","Interview")).forEach{(k,label)->
-                if(r.field(k).isNotBlank())Text(label+" · "+r.field(k))
+                if(r.field(k).isNotBlank())Text(label+" · "+deskLocalDate(r.field(k),t))
             }
             SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
             if(r.field("letterText").isNotBlank())Text(r.field("letterText"))
@@ -1046,7 +1049,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Desk.SPACES->{
             val enabled=r.opt("enabled") as? Boolean
             Text(r.field("code"))
-            Text(t("Mise à jour","Last update")+" · "+r.field("updatedAt"))
+            Text(t("Mise à jour","Last update")+" · "+deskLocalDate(r.field("updatedAt"),t))
             if(enabled!=null)ConfirmAction(t,if(enabled)t("Désactiver","Disable") else t("Activer","Enable"),r.field("label"),busy){
                 write{
                     check(session.role=="admin")
@@ -1104,7 +1107,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             val status=decision
             if(status!=null)when(status.field("state")){
                 "READY"->{
-                    Text("CV · "+status.field("file")+" · "+status.field("version").take(10))
+                    Text("CV · "+status.field("file")+" · "+deskCvVersion(status.field("version"),t))
                     Text(t("Ce PDF sera envoyé au recruteur de cette offre.","This PDF will be sent to the recruiter for this job."))
                     Text(t("Une copie privée reste attachée à cette candidature même si vous remplacez votre CV.",
                         "A private copy stays with this application even if you replace your CV."))
@@ -1123,7 +1126,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     },modifier=Modifier.fillMaxWidth().testTag("desk-apply")){Text(t("Postuler en un clic","Apply in one click"))}
                     if(sending)LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                "RECEIVED"->SelectionContainer{Text(t("Candidature reçue","Application received")+" · "+status.field("reference")+" · "+status.field("submittedAt"))}
+                "RECEIVED"->SelectionContainer{Text(t("Candidature reçue","Application received")+" · "+status.field("reference")+" · "+deskLocalDate(status.field("submittedAt"),t))}
                 "EXISTING"->Text(t("Un dossier existe déjà. Consultez vos candidatures.","An application exists. Check your applications."))
                 "CV_REQUIRED"->Text(t("Ajoutez votre PDF dans Mes CV.","Add your PDF in My CVs."))
                 "CLOSED"->Text(t("Offre clôturée.","Job closed."))
@@ -1170,7 +1173,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.TRANSVERSAL->{
-                NamedValue(t("Généré le","Generated"),data.field("generatedAt"))
+                NamedValue(t("Généré le","Generated"),deskLocalDate(data.field("generatedAt"),t))
                 if(data.optJSONArray("layers")==null)Text(missing)
                 else if(data.rows("layers").isEmpty())Text(t("Aucune analyse disponible pour le moment.","No insights are available yet."))
                 else data.rows("layers").forEach{row->
@@ -1191,7 +1194,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Desk.CVS->{
                 val user=data.optJSONObject("user")
                 Text(user?.field("cvOriginalFileName").orEmpty().ifBlank{t("Aucun CV original","No original résumé")})
-                NamedValue(t("Dernier dépôt","Last upload"),user?.field("cvOriginalUploadedAt").orEmpty().take(10))
+                NamedValue(t("Dernier dépôt","Last upload"),deskLocalDate(user?.field("cvOriginalUploadedAt").orEmpty(),t,showTime=false))
                 Button(onClick={open(Desk.ORIGINAL)}){Text(t.name(Desk.ORIGINAL))}
                 OutlinedButton(onClick={open(Desk.CV)}){Text(t.name(Desk.CV))}
                 if(user!=null)DeskCvStudio(session,t,data,expired)
@@ -1223,7 +1226,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 else{
                     NamedValue(t("Dossier","Request"),request.field("id"))
                     NamedValue(t("Statut","Status"),statusLabel(request.field("status"),t))
-                    NamedValue(t("Date","Date"),request.field("createdAt").take(10))
+                    NamedValue(t("Date","Date"),deskLocalDate(request.field("createdAt"),t,showTime=false))
                     val decision=data.optJSONObject("decision")
                     NamedValue(t("Décision","Decision"),decision?.field("status").orEmpty())
                     Text(decision?.field("reason").orEmpty())
@@ -1308,7 +1311,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 if(a==null)Text(t("Aucune convention enregistrée.","No agreement on file."))
                 else{
                     NamedValue(t("Entreprise","Company"),a.field("companyName"))
-                    NamedValue(t("Acceptée le","Accepted on"),a.field("acceptedAt"))
+                    NamedValue(t("Acceptée le","Accepted on"),deskLocalDate(a.field("acceptedAt"),t))
                     NamedValue(t("Durée en mois","Months"),a.field("payrollDeductionMonths"))
                 }
                 NamedValue(t("Conditions","Terms"),data.field("terms"))
@@ -1377,7 +1380,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     true->{
                         Text(t("Compte connecté","Account connected"))
                         NamedValue("E-mail",data.field("email"))
-                        NamedValue(t("Connexion","Connected"),data.field("connectedAt"))
+                        NamedValue(t("Connexion","Connected"),deskLocalDate(data.field("connectedAt"),t))
                         ConfirmAction(t,t("Dissocier Gmail","Disconnect Gmail"),
                             t("Jobly supprimera la liaison avec ce compte. Vos messages resteront dans Gmail.","Jobly will unlink this account. Your messages will stay in Gmail."),busy){
                             write{session.disconnectGmail()}
@@ -1427,7 +1430,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 val sub=data.optJSONObject("subscription")
                 Text(sub?.field("planCode").orEmpty().ifBlank{missing},style=MaterialTheme.typography.headlineMedium)
                 Text(statusLabel(sub?.field("status").orEmpty(),t))
-                Text(sub?.field("currentPeriodEnd").orEmpty().take(10))
+                Text(deskLocalDate(sub?.field("currentPeriodEnd").orEmpty(),t,showTime=false))
                 PlanDetails(data,t,open)
                 TalentRenewal(session,t,expired)
             }
@@ -1445,7 +1448,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 val payments=data.rows("history")
                 if(payments.isEmpty())Text(t("Aucune commission enregistrée.","No commissions recorded."))
                 for(payment in payments){
-                    Text(payment.field("event")+" · "+payment.field("createdAt").take(10))
+                    Text(payment.field("event")+" · "+deskLocalDate(payment.field("createdAt"),t,showTime=false))
                     Text(payment.field("amount")+" XAF · "+statusLabel(payment.field("status"),t))
                     HorizontalDivider()
                 }
@@ -1482,7 +1485,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     carriers.forEach{(key,label)->
                         FilterChip(selected=provider==key,onClick={provider=key},enabled=!busy,label={Text(label)})
                     }
-                    OutlinedTextField(phone,{phone=it.take(30)},Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,
+                    OutlinedTextField(phone,{phone=it.take(30)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,
                         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),label={Text(t("Nouveau numéro","New phone number"))})
                     if(provider in carriers && normalized.matches(Regex("[+]?[0-9]{7,15}"))){
                         ConfirmAction(t,t("Modifier le versement","Update payout details"),
@@ -1497,7 +1500,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.FINANCE->{
-                Text(data.field("snapshotAt"))
+                Text(deskLocalDate(data.field("snapshotAt"),t))
                 val sources=data.optJSONObject("sources")
                 for((key,label) in mapOf("payments" to t("Paiements","Payments"),"manualProofs" to t("Justificatifs","Receipts"),"subscriptions" to t("Abonnements","Subscriptions"),"commissions" to "Commissions","mobilityTransactions" to t("Mobilité","Mobility"),"smsReceipts" to "SMS")){
                     val source=sources?.optJSONObject(key)
@@ -1532,7 +1535,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         NamedValue(t("Organisateur","Organizer"),e.field("organizerName"))
         NamedValue(t("Inscription","Registration"),e.field("registrationUrl"))
         DeskEventRegistration(e,t,session,expired)
-        NamedValue(t("Clôture des inscriptions","Registration deadline"),e.field("registrationDeadline"))
+        NamedValue(t("Clôture des inscriptions","Registration deadline"),deskLocalDate(e.field("registrationDeadline"),t))
     }
 }
 
@@ -1556,7 +1559,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     if(error.isNotBlank())DeskNotice(error)
     posts?.let{entries->
         var draft by remember(row){mutableStateOf("")}
-        OutlinedTextField(draft,{draft=it.take(4000)},Modifier.fillMaxWidth(),enabled=!busy,
+        OutlinedTextField(draft,{draft=it.take(4000)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,
             label={Text(t("Votre publication","Your post"))},supportingText={Text(draft.length.toString()+" / 4000")})
         ConfirmAction(t,t("Publier dans le groupe","Post in group"),
             t("Ce texte sera visible dans la communauté ","This text will be visible in ")+row.field("name"),
@@ -1572,7 +1575,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         if(entries.isEmpty())Text(t("Aucune publication.","No posts."))
         entries.forEach{post->
             HorizontalDivider()
-            Text(post.field("createdAt").take(10),style=MaterialTheme.typography.labelSmall)
+            Text(deskLocalDate(post.field("createdAt"),t,showTime=false),style=MaterialTheme.typography.labelSmall)
             Text(post.field("content"))
         }
     }
@@ -1588,7 +1591,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         OutlinedButton(onClick={editing=true}){Text(t("Modifier le profil","Edit profile"))}
     }else{
         labels.forEach{(key,label)->
-            OutlinedTextField(values[key].orEmpty(),{values[key]=it},Modifier.fillMaxWidth(),enabled=!busy,label={Text(label)},singleLine=key!="summary")
+            OutlinedTextField(values[key].orEmpty(),{values[key]=it},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,label={Text(label)},singleLine=key!="summary")
         }
         Button(enabled=!busy && (!company || !values["companyName"].isNullOrBlank()),onClick={write{
             val payload=JSONObject()
@@ -1612,6 +1615,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     if(status in setOf("SUBMITTED","APPROVED","VERIFIED") || partner.field("kycStatus")=="VERIFIED")return
     if(partner.field("partnerType") !in setOf("","BRAND_AMBASSADOR") || data.field("termsVersion")!="BA-2026.09")return
     val context=androidx.compose.ui.platform.LocalContext.current
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     val formats=arrayOf("image/jpeg","image/png","application/pdf")
     var front by remember(data){mutableStateOf<android.net.Uri?>(null)}
     var back by remember(data){mutableStateOf<android.net.Uri?>(null)}
@@ -1632,14 +1636,14 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     OutlinedButton(enabled=!busy,onClick={pickFront.launch(formats)}){Text(if(front==null)t("Choisir le recto","Choose front") else t("Remplacer le recto","Replace front"))}
     OutlinedButton(enabled=!busy,onClick={pickBack.launch(formats)}){Text(if(back==null)t("Choisir le verso","Choose back") else t("Remplacer le verso","Replace back"))}
     if(front!=null && front==back)Text(t("Choisissez deux fichiers différents.","Choose two different files."))
-    OutlinedTextField(place,{place=it.take(180)},enabled=!busy,singleLine=true,label={Text(t("Lieu d’activité","Work location"))})
-    OutlinedTextField(lat,{lat=it.take(20)},enabled=!busy,singleLine=true,label={Text("Latitude (−90 … 90)")})
-    OutlinedTextField(lon,{lon=it.take(20)},enabled=!busy,singleLine=true,label={Text("Longitude (−180 … 180)")})
+    OutlinedTextField(place,{place=it.take(180)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,label={Text(t("Lieu d’activité","Work location"))})
+    OutlinedTextField(lat,{lat=it.take(20)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,label={Text("Latitude (−90 … 90)")})
+    OutlinedTextField(lon,{lon=it.take(20)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,label={Text("Longitude (−180 … 180)")})
     val x=lat.trim().replace(',','.').toDoubleOrNull()
     val y=lon.trim().replace(',','.').toDoubleOrNull()
     labels.forEach{(key,label)->
         val checked=consents[key]==true
-        Row(Modifier.fillMaxWidth().toggleable(value=checked,enabled=!busy,role=Role.Checkbox){consents[key]=it},verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().toggleable(value=checked,enabled=!busy,role=Role.Checkbox){focus.clearFocus(force=true);consents[key]=it},verticalAlignment=Alignment.CenterVertically){
             Checkbox(checked,null,enabled=!busy)
             Text(label,Modifier.padding(12.dp))
         }
@@ -1691,7 +1695,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     details.rows("experiences").forEach{job->
         HorizontalDivider()
         Text(job.field("title")+" · "+job.field("company"),style=MaterialTheme.typography.titleMedium)
-        Text(job.field("startDate").take(10)+" – "+job.field("endDate").take(10).ifBlank{t("En poste","Present")})
+        Text(deskLocalDate(job.field("startDate"),t,showTime=false)+" – "+deskLocalDate(job.field("endDate"),t,showTime=false).ifBlank{t("En poste","Present")})
         Text(job.field("description"))
     }
 }
@@ -1730,7 +1734,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
     val user=data.optJSONObject("user")
     Text(user?.field("cvOriginalFileName").orEmpty().ifBlank{t("Aucun CV enregistré","No résumé saved")})
-    NamedValue(t("Mis à jour","Updated"),user?.field("cvOriginalUploadedAt").orEmpty().take(10))
+    NamedValue(t("Mis à jour","Updated"),deskLocalDate(user?.field("cvOriginalUploadedAt").orEmpty(),t,showTime=false))
     OutlinedButton(enabled=!busy && !reading && user!=null,onClick={selector.launch(arrayOf("application/pdf"))}){Text(t("Choisir un PDF • 3 Mo maximum","Select PDF • up to 3 MB"))}
     if(reading)LinearProgressIndicator()
     if(failure)DeskNotice(t("Fichier illisible, trop volumineux ou différent d’un PDF.","Unreadable file, too large or not a PDF."))
@@ -1839,7 +1843,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     if(page==Desk.INTERVIEW && !busy){
         if(followUp.isNotBlank()){
             Text(t("Contexte joint au prochain tour","Context for the next turn"))
-            OutlinedTextField(followUp,{followUp=it.take(4000)},Modifier.fillMaxWidth(),label={Text(t("Échange à reprendre","Previous exchange"))})
+            OutlinedTextField(followUp,{followUp=it.take(4000)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Échange à reprendre","Previous exchange"))})
             TextButton(onClick={followUp=""}){Text(t("Retirer le contexte","Remove context"))}
         }else if(answer.isNotBlank() && credits!=null){
             OutlinedButton(onClick={
@@ -1852,7 +1856,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         }
     }
     if(selectedField!=null && answer.isNotBlank() && !busy){
-        OutlinedTextField(suggestion,{suggestion=it.take(6000)},modifier=Modifier.fillMaxWidth(),
+        OutlinedTextField(suggestion,{suggestion=it.take(6000)},modifier=Modifier.fillMaxWidth().keepFieldVisible(),
             label={Text(t("Réponse à insérer","Text to insert"))})
         ConfirmAction(t,t("Remplacer le texte sélectionné","Replace selected text"),
             t("Seule la réponse relue sera transmise à ","Only the reviewed response will be returned to ")+selectedField.caller,
@@ -1895,7 +1899,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         NamedValue(t("Statut","Status"),statusLabel(w.getJSONObject("application").field("recruitment360Status"),t))
         w.optJSONObject("offer")?.let{offer->
             NamedValue(t("Proposition","Offer"),offer.field("salaryProposed")+" "+offer.field("salaryCurrency"))
-            NamedValue(t("Réponse avant le","Reply by"),offer.field("responseDeadline"))
+            NamedValue(t("Réponse avant le","Reply by"),deskLocalDate(offer.field("responseDeadline"),t))
             NamedValue(t("État de l’offre","Offer status"),statusLabel(offer.field("status"),t))
             if(offer.field("status") in setOf("SENT","COUNTERED")){
                 key(offer){
@@ -1910,12 +1914,12 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                     val due=runCatching{java.time.Instant.parse(offer.getString("responseDeadline"))}.getOrNull()
                     val overdue=due!=null && !java.time.Instant.now().isBefore(due)
                     if(overdue)Text(t("Délai de réponse dépassé.","Response deadline passed."))
-                    OutlinedTextField(salary,{salary=it.take(14)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                    OutlinedTextField(salary,{salary=it.take(14)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!loading && !overdue,
                         singleLine=true,isError=salary.isNotBlank()&&!validAmount,
                         label={Text(t("Contre-proposition","Counteroffer")+" · "+offer.field("salaryCurrency"))})
-                    OutlinedTextField(date,{date=it.take(10)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                    OutlinedTextField(date,{date=it.take(10)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!loading && !overdue,
                         singleLine=true,isError=!validDate,label={Text(t("Début facultatif (AAAA-MM-JJ)","Optional start (YYYY-MM-DD)"))})
-                    OutlinedTextField(note,{note=it.take(1500)},Modifier.fillMaxWidth(),enabled=!loading && !overdue,
+                    OutlinedTextField(note,{note=it.take(1500)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!loading && !overdue,
                         label={Text(t("Message sur Jobly","Jobly message"))})
                     for((action,label) in listOf("COUNTER" to t("Négocier","Negotiate"),"ACCEPT" to t("Accepter","Accept"),"DECLINE" to t("Refuser","Decline"))){
                         val invalid=if(action=="COUNTER")!validAmount else salary.isNotBlank()
@@ -2002,7 +2006,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                         label={Text(when(choice){true->t("Oui","Yes");false->t("Non","No");null->t("Sans avis","No opinion")})})
                 }
             }
-            OutlinedTextField(note,{note=it.take(2000)},Modifier.fillMaxWidth(),enabled=!loading,
+            OutlinedTextField(note,{note=it.take(2000)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!loading,
                 label={Text(t("Commentaire facultatif","Optional comment"))},supportingText={Text(note.length.toString()+"/2000")})
             ConfirmAction(t,t("Envoyer mon avis","Submit my review"),
                 t("Cet avis sera soumis à modération et remplacera votre avis précédent.","This review will go to moderation and replace your previous feedback."),
@@ -2062,7 +2066,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         NamedValue(t("État","Status"),a.field("status"))
         NamedValue(t("Ville","City"),a.field("city"))
         NamedValue(t("Pays","Country"),a.field("country"))
-        NamedValue(t("Créé le","Created"),a.field("createdAt").take(10))
+        NamedValue(t("Créé le","Created"),deskLocalDate(a.field("createdAt"),t,showTime=false))
         NamedValue(t("Site","Website"),a.field("website"))
     }
 }
@@ -2093,7 +2097,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
 @Composable private fun OfferLink(t:DeskLanguage,select:(JSONObject)->Unit){
     var input by remember{mutableStateOf("")}
     var issue by remember{mutableStateOf(false)}
-    OutlinedTextField(input,{input=it.take(512);issue=false},Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien d’une offre Jobly","Jobly job link"))})
+    OutlinedTextField(input,{input=it.take(512);issue=false},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,label={Text(t("Lien d’une offre Jobly","Jobly job link"))})
     if(input.isNotBlank())OutlinedButton(onClick={
         val parsed=runCatching{parseJobLink(input,BuildConfig.JOBLY_BASE_URL)}.getOrNull()
         if(parsed==null)issue=true else select(JSONObject().put("id",parsed.first).put("source",parsed.second))

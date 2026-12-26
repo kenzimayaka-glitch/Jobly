@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -37,14 +38,16 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     var loading by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf("")}
     val scope=rememberCoroutineScope()
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     androidx.activity.compose.BackHandler{close()}
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         TextButton(onClick=close){Text(t("Retour","Back"))}
         Text(t("Lien de partage Jobly","Shared Jobly link"),style=MaterialTheme.typography.headlineSmall)
         Text(t("CV, sélection de talents, liste officielle ou rapport partagé","Shared résumé, talent shortlist, official listing or report"))
-        OutlinedTextField(input,{input=it.take(512);document=null;pdfPath="";error=""},enabled=!loading,modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(t("Lien HTTPS","HTTPS link"))})
+        OutlinedTextField(input,{input=it.take(512);document=null;pdfPath="";error=""},enabled=!loading,modifier=Modifier.fillMaxWidth().keepFieldVisible(),maxLines=3,label={Text(t("Lien HTTPS","HTTPS link"))})
         Button(enabled=!loading && input.isNotBlank(),onClick={
             if(!loading){
+                focus.clearFocus(force=true)
                 document=null
                 error=""
                 loading=true
@@ -92,7 +95,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                 }
                 "shared"->{
                     Text(d.field("title"),style=MaterialTheme.typography.titleLarge)
-                    Text(t("Fin du partage","Sharing expires")+" · "+d.field("shareExpiresAt").take(10))
+                    Text(t("Fin du partage","Sharing expires")+" · "+deskLocalDate(d.field("shareExpiresAt"),t,showTime=false))
                     Text(readableOutput(d.opt("payload")))
                 }
                 "recruiter"->{

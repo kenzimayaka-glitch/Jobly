@@ -90,6 +90,6 @@ private fun reportCsv(rows:List<JSONObject>):ByteArray {
     visible.forEach{row->
         HorizontalDivider()
         Text(row.field("departCity")+" → "+row.field("arriveeCity"))
-        Text(listOf(row.field("status"),row.field("costTotal"),row.field("createdAt").take(10)).filter{it.isNotBlank()}.joinToString(" · "))
+        Text(listOf(row.field("status"),row.field("costTotal"),deskLocalDate(row.field("createdAt"),t,showTime=false)).filter{it.isNotBlank()}.joinToString(" · "))
     }
 }

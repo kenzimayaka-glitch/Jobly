@@ -9,6 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,7 +47,7 @@ class JoblyR08ExtraTest {
     private fun show(content:@Composable ()->Unit) {
         ui.setContent {
             AlphaDesignTheme(if(dark.value)"dark" else "light",motion=false){
-                Surface(Modifier.fillMaxSize()) { Box(Modifier.safeDrawingPadding()) { content() } }
+                Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("r08-viewport")) { content() } }
             }
         }
     }
@@ -56,6 +59,14 @@ class JoblyR08ExtraTest {
         ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
         return ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
     }
+    private fun assertFieldInViewport(field: SemanticsNodeInteraction) {
+        ui.waitForIdle()
+        val viewport = ui.onNodeWithTag("r08-viewport").getUnclippedBoundsInRoot()
+        val input = field.assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Field label outside the safe area", input.top >= viewport.top - 1.dp)
+        assertTrue("Field cut off by keyboard or navigation", input.bottom <= viewport.bottom + 1.dp)
+    }
+
     private fun capture(name:String) {
         ui.waitForIdle()
         SystemClock.sleep(350)
@@ -122,14 +133,15 @@ class JoblyR08ExtraTest {
         display(session,Desk.JOBS)
         ui.onNodeWithTag("ready/jobs").performScrollToNode(hasText("Analyste junior"))
         ui.onNodeWithText("Analyste junior").assertIsDisplayed().performClick()
-        text("CV · CV-Analyste.pdf · 2026-12-20")
+        text("CV · CV-Analyste.pdf · " + deskLocalDate("2026-12-20T10:00:00Z", fr, showTime = false))
         text("Ce PDF sera envoyé au recruteur de cette offre.")
         val submit=ui.onNodeWithTag("desk-apply").performScrollTo().assertIsEnabled()
         ui.waitUntil(8000){actions.size==2}
         assertEquals(listOf("prepare","render"),actions.toList())
         capture("01-offre-consentement-pdf")
         submit.performClick()
-        text("Candidature reçue · DEMO-072 · 2026-12-26T08:00:00Z")
+        text("Candidature reçue · DEMO-072 · " + deskLocalDate("2026-12-26T08:00:00Z", fr))
+        ui.onNodeWithText("2026-12-26T08:00:00Z", substring = true).assertDoesNotExist()
         ui.onNodeWithTag("desk-apply").assertDoesNotExist()
         assertEquals(listOf("prepare","render","apply"),actions.toList())
         capture("02-offre-recu-candidature")
@@ -164,7 +176,8 @@ class JoblyR08ExtraTest {
         text("Retour à la liste").performClick()
         text("Actualiser").performClick()
         detail("Entretien")
-        text("Entretien · 2026-12-28T09:00:00Z")
+        text("Entretien · " + deskLocalDate("2026-12-28T09:00:00Z", fr))
+        ui.onNodeWithText("2026-12-28T09:00:00Z", substring = true).assertDoesNotExist()
         capture("04-suivi-entretien")
         text("Retour à la liste").performClick()
         text("Actualiser").performClick()
@@ -219,10 +232,12 @@ class JoblyR08ExtraTest {
         display(session,Desk.CVS)
         text("Préparer une variante").performClick()
         val field=ui.onNodeWithTag("desk-cv-headline")
-        field.performScrollTo().performTextReplacement("Analyste des opérations")
+        field.performScrollTo().performClick().performTextReplacement("Analyste des opérations")
+        assertFieldInViewport(field)
         capture("10-cv-variante-ats")
         ui.runOnIdle{dark.value=true}
         field.performScrollTo().assertTextContains("Analyste des opérations")
+        assertFieldInViewport(field)
         capture("11-cv-variante-ats-sombre")
         text("Optimisé").performClick()
         field.performScrollTo().assertTextContains("Analyste")
@@ -230,7 +245,7 @@ class JoblyR08ExtraTest {
         text("ATS").performClick()
         field.performScrollTo().assertTextContains("Analyste des opérations")
         text("Optimisé").performClick()
-        field.performScrollTo().assertTextContains("Analyste logistique")
+        field.performScrollTo().assertTextContains("Analyste logistique").assertIsNotFocused()
         assertEquals(listOf("GET /profile"),requests.toList())
         capture("12-cv-variante-optimisee")
     }
@@ -286,9 +301,10 @@ class JoblyR08ExtraTest {
             """{"workspace":{"application":{"id":"app51","recruitment360Status":"NEGOTIATION"},"recruitment":{"id":"rec51","currentState":"OPEN"},"offer":{"id":"of51","salaryProposed":350000,"salaryCurrency":"XAF","status":"SENT","responseDeadline":"2026-01-01T00:00:00Z"}}}"""
         }
         val record=JSONObject().put("id","app51")
-        show { Column(Modifier.verticalScroll(rememberScrollState())){RecruitmentFile(fr,session,record){error("Expired")}} }
+        show { Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=8.dp)){RecruitmentFile(fr,session,record){error("Expired")}} }
         text("Consulter le dossier 360").performClick()
         text("350000 XAF")
+        text(deskLocalDate("2026-01-01T00:00:00Z", fr))
         text("Délai de réponse dépassé.")
         capture("18-proposition-delai-depasse")
         listOf("Négocier","Accepter","Refuser").forEach { text(it).assertIsNotEnabled() }
@@ -302,13 +318,15 @@ class JoblyR08ExtraTest {
             """{"payment":{"id":"ref64","status":"PENDING","amount":2500,"currency":"XAF","createdAt":"2026-12-19T09:00:00Z"}}"""
         }
         val data=JSONObject()
-        show { Column(Modifier.verticalScroll(rememberScrollState())){DirectTools(Desk.PUBLISH,data,fr,session,{},{error("Expired")})} }
+        show { Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=8.dp)){DirectTools(Desk.PUBLISH,data,fr,session,{},{error("Expired")})} }
         text("Retrouver un paiement").performClick()
         ui.onNode(hasSetTextAction()).performTextReplacement("ref64")
         text("Consulter").performClick()
         text("2500 · XAF")
         text("En attente")
         ui.onNodeWithText("PENDING").assertDoesNotExist()
+        text(deskLocalDate("2026-12-19T09:00:00Z",fr,showTime=false))
+        ui.onNode(hasSetTextAction()).assertIsNotFocused()
         capture("20-paiement-evenement")
     }
 

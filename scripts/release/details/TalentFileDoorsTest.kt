@@ -102,7 +102,7 @@ class TalentFileDoorsTest {
         visible("Négociation")
         visible("Proposition d’embauche")
         visible("345000 XAF")
-        visible("2027-02-20")
+        visible("20 février 2027")
         ui.onNodeWithText("Avis de clôture").assertDoesNotExist()
         assertEquals(listOf("/recruitment360/decisions?applicationId=app51"), reads.toList())
     }
@@ -139,7 +139,7 @@ class TalentFileDoorsTest {
         ui.runOnIdle { row.value = JSONObject().put("id","group53").put("isMember",true).put("memberCount",9) }
         visible("Publications")
         visible("Atelier entre membres")
-        visible("2026-12-10")
+        visible(deskLocalDate("2026-12-10T10:00:00Z", language, showTime = false))
         assertEquals(listOf("/community/group53/posts"), reads.toList())
     }
 
@@ -150,7 +150,7 @@ class TalentFileDoorsTest {
         visible("PHYSICAL")
         visible("Collectif QA")
         visible("https://example.test/inscription")
-        visible("2027-01-14")
+        visible("14 janvier 2027")
         assertEquals(listOf("/events/event61"), reads.toList())
     }
 
@@ -171,7 +171,7 @@ class TalentFileDoorsTest {
         visible("Consulter").assertIsEnabled().performClick()
         visible("2500 · XAF")
         visible("En attente")
-        visible("2026-12-19")
+        visible(deskLocalDate("2026-12-19T09:00:00Z", language, showTime = false))
         visible("Revenir au formulaire").performClick()
         visible("Créer").assertIsNotEnabled()
         ui.onNodeWithText("2500 · XAF").assertDoesNotExist()

@@ -178,7 +178,7 @@ internal suspend fun JoblySession.applyMobility(programId:String,requestId:Strin
                 "allocations"->Text(t("Financement","Funding")+" · "+amount(r,"approvedAmount")+" · "+r.field("status"))
                 else->{
                     Text(t("Remboursé","Repaid")+" · "+amount(r,"paidAmount")+" / "+amount(r,"totalAmount"))
-                    Text(t("Échéances","Installments")+" · "+r.field("installmentCount")+" · "+r.field("startAt").take(10))
+                    Text(t("Échéances","Installments")+" · "+r.field("installmentCount")+" · "+deskLocalDate(r.field("startAt"),t,showTime=false))
                 }
             }
         }

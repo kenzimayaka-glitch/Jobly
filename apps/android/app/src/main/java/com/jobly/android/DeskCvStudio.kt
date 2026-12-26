@@ -117,6 +117,7 @@ internal fun deskCvPayload(fields:Map<String,String>,service:String,paymentId:St
 
 @Composable private fun CvEditor(session:JoblySession,t:DeskLanguage,data:JSONObject,expired:()->Unit){
     val resolver=LocalContext.current.contentResolver
+    val focus=androidx.compose.ui.platform.LocalFocusManager.current
     val scope=rememberCoroutineScope()
     val initial=remember{deskProfileCv(data)}
     var drafts by remember{mutableStateOf(mapOf("ATS" to initial,"OPTIMIZED" to initial))}
@@ -201,9 +202,9 @@ internal fun deskCvPayload(fields:Map<String,String>,service:String,paymentId:St
         "Each version starts with your profile. Edits stay here until you leave this page. Review the fields before exporting."))
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
         for(code in listOf("ATS","OPTIMIZED"))FilterChip(selected=service==code,enabled=!locked,
-            onClick={service=code;failure="";saved=false},label={Text(if(code=="ATS")"ATS" else t("Optimisé","Optimized"))})
+            onClick={focus.clearFocus(force=true);service=code;failure="";saved=false},label={Text(if(code=="ATS")"ATS" else t("Optimisé","Optimized"))})
     }
-    OutlinedButton(enabled=!locked,onClick={
+    OutlinedButton(enabled=!locked,onClick={focus.clearFocus(force=true);
         picking=true
         try{pick.launch(arrayOf("application/pdf"))}catch(_:Exception){picking=false;failure=t("Sélecteur indisponible.","Picker unavailable.")}
     }){Text(t("Extraire le contenu d’un PDF","Extract text from a PDF"))}
@@ -228,14 +229,14 @@ internal fun deskCvPayload(fields:Map<String,String>,service:String,paymentId:St
         OutlinedTextField(value=fields.getValue(k),onValueChange={value->
             drafts=drafts+(service to (fields+(k to value.take(cvLimits.getValue(k)))))
             saved=false
-        },enabled=!locked,modifier=Modifier.fillMaxWidth().testTag("desk-cv-"+k),label={Text(labels[i])},
+        },enabled=!locked,modifier=Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-cv-"+k),label={Text(labels[i])},
             singleLine=i<4,maxLines=if(i<4)1 else 6)
     }
-    OutlinedButton(enabled=!locked,onClick={preview=true}){Text(t("Aperçu du brouillon local","Preview local draft"))}
+    OutlinedButton(enabled=!locked,onClick={focus.clearFocus(force=true);preview=true}){Text(t("Aperçu du brouillon local","Preview local draft"))}
     if(needsPayment)OutlinedTextField(payment,{payment=it.trim().take(100)},enabled=!locked,singleLine=true,
-        label={Text(t("Référence du paiement CV confirmé","Confirmed CV payment ID"))},modifier=Modifier.fillMaxWidth())
+        label={Text(t("Référence du paiement CV confirmé","Confirmed CV payment ID"))},modifier=Modifier.fillMaxWidth().keepFieldVisible())
     Text(t("Le PDF sera enregistré à l’emplacement choisi. Utilisez un dossier privé.","The PDF will be saved where you choose. Use a private folder."))
-    Button(onClick={savePdf("Jobly-"+service+".pdf"){session.exportDraft(fields,service,payment)}},
+    Button(onClick={focus.clearFocus(force=true);savePdf("Jobly-"+service+".pdf"){session.exportDraft(fields,service,payment)}},
         enabled=!locked&&fields.getValue("fullName").isNotBlank()&&(!needsPayment||payment.isNotBlank())){
         Text(t("Exporter le PDF Jobly","Export Jobly PDF"))
     }

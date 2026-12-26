@@ -54,6 +54,34 @@ class JoblyStatusLabelsTest {
         assertEquals(2,calls.size)
     }
 
+    @Test fun receiptTimeUsesDeviceZoneAndSelectedLanguage(){
+        val douala=java.time.ZoneId.of("Africa/Douala")
+        val instant="2026-12-26T23:30:00.123Z"
+        assertEquals("27 décembre 2026 à 00:30",deskLocalDate(instant,DeskLanguage(false),zone=douala))
+        assertEquals("27 December 2026 at 00:30",deskLocalDate(instant,DeskLanguage(true),zone=douala))
+        assertEquals("27 décembre 2026",deskLocalDate(instant,DeskLanguage(false),showTime=false,zone=douala))
+    }
+
+    @Test fun calendarDatesStayFixedAndOffsetsRespectSummerTime(){
+        val fr=DeskLanguage(false)
+        val paris=java.time.ZoneId.of("Europe/Paris")
+        val west=java.time.ZoneId.of("America/Los_Angeles")
+        assertEquals("1 janvier 2027",deskLocalDate("2027-01-01",fr,zone=west))
+        assertEquals("31 décembre 2026 à 13:30",deskLocalDate("2027-01-01T00:30:00+03:00",fr,zone=west))
+        assertEquals("29 mars 2026 à 01:45",deskLocalDate("2026-03-29T00:45:00Z",fr,zone=paris))
+        assertEquals("29 mars 2026 à 03:15",deskLocalDate("2026-03-29T01:15:00Z",fr,zone=paris))
+    }
+
+    @Test fun undatedAndInvalidValuesDoNotInventAnInstant(){
+        val fr=DeskLanguage(false)
+        assertEquals("",deskLocalDate("  ",fr))
+        assertEquals("Date indisponible",deskLocalDate("2026-02-29",fr))
+        assertEquals("Date unavailable",deskLocalDate("not an instant",DeskLanguage(true)))
+        assertEquals("15 mai 2026 à 09:25",deskLocalDate("2026-05-15T09:25",fr))
+        assertEquals("revision-1",deskCvVersion("revision-1",fr))
+        assertEquals("20 décembre 2026",deskCvVersion("2026-12-20",fr))
+    }
+
     @Test fun j052FrenchReview()=review(false)
     @Test fun j052EnglishReview()=review(true)
 
