@@ -74,4 +74,16 @@ class JoblyStatusLabelsTest {
         }
         assertEquals("",statusLabel("",fr))
     }
+
+    @Test fun partnerIdentityCodesAreIndependentOfApplicationLabels(){
+        val fr=DeskLanguage(false)
+        val en=DeskLanguage(true)
+        assertEquals("Dossier transmis",partnerKycLabel("SUBMITTED",fr))
+        assertEquals("Envoyée",statusLabel("SUBMITTED",fr))
+        assertEquals("Verified",partnerKycLabel("verified",en))
+        assertEquals("Identité vérifiée",partnerKycLabel("VERIFIED",fr))
+        assertEquals("Under review",partnerKycLabel("PENDING",en))
+        assertEquals("État indisponible",partnerKycLabel("UNKNOWN",fr))
+        assertEquals("Status unavailable",partnerKycLabel("",en))
+    }
 }

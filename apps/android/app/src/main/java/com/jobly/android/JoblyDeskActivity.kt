@@ -595,6 +595,32 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     }
 }
 
+internal fun partnerKycLabel(code:String,t:DeskLanguage)=when(code.trim().uppercase(java.util.Locale.ROOT)){
+    "NOT_STARTED","NONE","NOT_SUBMITTED"->t("Dossier à constituer","Not submitted")
+    "DRAFT"->t("Brouillon","Draft")
+    "SUBMITTED"->t("Dossier transmis","Submitted")
+    "PENDING","IN_REVIEW","UNDER_REVIEW"->t("Vérification en cours","Under review")
+    "APPROVED"->t("Dossier approuvé","Approved")
+    "VERIFIED"->t("Identité vérifiée","Verified")
+    "REJECTED","DECLINED"->t("Dossier refusé","Declined")
+    "EXPIRED"->t("Vérification expirée","Verification expired")
+    "REQUIRES_CHANGES","NEEDS_CORRECTION"->t("Dossier à corriger","Changes required")
+    else->t("État indisponible","Status unavailable")
+}
+
+private fun partnerTypeLabel(code:String,t:DeskLanguage)=when(code){
+    "BRAND_AMBASSADOR"->t("Ambassadeur de marque","Brand ambassador")
+    "BUSINESS"->t("Entreprise","Business")
+    "INSTITUTION"->t("Institution","Institution")
+    else->code.replace('_',' ')
+}
+
+private fun payoutProviderLabel(code:String)=when(code){
+    "MTN_MOMO"->"MTN MoMo"
+    "ORANGE_MONEY"->"Orange Money"
+    else->code.replace('_',' ')
+}
+
 internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
     "ACTIVE"->t("Actif","Active")
     "INACTIVE"->t("Inactif","Inactive")
@@ -1154,8 +1180,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.PARTNER_START->{
                 NamedValue(t("Convention","Agreement"),data.field("termsVersion"))
-                NamedValue("KYC",data.optJSONObject("kyc")?.field("status").orEmpty().ifBlank{missing})
-                NamedValue(t("Type de partenaire","Partner type"),data.optJSONObject("partner")?.field("partnerType").orEmpty())
+                NamedValue("KYC",partnerKycLabel(data.optJSONObject("kyc")?.field("status").orEmpty(),t))
+                NamedValue(t("Type de partenaire","Partner type"),partnerTypeLabel(data.optJSONObject("partner")?.field("partnerType").orEmpty(),t))
                 Button(onClick={open(Desk.KYC)}){Text(t.name(Desk.KYC))}
                 PartnerKycForm(session,t,data,busy,write)
             }
@@ -1387,8 +1413,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.PSET,Desk.KYC->{
-                NamedValue("KYC",data.field("kyc").ifBlank{missing})
-                NamedValue(t("Paiement","Payment"),data.field("payout"))
+                NamedValue("KYC",partnerKycLabel(data.field("kyc"),t))
+                NamedValue(t("Paiement","Payment"),payoutProviderLabel(data.field("payout")))
                 NamedValue(t("Conditions","Terms"),data.field("termsVersion"))
                 if(page==Desk.PSET){
                     OutlinedButton(onClick={open(Desk.BUSINESS)}){Text(t("Modifier les coordonnées de versement","Edit payout details"))}
@@ -1436,13 +1462,15 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     }
                     context.startActivity(android.content.Intent.createChooser(send,t("Partager mon lien","Share my link")))
                 }){Text(t("Partager mon lien","Share my link"))}
-                Text("KYC · "+data.field("referralKyc"))
+                Text("KYC · "+partnerKycLabel(data.field("referralKyc"),t))
             }
             Desk.BUSINESS->{
                 val partner=data.optJSONObject("partner")
-                Text(partner?.field("partnerType").orEmpty().ifBlank{missing})
-                Text("KYC · "+partner?.field("kycStatus").orEmpty().ifBlank{missing})
-                Text(partner?.field("payoutProvider").orEmpty())
+                Text(partnerTypeLabel(partner?.field("partnerType").orEmpty(),t).ifBlank{missing})
+                Text("KYC · "+partnerKycLabel(partner?.field("kycStatus").orEmpty(),t))
+                partner?.field("payoutProvider")?.takeIf{it.isNotBlank()}?.let{
+                    Text(t("Versement actuel","Current payout method")+" · "+payoutProviderLabel(it))
+                }
                 if(partner!=null && session.role=="partner"){
                     var provider by remember(partner){mutableStateOf(partner.field("payoutProvider"))}
                     var phone by remember(partner){mutableStateOf("")}

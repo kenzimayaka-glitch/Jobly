@@ -297,7 +297,8 @@ class JoblyResidualJourneysTest {
             assertEquals("/partner/native-referral?view=/partner/settings", it.path)
             """{"route":"/partner/settings","kyc":"VERIFIED","payout":"MTN_MOMO"}"""
         }
-        listOf("VERIFIED", "MTN_MOMO").forEach { ui.onNodeWithText(it).assertExists() }
+        listOf("Verified", "MTN MoMo").forEach { ui.onNodeWithText(it).assertExists() }
+        listOf("VERIFIED", "MTN_MOMO").forEach { ui.onNodeWithText(it).assertDoesNotExist() }
         ui.onNodeWithText("Terms").assertDoesNotExist()
         listOf("Edit payout details", "Connected devices", "Notifications").forEach { tap(it) }
         ui.runOnIdle {

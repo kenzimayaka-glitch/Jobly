@@ -164,7 +164,9 @@ internal object NativeTalentHomeContract {
                         }
                     }
                 }
-                if(compact)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                if(data.portrait==null){
+                    heroText(Modifier.fillMaxWidth().padding(16.dp))
+                }else if(compact)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     heroText(Modifier.fillMaxWidth())
                     heroPortrait(Modifier.align(Alignment.End).fillMaxWidth(.76f))
                 }else Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){

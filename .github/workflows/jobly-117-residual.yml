@@ -40,15 +40,15 @@ jobs:
             adb shell svc data disable
             adb shell wm dismiss-keyguard
             gradle -p apps/android --no-daemon --console=plain -PjoblyBaseUrl=https://jobly.test -Pandroid.testInstrumentationRunnerArguments.class=com.jobly.android.JoblyGmailReturnTest,com.jobly.android.JoblyResidualJourneysTest,com.jobly.android.JoblyPaymentReadbackTest,com.jobly.android.JoblyPushRevocationTest,com.jobly.android.JoblyStatusLabelsTest :app:connectedDebugAndroidTest
-      - name: Vérifier les trente-quatre scénarios
+      - name: Vérifier les trente-cinq scénarios
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
           cases = [c for f in Path("apps/android/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml") for c in ET.parse(f).iter("testcase")]
-          assert len({(c.get("classname"), c.get("name")) for c in cases})==len(cases)==34
+          assert len({(c.get("classname"), c.get("name")) for c in cases})==len(cases)==35
           from collections import Counter
-          assert Counter(c.get("classname").split(".")[-1] for c in cases)=={"JoblyGmailReturnTest":6,"JoblyResidualJourneysTest":19,"JoblyPaymentReadbackTest":3,"JoblyPushRevocationTest":3,"JoblyStatusLabelsTest":3}
+          assert Counter(c.get("classname").split(".")[-1] for c in cases)=={"JoblyGmailReturnTest":6,"JoblyResidualJourneysTest":19,"JoblyPaymentReadbackTest":3,"JoblyPushRevocationTest":3,"JoblyStatusLabelsTest":4}
           assert not any(c.find(k) is not None for c in cases for k in ("skipped","failure","error"))
           PY
       - uses: actions/upload-artifact@v4

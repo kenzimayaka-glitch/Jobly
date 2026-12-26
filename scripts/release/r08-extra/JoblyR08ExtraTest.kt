@@ -245,7 +245,9 @@ class JoblyR08ExtraTest {
         capture("16-kyc-consentement-partiel")
         // Separate server state after refresh. This test never uploads an identity document.
         text("Actualiser").performClick()
-        text("SUBMITTED")
+        text("Dossier transmis")
+        ui.onNodeWithText("SUBMITTED").assertDoesNotExist()
+        ui.onNodeWithText("BRAND_AMBASSADOR").assertDoesNotExist()
         ui.onNodeWithText("Choisir le recto").assertDoesNotExist()
         ui.onNodeWithText("Soumettre le dossier").assertDoesNotExist()
         assertEquals(2,requests.size)

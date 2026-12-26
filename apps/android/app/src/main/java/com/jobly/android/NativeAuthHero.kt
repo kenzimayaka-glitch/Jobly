@@ -103,7 +103,9 @@ private val englishPhrases = listOf(
             }
         }
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier.width(110.dp).height(36.dp))
+            Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier
+                .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .padding(horizontal=8.dp,vertical=3.dp).width(110.dp).height(36.dp))
             Text(stamp, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         // Decorative copy yields to readable controls when the font is very large.
