@@ -173,6 +173,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: |
+            adb shell am wait-for-broadcast-idle
+            timeout 90 sh -c 'until adb shell service check phone | grep -q "phone: found"; do sleep 2; done'
             adb shell settings put system font_scale 1.5
             adb shell settings get system font_scale | tr -d '\r' | grep -Fxq 1.5
             adb shell cmd connectivity airplane-mode enable
