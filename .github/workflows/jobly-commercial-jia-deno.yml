@@ -1,0 +1,47 @@
+name: Jobly • R07 • Vérification ai-core avec Deno 2 et Auth local
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - .github/workflows/jobly-commercial-jia-deno.yml
+      - scripts/release/r07-deno/**
+      - supabase/functions/ai-core/**
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.1.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Charger le graphe et vérifier les types de la fonction du dépôt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jobly-deno"
+          cp supabase/functions/ai-core/*.ts scripts/release/r07-deno/auth.test.mjs "$RUNNER_TEMP/jobly-deno/"
+          cd "$RUNNER_TEMP/jobly-deno"
+          export DENO_DIR="$RUNNER_TEMP/jobly-deno-cache"
+          deno --version
+          deno cache --no-config --no-lock index.ts
+          deno check --no-config --no-lock index.ts
+      - name: Vérifier le serveur Deno en boucle locale avec des identités éphémères
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/jobly-deno"
+          export DENO_DIR="$RUNNER_TEMP/jobly-deno-cache"
+          node --test --test-reporter=spec auth.test.mjs

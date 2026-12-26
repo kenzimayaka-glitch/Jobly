@@ -1,9 +1,10 @@
 
 const config={GEMINI_API_KEY:"fixture-offline",SUPABASE_URL:"https://ai.invalid",SUPABASE_ANON_KEY:"fixture"};
 config.SUPABASE_SERVICE_ROLE_KEY = "isolated-service";
-let edge,who,mode,identityFlags;
+let edge,who,mode,identityFlags,beforeModel;
 const calls=[];
 async function model(url,init){
+  if(beforeModel) await beforeModel();
   const target=new URL(url);
   calls.push({target,init});
   if(mode==="unavailable")return Response.json({error:{message:"no model"}},{status:503});
@@ -215,3 +216,53 @@ test("CV fallback preserves the expanded repository fields and never invents abs
   assert.equal(reply.output.profile.referencesVisible,false);
   assert.deepEqual(reply.output.profile.references,[]);
 });
+
+for(const [op,cost,input] of [
+  ["OFFER_INTELLIGENCE",2,{jobTitle:"Fixture"}],
+  ["CV_INTELLIGENCE",2,{cvText:"Synthetic CV"}],
+  ["MATCHING",1,{jobTitle:"Fixture"}],
+  ["APPLICATION_COPILOT",2,{jobTitle:"Fixture"}],
+  ["APPLICATION_STRATEGY",2,{stage:"submitted"}],
+  ["LEARNING",2,{goal:"Kotlin"}],
+  ["INTERVIEW",3,{role:"Developer"}],
+  ["CAREER_COMPANION",1,{goal:"Interview"}],
+  ["NOTIFICATION",1,{signalType:"offer"}],
+]){
+  test(op+" settles the original reserved row once and preserves the charge on replay",async()=>{
+    const owner=who=await account();
+    mode="valid";
+    const request=()=>runAiGateway(new next.NextRequest("https://jobly.invalid/api/ai/"+op,{
+      method:"POST",headers:{"x-ci-identity":owner,authorization:"Bearer fixture"}
+    }),op,input);
+    let reserved;
+    beforeModel=async()=>{
+      const pending=await entries(owner);
+      assert.equal(pending.length,1);
+      reserved=pending[0];
+      assert.equal(reserved.provider,"RESERVED");
+      assert.equal(reserved.model,"reservation-v1");
+      assert.equal(reserved.operation,op);
+      assert.equal(reserved.credits,cost);
+    };
+    const first=await request().finally(()=>{beforeModel=undefined;});
+    assert.ok(reserved?.id);
+    assert.equal(first.provider,"GEMINI");
+    assert.equal(first.credits,cost);
+    assert.equal(first.remaining,30-cost);
+    async function verifyPayment(){
+      const rows=await entries(owner);
+      assert.equal(rows.length,1);
+      const [paid]=rows;
+      assert.equal(paid.id,reserved.id);
+      assert.equal(paid.requestHash,reserved.requestHash);
+      assert.equal(paid.operation,op);
+      assert.equal(paid.credits,cost);
+      assert.equal(paid.provider,"GEMINI");
+      assert.equal(paid.model,"fixture-model");
+      assert.equal(paid.success,true);
+    }
+    await verifyPayment();
+    assert.equal((await request()).remaining,first.remaining);
+    await verifyPayment();
+  });
+}
