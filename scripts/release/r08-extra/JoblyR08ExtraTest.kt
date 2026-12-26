@@ -73,7 +73,7 @@ class JoblyR08ExtraTest {
         val device=InstrumentationRegistry.getInstrumentation()
         // Synchronise the target surface before reading pixels. Window changes can leave
         // UiAutomation one frame behind. Keep system dialogs in the device captures.
-        val bitmap=if(name=="22-accueil-sans-portrait"){
+        val bitmap=if(name.startsWith("22-") || name.startsWith("23-") || name.startsWith("24-")){
             ui.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888,false)
         }else{
             var pixels:Bitmap?=null
@@ -307,7 +307,16 @@ class JoblyR08ExtraTest {
         text(deskLocalDate("2026-01-01T00:00:00Z", fr))
         text("Délai de réponse dépassé.")
         capture("18-proposition-delai-depasse")
-        listOf("Négocier","Accepter","Refuser").forEach { text(it).assertIsNotEnabled() }
+        // Send real touch events to each disabled control and verify effects independently of screenshots.
+        for (label in listOf("Négocier","Accepter","Refuser")) {
+            text(label).assertIsNotEnabled().performTouchInput { click() }
+            ui.waitForIdle()
+            text(label).assertIsNotEnabled()
+            text("Délai de réponse dépassé.")
+            assertEquals(listOf("GET /recruitment360/decisions?applicationId=app51"),requests.toList())
+        }
+        SystemClock.sleep(350)
+        ui.waitForIdle()
         assertEquals(1,requests.size)
         capture("19-proposition-reponse-bloquee")
     }
@@ -379,5 +388,47 @@ class JoblyR08ExtraTest {
         checkWordmark()
         capture("22-accueil-sans-portrait")
         assertTrue(requests.isEmpty())
+    }
+
+    @Test fun homeReloadsTheSentCountAcrossTwoLoginsWithLargeType() {
+        fun connect()=session { route,_ ->
+            when(route){
+                "GET /profile" -> """{"user":{"displayName":"QA"},"profile":{"headline":"Analyste"},"skills":[],"experiences":[],"education":[]}"""
+                "GET /jobs?page=1&limit=20" -> """{"jobs":[],"totalAvailable":8}"""
+                "GET /applications" -> """{"applications":[{"status":"SUBMITTED"},{"status":"USER_REVIEW"}],"counters":{"envoyees":1}}"""
+                else -> error("Unexpected API path")
+            }
+        }
+        val first=connect()
+        val active=mutableStateOf<JoblySession?>(first)
+        show {
+            val density=androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density,1.4f)){
+                active.value?.let { account ->
+                    key(account){DirectTalent(account,fr,Desk.allowed("talent"),{},{},{},{error("Unexpected expiry")})}
+                }
+            }
+        }
+        text("Candidatures envoyées")
+        text("1")
+        text("22%")
+        assertEquals(1,requests.count{it=="GET /applications"})
+        capture("23-accueil-grande-police")
+        ui.runOnIdle { active.value=null }
+        ui.waitForIdle()
+        ui.onNodeWithText("Candidatures envoyées").assertDoesNotExist()
+        first.close()
+        val second=connect()
+        assertNotSame(first,second)
+        ui.runOnIdle { dark.value=true;active.value=second }
+        text("Candidatures envoyées")
+        text("22%")
+        text("1")
+        assertEquals(2,requests.count{it=="GET /applications"})
+        capture("24-accueil-reconnexion-sombre")
+        ui.runOnIdle { active.value=null }
+        ui.waitForIdle()
+        second.close()
     }
 }
