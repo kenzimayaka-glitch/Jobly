@@ -51,6 +51,8 @@ const protectedReads = [
   ["admin/accounts?nativePage=1"],
   ["recruitment360/applications"],
   ["recruitment360/decisions?applicationId=" + dummy],
+  ["applications"],
+  ["applications/" + dummy + "/submit"],
   ["subscription", { ...session, error: "UNAUTHENTICATED" }],
   ["talent/gmail/connect", session, "no-referrer"],
   ["talent/gmail/status"],
