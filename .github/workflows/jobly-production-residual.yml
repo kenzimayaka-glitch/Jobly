@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo '### Admission technique en lecture seule'
+            echo '### Contrôles publics de Jobly et de la barrière JWT'
             echo
             echo 'Cible vérifiée pour la recette de `54465632`. Domaine interrogé `https://jobly-c0651.vercel.app`. La révision de cette campagne identifie les tests et les sources de comparaison. Elle ne certifie pas le déploiement actif.'
             echo
@@ -35,3 +35,13 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           node --test --test-reporter=spec scripts/jobly-production-residual.mjs
+      - name: Vérifier le refus d’une requête sans session par ai-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No key, identity, operation or AI input. Only the gateway's 401 is expected.
+          status=$(curl --proto '=https' --silent --show-error --max-time 18 -o /dev/null -w '%{http_code}' \
+            -H 'Content-Type: application/json' -X POST --data-binary '{}' \
+            'https://mpoyaegtwtmhookdzqdy.supabase.co/functions/v1/ai-core')
+          echo "ai-core sans session · HTTP $status"
+          test "$status" = 401
