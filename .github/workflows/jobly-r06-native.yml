@@ -25,7 +25,7 @@ jobs:
       - name: Construire la variante isolée pour tester deux opérateurs sans SMS réel
         run: |
           sudo chmod 666 /dev/kvm
-          cp scripts/release/r06-native/JoblyMerchantPairingTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          cp scripts/release/r06-native/JoblyMerchant*Test.kt apps/android/app/src/androidTest/java/com/jobly/android/
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -49,3 +49,11 @@ jobs:
             cat "$RUNNER_TEMP/pair.log"
             grep -F 'OK (11 tests)' "$RUNNER_TEMP/pair.log"
             test "$(grep -c 'FAILURES' "$RUNNER_TEMP/pair.log")" = 0
+            adb shell pm grant com.jobly.android android.permission.RECEIVE_SMS
+            adb shell am instrument -w -e class com.jobly.android.JoblyMerchantAdminTest#adminPairsFromHomeThenRevokes com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/admin.log"
+            cat "$RUNNER_TEMP/admin.log"
+            grep -F 'OK (1 test)' "$RUNNER_TEMP/admin.log"
+            adb shell pm revoke com.jobly.android android.permission.RECEIVE_SMS
+            adb shell am instrument -w -e class com.jobly.android.JoblyMerchantAdminTest#adminCanRemoveExistingProfileWithoutPermission com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/withdrawn.log"
+            cat "$RUNNER_TEMP/withdrawn.log"
+            grep -F 'OK (1 test)' "$RUNNER_TEMP/withdrawn.log"

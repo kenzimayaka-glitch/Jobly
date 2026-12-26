@@ -94,7 +94,7 @@ jobs:
           import re
           with ZipFile('Jobly-unsigned.apk') as apk:
               dex=b''.join(apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes[0-9]*[.]dex',n))
-              for word in [b'payments/sms/devices',b'payments/sms/config',b'payments/sms/ingest',b'android.permission.RECEIVE_SMS',b'merchant-manage',b'deviceToken']:
+              for word in [b'payments/sms/devices',b'payments/sms/config',b'payments/sms/ingest',b'android.permission.RECEIVE_SMS',b'merchant-manage',b'deviceToken',b'merchant-sms-warning',b'merchant-sms-settings']:
                   assert word in dex, word
           print("R06: route de gestion, configuration, permission et réception retrouvées dans le candidat")
           PY

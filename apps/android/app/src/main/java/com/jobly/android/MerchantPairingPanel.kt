@@ -1,7 +1,12 @@
 package com.jobly.android
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -22,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -113,6 +120,51 @@ private fun MerchantInputs(form: MerchantForm, t: DeskLanguage) {
                 Text(t("Appairer ce téléphone", "Pair this phone"))
             }
         }
+    }
+}
+
+@Composable
+private fun MerchantPermissionNotice(form: MerchantForm, t: DeskLanguage) {
+    if (form.data?.devices?.any { it.active && it.local } != true) return
+    val context = LocalContext.current
+    val activity = LocalActivity.current as? ComponentActivity
+    fun allowed() = context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+    var granted by remember(context) { mutableStateOf(allowed()) }
+    var settingsUnavailable by remember { mutableStateOf(false) }
+    // A permission change does not require a new device registration or new credentials.
+    DisposableEffect(activity, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                granted = allowed()
+                settingsUnavailable = false
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+    if (granted) return
+    Text(
+        t("Ce téléphone est appairé, mais la réception des SMS est désactivée. Dans les réglages de Jobly, ouvrez Autorisations puis activez les SMS.",
+            "This phone is paired, but SMS reception is disabled. Open Jobly settings, select Permissions and allow SMS."),
+        modifier = Modifier.testTag("merchant-sms-warning").semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error
+    )
+    OutlinedButton(
+        onClick = {
+            form.code = ""
+            try {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)))
+            } catch (_: Exception) {
+                settingsUnavailable = true
+            }
+        },
+        enabled = !form.busy && form.question == null,
+        modifier = Modifier.fillMaxWidth().testTag("merchant-sms-settings")
+    ) { Text(t("Ouvrir les réglages de Jobly", "Open Jobly settings")) }
+    if (settingsUnavailable) {
+        Text(t("Ouvrez les paramètres Android, puis Applications et Jobly.",
+            "Open Android Settings, then Apps and Jobly."), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -328,6 +380,7 @@ private fun MerchantPairingDialog(
                     }
                 }
                 if (form.data != null) {
+                    MerchantPermissionNotice(form, t)
                     MerchantInputs(form, t)
                     MerchantDevices(form, t)
                 }
