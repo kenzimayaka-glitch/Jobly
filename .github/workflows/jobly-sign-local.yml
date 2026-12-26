@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   offline:
     runs-on: ubuntu-24.04
@@ -20,6 +21,39 @@ jobs:
           java-version: '17'
       - name: Tester un APK minimal et une identité éphémère sans secret éditeur
         run: bash scripts/release/jobly-local/verify.sh
+      - name: Lire la référence du candidat désigné
+        id: candidate
+        run: |
+          set -euo pipefail
+          id=$(jq -er '.runId|select(test("^[0-9]+$"))' scripts/release/jobly-local/candidate.json)
+          echo "run=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Jobly-Firebase-RC-metadata
+          run-id: ${{ steps.candidate.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/jobly-preflight
+      - name: Lier le programme hors ligne aux empreintes vérifiées du candidat et de l’éditeur
+        run: |
+          set -euo pipefail
+          src="$PWD/scripts/release/jobly-local"
+          meta="$RUNNER_TEMP/jobly-preflight/publisher-preflight.json"
+          jq -e --slurpfile pinned "$src/candidate.json" '
+            .commit==$pinned[0].commit and .runId==$pinned[0].runId and
+            .unsignedApkSha256==$pinned[0].sha256 and .package=="com.jobly.android" and
+            .versionName=="0.1.1" and .versionCode==2 and .preflight=="passed" and
+            .publisherSigned==false and .distributionApproved==false and .matchingApplicationContents==true
+          ' "$meta"
+          pin=$(jq -er '.expectedPublisherSha256|select(test("^[a-f0-9]{64}$"))' "$meta")
+          digest=$(jq -er '.unsignedApkSha256|select(test("^[a-f0-9]{64}$"))' "$meta")
+          grep -Fq "CERT_SHA256 = \"$pin\"" "$src/JoblySign.java"
+          cd "$RUNNER_TEMP/jobly-lib"
+          echo 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89  apksig.jar' | sha256sum -c -
+          sed "s/__CANDIDATE_DIGEST__/$digest/" "$src/JoblySign.java" > JoblySign.java
+          javac --release 17 -proc:none -encoding UTF-8 -cp apksig.jar JoblySign.java
+          if java -cp .:apksig.jar JoblySign > check.log 2>&1; then exit 1; fi
+          grep -F 'Jobly-unsigned.apk introuvable' check.log
+          sha256sum JoblySign.class JoblySign.java >> SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Jobly-apksig-dependency
@@ -27,6 +61,8 @@ jobs:
             ${{ runner.temp }}/jobly-lib/apksig.jar
             ${{ runner.temp }}/jobly-lib/LICENSE-apksig.txt
             ${{ runner.temp }}/jobly-lib/apksig.pom
+            ${{ runner.temp }}/jobly-lib/JoblySign.java
+            ${{ runner.temp }}/jobly-lib/JoblySign.class
             ${{ runner.temp }}/jobly-lib/SHA256SUMS
           retention-days: 3
           if-no-files-found: error
