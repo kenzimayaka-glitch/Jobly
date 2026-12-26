@@ -24,6 +24,8 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
   const op=normalize(raw); if(!op)return {ok:false,status:400,message:"Opération IA inconnue."};
   const auth=await getAuthUser(req); if(!auth)return {ok:false,status:401,message:"Session requise."};
   const sb=adminClient(); const user=await ensureUser(sb,auth);
+  const denied={ok:false,status:403,message:"Le consentement de confidentialité est requis pour J’IA."} as const;
+  if(!user.privacyAcceptedAt)return denied;
   const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const authorization=req.headers.get("authorization");
@@ -33,14 +35,16 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
   const cost=AI_OPERATION_COST[op],quota=AI_CREDITS_BY_PLAN[plan];
   const safeInput=sanitizeInput(op,input);
   const built=await buildJiaContext(sb,user.id,{operation:op,input:safeInput});
-  if(built.error||!built.context)return {ok:false,status:500,message:built.error||"Contexte J’IA indisponible."};
+  if(built.error||!built.context)return {ok:false,status:500,message:"Contexte J’IA indisponible."};
   const context=built.context;
+  // The context also reads consent. Stop if it changed while loading.
+  if(context.behavior.consented!==true)return denied;
   const started=Date.now(),requestHash=sha({op,input:safeInput,context:{profile:context.profile,skills:context.skills,experiences:context.experiences,memory:context.memory,behavior:context.behavior}});
   const before=await sb.from("AiUsage").select("id").eq("userId",user.id).eq("requestHash",requestHash).maybeSingle();
   if(before.error) return {ok:false,status:503,message:"Vérification du crédit J’IA indisponible."};
   const reserve=()=>sb.rpc("reserve_ai_credit",{p_user_id:user.id,p_plan_code:plan,p_operation:op,p_cost:cost,p_request_hash:requestHash});
   const {data:reservation,error:reservationError}=await reserve();
-  if(reservationError)return {ok:false,status:500,message:reservationError.message};
+  if(reservationError)return {ok:false,status:500,message:"Réservation du crédit J’IA indisponible."};
   let row=Array.isArray(reservation)?reservation[0]:reservation;
   if(!row?.allowed){
     const upgradeSuggestion = await maybeCreateJiaUpgradeNudge(sb,user.id,plan,"AI_CREDITS",`La tâche demandée nécessite encore des crédits IA, mais le quota de ta formule est atteint.`,`Continuer les analyses J’IA au-delà du quota inclus`,plan === "FREE" ? "START" : plan === "START" ? "PREMIUM" : "PRO");
@@ -61,6 +65,15 @@ export async function runAiGateway(req:NextRequest, raw:string, input:any={}):Pr
   }
   let orchestration:any;
   try {
+    // A withdrawal during context building or reservation must not forward
+    // personal data. Only release the provisional usage owned by this call.
+    const latest=await sb.from("User").select("privacyAcceptedAt")
+      .eq("id",user.id).eq("authUserId",auth.id).maybeSingle();
+    if(latest.error || latest.data?.privacyAcceptedAt!==user.privacyAcceptedAt){
+      const released=await unavailable();
+      if(!released.ok && released.status===503)return released;
+      return latest.error?{ok:false,status:503,message:"Consentement J’IA indisponible."}:denied;
+    }
     const response=await fetch(`${supabaseUrl.replace(/\/$/,"")}/functions/v1/ai-core`,{
       method:"POST",headers:{Authorization:authorization,apikey:supabaseKey,"Content-Type":"application/json"},
       body:JSON.stringify({operation:op,input:safeInput,context,priority:"BALANCED"}),

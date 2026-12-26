@@ -3,6 +3,7 @@ import { adminClient } from "../../../../../lib/server-auth";
 import { GMAIL_SCOPE, publicUrl, encryptToken, exchangeCode, gmailProfile, verifyOAuthState } from "../../../../../lib/candidateGmail";
 
 export async function GET(request: NextRequest) {
+  const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
@@ -11,10 +12,10 @@ export async function GET(request: NextRequest) {
     const destination = new URL("/jobs", publicUrl(request));
     destination.searchParams.set("gmail", outcome);
     if (reason) destination.searchParams.set("reason", reason);
-    return NextResponse.redirect(destination, { headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
+    return NextResponse.redirect(destination, { headers });
   }
   if (error) return result("error", error === "access_denied" ? error : "oauth_failed");
-  if (!code || !state) return NextResponse.json({ message: "Réponse OAuth Gmail incomplète." }, { status: 400 });
+  if (!code || !state) return NextResponse.json({ message: "Réponse OAuth Gmail incomplète." }, { status: 400, headers });
 
   try {
     const userId = verifyOAuthState(state);

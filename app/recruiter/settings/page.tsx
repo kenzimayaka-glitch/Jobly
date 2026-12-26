@@ -53,7 +53,8 @@ export default function RecruiterSettingsPage() {
 
   async function handleGmail() {
     if (gmail.connected) {
-      await disconnectGmail();
+      try { await disconnectGmail(); }
+      catch { setMessage("Déconnexion Gmail impossible."); return; }
       setGmail({ connected: false, email: null, connectedAt: null });
       setMessage("Gmail déconnecté.");
       return;

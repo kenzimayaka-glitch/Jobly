@@ -233,7 +233,7 @@
     {
       "route": "/auth/callback",
       "source": "app/auth/callback/page.tsx",
-      "blob": "f990f49e84f62fc945f3a66bce22d50224dc307d",
+      "blob": "97778d785253b30abc3861f8a44dc329944e9e99",
       "bulk": "B2",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "Public callback only; Supabase exchangeCodeForSession or verifyOtp token_hash, authenticated identity-status gate, Google setup to /onboarding?source=google, optional recruiter Gmail connect and local safe next; error/back; never cache callback or transfer tokens to native.",
@@ -1004,7 +1004,7 @@
     {
       "route": "/recruiter/settings",
       "source": "app/recruiter/settings/page.tsx",
-      "blob": "9155e056d18edc2b9306e6fc81055f892fef56b2",
+      "blob": "06cf8f8ba28f7f21686fcde1fd9ccecf5aa82bac",
       "bulk": "B5",
       "android": "WEB_FALLBACK_NOT_MIGRATED",
       "roleApiActions": "AccountSettings RECRUITER, ai-bonus, Gmail connect/disconnect, subscriptions, J’IA preferences; cross B2/B8, no credential transfer.",
@@ -1235,7 +1235,7 @@
     {
       "route": "/api/ai/[operation]",
       "source": "app/api/ai/[operation]/route.ts",
-      "blob": "5fbea2465410d84208251265bf19427a09aa948e"
+      "blob": "641b22928919ce0752c795826425277eeadec483"
     },
     {
       "route": "/api/applications/[id]/cv",
@@ -2043,7 +2043,7 @@
     {
       "route": "/api/recruiter/gmail/connect",
       "source": "app/api/recruiter/gmail/connect/route.ts",
-      "blob": "2bc7b4f6dbd53e2613cfc49b27272f4f252b2aa0"
+      "blob": "deda37f659203890ad32290a2ed9ff5ab4ef69b4"
     },
     {
       "route": "/api/recruiter/gmail/import",
@@ -2058,7 +2058,7 @@
     {
       "route": "/api/recruiter/gmail/status",
       "source": "app/api/recruiter/gmail/status/route.ts",
-      "blob": "8942e9a5eaa726cbc7340971d73886b49a5b2d85"
+      "blob": "9f7aa69d0e8c3be70a4d32cb7627a35ab7c46bb1"
     },
     {
       "route": "/api/recruiter/jia/intelligence",
@@ -2179,7 +2179,7 @@
     {
       "route": "/api/talent/gmail/callback",
       "source": "app/api/talent/gmail/callback/route.ts",
-      "blob": "a1d591a315977dfbefd8b2e127c532aecd57e2b2"
+      "blob": "772349e16da9967089fa6edad6f08844c2d3069a"
     },
     {
       "route": "/api/talent/gmail/connect",
@@ -2189,7 +2189,7 @@
     {
       "route": "/api/talent/gmail/status",
       "source": "app/api/talent/gmail/status/route.ts",
-      "blob": "c16885c009774a46a379ddb64c373cd4c79d23bc"
+      "blob": "c1eedd321fa722ee0f8f6e2ca7c17435958deadc"
     },
     {
       "route": "/api/webhooks/iclan",

@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
-import { refreshGmailConnection } from "@/lib/gmailService";
+import { finishGmailConnection } from "@/lib/gmailService";
 
 function safeNext(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/ecosystem";
@@ -12,12 +12,13 @@ function safeNext(value: string | null) {
 
 function AuthCallbackInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const initialParams = useSearchParams();
+  const searchParams = useRef(initialParams).current;
   const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
-    const supabase = getSupabaseClient();
+
     const next = safeNext(searchParams.get("next"));
     const code = searchParams.get("code");
     const tokenHash = searchParams.get("token_hash");
@@ -27,6 +28,15 @@ function AuthCallbackInner() {
     async function finishCallback() {
       let unsubscribe: (() => void) | undefined;
       try {
+        if (gmailRequested) {
+          // Hide the one-time code before initializing the regular auth client.
+          window.history.replaceState(window.history.state, "", "/auth/callback");
+          if (!mounted) return;
+          await finishGmailConnection(code);
+          if (mounted) router.replace("/recruiter/settings?gmail=1");
+          return;
+        }
+        const supabase = getSupabaseClient();
         if (code) {
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
@@ -49,25 +59,8 @@ function AuthCallbackInner() {
               throw new Error("Votre compte doit être activé avant de poursuivre.");
             }
           }
-          if (gmailRequested && session.provider_token) {
-            const gmailRes = await fetch("/api/recruiter/gmail/connect", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({
-                email: session.user.email || "",
-                accessToken: session.provider_token,
-                refreshToken: session.provider_refresh_token || null,
-                scopes: ["openid", "email", "profile", "gmail.readonly", "gmail.send"],
-              }),
-            });
-            if (!gmailRes.ok) {
-              const body = await gmailRes.json().catch(() => ({}));
-              throw new Error(body.message || "La connexion Gmail n'a pas pu être enregistrée.");
-            }
-            await refreshGmailConnection();
-          }
           let destination = next;
-          if (!gmailRequested && session.user.app_metadata?.provider === "google") {
+          if (session.user.app_metadata?.provider === "google") {
             const identityResponse = await fetch("/api/auth/identity-status", {
               method: "GET",
               headers: { Authorization: `Bearer ${session.access_token}` },
@@ -109,13 +102,13 @@ function AuthCallbackInner() {
         }
         if (mounted) router.replace(next);
       } catch (err) {
-        if (mounted) setError(err instanceof Error ? err.message : "La vérification n'a pas pu être finalisée.");
+        if (mounted) setError(gmailRequested ? "Vérifiez votre compte Google et les autorisations Gmail." : err instanceof Error ? err.message : "La vérification n'a pas pu être finalisée.");
       } finally {
         unsubscribe?.();
       }
     }
 
-    finishCallback();
+    void Promise.resolve().then(() => { if (mounted) return finishCallback(); });
     return () => { mounted = false; };
   }, [router, searchParams]);
 
