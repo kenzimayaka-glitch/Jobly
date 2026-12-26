@@ -1,0 +1,17 @@
+name: Jobly • Parcours identité Android
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['.github/workflows/jobly-auth-015.yml','scripts/release/identity015/**']
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git ls-files | grep -Ei '(auth|identity|onboarding|login|activation|recovery|otp|welcome|logo|signup|inscription|kyc|invitation)' | grep -E '(^apps/android|^public/|^docs/design)' | sed 's|.*/com/jobly/android/||' | head -200
+          git ls-files apps/android | grep -Ei '\.(webp|jpg|png)$' | head -50
