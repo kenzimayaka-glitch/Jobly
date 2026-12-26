@@ -453,8 +453,17 @@ class JoblyResidualJourneysTest {
         tap("Edit profile")
         field(1, " Budget lead ")
         tap("Save")
+        // The editable profile and the confirmation are separate items in a lazy list.
+        // Wait for the read after the write, then bring the confirmation into view.
+        ui.waitUntil(10000) { readCount() == 2 }
+        assertEquals(listOf("GET", "PUT", "GET"), calls.map { it.method })
+        waitPage(Desk.PROFILE)
+        val page = ui.onNodeWithTag("ready" + Desk.PROFILE.route)
+        page.performScrollToIndex(0)
         waitText("Saved.")
-        ui.onNodeWithText("Budget lead").assertExists()
+        ui.onNodeWithText("Saved.").assertIsDisplayed()
+        page.performScrollToNode(hasText("Budget lead"))
+        ui.onNodeWithText("Budget lead").assertIsDisplayed()
         ui.onNodeWithText("Junior accountant").assertDoesNotExist()
         ui.onNodeWithText("Intern · Sample Agency").assertExists()
         ui.onNodeWithText("Auditor").assertExists()
