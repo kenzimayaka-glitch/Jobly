@@ -208,6 +208,10 @@ const sendWindowMs=10000;
 type Delivery={
   notificationId:string;fid:string;userId:string;sessionId:string;lease:string;attempts:number;
 };
+type DeliveryNotice={
+  id:string;userId:string;type:string;readAt:string|null;
+  channels:string[];locale:string;actionPayload?:Record<string,unknown>|null;
+};
 type Outcome="sent"|"skipped"|"failed"|"throttled"|"deferred"|"uncertain";
 
 async function deliverPush(db:DB,row:Delivery,token:string,deadline:number):Promise<Outcome>{
@@ -223,7 +227,7 @@ async function deliverPush(db:DB,row:Delivery,token:string,deadline:number):Prom
   };
   try{
     if(Date.now()+sendWindowMs>=deadline)return await defer();
-    const notice=data(await db.from("Notification").select("id,userId,type,channels,locale,readAt,actionPayload")
+    const notice=data<DeliveryNotice|null>(await db.from("Notification").select("id,userId,type,channels,locale,readAt,actionPayload")
       .eq("id",row.notificationId).eq("userId",row.userId).maybeSingle());
     if(!notice||notice.readAt){await finish("skipped");return "skipped";}
     if(notice.type.startsWith("MATCH90_")){
