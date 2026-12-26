@@ -9,7 +9,7 @@ proof="$RUNNER_TEMP/speech-proof.txt"
 report(){ printf '%s\n' "$*" | tee -a "$proof"; }
 markers(){ adb logcat -b main -d -v raw -s JoblyTB:I '*:S' | tr -d '\r'; }
 diagnose(){
-  markers | grep -E '^(READY (fr|en)|CALLER_VALID|OTHER_CALLER|READER_PACKAGE_MISSING|ENGINE_STARTED|HOVER_ENTER|DIRECT_TOUCH|FOCUS [0-9 ]+|REQUEST (emplois|carrière|candidatures|jobs|career|applications)|TARGETS (fr|en) [0-9 ]+|OPENED (fr|en))$' | tail -18 || true
+  markers | grep -E '^(READY (fr|en)|CALLER_VALID|OTHER_CALLER|READER_PACKAGE_MISSING|ENGINE_STARTED|HOVER_ENTER|DIRECT_TOUCH|FOCUS [0-9 ]+|REQUEST (emplois|carrière|candidatures|jobs|career|applications|comptable|accountant|envoyée|submitted|justificatif|voucher)|TARGETS (fr|en) [0-9 ]+|PANEL (fr|en) [0-9 ]+|FILES (fr|en)|OPENED (fr|en))$' | tail -18 || true
 }
 gesture(){
   local mode=$1 x=$2
@@ -60,7 +60,7 @@ show_fixture(){
     adb shell input keyevent KEYCODE_HOME
     sleep 2
     adb logcat -b main -c
-    adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang"
+    adb shell am start -W -f 0x10008000 -n "$app/.TalkBackSurface" --es lang "$lang" --ez journey true
     if await_line "READY $lang"; then
       sleep 3
       if focused "$app/$app.TalkBackSurface" || focused "$app/.TalkBackSurface"; then return 0; fi
@@ -93,6 +93,36 @@ focus_tab(){
   fi
   report "TalkBack → TTS | $lang | $label"
   sleep .8
+}
+# Probe a small set of positions relative to the measured content rectangle.
+# Position alone never qualifies an item. Only the screen reader's actual TTS
+# requests for fixture words, made after a new exploration, count as evidence.
+read_content(){
+  local label=$1 status=$2 offset trace
+  shift 2
+  for offset in "$@"; do
+    y=$((top + unit * offset / 100))
+    (( y>top && y<top+height )) || return 1
+    adb logcat -b main -c
+    gesture explore "$column"
+    sleep 1
+    trace=$(markers)
+    if grep -Fx DIRECT_TOUCH <<<"$trace" >/dev/null; then
+      echo 'Direct touch detected instead of accessibility exploration.'
+      return 1
+    fi
+    grep -Fx "REQUEST $label" <<<"$trace" >/dev/null || continue
+    grep -Fx CALLER_VALID <<<"$trace" >/dev/null
+    if [[ -n "$status" ]]; then
+      await_line "REQUEST $status" 12
+      report "Loaded application · $lang · $label · $status"
+    else
+      report "Opened detail · $lang · $label"
+    fi
+    return 0
+  done
+  echo "Missing contextual speech request for $label"
+  return 1
 }
 method=panel
 # sys.boot_completed can precede both telephony registration and connectivity.
@@ -167,6 +197,32 @@ for lang in fr en; do
   await_line "OPENED $lang"
   [[ $(markers | grep -Fxc "OPENED $lang") == 1 ]]
   report "Double tap · /candidatures · $lang"
+  await_line "FILES $lang"
+  await_line_marker=$(markers | awk -v lang="$lang" '$1=="PANEL" && $2==lang {print $3,$4,$5,$6}' | tail -1)
+  for attempt in {1..30}; do
+    if [[ -n "$await_line_marker" ]]; then break; fi
+    sleep .3
+    await_line_marker=$(markers | awk -v lang="$lang" '$1=="PANEL" && $2==lang {print $3,$4,$5,$6}' | tail -1)
+  done
+  [[ "$await_line_marker" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]
+  read -r column top unit height <<<"$await_line_marker"
+  sleep 1.5
+  if [[ $lang == fr ]]; then
+    read_content comptable envoyée 230 200 262 185 285
+  else
+    read_content accountant submitted 255 216 290 195 320
+  fi
+  # The selected row is opened by a second real double-tap. Letter text does
+  # not appear on the list and differs between the two application records.
+  gesture double "$column"
+  sleep 1.5
+  if [[ $lang == fr ]]; then
+    read_content justificatif '' 246 232 258 220 270 282 294 306 318 330 342 354
+  else
+    read_content voucher '' 306 288 324 270 342 252 360 378 396 414 432 450
+  fi
 done
 [[ $(grep -c '^TalkBack → TTS' "$proof") == 6 ]]
 [[ $(grep -c '^Double tap' "$proof") == 2 ]]
+[[ $(grep -c '^Loaded application' "$proof") == 2 ]]
+[[ $(grep -c '^Opened detail' "$proof") == 2 ]]

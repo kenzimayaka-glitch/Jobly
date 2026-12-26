@@ -32,7 +32,8 @@ public final class SpeechProbe extends TextToSpeechService {
             if(reader==request.getCallerUid()){
                 String phrase=request.getCharSequenceText().toString().toLowerCase(Locale.ROOT);
                 Log.i("JoblyTB","CALLER_VALID");
-                for(String label:new String[]{"emplois","carrière","candidatures","jobs","career","applications"}){
+                for(String label:new String[]{"emplois","carrière","candidatures","jobs","career","applications",
+                        "comptable","accountant","envoyée","submitted","justificatif","voucher"}){
                     String pattern="(?<![\\p{L}\\p{N}])"+label+"(?![\\p{L}\\p{N}])";
                     if(Pattern.compile(pattern).matcher(phrase).find())Log.i("JoblyTB","REQUEST "+label);
                 }
