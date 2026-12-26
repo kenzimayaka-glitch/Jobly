@@ -50,7 +50,7 @@ jobs:
           jq -e --slurpfile pinned "$src/candidate.json" '
             .commit==$pinned[0].commit and .runId==$pinned[0].runId and
             .unsignedApkSha256==$pinned[0].sha256 and .package=="com.jobly.android" and
-            .versionName=="0.1.3" and .versionCode==4 and .preflight=="passed" and
+            .versionName=="0.1.4" and .versionCode==5 and .preflight=="passed" and
             .publisherSigned==false and .distributionApproved==false and .matchingApplicationContents==true
           ' "$meta"
           pin=$(jq -er '.expectedPublisherSha256|select(test("^[a-f0-9]{64}$"))' "$meta")

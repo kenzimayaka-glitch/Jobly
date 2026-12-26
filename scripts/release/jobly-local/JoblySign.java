@@ -20,7 +20,7 @@ public final class JoblySign {
     private static final String APK_SHA256 = "__CANDIDATE_DIGEST__";
     private static final String CERT_SHA256 = "718d7af334ea5989be999afbd40f9e354059d83b823171a29c213d058e721197";
     private static final String ALIAS = "jobly-release";
-    private static final String RESULT = "Jobly-0.1.3-4-signe.apk";
+    private static final String RESULT = "Jobly-0.1.4-5-signe.apk";
     private static final HexFormat HEX = HexFormat.of();
 
     private static byte[] digest(Path file) throws Exception {
@@ -44,7 +44,37 @@ public final class JoblySign {
             Path file = Path.of(base, "NAXA", "Signatures", "Jobly", "JOBLY-RELEASE.jks");
             if (file.isAbsolute() && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) return file;
         }
-        String entry = terminal.readLine("Chemin local du magasin JOBLY-RELEASE.jks (sans mot de passe) : ");
+        var roots = new java.util.LinkedHashSet<Path>();
+        if (base != null && !base.isBlank()) roots.add(Path.of(base, "NAXA", "Signatures"));
+        for (String sub : List.of("Documents", "Desktop", "Downloads", "NAXA", "AndroidStudioProjects")) {
+            roots.add(Path.of(System.getProperty("user.home"), sub));
+        }
+        var copies = new java.util.LinkedHashSet<Path>();
+        for (Path root : roots) {
+            if (!root.isAbsolute() || root.toString().startsWith("\\\\") ||
+                    !Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) || copies.size() >= 25) continue;
+            try (var paths = Files.find(root, 4, (path, attributes) -> {
+                    String name = path.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                    return attributes.isRegularFile() && name.contains("jobly") &&
+                            (name.endsWith(".jks") || name.endsWith(".keystore") ||
+                             name.endsWith(".p12") || name.endsWith(".pfx"));
+                })) {
+                paths.limit(25 - copies.size()).forEach(copies::add);
+            } catch (java.io.IOException | java.io.UncheckedIOException | SecurityException ignored) {
+                // A protected folder must not prevent manual path entry.
+            }
+        }
+        int index = 0;
+        for (Path copy : copies) terminal.printf("%d) %s%n", ++index, copy);
+        String entry = terminal.readLine(copies.isEmpty()
+                ? "Chemin local complet du magasin Jobly (sans mot de passe) : "
+                : "Numero de la copie Jobly ou chemin local complet : ");
+        if (entry != null && entry.strip().matches("[0-9]{1,2}")) {
+            int choice = Integer.parseInt(entry.strip());
+            if (choice <= 0 || choice > copies.size()) return null;
+            Path file = List.copyOf(copies).get(choice - 1);
+            return Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) ? file : null;
+        }
         if (entry == null || entry.isBlank()) return null;
         entry = entry.strip();
         if (entry.length() > 1 && entry.startsWith("\"") && entry.endsWith("\"")) {

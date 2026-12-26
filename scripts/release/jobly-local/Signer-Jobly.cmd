@@ -6,6 +6,7 @@ set "JDK_JAVA_OPTIONS="
 set "CLASSPATH="
 set "JAVA_BIN="
 if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_BIN=%JAVA_HOME%\bin\java.exe"
+if not defined JAVA_BIN if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_BIN=%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe"
 if not defined JAVA_BIN for %%J in (java.exe) do set "JAVA_BIN=%%~$PATH:J"
 if not defined JAVA_BIN goto missingjava
 if not exist "%~dp0JoblySign.class" goto incomplete

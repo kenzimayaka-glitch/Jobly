@@ -48,6 +48,7 @@ if pid == 0:
 prompt = b'Mot de passe du magasin Jobly'
 data = b''
 sent = False
+selected = False
 while True:
     try:
         chunk = os.read(fd, 2048)
@@ -56,6 +57,9 @@ while True:
         break
     if not chunk: break
     data += chunk
+    if not selected and b'Numero de la copie Jobly' in data:
+        os.write(fd, b'1\n')
+        selected = True
     if not sent and prompt in data:
         os.write(fd, b'fixture\n')
         sent = True
@@ -63,7 +67,7 @@ print(data.decode('utf-8','replace'))
 sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]))
 PY
 }
-out=Jobly-0.1.3-4-signe.apk
+out=Jobly-0.1.4-5-signe.apk
 if run_signer > reject.log; then exit 1; fi
 grep -F 'certificat officiel Jobly incorrect' reject.log
 test ! -e "$out"
@@ -77,8 +81,13 @@ if run_signer > exists.log; then exit 1; fi
 grep -F 'Aucun remplacement' exists.log
 [[ "$hash" == "$(sha256sum "$out")" ]]
 mv "$out" verified-fixture.apk
+mv "$store" "$(dirname "$store")/Jobly-backup.jks"
+run_signer > backup.log
+grep -Fq 'Numero de la copie Jobly' backup.log
+"$bt/apksigner" verify --verbose --print-certs "$out" | grep -F "$testpin"
+mv "$out" verified-backup.apk
 printf 'changed' >> Jobly-unsigned.apk
 if run_signer > digest.log; then exit 1; fi
 grep -F 'Empreinte de la version incorrecte' digest.log
 test ! -e "$out"
-echo 'PASS 4/4. Synthetic signing only, no publisher identity.'
+echo 'PASS 5/5. Synthetic signing only, no publisher identity.'
