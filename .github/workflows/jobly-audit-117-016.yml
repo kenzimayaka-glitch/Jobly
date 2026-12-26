@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - run: |
           git ls-files > inventory.txt
-          git archive --format=zip HEAD apps/android/app/src/main/java apps/android/app/src/androidTest apps/android/app/src/test apps/android/app/src/main/AndroidManifest.xml apps/android/app/build.gradle.kts docs/e2e/JOBLY-ALPHA-B02-NAVIGATION.json docs/design .github/workflows scripts/release > ui.zip
+          git archive --format=zip HEAD apps/android/app/src/main/java apps/android/app/src/androidTest apps/android/app/src/main/AndroidManifest.xml apps/android/app/build.gradle.kts docs/e2e/JOBLY-ALPHA-B02-NAVIGATION.json docs/design .github/workflows scripts/release > ui.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
