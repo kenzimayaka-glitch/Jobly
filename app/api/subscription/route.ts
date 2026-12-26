@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
       throw productError;
     }
 
-    const [resolved, latestResult] = await Promise.all([
+    const [resolved, latestResult, paymentProviders] = await Promise.all([
       resolveActiveEntitlements(supabase, user.id, productType),
       supabase
         .from("Subscription")
@@ -67,6 +67,15 @@ export async function GET(request: NextRequest) {
         .order("createdAt", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // Publish only usable operator IDs. Credentials and diagnostic reasons stay private.
+      Promise.all((["SMS_MTN", "SMS_ORANGE"] as const).map(async provider => {
+        try {
+          await getPaymentSmsCheckoutConfig(supabase, provider);
+          return provider;
+        } catch {
+          return null;
+        }
+      })),
     ]);
     if (latestResult.error) throw new Error(latestResult.error.message);
 
@@ -122,6 +131,7 @@ export async function GET(request: NextRequest) {
           ? (resolved.subscription.status === "TRIAL" ? resolved.subscription.trialEndsAt : resolved.subscription.currentPeriodEnd)
           : resolved.promo?.endsat || null,
       },
+      paymentProviders: paymentProviders.filter(provider => provider !== null),
       payment: paymentResult.data || null,
       checkout,
       entitlements: productEntitlements(productType, resolved.planCode),
@@ -133,7 +143,7 @@ export async function GET(request: NextRequest) {
         annual: effectivePlan.annualPriceXaf,
         currency: "XAF",
       },
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : "Abonnement indisponible.", 500);
   }

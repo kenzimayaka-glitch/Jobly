@@ -136,6 +136,17 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
             notice=t("Code accepté. Actualisez les droits.","Code accepted. Refresh entitlements.")
         }
     }
+    val available=current.optJSONArray("paymentProviders")
+    val providers=mapOf("SMS_MTN" to "MTN MoMo","SMS_ORANGE" to "Orange Money").filterKeys { key ->
+        // Older servers enforce availability on POST. An explicit empty or
+        // invalid list must never show a payment form.
+        !current.has("paymentProviders") || (available!=null && (0 until available.length()).any{available.opt(it)==key})
+    }
+    if(providers.isEmpty()){
+        Text(t("Mobile Money indisponible pour le moment. Aucune commande ne sera créée. Vous pouvez toujours utiliser un code promotionnel.",
+            "Mobile Money is currently unavailable. No order will be created. You can still redeem a promo code."))
+        return
+    }
     val options=current.optJSONArray("options")?:return
     var selected by remember(current){mutableStateOf("")}
     var annual by remember(current){mutableStateOf(false)}
@@ -152,7 +163,6 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
         FilterChip(selected==name,{selected=name},{Text(name+" · "+option.field(period)+" XAF")},enabled=!busy)
     }
     val amount=plans.firstOrNull{it.field("code")==selected}?.getInt(period)?:return
-    val providers=mapOf("SMS_MTN" to "MTN MoMo","SMS_ORANGE" to "Orange Money")
     providers.forEach{(code,label)->FilterChip(provider==code,{provider=code},{Text(label)},enabled=!busy)}
     OutlinedTextField(phone,{phone=it.take(22)},Modifier.fillMaxWidth(),singleLine=true,enabled=!busy,
         keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),label={Text(t("Numéro du payeur","Payer phone number"))})

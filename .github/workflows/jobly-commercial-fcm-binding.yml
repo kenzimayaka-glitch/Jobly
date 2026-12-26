@@ -2,7 +2,7 @@ name: Jobly • R03 • Firebase Android, compte GoTrue et révocation
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['.github/workflows/jobly-commercial-fcm-binding.yml', 'scripts/release/r03-binding/**', 'app/api/notifications/device/route.ts', 'app/api/notifications/preferences/route.ts']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/JoblyPush.kt', '.github/workflows/jobly-commercial-fcm-binding.yml', 'scripts/release/r03-binding/**', 'app/api/notifications/device/route.ts', 'app/api/notifications/preferences/route.ts']
   workflow_dispatch:
 permissions:
   contents: read

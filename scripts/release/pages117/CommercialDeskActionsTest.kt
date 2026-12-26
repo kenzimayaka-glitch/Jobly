@@ -50,11 +50,22 @@ class CommercialDeskActionsTest {
         "payment":{"id":"pay1","provider":"SMS_ORANGE","currency":"XAF","amount":7200,"status":"PENDING"},
         "checkout":{"paymentReference":"pay1","provider":"SMS_ORANGE","currency":"XAF","amount":7200,"paymentCode":"QA-TEST","merchantAccount":"FIXTURE"}}"""
 
+    @Test fun j001NoMerchantDoesNotInviteAnOrderOrDisablePromo(){
+        val session=logged("talent"){JSONObject(active).put("paymentProviders",org.json.JSONArray()).toString()}
+        show{TalentRenewal(session,t){error("Expired")}}
+        tap("Renew or track my payment")
+        ui.onNodeWithText("Mobile Money is currently unavailable",substring=true).assertExists()
+        ui.onNodeWithText("Redeem code").assertExists()
+        ui.onNodeWithText("Annual billing").assertDoesNotExist()
+        ui.onNodeWithText("Prepare payment").assertDoesNotExist()
+        assertEquals("GET",calls.single().method)
+    }
+
     @Test fun j001AnnualQuoteNeedsConsentThenValidatesBothReceipts(){
         var verified=false
         val session=logged("talent"){call->
             when(call.path){
-                "/subscription?productType=TALENT"->if(verified)active.replace("START","PRO") else active
+                "/subscription?productType=TALENT"->if(verified)active.replace("START","PRO") else JSONObject(active).put("paymentProviders",org.json.JSONArray().put("SMS_ORANGE")).toString()
                 "/subscription"->pending
                 "/payments/pay1/verify"->{verified=true;"""{"accepted":true,"matched":true,"payment":{"id":"pay1","subscriptionId":"s1","status":"SUCCESSFUL","amount":7200,"currency":"XAF","provider":"SMS_ORANGE","smsMerchantAccount":"FIXTURE"}}"""}
                 else->error(call.path)
@@ -65,6 +76,7 @@ class CommercialDeskActionsTest {
         ui.onNodeWithText("PREMIUM · 1 XAF").assertDoesNotExist()
         tap("Annual billing")
         tap("PRO · 7200 XAF")
+        ui.onNodeWithText("MTN MoMo").assertDoesNotExist()
         tap("Orange Money")
         ui.onNodeWithText("Prepare payment").assertIsNotEnabled()
         replace(1,"600 000 000")

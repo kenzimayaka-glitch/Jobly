@@ -99,7 +99,13 @@ export async function POST(request: NextRequest) {
       const end = new Date();
       const start = new Date(end);
       start.setDate(end.getDate() - (ctx.journey.reviewFrequency === "WEEKLY" ? 7 : 30));
-      const completed = ctx.missions.filter((m: any) => m.status === "COMPLETED" && new Date(m.updatedAt) >= start).length;
+      const completed = ctx.missions.filter((m: any) => {
+        if (m.status !== "COMPLETED") return false;
+        const timestamp = m.completedAt ?? m.updatedAt;
+        if (!timestamp) return false;
+        const finished = new Date(timestamp);
+        return finished >= start && finished <= end;
+      }).length;
       const pending = ctx.missions.filter((m: any) => ["PROPOSED","ACCEPTED","IN_PROGRESS","DEFERRED"].includes(m.status)).length;
       const { data, error } = await ctx.supabase.from("CareerReview").insert({
         id: crypto.randomUUID(), userId: ctx.user.id, journeyId: ctx.journey.id,

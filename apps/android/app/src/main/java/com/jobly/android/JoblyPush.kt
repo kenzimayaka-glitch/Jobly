@@ -21,7 +21,44 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+
+/** Revoke locally without waiting for the network. Serialize DELETE behind
+ * any outstanding POST, ignoring the old reply even for the same account. */
+internal class PushBindingQueue {
+    private val requests=Mutex()
+    private var ticket:Any?=null
+    private var registering=false
+
+    @Synchronized fun begin():Any {
+        registering=true
+        return Any().also{ticket=it}
+    }
+    @Synchronized fun finish(key:Any){
+        if(ticket===key)registering=false
+    }
+    @Synchronized fun awaitingRegistration()=registering
+    @Synchronized fun rotate():Any?{
+        if(registering)return null
+        return Any().also{ticket=it}
+    }
+    @Synchronized fun revoke(clear:()->Unit){
+        ticket=null
+        registering=false
+        clear()
+    }
+    suspend fun bind(key:Any,allowed:()->Boolean,send:suspend ()->Boolean,save:()->Unit):Boolean =
+        requests.withLock{
+            if(!synchronized(this){ticket===key && allowed()})return@withLock false
+            if(!send())return@withLock false
+            synchronized(this){
+                if(ticket!==key || !allowed())false else {save();true}
+            }
+        }
+    suspend fun remove(send:suspend ()->Unit)=requests.withLock{send()}
+}
 
 /** Never persist an access token or display the plaintext contents of an account alert. */
 internal object JoblyPush {
@@ -30,6 +67,7 @@ internal object JoblyPush {
     private val fidPattern=Regex("[A-Za-z0-9_-]{22}")
     private val noticePattern=Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val ids=MutableStateFlow("")
+    private val bindings=PushBindingQueue()
     private fun storage(context:Context)=context.getSharedPreferences("jobly_push",Context.MODE_PRIVATE)
     fun hasConsentFor(context:Context,owner:String)=owner.isNotBlank()&&storage(context).getString("owner","")==owner
     fun permitted(context:Context)=Build.VERSION.SDK_INT<33 ||
@@ -52,8 +90,9 @@ internal object JoblyPush {
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(CHANNEL,if(french)"Actualités de votre compte" else "Your account updates",NotificationManager.IMPORTANCE_DEFAULT))
         return manager
     }
-    fun onRegistered(context:Context,id:String) {
-        if(!enabled(context)||!fidPattern.matches(id))return
+    fun onRegistered(context:Context,id:String)=synchronized(bindings){
+        if(!enabled(context)||!fidPattern.matches(id))return@synchronized
+        if(!bindings.awaitingRegistration() && storage(context).getString("owner","").isNullOrBlank())return@synchronized
         storage(context).edit().putString("fid",id).apply()
         ids.value=id
     }
@@ -62,49 +101,62 @@ internal object JoblyPush {
         val owner=session.owner
         val prefs=storage(context)
         // Block notifications from the previous account before network binding.
-        prefs.edit().putBoolean("bound",false).apply()
-        channel(context)
-        val messenger=initialize(context)?:return false
-        ids.value=""
-        runCatching { messenger.register() }.getOrElse{return false}
-        val fid=withTimeoutOrNull(12000){ids.first{fidPattern.matches(it)}}?:return false
-        if(session.owner!=owner)return false
-        return bind(context,session,owner,fid)
+        val key=synchronized(bindings){
+            prefs.edit().putBoolean("bound",false).apply()
+            ids.value=""
+            bindings.begin()
+        }
+        try{
+            channel(context)
+            val messenger=initialize(context)?:return false
+            runCatching { messenger.register() }.getOrElse{return false}
+            val fid=withTimeoutOrNull(12000){ids.first{fidPattern.matches(it)}}?:return false
+            return bind(context,session,owner,fid,key)
+        }finally{bindings.finish(key)}
     }
-    private suspend fun bind(context:Context,session:JoblySession,owner:String,fid:String):Boolean{
+    private suspend fun bind(context:Context,session:JoblySession,owner:String,fid:String,key:Any):Boolean{
         if(owner.isBlank()||session.owner!=owner||!fidPattern.matches(fid))return false
         val prefs=storage(context)
-        prefs.edit().putBoolean("bound",false).apply()
-        val reply=try{session.call("/notifications/device","POST",JSONObject().put("fid",fid).put("platform","android"))}
+        return try{
+            bindings.bind(key,allowed={session.owner==owner && permitted(context) && ids.value==fid},send={
+                session.call("/notifications/device","POST",JSONObject().put("fid",fid).put("platform","android")).opt("ok")==true
+            },save={
+                prefs.edit().putBoolean("bound",true).putString("owner",owner).putString("boundFid",fid).apply()
+            })
+        }
         catch(e:kotlinx.coroutines.CancellationException){throw e}
-        catch(e:Exception){return false}
-        if(!reply.optBoolean("ok")||session.owner!=owner)return false
-        prefs.edit().putBoolean("bound",true).putString("owner",owner).putString("boundFid",fid).apply()
-        return true
+        catch(e:Exception){false}
     }
     /** Rotation callbacks are synchronized only while the same authenticated account is active. */
     suspend fun observeRegistration(context:Context,session:JoblySession){
         val owner=session.owner
         ids.collect{fid->
-            if(fidPattern.matches(fid)&&permitted(context)&&session.owner==owner&&hasConsentFor(context,owner)
-                && storage(context).getString("boundFid","")!=fid)bind(context,session,owner,fid)
+            val key=synchronized(bindings){
+                if(!fidPattern.matches(fid)||!permitted(context)||session.owner!=owner||!hasConsentFor(context,owner)
+                    || storage(context).getString("boundFid","")==fid)return@synchronized null
+                bindings.rotate()?.also{storage(context).edit().putBoolean("bound",false).apply()}
+            }
+            if(key!=null)bind(context,session,owner,fid,key)
         }
     }
     fun clearLocal(context:Context){
-        storage(context).edit().putBoolean("bound",false).remove("fid").remove("owner").remove("boundFid").apply()
-        ids.value=""
-        val manager=context.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications.filter{it.tag?.startsWith("jobly-push:")==true}.forEach{manager.cancel(it.tag,it.id)}
+        bindings.revoke{
+            storage(context).edit().putBoolean("bound",false).remove("fid").remove("owner").remove("boundFid").apply()
+            ids.value=""
+            val manager=context.getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter{it.tag?.startsWith("jobly-push:")==true}.forEach{manager.cancel(it.tag,it.id)}
+        }
         if(enabled(context)&&FirebaseApp.getApps(context).isNotEmpty())runCatching{FirebaseMessaging.getInstance().unregister()}
     }
     suspend fun deactivate(context:Context,session:JoblySession){
+        val owner=session.owner
         clearLocal(context)
-        try { session.call("/notifications/device","DELETE") }
+        try { bindings.remove{if(owner.isNotBlank() && session.owner==owner)session.call("/notifications/device","DELETE")} }
         catch(e:kotlinx.coroutines.CancellationException){throw e}
         catch(_:Exception){} // Local delivery is disabled even if disconnecting offline.
     }
-    fun show(context:Context,id:String){
-        if(!enabled(context)||!permitted(context)||!noticePattern.matches(id)||!storage(context).getBoolean("bound",false))return
+    fun show(context:Context,id:String)=synchronized(bindings){
+        if(!enabled(context)||!permitted(context)||!noticePattern.matches(id)||!storage(context).getBoolean("bound",false))return@synchronized
         val french=java.util.Locale.getDefault().language!="en"
         val intent=Intent(context,JoblyDeskActivity::class.java).setAction(ACTION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending=PendingIntent.getActivity(context,0,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

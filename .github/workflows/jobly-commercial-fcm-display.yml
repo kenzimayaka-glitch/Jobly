@@ -2,7 +2,7 @@ name: Jobly • R03 • Affichage local, confidentialité et retrait sur Android
 on:
   push:
     branches: [qa/jobly-commercial-20261225]
-    paths: ['scripts/release/r03-display/**', '.github/workflows/jobly-commercial-fcm-display.yml']
+    paths: ['apps/android/app/src/main/java/com/jobly/android/JoblyPush.kt', 'scripts/release/r03-display/**', '.github/workflows/jobly-commercial-fcm-display.yml']
   workflow_dispatch:
 permissions:
   contents: read

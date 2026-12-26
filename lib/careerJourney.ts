@@ -77,7 +77,7 @@ export async function getOrCreateJourney(request: NextRequest) {
 
   const [goals, missions, recommendations, scenarios, reviews] = await Promise.all([
     supabase.from("CareerGoal").select("*").eq("journeyId", journey.id).order("priority"),
-    supabase.from("CareerMission").select("*").eq("journeyId", journey.id).order("createdAt", { ascending: false }),
+    supabase.from("CareerMission").select("*").eq("journeyId", journey.id).order("createdAt", { ascending: false, nullsFirst: false }),
     supabase.from("CareerRecommendation").select("*").eq("journeyId", journey.id).order("createdAt", { ascending: false }).limit(10),
     supabase.from("CareerPathScenario").select("*").eq("journeyId", journey.id).order("createdAt", { ascending: false }),
     supabase.from("CareerReview").select("*").eq("journeyId", journey.id).order("periodEnd", { ascending: false }).limit(5),

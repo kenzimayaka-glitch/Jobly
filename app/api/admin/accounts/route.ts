@@ -38,13 +38,6 @@ function makeReferralCode() {
   return "JBLY-" + suffix;
 }
 
-function makePartnerExtendedType(type: string) {
-  if (type === "FINANCIAL_INSTITUTION") return "FINANCE";
-  if (type === "HOUSING_PROVIDER") return "HOUSING";
-  if (type === "TRANSPORT_PROVIDER") return "TRANSPORT";
-  return type;
-}
-
 function safeText(value: unknown, max = 160) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -234,17 +227,8 @@ export async function POST(request: NextRequest) {
       });
       if (partnerError) throw new Error(partnerError.message);
 
-      const cityCode = (city || "AFRIQUE").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "AFRIQUE";
-      const code = "PART-" + makePartnerExtendedType(organizationType || "OTHER") + "-" + cityCode + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
-      const { error: extendedError } = await db.from("PartnerExtended").insert({
-        id: crypto.randomUUID(),
-        partnerUserId: userId,
-        type: makePartnerExtendedType(organizationType || "OTHER"),
-        code,
-        lat: null,
-        lng: null,
-      });
-      if (extendedError) throw new Error(extendedError.message);
+      // Partner owns the referral and KYC state. The organization's type
+      // and location are recorded once on AdminManagedAccount below.
     }
 
     const { error: managedError } = await db.from("AdminManagedAccount").insert({
@@ -295,7 +279,6 @@ export async function POST(request: NextRequest) {
         await db.from("AdminManagedAccount").delete().eq("userId", createdUserId);
       }
       if (createdUserId) {
-        await db.from("PartnerExtended").delete().eq("partnerUserId", createdUserId);
         await db.from("Partner").delete().eq("userId", createdUserId);
         await db.from("RecruiterProfile").delete().eq("userId", createdUserId);
         await db.from("Profile").delete().eq("userId", createdUserId);

@@ -6,6 +6,15 @@ on:
       - '.github/workflows/jobly-117-actions.yml'
       - 'scripts/jobly-117-*.test.mjs'
       - 'scripts/jobly-events-isolated.sql'
+      - 'scripts/jobly-compat-isolated.sql'
+      - 'supabase/migrations/*jobly_opportunity_audit_and_missions.sql'
+      - 'lib/careerJourney.ts'
+      - 'app/api/opportunities/**'
+      - 'app/api/cv-share/**'
+      - 'app/api/recruiter/talents/**'
+      - 'app/api/recruiter/discover/**'
+      - 'lib/gmailServer.ts'
+      - 'lib/talentPublication.ts'
       - 'supabase/migrations/*jobly_internal_event_booking.sql'
       - 'app/api/events/**'
       - 'app/api/career-journey/**'
@@ -43,6 +52,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Vérifier les missions historiques et les droits du journal privé, puis annuler les écritures
+        run: psql -X -h 127.0.0.1 -U postgres -d bookings_test -v ON_ERROR_STOP=1 -f scripts/jobly-compat-isolated.sql
+        env:
+          PGPASSWORD: jobly-isolated
       - run: psql -X -h 127.0.0.1 -U postgres -d bookings_test -v ON_ERROR_STOP=1 -f scripts/jobly-events-isolated.sql
         env:
           PGPASSWORD: jobly-isolated
