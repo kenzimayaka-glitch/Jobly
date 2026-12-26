@@ -45,3 +45,10 @@ jobs:
             'https://mpoyaegtwtmhookdzqdy.supabase.co/functions/v1/ai-core')
           echo "ai-core sans session · HTTP $status"
           test "$status" = 401
+      - name: Vérifier la fermeture du point d’entrée temporaire
+        shell: bash
+        run: |
+          set -euo pipefail
+          result=$(curl --proto '=https' -sS --max-time 25 -o /dev/null -w '%{http_code}' -X POST -d '' https://jobly-c0651.vercel.app/api/cron/jobly-notifications)
+          echo "Route de test temporaire · HTTP $result"
+          test "$result" = 405
