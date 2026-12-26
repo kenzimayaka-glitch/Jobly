@@ -1,0 +1,61 @@
+name: JOBLY • R08 • Captures des parcours de candidature, CV, KYC et mobilité
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - 'scripts/release/r08-extra/**'
+      - '.github/workflows/jobly-r08-extra.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  captures:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compiler la variante de test et les huit parcours
+        run: |
+          sudo chmod 666 /dev/kvm
+          python3 -m venv "$RUNNER_TEMP/r08"
+          "$RUNNER_TEMP/r08/bin/pip" install -q Pillow==11.3.0
+          cp scripts/release/r08-extra/JoblyR08ExtraTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install -r -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -r -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            "$RUNNER_TEMP/r08/bin/python" scripts/release/r08-extra/collect.py
+      - name: Archiver les PNG originaux, les planches et le manifeste
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JOBLY-R08-extra-API35
+          path: r08-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0

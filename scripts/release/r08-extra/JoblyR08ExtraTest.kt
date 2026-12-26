@@ -1,0 +1,286 @@
+package com.jobly.android
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** Isolated Android 15. Real screens, synthetic responses. No external account or document. */
+class JoblyR08ExtraTest {
+    @get:Rule val ui = createComposeRule()
+    private val fr = DeskLanguage(false)
+    private val dark = mutableStateOf(false)
+    private val requests = CopyOnWriteArrayList<String>()
+
+    private fun session(role:String = "talent", answer:(String,JSONObject?) -> String):JoblySession {
+        val api = object:JoblyTransport {
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
+                if(path=="/auth/username/login" && method=="POST")return JSONObject().put("access_token","fixture")
+                assertEquals("fixture",bearer)
+                if(path=="/me")return JSONObject().put("user",JSONObject().put("authUserId","qa-r08").put("role",role))
+                val key = "$method $path"
+                requests.add(key)
+                return JSONObject(answer(key,body))
+            }
+        }
+        return JoblySession(api).also { runBlocking { it.login("fixture","local",role) } }
+    }
+
+    private fun show(content:@Composable ()->Unit) {
+        ui.setContent {
+            AlphaDesignTheme(if(dark.value)"dark" else "light",motion=false){
+                Surface(Modifier.fillMaxSize()) { Box(Modifier.safeDrawingPadding()) { content() } }
+            }
+        }
+    }
+    private fun display(session:JoblySession,page:Desk) {
+        show { DeskContent(session,fr,page,{error("Unexpected navigation")},{error("Session expired")}) }
+        ui.waitUntil(12000){ui.onAllNodesWithTag("ready"+page.route).fetchSemanticsNodes().isNotEmpty()}
+    }
+    private fun text(label:String):SemanticsNodeInteraction {
+        ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+        return ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+    }
+    private fun capture(name:String) {
+        ui.waitForIdle()
+        SystemClock.sleep(350)
+        val device=InstrumentationRegistry.getInstrumentation()
+        val bitmap=requireNotNull(device.uiAutomation.takeScreenshot())
+        try {
+            val dir=File(device.targetContext.filesDir,"r08-extra")
+            check(dir.isDirectory || dir.mkdirs())
+            val file=File(dir,"$name.png")
+            check(!file.exists())
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+        } finally { bitmap.recycle() }
+    }
+
+    @Test fun pdfConsentToReceipt() {
+        val actions=CopyOnWriteArrayList<String>()
+        val session=session { key,body ->
+            when(key){
+                "GET /jobs?page=1&limit=20" -> """{"jobs":[{"id":"offer1","title":"Analyste junior","location":"Douala","companyName":"Atelier QA","source":"recruiter"}]}"""
+                "GET /jobs/offer1?source=recruiter" -> """{"source":"recruiter","job":{"id":"offer1","title":"Analyste junior","companyName":"Atelier QA","location":"Douala","contract":"CDI","description":"Suivi des stocks et rapprochement des écarts."}}"""
+                "POST /jobs/offer1" -> {
+                    val payload=requireNotNull(body)
+                    val action=payload.getString("action")
+                    actions.add(action)
+                    when(action){
+                        "prepare" -> """{"state":"READY","file":"CV-Analyste.pdf","version":"2026-12-20T10:00:00Z","revision":"r1"}"""
+                        "render" -> """{"state":"RECORDED"}"""
+                        "apply" -> {
+                            assertTrue(payload.getBoolean("consent"))
+                            assertEquals("r1",payload.getString("revision"))
+                            assertEquals("2026-12-20T10:00:00Z",payload.getString("version"))
+                            """{"state":"RECEIVED","reference":"DEMO-072","submittedAt":"2026-12-26T08:00:00Z"}"""
+                        }
+                        else -> error(action)
+                    }
+                }
+                else -> error(key)
+            }
+        }
+        display(session,Desk.JOBS)
+        ui.onNodeWithTag("ready/jobs").performScrollToNode(hasText("Analyste junior"))
+        ui.onNodeWithText("Analyste junior").assertIsDisplayed().performClick()
+        text("CV · CV-Analyste.pdf · 2026-12-20")
+        text("Ce PDF sera envoyé au recruteur de cette offre.")
+        val submit=ui.onNodeWithTag("desk-apply").performScrollTo().assertIsEnabled()
+        ui.waitUntil(8000){actions.size==2}
+        assertEquals(listOf("prepare","render"),actions.toList())
+        capture("01-offre-consentement-pdf")
+        submit.performClick()
+        text("Candidature reçue · DEMO-072 · 2026-12-26T08:00:00Z")
+        ui.onNodeWithTag("desk-apply").assertDoesNotExist()
+        assertEquals(listOf("prepare","render","apply"),actions.toList())
+        capture("02-offre-recu-candidature")
+    }
+
+    @Test fun submissionInterviewAndHiring() {
+        val states=listOf("SUBMITTED","INTERVIEW","OFFER")
+        var revision=0
+        val session=session { key,_ ->
+            when(key) {
+                "GET /applications" -> {
+                    val state=states[revision++]
+                    val date=if(state=="SUBMITTED") "" else "2026-12-28T09:00:00Z"
+                    """{"applications":[{"id":"DEMO-072","recruiterJobId":"offer1","job":{"title":"Analyste junior","companyName":"Atelier QA"},"status":"$state","submittedAt":"2026-12-26T08:00:00Z","interviewAt":"$date"}]}"""
+                }
+                "GET /recruitment360/decisions?applicationId=DEMO-072" ->
+                    """{"workspace":{"application":{"id":"DEMO-072","recruitment360Status":"HIRED"},"recruitment":{"id":"rec52","currentState":"CLOSED"}}}"""
+                "GET /recruitment360/reports?recruitmentId=rec52&applicationId=DEMO-072&candidate=1" ->
+                    """{"reviews":[{"id":"r52","applicationId":"DEMO-072","status":"PENDING","comment":"Équipe disponible","processRating":4,"experienceRating":3,"joblyRating":5,"recommendation":true}]}"""
+                else -> error(key)
+            }
+        }
+        display(session,Desk.FILES)
+        fun detail(expected:String) {
+            ui.onNodeWithTag("ready/candidatures").performScrollToNode(hasText("Analyste junior"))
+            ui.onNodeWithText("Analyste junior").performClick()
+            text("Référence · DEMO-072")
+            text(expected)
+        }
+        detail("Envoyée")
+        capture("03-suivi-envoi")
+        text("Retour à la liste").performClick()
+        text("Actualiser").performClick()
+        detail("Entretien")
+        text("Entretien · 2026-12-28T09:00:00Z")
+        capture("04-suivi-entretien")
+        text("Retour à la liste").performClick()
+        text("Actualiser").performClick()
+        detail("Proposition d’embauche")
+        capture("05-suivi-proposition")
+        text("Consulter le dossier 360").performClick()
+        text("Clôturé")
+        text("Embauche confirmée")
+        text("En attente")
+        listOf("CLOSED","HIRED","PENDING").forEach { ui.onNodeWithText(it).assertDoesNotExist() }
+        assertEquals(3,revision)
+        capture("06-suivi-decision-360")
+    }
+
+    @Test fun sharedResumeRevocationClearsPersonalFields() {
+        val token="demonstration-uniquement"
+        val url=BuildConfig.JOBLY_BASE_URL+"/cv/share/"+token
+        val api=object:JoblyTransport {
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
+                assertEquals("/cv-share/"+token,path)
+                assertEquals("GET",method)
+                assertEquals("",bearer)
+                assertNull(body)
+                requests.add(path)
+                if(requests.size==2)throw JoblyFailure(404)
+                return JSONObject("""{"user":{"displayName":"Camille Démo"},"profile":{"headline":"Analyste des opérations","summary":"Gestion des flux et analyse des écarts."},"experiences":[{"title":"Analyste","company":"Atelier QA"}],"education":[{"degree":"Licence","school":"Campus Démo"}],"skills":[{"name":"Gestion des stocks","level":"Avancé"}]}""")
+            }
+        }
+        show { SharedDocument(fr,api,url){error("Unexpected exit")} }
+        text("Consulter").performClick()
+        text("Camille Démo")
+        text("Gestion des stocks · Avancé")
+        capture("07-cv-partage")
+        text("Enregistrer le PDF").performClick()
+        ui.onNodeWithText("La copie enregistrée reste accessible après révocation du lien. Choisissez un emplacement privé.").assertIsDisplayed()
+        capture("08-cv-avertissement-export")
+        ui.onNodeWithText("Annuler").performClick()
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(url)
+        text("Consulter").performClick()
+        text("Lien invalide, expiré ou révoqué.")
+        ui.onNodeWithText("Camille Démo").assertDoesNotExist()
+        ui.onNodeWithText("Enregistrer le PDF").assertDoesNotExist()
+        assertEquals(2,requests.size)
+        capture("09-cv-partage-revoque")
+    }
+
+    @Test fun localVariantsSurviveThemeWithoutCrossContamination() {
+        val session=session { key,_ ->
+            assertEquals("GET /profile",key)
+            """{"user":{"displayName":"Camille Démo","email":"demo@example.invalid"},"profile":{"headline":"Analyste","summary":"Suivi des livraisons."},"experiences":[{"title":"Assistante","company":"Atelier QA"}],"education":[{"degree":"Licence","school":"Campus Démo"}],"skills":[{"name":"Logistique"}]}"""
+        }
+        display(session,Desk.CVS)
+        text("Préparer une variante").performClick()
+        val field=ui.onNodeWithTag("desk-cv-headline")
+        field.performScrollTo().performTextReplacement("Analyste des opérations")
+        capture("10-cv-variante-ats")
+        ui.runOnIdle{dark.value=true}
+        field.performScrollTo().assertTextContains("Analyste des opérations")
+        capture("11-cv-variante-ats-sombre")
+        text("Optimisé").performClick()
+        field.performScrollTo().assertTextContains("Analyste")
+        field.performTextReplacement("Analyste logistique")
+        text("ATS").performClick()
+        field.performScrollTo().assertTextContains("Analyste des opérations")
+        text("Optimisé").performClick()
+        field.performScrollTo().assertTextContains("Analyste logistique")
+        assertEquals(listOf("GET /profile"),requests.toList())
+        capture("12-cv-variante-optimisee")
+    }
+
+    @Test fun activeAndExhaustedPass() {
+        val code="JOBLY-MOB-"+"a".repeat(32)
+        val session=session { key,_ ->
+            assertEquals("GET /mobility/pass",key)
+            val uses=if(requests.size==1)2 else 0
+            """{"pass":{"passCode":"$code","passUsages":$uses}}"""
+        }
+        display(session,Desk.PASS)
+        text(code)
+        text("Utilisations restantes · 2")
+        capture("13-pass-actif")
+        text("Actualiser").performClick()
+        text("Ce pass est épuisé.")
+        ui.onNodeWithText(code).assertDoesNotExist()
+        assertEquals(2,requests.size)
+        capture("14-pass-epuise")
+    }
+
+    @Test fun incompleteKycCannotBeSentAndReviewedFileCannotBeReplaced() {
+        val session=session("partner") { key,_ ->
+            assertEquals("GET /partner/ba-onboarding",key)
+            val state=if(requests.size==1)"DRAFT" else "SUBMITTED"
+            """{"partner":{"partnerType":"BRAND_AMBASSADOR"},"kyc":{"status":"$state"},"agreement":{"documentContent":"Convention de démonstration"},"termsVersion":"BA-2026.09"}"""
+        }
+        display(session,Desk.PARTNER_START)
+        text("Choisir le recto")
+        text("Choisir le verso")
+        capture("15-kyc-pieces-requises")
+        val consent=ui.onNodeWithText("J’accepte les règles de confidentialité et de protection des données.")
+        consent.performScrollTo().assertIsOff().performClick()
+        consent.assertIsOn()
+        ui.onNodeWithText("Soumettre le dossier").assertDoesNotExist()
+        capture("16-kyc-consentement-partiel")
+        // Separate server state after refresh. This test never uploads an identity document.
+        text("Actualiser").performClick()
+        text("SUBMITTED")
+        ui.onNodeWithText("Choisir le recto").assertDoesNotExist()
+        ui.onNodeWithText("Soumettre le dossier").assertDoesNotExist()
+        assertEquals(2,requests.size)
+        capture("17-kyc-dossier-verrouille")
+    }
+
+    @Test fun overdueOfferCannotBeAccepted() {
+        val session=session { key,_ ->
+            assertEquals("GET /recruitment360/decisions?applicationId=app51",key)
+            """{"workspace":{"application":{"id":"app51","recruitment360Status":"NEGOTIATION"},"recruitment":{"id":"rec51","currentState":"OPEN"},"offer":{"id":"of51","salaryProposed":350000,"salaryCurrency":"XAF","status":"SENT","responseDeadline":"2026-01-01T00:00:00Z"}}}"""
+        }
+        val record=JSONObject().put("id","app51")
+        show { Column(Modifier.verticalScroll(rememberScrollState())){RecruitmentFile(fr,session,record){error("Expired")}} }
+        text("Consulter le dossier 360").performClick()
+        text("350000 XAF")
+        text("Délai de réponse dépassé.")
+        capture("18-proposition-delai-depasse")
+        listOf("Négocier","Accepter","Refuser").forEach { text(it).assertIsNotEnabled() }
+        assertEquals(1,requests.size)
+        capture("19-proposition-reponse-bloquee")
+    }
+
+    @Test fun pendingPaymentInFrench() {
+        val session=session { key,_ ->
+            assertEquals("GET /events/payments/ref64/manual",key)
+            """{"payment":{"id":"ref64","status":"PENDING","amount":2500,"currency":"XAF","createdAt":"2026-12-19T09:00:00Z"}}"""
+        }
+        val data=JSONObject()
+        show { Column(Modifier.verticalScroll(rememberScrollState())){DirectTools(Desk.PUBLISH,data,fr,session,{},{error("Expired")})} }
+        text("Retrouver un paiement").performClick()
+        ui.onNode(hasSetTextAction()).performTextReplacement("ref64")
+        text("Consulter").performClick()
+        text("2500 · XAF")
+        text("En attente")
+        ui.onNodeWithText("PENDING").assertDoesNotExist()
+        capture("20-paiement-evenement")
+    }
+}
