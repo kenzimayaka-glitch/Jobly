@@ -28,13 +28,14 @@ object PaymentSmsDeviceCredentials {
 
     data class Credentials(val deviceId: String, val token: String, val senderIds: Set<String>)
 
+    @Synchronized
     fun save(context: Context, deviceId: String, token: String, senderIds: List<String>) {
         require(deviceId.length in 20..64) { "INVALID_DEVICE_ID" }
         require(token.length in 32..128) { "INVALID_DEVICE_TOKEN" }
         val allowlist = senderIds.map(::normalizeSender).filter { it.isNotBlank() }.distinct()
         require(allowlist.isNotEmpty()) { "SMS_SENDER_ALLOWLIST_REQUIRED" }
 
-        val records = readAll(context).filterNot { it.deviceId == deviceId }.toMutableList()
+        val records = readAllStrict(context).filterNot { it.deviceId == deviceId }.toMutableList()
         records.add(Credentials(deviceId, token, allowlist.toSet()))
         writeAll(context, records)
     }
@@ -51,13 +52,18 @@ object PaymentSmsDeviceCredentials {
         return matches.singleOrNull()
     }
 
-    fun readAll(context: Context): List<Credentials> {
+    fun readAll(context: Context): List<Credentials> =
+        runCatching { readAllStrict(context) }.getOrDefault(emptyList())
+
+    // A failed decryption must never be mistaken for permission to overwrite existing profiles.
+    @Synchronized
+    internal fun readAllStrict(context: Context): List<Credentials> {
         val encrypted = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(RECORDS_CIPHERTEXT, null) ?: return emptyList()
-        return runCatching {
+        return run {
             val array = JSONArray(decrypt(context, encrypted))
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
                 val deviceId = item.optString("deviceId").trim()
                 val token = item.optString("token")
                 val senders = item.optJSONArray("senderIds") ?: JSONArray()
@@ -65,21 +71,19 @@ object PaymentSmsDeviceCredentials {
                     .map { normalizeSender(senders.optString(it)) }
                     .filter { it.isNotBlank() }
                     .toSet()
-                if (deviceId.length !in 20..64 || token.length !in 32..128 || senderIds.isEmpty()) {
-                    null
-                } else {
-                    Credentials(deviceId, token, senderIds)
-                }
-            }
-        }.getOrDefault(emptyList())
+                check(deviceId.length in 20..64 && token.length in 32..128 && senderIds.isNotEmpty())
+                Credentials(deviceId, token, senderIds)
+            }.also { rows -> check(rows.map { it.deviceId }.distinct().size == rows.size) }
+        }
     }
 
+    @Synchronized
     fun clear(context: Context, deviceId: String? = null) {
         if (deviceId.isNullOrBlank()) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+            check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit())
             return
         }
-        writeAll(context, readAll(context).filterNot { it.deviceId == deviceId })
+        writeAll(context, readAllStrict(context).filterNot { it.deviceId == deviceId })
     }
 
     fun encrypt(context: Context, value: String): String {
@@ -102,7 +106,7 @@ object PaymentSmsDeviceCredentials {
     private fun writeAll(context: Context, records: List<Credentials>) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (records.isEmpty()) {
-            prefs.remove(RECORDS_CIPHERTEXT).apply()
+            check(prefs.remove(RECORDS_CIPHERTEXT).commit())
             return
         }
         val array = JSONArray()
@@ -112,7 +116,7 @@ object PaymentSmsDeviceCredentials {
                 .put("token", record.token)
                 .put("senderIds", JSONArray(record.senderIds.toList())))
         }
-        prefs.putString(RECORDS_CIPHERTEXT, encrypt(context, array.toString())).apply()
+        check(prefs.putString(RECORDS_CIPHERTEXT, encrypt(context, array.toString())).commit())
     }
 
     private fun normalizeSender(value: String): String =

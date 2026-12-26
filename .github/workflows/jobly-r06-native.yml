@@ -1,0 +1,51 @@
+name: Jobly • R06 • Appairage natif et révocation ciblée
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths: ['scripts/release/r06-native/**','.github/workflows/jobly-r06-native.yml','apps/android/app/src/main/java/com/jobly/android/MerchantPairing*.kt','apps/android/app/src/main/java/com/jobly/android/PaymentSmsDeviceCredentials.kt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pairing:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Construire la variante isolée pour tester deux opérateurs sans SMS réel
+        run: |
+          sudo chmod 666 /dev/kvm
+          cp scripts/release/r06-native/JoblyMerchantPairingTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install -r -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -r -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            adb shell am instrument -w -e class com.jobly.android.JoblyMerchantPairingTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/pair.log"
+            cat "$RUNNER_TEMP/pair.log"
+            grep -F 'OK (11 tests)' "$RUNNER_TEMP/pair.log"
+            test "$(grep -c 'FAILURES' "$RUNNER_TEMP/pair.log")" = 0

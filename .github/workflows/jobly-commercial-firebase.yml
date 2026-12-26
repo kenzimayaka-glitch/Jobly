@@ -83,3 +83,52 @@ jobs:
             ${{ runner.temp }}/SHA256SUMS
             ${{ runner.temp }}/badging
             ${{ runner.temp }}/publisher-preflight.json
+      - name: Vérifier les routes SMS du binaire et protéger le transfert du candidat
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          import re
+          with ZipFile('Jobly-unsigned.apk') as apk:
+              dex=b''.join(apk.read(n) for n in apk.namelist() if re.fullmatch(r'classes[0-9]*[.]dex',n))
+              for word in [b'payments/sms/devices',b'payments/sms/config',b'payments/sms/ingest',b'android.permission.RECEIVE_SMS',b'merchant-manage',b'deviceToken']:
+                  assert word in dex, word
+          print("R06: route de gestion, configuration, permission et réception retrouvées dans le candidat")
+          PY
+          cat > delivery.pem <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEQTCCAqmgAwIBAgIUOP4Zz69CCmMXAVihjRqCT7YXvhEwDQYJKoZIhvcNAQEL
+          BQAwMDEuMCwGA1UEAwwlSm9ibHktZGVsaXZlcnktMjAyNjEyMjYtUjA2LXRlbXBv
+          cmFyeTAeFw0yNjEyMjYxMzQ1NDdaFw0yNjEyMjgxMzQ1NDdaMDAxLjAsBgNVBAMM
+          JUpvYmx5LWRlbGl2ZXJ5LTIwMjYxMjI2LVIwNi10ZW1wb3JhcnkwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQCmXrtMymjkgqkq+k8Zz1pEslOz81B1E2Uu
+          fNhLpT38ZhkBs1Npa8cUkrpSg2Hss+1OVk9m/MIAaEQTdbT4Yzrj0A+ZHAruF/bk
+          gvhLOH/QaUgs7eMJw3DJ/RrsgO04i5jSHsRgBgFb4kkWC32Q6/JeAAWMlzLtSlsM
+          eGFj7vJ+PKYdy51tZce3XT1NKeCRopNMGPnNF30gQI5dqutaDfSIPhqJFsWDrcgZ
+          iE/QUqXleGYrepEoPaQa4xMBbkTAvxG0ubiLyRhnZYhfzkrM/b7Y1rr3Gci3odrs
+          GVhVAOkDN/36X+QPtm8ilkQ1LEsmzC84THHM5yPqnR4LcyQb0uCysAP0Khh9GZgF
+          ij9xKKAGNpcJjvetIYpmXKcmJEYLX1KrwG/km1Lx/Wc1CNTCvPOylOwmatbl/B3B
+          Vx4tRsu8ZeEEVUVmTZIX0ZFFHOkM/cDg6XpamnC5GqsT5Ur3WnYPfTno338HUfTu
+          5pqDxR0pvH4kfE+oer94I/ErF39imOMCAwEAAaNTMFEwHQYDVR0OBBYEFAitYxXg
+          mWOe5ryEKaFDHlFDtAaQMB8GA1UdIwQYMBaAFAitYxXgmWOe5ryEKaFDHlFDtAaQ
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAFzwJhWcdKJLag3W
+          BROAcjsOkChVEyB6wMAZlKfPG2m4L8ukre5MStE1CYFddGqOMhIeUiBAuR3BFJ1W
+          YKY7YX3yfLyHXVr7hlVQcI10BY2SpuiuvUTkSOotYr7I/fsGnqtpPuWyQreGx2WS
+          WzYdtpdBIF+NBW3KD7Xw9fIRl3Tq7dSytkoGozib4qBbLvHVFfYuyfrYrArq06ek
+          40RuH1ndeKaACVqWNjHC/VqMa2kPTMz70gRHu5PChoEPVY1k5Ley/JCxTlsm3iY0
+          NxiqAnE459kKVIze+RQNsUn5Zr7QAFj73pYb9L2hilIF9fGBW31iVicgGleI8Q28
+          giL3EEi+lphqGkjB0oK3F66KQEf7SvFA0q3DwNjbHuGwTjO1ANLV+JbDpGIJcTim
+          lP8XNXbbso79rKgIlXtwS1XQKEGviUBLJ5rCUxlxjhI2Wm5qNAaispUoG1ejzoGP
+          dsqquLxiyMITUDtMZtnfzLjaIXMj11NKf42w3f9S2NlXcOZaug==
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary -aes-256-cbc -in Jobly-unsigned.apk -outform DER -out Jobly.apk.cms delivery.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-transport-chiffre
+          retention-days: 1
+          if-no-files-found: error
+          path: ${{ runner.temp }}/Jobly.apk.cms

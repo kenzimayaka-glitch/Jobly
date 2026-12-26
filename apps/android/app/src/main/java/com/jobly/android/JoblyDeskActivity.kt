@@ -509,6 +509,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
             }
         }
+        if(page==Desk.SMS && session.role=="admin" && !session.institutionOnly)item{MerchantPairingPanel(session,t,expired){revision++}}
         if(page==Desk.REPORTS)item{SaveDeskReport(session,t,expired)}
         if(page==Desk.ALERTS)item{JoblyAlertPreferences(session,t)}
         if(page==Desk.JOURNEY)item{Button(onClick={query="";filter="";notice="";creating=true}){Text(t("Nouvel objectif","New goal"))}}
