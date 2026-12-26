@@ -40,6 +40,9 @@ function privateResponse(response, noReferrer) {
 
 const session = { message: "Session requise." };
 const protectedReads = [
+  ["payments/sms/config", { ...session, error: "UNAUTHENTICATED" }],
+  ["payments/sms/devices", { ...session, error: "UNAUTHENTICATED" }],
+  ["payments/sms/devices?localIds=" + dummy, { ...session, error: "UNAUTHENTICATED" }],
   ["events/" + dummy + "/registration", { error: "SESSION" }, "private"],
   ["opportunities"],
   ["mobility/partner/evidence", session, "private"],
