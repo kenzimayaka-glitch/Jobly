@@ -22,7 +22,7 @@ function replayFixture(provider = "SMS_MTN") {
     PaymentSmsOrderConfig: {paymentId:"p",merchantCode:config.merchantCode},
     Subscription: {id:"s",productType:request.productType,userId:"talent",planCode:request.plan,
       billingInterval:request.interval,provider,priceAmount:1000,priceCurrency:"XAF",status:"PENDING"},
-    Payment: {id:"p",userId:"talent",subscriptionId:"s",idempotencyKey:key,provider,amount:1000,
+    Payment: {id:"p",createdAt:new Date().toISOString(),userId:"talent",subscriptionId:"s",idempotencyKey:key,provider,amount:1000,
       currency:"XAF",status:"PENDING",smsMerchantAccount:config.merchantAccount,payerPhone:"237600000001"},
   };
   let onRead = () => {};
@@ -109,5 +109,18 @@ test("R06 no instructions after late settlement or a verification read error",as
     const fixture=replayFixture();
     fixture.intercept(table=>table===target?{message:"temporary failure"}:null);
     await closed(await fixture.post(),503);
+  }
+});
+
+test("R06 MTN and Orange never replay an expired, missing, invalid or future payment timestamp",async()=>{
+  for(const provider of ["SMS_MTN","SMS_ORANGE"]){
+    const {tables,post}=replayFixture(provider);
+    for (const timestamp of [null,undefined,"invalid",new Date(Date.now()+3600000).toISOString(),new Date(Date.now()-86400000).toISOString()]){
+      tables.Payment.createdAt=timestamp;
+      await closed(await post());
+      assert.equal(tables.Payment.status,"PENDING");
+    }
+    tables.Payment.createdAt=new Date(Date.now()-23*3600000).toISOString();
+    assert.equal((await post()).status,201);
   }
 });

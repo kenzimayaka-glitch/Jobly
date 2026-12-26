@@ -236,6 +236,15 @@ test("R06 order, merchant rotation, receipt ownership, activation and cancellati
     object[key]=old;
   }
   assert.equal(tables.Payment.length,1);
+  const initialDate=tables.Payment[0].createdAt;
+  tables.Payment[0].createdAt=new Date(Date.now()-86400000).toISOString();
+  const overdue=await snapshot();
+  assert.equal(overdue.payment.id,order.payment.id);
+  assert.equal(overdue.payment.status,"PENDING");
+  assert.equal(overdue.checkout,null);
+  assert.equal((await create()).status,409);
+  assert.equal(tables.Payment.length,1);
+  tables.Payment[0].createdAt=initialDate;
   const restored=await snapshot();
   assert.equal(restored.checkout.paymentCode,order.checkout.paymentCode);
   assert.equal(restored.payment.subscriptionId,order.subscription.id);

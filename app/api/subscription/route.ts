@@ -19,6 +19,14 @@ import type { PaymentSmsProvider } from "../../../lib/paymentSms/parser";
 const PAID_PLANS = new Set<PlanCode>(["START", "PREMIUM", "PRO"]);
 type ProductType = "TALENT" | "RECRUITER";
 
+// The merchant SMS worker only considers payments created in the last 24 hours.
+// Preserve tracking for older orders, but do not give out instructions to pay again.
+function withinSmsPaymentWindow(createdAt: unknown): boolean {
+  if (typeof createdAt !== "string") return false;
+  const age = Date.now() - Date.parse(createdAt);
+  return Number.isFinite(age) && age >= 0 && age < 24 * 60 * 60 * 1000;
+}
+
 function jsonError(message: string, status: number, code = message) {
   return NextResponse.json({ error: code, message }, { status });
 }
@@ -110,7 +118,7 @@ export async function GET(request: NextRequest) {
         if (orderConfigError) throw new Error("PAYMENT_SMS_ORDER_CONFIG_READ_FAILED");
         const active = providerConfigs.find(item => item?.provider === existingPayment.provider);
         // A saved order remains traceable after revocation, but must not invite another payment.
-        if (!active || active.merchantAccount !== existingPayment.smsMerchantAccount ||
+        if (!withinSmsPaymentWindow(existingPayment.createdAt) || !active || active.merchantAccount !== existingPayment.smsMerchantAccount ||
             active.merchantCode !== orderConfig?.merchantCode) throw new Error("PAYMENT_SMS_CONFIG_CHANGED");
         const config = buildPaymentSmsUssd(active.provider, Number(existingPayment.amount), active);
         checkout = { provider: config.provider, providerLabel: config.providerLabel, merchantAccount: config.merchantAccount, paymentCode: config.paymentCode, ussdCode: config.ussdCode, amount: existingPayment.amount, currency: existingPayment.currency, paymentReference: existingPayment.id, payerPhone: existingPayment.payerPhone, reportedTransactionId: existingPayment.reportedTransactionId };
@@ -231,14 +239,14 @@ export async function POST(request: NextRequest) {
         return jsonError("Coordonnées de paiement modifiées. Actualisez votre commande.", 409, "PAYMENT_SMS_CONFIG_CHANGED");
 
       // Read the payment last so settlement during configuration lookup also closes the replay.
-      const paymentResult = await supabase.from("Payment").select("id")
+      const paymentResult = await supabase.from("Payment").select("id,createdAt")
         .eq("id", paymentId).eq("userId", user.id).eq("subscriptionId", subscriptionId)
         .eq("idempotencyKey", idempotency.existing.key).eq("provider", providerName)
         .eq("amount", previous.payment.amount).eq("currency", "XAF").eq("payerPhone", normalizedPayerPhone)
         .eq("smsMerchantAccount", current.merchantAccount).eq("status", "PENDING").maybeSingle();
       if (paymentResult.error)
         return jsonError("Vérification du paiement indisponible.", 503, "PAYMENT_STATE_UNAVAILABLE");
-      if (!paymentResult.data) return stale();
+      if (!paymentResult.data || !withinSmsPaymentWindow(paymentResult.data.createdAt)) return stale();
       return NextResponse.json(previous, {
         status: idempotency.existing.statusCode, headers: { "Cache-Control": "private, no-store" },
       });
