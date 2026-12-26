@@ -105,7 +105,7 @@ export function fixture() {
     JoblyNotificationPreference: [], Notification: [], JoblyPushDelivery: []
   };
   const state = { mailbox: [], sessions: new Map(), claims: [], requests: [], deliveries: [], authUpdates: 0,
-    authUser: { id: crypto.randomUUID(), email, app_metadata: {}, user_metadata: {} } };
+    authUser: { id: crypto.randomUUID(), email, app_metadata: {provider:"email"}, identities:[{provider:"email"}], user_metadata: {} } };
   const db = {
     from(name) { assert.ok(Object.hasOwn(tables,name), name); return query(tables[name]); },
     async rpc(name,p) {
@@ -135,7 +135,15 @@ export function fixture() {
       }
       if (name === "jobly_due_notification_reminders") return ok(0);
       if (name === "jobly_claim_match_scans") return ok([]);
-      if (name === "jobly_claim_push") return ok(state.claims.splice(0,p.p_limit));
+      if (name === "jobly_claim_push") {
+        const acquired=state.claims.splice(0,p.p_limit).map(claim=>{
+          const row=tables.JoblyPushDelivery.find(x=>x.fid===claim.fid && x.notificationId===claim.notificationId);
+          assert.equal(row.state,"pending");
+          Object.assign(row,{state:"sending",lease:crypto.randomUUID(),attempts:row.attempts+1});
+          return {...row};
+        });
+        return ok(acquired);
+      }
       throw Error("Unmodelled RPC " + name);
     }
   };
@@ -162,9 +170,11 @@ export function fixture() {
       },
       async verifyOtp(input) {
         const mail = state.mailbox.at(-1);
-        if (!mail || mail.consumed || input.type !== "email" || input.email !== mail.to || input.token !== mail.code) return failure();
+        const kind=state.authUser.email_confirmed_at ? "email" : "signup";
+        if (!mail || mail.consumed || input.type !== kind || input.email !== mail.to || input.token !== mail.code)
+          return {data:{user:null,session:null},error:{code:"otp_expired"}};
         mail.consumed = true;
-        state.authUser.email_confirmed_at = new Date().toISOString();
+        state.authUser.email_confirmed_at ??= new Date().toISOString();
         verified = session();
         return ok(verified);
       },
@@ -176,7 +186,11 @@ export function fixture() {
       },
       async signOut({ scope }) { assert.equal(scope,"local"); state.sessions.delete(verified.session.access_token); return ok({}); },
       async getUser(token) { return state.sessions.has(token) ? ok({ user:state.sessions.get(token) }) : failure(); },
-      async signInWithPassword(input) { return input.email === email && input.password === state.password ? ok(session()) : failure(); }
+      async signInWithPassword(input) {
+        if(input.email !== email || !state.password || input.password !== state.password) return failure();
+        verified = session();
+        return ok(verified);
+      }
     }};
   }
   async function intercept(url,init) {

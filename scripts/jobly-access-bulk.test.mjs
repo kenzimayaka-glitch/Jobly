@@ -88,9 +88,23 @@ test("R01 • an existing identity cannot be reset during signup",async () => {
   const ctx = fixture();
   const body = await start(ctx);
   ctx.state.authUser.created_at = new Date(Date.now()-660000).toISOString();
+  ctx.state.authUser.email_confirmed_at = new Date(Date.now()-600000).toISOString();
+  ctx.state.password = "previous-synthetic-password";
   await ctx.call(signup,"POST",body,undefined,409);
+  assert.equal(ctx.state.password,"previous-synthetic-password");
   assert.equal(ctx.state.sessions.size,0);
   assert.equal(ctx.state.authUpdates,0);
+});
+
+test("R01 • an older unconfirmed identity still needs a fresh first confirmation",async()=>{
+  const ctx=fixture();
+  const body=await start(ctx);
+  ctx.state.authUser.created_at=new Date(Date.now()-660000).toISOString();
+  const identity=await ctx.call(signup,"POST",body);
+  assert.ok(ctx.state.sessions.has(identity.access_token));
+  assert.equal(ctx.state.authUpdates,1);
+  await ctx.call(signup,"POST",body,undefined,401);
+  assert.equal(ctx.state.authUpdates,1);
 });
 
 async function pushScenario() {
@@ -105,7 +119,7 @@ async function pushScenario() {
   const notice = { id:randomUUID(),userId,type:"OFFER",locale:"fr",readAt:null,pushSentAt:null,
     title:"Private title",body:"Private content",channels:{push:true},link:"/applications" };
   tables.Notification.push(notice);
-  const row = { ...binding,notificationId:notice.id,attempts:1,state:"leased",lease:randomUUID() };
+  const row = { ...binding,notificationId:notice.id,attempts:0,state:"pending",lease:null };
   tables.JoblyPushDelivery.push(row);
   state.claims.push({...row});
   const run = () => call("cron/jobly-notifications","GET",undefined,"fixture-cron");
@@ -115,7 +129,7 @@ async function pushScenario() {
 test("R03 • consent, session binding, intercepted FCM delivery, inbox, open and unsubscribe",async () => {
   const {state,call,run,token,notice,row,tables} = await pushScenario();
   const result = await run();
-  assert.deepEqual(result.push,{enabled:true,sent:1,failed:0,skipped:0});
+  assert.deepEqual(result.push,{enabled:true,sent:1,failed:0,skipped:0,deferred:0,claimed:1,batches:1,stop:"drained",mayHaveMore:false});
   assert.equal(state.deliveries.length,1);
   const message = state.deliveries[0];
   assert.equal(message.fid,fid);
@@ -147,7 +161,7 @@ test("R03 • consent, session binding, intercepted FCM delivery, inbox, open an
 test("R03 • revoking consent after queuing suppresses delivery",async () => {
   const {call,run,token,row,state,notice} = await pushScenario();
   await call(prefs,"PATCH",{push:false},token);
-  assert.deepEqual((await run()).push,{enabled:true,sent:0,failed:0,skipped:1});
+  assert.deepEqual((await run()).push,{enabled:true,sent:0,failed:0,skipped:1,deferred:0,claimed:1,batches:1,stop:"drained",mayHaveMore:false});
   assert.equal(row.state,"skipped");
   assert.equal(notice.pushSentAt,null);
   assert.equal(state.deliveries.length,0);
@@ -160,7 +174,9 @@ test("R03 • disabled dispatch and missing sender keep work unclaimed",async ()
   env.JOBLY_NOTIFICATIONS_ENABLED = "true";
   delete env.JOBLY_FCM_SERVICE_ACCOUNT_JSON;
   assert.deepEqual((await run()).push,{enabled:false,sent:0,failed:0});
-  assert.equal(row.state,"leased");
+  assert.equal(row.state,"pending");
+  assert.equal(row.lease,null);
+  assert.equal(row.attempts,0);
   assert.equal(state.claims.length,1);
   assert.equal(state.deliveries.length,0);
   assert.equal(state.requests.some(url => url.includes("googleapis.com")),false);
