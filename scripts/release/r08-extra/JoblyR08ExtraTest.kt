@@ -1,6 +1,7 @@
 package com.jobly.android
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +60,31 @@ class JoblyR08ExtraTest {
         ui.waitForIdle()
         SystemClock.sleep(350)
         val device=InstrumentationRegistry.getInstrumentation()
-        val bitmap=requireNotNull(device.uiAutomation.takeScreenshot())
+        // Synchronise the target surface before reading pixels. Window changes can leave
+        // UiAutomation one frame behind. Keep system dialogs in the device captures.
+        val bitmap=if(name=="22-accueil-sans-portrait"){
+            ui.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888,false)
+        }else{
+            var pixels:Bitmap?=null
+            val deadline=SystemClock.elapsedRealtime()+6000
+            while(pixels==null && SystemClock.elapsedRealtime()<deadline){
+                val frame=device.uiAutomation.takeScreenshot()
+                if(frame!=null){
+                    val sample=Bitmap.createScaledBitmap(frame,54,120,true)
+                    var low=255
+                    var high=0
+                    for(y in 10 until 110)for(x in 2 until 52){
+                        val gray=android.graphics.Color.green(sample.getPixel(x,y))
+                        low=minOf(low,gray)
+                        high=maxOf(high,gray)
+                    }
+                    if(sample!==frame)sample.recycle()
+                    if(high-low>=40)pixels=frame else frame.recycle()
+                }
+                if(pixels==null)SystemClock.sleep(150)
+            }
+            requireNotNull(pixels){"No rendered content before capture"}
+        }
         try {
             val dir=File(device.targetContext.filesDir,"r08-extra")
             check(dir.isDirectory || dir.mkdirs())
@@ -333,8 +358,8 @@ class JoblyR08ExtraTest {
         val bodyWidth=intro.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
         val screenWidth=ui.onRoot().fetchSemanticsNode().boundsInRoot.width
         assertTrue("Hero text still reserves the empty portrait column",bodyWidth>screenWidth*0.60f)
-        capture("22-accueil-sans-portrait")
         checkWordmark()
+        capture("22-accueil-sans-portrait")
         assertTrue(requests.isEmpty())
     }
 }
