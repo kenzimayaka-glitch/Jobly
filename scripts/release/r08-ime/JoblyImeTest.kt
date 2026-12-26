@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.test.*
@@ -66,18 +67,57 @@ class JoblyImeTest {
         if(insets!=null && insets.isVisible(WindowInsets.Type.ime()))insets.getInsets(WindowInsets.Type.ime()).bottom else 0
     }
 
+    private fun inputState()=ui.runOnUiThread{
+        val activity=ui.activity
+        val view=activity.currentFocus
+        val manager=activity.getSystemService(InputMethodManager::class.java)
+        val insets=activity.window.decorView.rootWindowInsets
+        JSONObject().put("focus",view?.javaClass?.simpleName.orEmpty())
+            .put("windowFocus",activity.hasWindowFocus())
+            .put("acceptingText",manager?.isAcceptingText==true)
+            .put("active",view!=null && manager?.isActive(view)==true)
+            .put("visible",insets?.isVisible(WindowInsets.Type.ime())==true)
+            .put("bottom",insets?.getInsets(WindowInsets.Type.ime())?.bottom?:0)
+    }
+
     private fun input(field:SemanticsNodeInteraction,value:String){
         field.performScrollTo().assertIsDisplayed().performTouchInput{click()}
-        ui.waitUntil(14000){imeBottom()>ui.density.density*120f}
+        ui.waitForIdle()
+        SystemClock.sleep(650)
+        val device=InstrumentationRegistry.getInstrumentation()
+        val before=inputState()
+        android.util.Log.i("JoblyIme","After touch: "+before)
+        if(imeBottom()<=ui.density.density*120f){
+            // Exercise the emulator's actual InputConnection, including when its first soft-keyboard
+            // request arrives before the host has window focus. Never synthesise insets.
+            field.performClick()
+            ui.waitForIdle()
+            ui.runOnUiThread{
+                val activity=ui.activity
+                val view=activity.currentFocus
+                val manager=activity.getSystemService(InputMethodManager::class.java)
+                if(view!=null && manager!=null){
+                    if(!manager.isAcceptingText)manager.restartInput(view)
+                    manager.showSoftInput(view,InputMethodManager.SHOW_IMPLICIT)
+                    activity.window.insetsController?.show(WindowInsets.Type.ime())
+                }
+            }
+            device.waitForIdleSync()
+        }
         field.performTextReplacement(value)
         field.assertIsFocused().assertTextContains(value)
     }
 
     private fun record(name:String,node:SemanticsNodeInteraction,keyboard:Boolean){
-        ui.waitUntil(12000){if(keyboard)imeBottom()>ui.density.density*120f else imeBottom()==0}
+        val deadline=SystemClock.elapsedRealtime()+12000
+        while(SystemClock.elapsedRealtime()<deadline){
+            val inset=imeBottom()
+            if(if(keyboard)inset>ui.density.density*120f else inset==0)break
+            SystemClock.sleep(125)
+        }
         ui.waitForIdle()
         SystemClock.sleep(450)
-        val bounds=node.assertIsDisplayed().getUnclippedBoundsInRoot()
+        val bounds=node.getUnclippedBoundsInRoot()
         val density=ui.density.density
         val top=bounds.top.value*density
         val bottom=bounds.bottom.value*density
@@ -90,14 +130,16 @@ class JoblyImeTest {
         val device=InstrumentationRegistry.getInstrumentation()
         val dir=File(device.targetContext.filesDir,"r08-ime")
         check(dir.isDirectory || dir.mkdirs())
+        val meta=JSONObject().put("keyboard",keyboard).put("imeBottom",ime).put("density",density)
+            .put("barTop",bars[0]).put("barBottom",bars[1]).put("height",bars[2])
+            .put("nodeTop",top.toDouble()).put("nodeBottom",bottom.toDouble())
+            .put("inputState",inputState())
+        File(dir,name+".json").writeText(meta.toString())
         val frame=requireNotNull(device.uiAutomation.takeScreenshot())
         try{
             File(dir,name+".png").outputStream().use{check(frame.compress(Bitmap.CompressFormat.PNG,100,it))}
         }finally{frame.recycle()}
-        val meta=JSONObject().put("keyboard",keyboard).put("imeBottom",ime).put("density",density)
-            .put("barTop",bars[0]).put("barBottom",bars[1]).put("height",bars[2])
-            .put("nodeTop",top.toDouble()).put("nodeBottom",bottom.toDouble())
-        File(dir,name+".json").writeText(meta.toString())
+        node.assertIsDisplayed()
         assertTrue("IME state mismatch: "+meta,if(keyboard)ime>density*120 else ime==0)
         assertTrue("Content outside safe area: "+meta,top>=bars[0]-2 && bottom<=bars[2]-maxOf(ime,bars[1])+2 && bottom>top)
     }
