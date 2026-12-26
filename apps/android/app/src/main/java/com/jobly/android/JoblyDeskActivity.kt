@@ -96,14 +96,14 @@ internal class DeskLanguage(val english:Boolean){
             val done:()->Unit={portal="";launch=null}
             BackHandler{done()}
             val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
-            if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done) else when(portal){
+            if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done,t=t) else when(portal){
                 "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),close=done)
                 "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},false,done,done,presentation,{en=it=="en"})
                 "/pass"->{
                     var input by remember{mutableStateOf("")}
                     var route by remember{mutableStateOf("")}
-                    if(route.isNotEmpty())NativePublicPassScreen(route,done)
+                    if(route.isNotEmpty())NativePublicPassScreen(route,done,t=t)
                     else Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp)){
                         TextButton(onClick=done){Text(t("Retour","Back"))}
                         OutlinedTextField(input,{input=it.trim().take(60)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,label={Text(t("Code du pass","Pass code"))})
@@ -197,8 +197,8 @@ internal class DeskLanguage(val english:Boolean){
     Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
 }
 
-private class JobFeedOptions(var term:String="",var alphabetical:Boolean=false)
-private val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
+internal class JobFeedOptions(var term:String="",var alphabetical:Boolean=false)
+internal val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
 private val LocalJobPosting = compositionLocalOf { "" }
 
 @Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,posting:String="",startGmail:Boolean=false,logout:(Boolean)->Unit){
@@ -263,7 +263,9 @@ private val LocalJobPosting = compositionLocalOf { "" }
         confirmButton={TextButton(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
         dismissButton={TextButton(onClick={confirmExit=false}){Text(t("Annuler","Cancel"))}})
     if(page==Desk.HOME && dashboard){
-        DirectTalent(session,t,routes,open,{dashboard=false},{switchSpace=true},{logout(true)})
+        CompositionLocalProvider(LocalJobFeed provides feed){
+            DirectTalent(session,t,routes,open,{dashboard=false},{switchSpace=true},{logout(true)})
+        }
         return
     }
     Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),

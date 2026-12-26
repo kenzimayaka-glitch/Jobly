@@ -1,6 +1,13 @@
 package com.jobly.android
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -177,6 +184,71 @@ class DeskRenderTest {
         ui.onNodeWithTag("native-talent-direct").assertIsDisplayed()
         ui.waitUntil(10000){listOf("/profile","/jobs?page=1&limit=20","/applications").all{it in fixture.requests}}
         ui.onNodeWithText("QA",substring=true).assertExists()
+    }
+
+    @Test fun homeSearchRequestsAllJobsAndResetsPreviousPage(){
+        val fixture=ReadOnly("talent")
+        val session=JoblySession(fixture)
+        runBlocking{session.login("fixture","local")}
+        session.positions[Desk.JOBS]=Triple(4,"stale filter","closed")
+        session.listOffsets[Desk.JOBS]=10 to 12
+        var top=0
+        var bottom=0
+        ui.setContent{
+            val safe=WindowInsets.safeDrawing
+            val density=LocalDensity.current
+            SideEffect{
+                top=safe.getTop(density)
+                bottom=safe.getBottom(density)
+            }
+            AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}
+        }
+        ui.waitUntil(10000){"/jobs?page=1&limit=20" in fixture.requests}
+        val viewport=ui.onRoot().fetchSemanticsNode().boundsInRoot
+        val home=ui.onNodeWithTag("native-talent-direct").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("Home behind the status bar",home.top>=viewport.top+top-1)
+        assertTrue("Tabs behind system navigation",home.bottom<=viewport.bottom-bottom+1)
+
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("  Analyste QA  ")
+        ui.onNode(hasText("Chercher") or hasText("Search")).performScrollTo().performClick()
+        val expected="/jobs?page=1&limit=20&q=Analyste+QA"
+        ui.waitUntil(10000){expected in fixture.requests && ui.onAllNodesWithTag("ready/jobs").fetchSemanticsNodes().isNotEmpty()}
+        assertEquals(1,fixture.requests.count{it==expected})
+        val active=hasText("Recherche active · Analyste QA") or hasText("Active search · Analyste QA")
+        ui.onNodeWithTag("ready/jobs").performScrollToNode(active)
+        ui.onNode(active).assertIsDisplayed()
+        ui.onNodeWithText("stale filter").assertDoesNotExist()
+    }
+
+    @Test fun publicPassActionsAreReachableInShortViewportAtDoubleFontScale(){
+        val english=mutableStateOf(false)
+        val code="JOBLY-MOB-"+"a".repeat(32)
+        var retries=0
+        var exits=0
+        ui.setContent{
+            val enlarged=Density(LocalDensity.current.density,fontScale=2f)
+            CompositionLocalProvider(LocalDensity provides enlarged){
+                AlphaDesignTheme("light",motion=false){
+                    Box(Modifier.fillMaxWidth().height(280.dp)){
+                        PublicPassDetails("/pass/"+code,PublicPassResult.Valid(2),DeskLanguage(english.value),
+                            {retries++},{exits++})
+                    }
+                }
+            }
+        }
+        fun reach(text:String)=ui.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        reach(code)
+        reach("Utilisations restantes · 2")
+        reach("Vérifier à nouveau").performClick()
+        reach("Retour à JOBLY").performClick()
+        ui.runOnIdle{english.value=true}
+        reach("Remaining uses · 2")
+        reach("Check again").performClick()
+        reach("Back to JOBLY").performClick()
+        ui.runOnIdle{
+            assertEquals(2,retries)
+            assertEquals(2,exits)
+        }
     }
 
     @Test fun talent()=renderRole("talent")

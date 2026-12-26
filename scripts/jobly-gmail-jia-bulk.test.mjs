@@ -79,6 +79,18 @@ function fixture(user=talent){
   async function intercepted(url,init={}){
     const u=new URL(url), path=u.pathname;
     state.calls.push({host:u.host,path,method:init.method??"GET"});
+    if(u.host==="oauth2.googleapis.com" && path==="/tokeninfo"){
+      assert.equal(init.method,"POST");
+      assert.equal(u.search,"");
+      assert.equal(init.body,undefined);
+      assert.equal(init.cache,"no-store");
+      assert.equal(init.redirect,"error");
+      assert.ok(new Headers(init.headers).get("authorization")==="Bearer "+(state.refresh?"sim-next":"sim-access"));
+      return Response.json({
+        aud:env.GOOGLE_CLIENT_ID,email:recruiter.email,email_verified:true,expires_in:3600,
+        scope:"openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send"
+      });
+    }
     if(u.host==="oauth2.googleapis.com" && path==="/token"){
       const refresh=init.body.get("grant_type")==="refresh_token";
       if(refresh)assert.equal(init.body.get("refresh_token"),"sim-refresh");
@@ -118,7 +130,7 @@ function fixture(user=talent){
     throw new Error("Unknown offline fixture request");
   }
   const aliases={
-    "lib/server-auth":{getAuthUser:async()=>state.user?{id:"auth-"+state.user.id}:null,
+    "lib/server-auth":{getAuthUser:async()=>state.user?{id:"auth-"+state.user.id,email:state.user.email}:null,
       ensureUser:async()=>state.user,adminClient:()=>db,newId:()=>crypto.randomUUID()},
     "lib/entitlements":{getActivePlanCode:async()=>state.plan,checkWeeklyApplicationQuota:async()=>({allowed:true})},
     "lib/recruiter-pdf":{extractRecruiterPdfText},
@@ -272,7 +284,8 @@ test("Recruiter imports one real synthetic PDF, links own job and ATS score, ded
   assert.equal(f.calls.length,count);
   await f.call("recruiter/gmail/status","DELETE");
   assert.equal(f.tables.RecruiterGmailConnection.length,0);
-  assert.ok(f.calls.every(x=>x.method==="GET"));
+  assert.deepEqual(f.calls.filter(x=>x.method!=="GET"),[{host:"oauth2.googleapis.com",path:"/tokeninfo",method:"POST"}]);
+  assert.ok(f.calls.filter(x=>x.host==="gmail.googleapis.com").every(x=>x.method==="GET"));
 });
 
 test("Expired recruiter authorization refreshes once before reading an empty fixture mailbox",async()=>{
@@ -285,6 +298,7 @@ test("Expired recruiter authorization refreshes once before reading an empty fix
     assert.equal(result.scanned,0);
   }
   assert.equal(f.calls.filter(x=>x.path==="/token").length,1);
+  assert.equal(f.calls.filter(x=>x.path==="/tokeninfo").length,2);
   assert.equal(f.tables.Application.length,0);
 });
 

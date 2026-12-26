@@ -2,7 +2,11 @@ package com.jobly.android
 
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
@@ -58,6 +62,8 @@ private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(D
 
 @Composable internal fun DirectTalent(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit,
     showAll:()->Unit,switch:()->Unit,expired:()->Unit){
+    val feed=LocalJobFeed.current
+    val focus=LocalFocusManager.current
     var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true))}
     LaunchedEffect(session){
         suspend fun read(page:Desk):JSONObject?=try{session.readDesk(page)}
@@ -93,7 +99,14 @@ private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(D
             }
             else->routes.find{it.route==route}?.let(open)?:showAll()
         }
-    },onSearch={query->session.positions[Desk.JOBS]=Triple(1,query,"");open(Desk.JOBS)},onDismissBonus={},
-    modifier=Modifier.testTag("native-talent-direct"),onClose=showAll,
+    },onSearch={query->
+        // A home search targets the entire feed. Clear the previous page's local filters and offset.
+        focus.clearFocus(force=true)
+        feed.term=query.trim()
+        session.positions.remove(Desk.JOBS)
+        session.listOffsets.remove(Desk.JOBS)
+        open(Desk.JOBS)
+    },onDismissBonus={},
+    modifier=Modifier.safeDrawingPadding().imePadding().clipToBounds().testTag("native-talent-direct"),onClose=showAll,
     motion=android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled())
 }

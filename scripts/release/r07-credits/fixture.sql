@@ -10,7 +10,9 @@ grant service_role to ci_rest;
 alter default privileges in schema public grant all on tables to service_role;
 create schema auth;
 create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
-create table "User" (id text primary key, role text not null);
+create table "User" (
+ id text primary key, role text not null, "authUserId" uuid not null unique, "privacyAcceptedAt" timestamptz
+);
 create table "Subscription" (
  id text primary key default gen_random_uuid()::text, "userId" text, "productType" text, "planCode" text,
  status text, "currentPeriodStart" timestamptz, "currentPeriodEnd" timestamptz, "trialStartedAt" timestamptz,

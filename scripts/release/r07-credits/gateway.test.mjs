@@ -96,8 +96,11 @@ before(async () => {
 const {runAiGateway}=moduleFor("lib/aiGateway");
 async function account(role="TALENT",bonus=30) {
   const id=randomUUID();
-  users.set(id,{id,role});
-  await query(db.from("User").insert({id,role,aiWelcomeCredits:bonus,aiWelcomeGrantedAt:new Date(Date.now()-5000).toISOString()}));
+  const stored=await query(db.from("User").insert({
+    id,role,authUserId:id,privacyAcceptedAt:new Date(Date.now()-10000).toISOString(),
+    aiWelcomeCredits:bonus,aiWelcomeGrantedAt:new Date(Date.now()-5000).toISOString()
+  }).select("id,role,privacyAcceptedAt").single());
+  users.set(id,stored);
   return id;
 }
 const entries=id=>query(db.from("AiUsage").select("*").eq("userId",id));
@@ -253,4 +256,28 @@ test("A concurrent local fallback cannot erase the generated answer or create a 
       assert.equal(history[0].credits,2);
     }finally{operation=null;finish.resolve();second.resolve()}
   }
+});
+
+test("Consent refused before reservation, then withdrawn after identity loading",async()=>{
+  const id=await account();
+  const calls=rpcCount,before=providerCalls;
+  const initial=users.get(id);
+  users.set(id,{...initial,privacyAcceptedAt:null});
+  assert.equal((await invoke(id)).status,403);
+  assert.equal(rpcCount,calls);
+  users.set(id,initial);
+  await query(db.from("User").update({privacyAcceptedAt:null}).eq("id",id));
+  assert.equal((await invoke(id)).status,403);
+  assert.equal(rpcCount,calls+1);
+  assert.deepEqual(await entries(id),[]);
+  assert.equal(providerCalls,before);
+});
+
+test("A different account cannot authorize the same internal usage",async()=>{
+  const id=await account();
+  const before=providerCalls;
+  await query(db.from("User").update({authUserId:randomUUID()}).eq("id",id));
+  assert.equal((await invoke(id)).status,403);
+  assert.equal(providerCalls,before);
+  assert.deepEqual(await entries(id),[]);
 });

@@ -29,7 +29,7 @@ test("builds the exact Orange shortcode from runtime administrator configuration
   assert.equal(code.paymentCode, code.ussdCode);
 });
 
-test("loads only the active provider configuration from the database", async () => {
+test("loads the active provider and checks its non-revoked SMS receiver", async () => {
   const calls = [];
   const supabase = {
     from(table) {
@@ -37,6 +37,10 @@ test("loads only the active provider configuration from the database", async () 
       const query = {
         select(fields) { calls.push(["select", fields]); return query; },
         eq(field, value) { calls.push(["eq", field, value]); return query; },
+        is(field, value) {
+          calls.push(["is", field, value]);
+          return { data: [{ merchantAccount: "237699123456", senderIds: ["QA"] }], error: null };
+        },
         maybeSingle: async () => ({
           data: { provider: "SMS_MTN", merchantAccount: "699123456", merchantCode: "123456", isActive: true },
           error: null,
@@ -48,10 +52,16 @@ test("loads only the active provider configuration from the database", async () 
   const loaded = await getPaymentSmsCheckoutConfig(supabase, "SMS_MTN");
   assert.equal(loaded.merchantAccount, "237699123456");
   assert.equal(loaded.merchantCode, "123456");
-  assert.deepEqual(calls.slice(0, 3), [
+  assert.deepEqual(calls, [
     ["from", "PaymentSmsProviderConfig"],
     ["select", "provider,merchantAccount,merchantCode,isActive"],
     ["eq", "provider", "SMS_MTN"],
+    ["eq", "isActive", true],
+    ["from", "PaymentSmsDevice"],
+    ["select", "merchantAccount,senderIds"],
+    ["eq", "provider", "SMS_MTN"],
+    ["eq", "status", "ACTIVE"],
+    ["is", "revokedAt", null],
   ]);
 });
 
