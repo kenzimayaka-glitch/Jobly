@@ -13,6 +13,8 @@ on:
       - 'app/api/cv-share/**'
       - 'app/api/recruiter/talents/**'
       - 'app/api/recruiter/discover/**'
+      - 'app/api/recruiter/applications/**'
+      - 'app/api/recruitment360/reports/**'
       - 'lib/gmailServer.ts'
       - 'lib/talentPublication.ts'
       - 'supabase/migrations/*jobly_internal_event_booking.sql'

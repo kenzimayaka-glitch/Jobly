@@ -37,6 +37,7 @@ select
   bookings is not null and rpc is not null and (select relrowsecurity from pg_class where oid=bookings)
     and not has_table_privilege('authenticated',bookings,'SELECT,INSERT,UPDATE,DELETE')
     and not has_table_privilege('anon',bookings,'SELECT,INSERT,UPDATE,DELETE')
+    and not has_table_privilege('service_role',bookings,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
     and has_function_privilege('service_role',rpc,'EXECUTE')
     and not has_function_privilege('anon',rpc,'EXECUTE') and not has_function_privilege('authenticated',rpc,'EXECUTE')
     and exists(select from information_schema.columns where table_schema='public' and table_name='Event' and column_name='registrationCapacity')

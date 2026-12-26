@@ -1,5 +1,6 @@
 -- Private attendance records. Only the authenticated server route supplies the actor.
 begin;
+set local lock_timeout = '4s';
 alter table public."Event" add column if not exists "registrationCapacity" integer
     check ("registrationCapacity" between 1 and 1000000);
 create table if not exists public."JoblyEventBooking" (
@@ -10,7 +11,8 @@ create table if not exists public."JoblyEventBooking" (
 );
 create index if not exists jobly_event_booking_by_user on public."JoblyEventBooking" ("userId", "eventId");
 alter table public."JoblyEventBooking" enable row level security;
-revoke all on public."JoblyEventBooking" from public, anon, authenticated;
+-- Supabase grants this role direct table access by default. Keep the RPC as the sole entry point.
+revoke all on public."JoblyEventBooking" from public, anon, authenticated, service_role;
 create or replace function public.jobly_event_booking(p_event text, p_actor text, p_action text)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public set timezone='UTC' as $$
 declare

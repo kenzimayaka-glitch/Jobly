@@ -74,10 +74,15 @@ export async function sendEmailFromRecruiter({
   to,
   subject,
   body,
-}: { to: string; subject: string; body: string }) {
+  expectedToken,
+}: { to: string; subject: string; body: string; expectedToken?: string }) {
   const { getSupabaseClient } = await import("./supabase");
   const { data } = await getSupabaseClient().auth.getSession();
   if (!data.session) throw new Error("Session Jobly requise.");
+
+  if (expectedToken !== undefined && expectedToken !== data.session.access_token) {
+    throw new Error("Session modifiée. Envoi annulé.");
+  }
 
   const res = await fetch("/api/recruiter/gmail/send", {
     method: "POST",

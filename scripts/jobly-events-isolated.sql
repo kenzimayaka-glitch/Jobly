@@ -11,6 +11,8 @@ create role service_role nologin;
 create table public."User"(id text primary key);
 create table public."Event"(id text primary key,status text not null,"registrationMode" text not null,
  "campaignStartAt" timestamp not null,"campaignEndAt" timestamp not null,"startAt" timestamp not null,"endAt" timestamp not null);
+-- Reproduce default grants on new tables in the hosted public schema.
+alter default privileges in schema public grant all on tables to service_role;
 \ir ../supabase/migrations/20261225184500_jobly_internal_event_booking.sql
 set time zone 'UTC';
 insert into public."User" values('a'),('b');
@@ -24,6 +26,9 @@ do $$begin
  if has_function_privilege('authenticated','public.jobly_event_booking(text,text,text)','execute')
  or has_function_privilege('anon','public.jobly_event_booking(text,text,text)','execute')
  or has_table_privilege('authenticated','public."JoblyEventBooking"','select') then raise exception 'Unexpected private access'; end if;
+ if has_table_privilege('service_role', 'public."JoblyEventBooking"', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+ or not has_function_privilege('service_role','public.jobly_event_booking(text,text,text)','execute')
+ then raise exception 'Service role must use the booking function exclusively'; end if;
 end$$;
 set role service_role;
 do $$

@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       .order("updatedAt", { ascending: false });
     if (appsError) throw new Error(appsError.message);
 
-    const applications = apps || [];
+    let applications = apps || [];
     const userIds = Array.from(new Set(applications.map((a: any) => a.userId).filter(Boolean)));
     const usersById = new Map<string, any>();
     if (userIds.length) {
@@ -54,17 +54,29 @@ export async function GET(req: NextRequest) {
     const toMark = markViewed ? applications.filter((a: any) => !a.viewedAt && a.status === "SUBMITTED") : [];
     if (toMark.length) {
       const now = new Date().toISOString();
-      const { error: updateError } = await supabase
+      const ids = toMark.map((a: any) => a.id);
+      // A decision made after the first read must never be overwritten by a view.
+      const { data: changed, error: updateError } = await supabase
         .from("Application")
         .update({ viewedAt: now, status: "ACKNOWLEDGED", updatedAt: now })
-        .in("id", toMark.map((a: any) => a.id));
+        .in("id", ids).in("recruiterJobId", ownJobIds)
+        .eq("status", "SUBMITTED").is("viewedAt", null).select("*");
       if (updateError) throw new Error(updateError.message);
-      for (const a of applications) {
-        if (toMark.some((t: any) => t.id === a.id)) {
-          a.viewedAt = now;
-          a.status = "ACKNOWLEDGED";
-        }
+      const latest = new Map<string, any>((changed || []).map((a: any) => [a.id, a] as const));
+      const lost = ids.filter((id: string) => !latest.has(id));
+      if (lost.length) {
+        const { data: fresh, error: readError } = await supabase.from("Application")
+          .select("*").in("id", lost).in("recruiterJobId", ownJobIds);
+        if (readError) throw new Error(readError.message);
+        for (const row of fresh || []) latest.set(row.id, row);
       }
+      const attempted = new Set(ids);
+      applications = applications.flatMap((before: any) => {
+        if (!attempted.has(before.id)) return [before];
+        const after = latest.get(before.id);
+        return after && after.userId === before.userId && after.recruiterJobId === before.recruiterJobId
+          ? [after] : [];
+      });
     }
 
     // Resolve availability without returning a signed URL, document or storage path.

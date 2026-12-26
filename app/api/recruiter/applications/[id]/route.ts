@@ -27,8 +27,21 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     if (loadError) throw new Error(loadError.message);
     if (!existing) return NextResponse.json({ message: "Candidature introuvable." }, { status: 404 });
 
-    const b = await req.json();
-    const payload: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)
+        || ("status" in b && !ALLOWED_STATUSES.includes(b.status))
+        || ("interviewAt" in b && (typeof b.interviewAt !== "string" || !Number.isFinite(Date.parse(b.interviewAt))))) {
+      return NextResponse.json({ message: "Décision ou date invalide." }, { status: 400 });
+    }
+    const conflict = () => NextResponse.json(
+      { code: "APPLICATION_CHANGED", message: "La candidature a changé. Actualisez la liste avant de confirmer." },
+      { status: 409, headers: { "Cache-Control": "private, no-store" } }
+    );
+    // Compare the original timestamp as returned by PostgREST, including any microseconds.
+    if (!existing.updatedAt || !existing.recruiterJobId || !Number.isFinite(Date.parse(existing.updatedAt))
+        || ("expectedUpdatedAt" in b && b.expectedUpdatedAt !== existing.updatedAt)) return conflict();
+    const updatedAt = new Date(Math.max(Date.now(), Date.parse(existing.updatedAt) + 1)).toISOString();
+    const payload: Record<string, unknown> = { updatedAt };
 
     if (typeof b.interviewAt === "string" && b.interviewAt) {
       payload.interviewAt = b.interviewAt;
@@ -45,10 +58,14 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       payload.viewedAt = new Date().toISOString();
     }
 
-    const { data, error } = await supabase.from("Application").update(payload).eq("id", id).select("*").single();
+    const { data, error } = await supabase.from("Application").update(payload)
+      .eq("id", id).eq("recruiterJobId", existing.recruiterJobId)
+      .eq("updatedAt", existing.updatedAt).eq("status", existing.status)
+      .select("*").maybeSingle();
     if (error) throw new Error(error.message);
 
-    return NextResponse.json({ application: data });
+    if (!data) return conflict();
+    return NextResponse.json({ application: data }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return NextResponse.json(
       { message: error instanceof Error ? error.message : "Impossible de mettre à jour la candidature." },

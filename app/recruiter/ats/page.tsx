@@ -138,12 +138,15 @@ export default function RecruiterATSPage() {
             applications={filteredApps}
             onStatusChange={async (appId, newStatus) => {
               if (!token) throw new Error("Non authentifié");
+              const version = applications.find(item => item.id === appId)?.updatedAt;
+              if (!version) throw new Error("Actualisez les candidatures avant de confirmer.");
               const res = await fetch(`/api/recruiter/applications/${appId}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ status: newStatus }),
+                body: JSON.stringify({ status: newStatus, expectedUpdatedAt: version }),
               });
               const body = await res.json();
+              if (res.status === 409) await load();
               if (!res.ok) throw new Error(body.message || "Erreur de mise à jour");
               // Recharger les candidatures
               await load();
