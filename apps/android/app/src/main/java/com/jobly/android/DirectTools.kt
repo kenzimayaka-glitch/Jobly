@@ -148,14 +148,27 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
             if(page==Desk.INSTITUTE)OutlinedButton(onClick={open(Desk.INST_MOB)}){Text(t.name(Desk.INST_MOB))}
             else{
                 data.optJSONObject("kpis")?.let{
-                    Text(t("Programmes / demandes / éligibles / affectations / engagements","Programs / requests / eligible / allocations / committed"))
-                    Text(it.line("programCount","requestCount","eligibleCount","allocationCount","committedAmount"))
+                    mapOf("programCount" to t("Programmes","Programs"),"requestCount" to t("Demandes","Requests"),
+                        "eligibleCount" to t("Éligibles","Eligible"),"allocationCount" to t("Affectations","Allocations"),
+                        "committedAmount" to t("Engagements","Committed")).forEach{(key,label)->
+                        Text(label+" · "+it.field(key).ifBlank{t("Indisponible","Unavailable")})
+                    }
                 }
-                listOf("programs","requests","allocations").forEach{k->data.items(k).forEach{Text(it.line("name","title","departCity","arriveeCity","status","amount","currency"))}}
+                listOf("programs","requests","allocations").forEach{k->data.items(k).forEach{Text(listOf(it.line("name","title","departCity","arriveeCity"),statusLabel(it.field("status"),t),it.line("amount","currency")).filter{v->v.isNotBlank()}.joinToString(" · "))}}
             }
         }
         Desk.PROVIDER->{
-            Text(data.optJSONObject("provider")?.line("legalName","providerType","status","kycStatus")?:empty)
+            data.optJSONObject("provider")?.let{provider->
+                Text(provider.field("legalName"),style=MaterialTheme.typography.titleLarge)
+                Text(when(val kind=provider.field("providerType")){
+                    "FINANCE","FINANCING"->t("Financement","Financing")
+                    "HOUSING"->t("Logement","Housing")
+                    "TRANSPORT"->"Transport"
+                    else->kind
+                })
+                for((key,label) in mapOf("status" to t("Compte","Account"),"kycStatus" to t("Identité","Identity")))
+                    Text(label+" · "+statusLabel(provider.field(key),t).ifBlank{t("Indisponible","Unavailable")})
+            }?:Text(empty)
             val permitted=providerTargets(data)
             if(permitted.isEmpty())Text(t("Les opérations exigent un dossier actif et vérifié.","Operations require a verified, active account."))
             val allowedType=data.optJSONObject("provider")?.field("providerType").let{if(it=="FINANCE")"FINANCING" else it}
@@ -198,7 +211,7 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                     val id=item.field("id")
                     if(id in archived)Text(t("Archivé","Archived"))
                     else {
-                        Text(item.field("status"))
+                        Text(statusLabel(item.field("status"),t))
                         if(page==Desk.HOUSING && id.isNotBlank())key(id){
                             HousingEditor(t,item,busy){payload->
                                 confirm(t("Confirmer la modification","Confirm changes")+" · "+payload.field("title")){
@@ -238,13 +251,13 @@ private fun JSONObject.line(vararg keys:String)=keys.map{field(it)}.filter{it.is
                 val id=item.field("id")
                 var state by remember(item){mutableStateOf(item.field("status"))}
                 HorizontalDivider()
-                Text(item.related("MobilityProviderService").line("title","city")+" · "+state)
+                Text(item.related("MobilityProviderService").line("title","city")+" · "+statusLabel(state,t))
                 Text(item.related("MobilityRequest").line("departCity","arriveeCity","distanceKm"))
                 Text(item.line("agreedAmount","currency"))
                 if(page==Desk.FOLDERS){
                     val request=item.related("MobilityRequest")
                     Text(t("Référence","Reference")+" · "+item.field("mobilityRequestId"))
-                    Text(t("État et coût du dossier","Request status and cost")+" · "+request.line("status","costTotal"))
+                    Text(t("État et coût du dossier","Request status and cost")+" · "+listOf(statusLabel(request.field("status"),t),request.field("costTotal")).filter{it.isNotBlank()}.joinToString(" · "))
                     Text(t("Affectation","Assignment")+" · "+listOf("createdAt","acceptedAt","completedAt").map{deskLocalDate(item.field(it),t)}.filter{it.isNotBlank()}.joinToString(" · "))
                     if(item.field("notes").isNotBlank())Text(item.field("notes"))
                     AssignmentFiles(session,t,id,state,expired)

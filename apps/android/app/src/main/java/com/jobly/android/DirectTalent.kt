@@ -94,7 +94,8 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
     val feed=LocalJobFeed.current
     val focus=LocalFocusManager.current
     var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true))}
-    LaunchedEffect(session){
+    var attempt by remember(session){mutableIntStateOf(0)}
+    LaunchedEffect(session,attempt){
         suspend fun read(page:Desk):JSONObject?=try{session.readDesk(page)}
         catch(e:CancellationException){throw e}
         catch(e:Exception){if(e is JoblyFailure && e.status==401)expired();null}
@@ -102,7 +103,7 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             val jobs=read(Desk.JOBS)
             val recommendations=jobs?.takeIf{it.optJSONArray("jobs")!=null}?.rows("jobs")?.mapNotNull{row->
                 val item=NativeTalentOffer(row.field("id"),row.field("source"),row.field("title"),
-                    row.optJSONObject("company")?.field("name"),row.field("location"),
+                    row.optJSONObject("company")?.field("name").orEmpty().ifBlank{row.field("companyName")},row.field("location"),
                     row.optInt("matchPercent",-1).takeIf{it in 0..100})
                 item.takeIf{it.title.isNotBlank() && NativeTalentHomeContract.offerRoute(it)!=null}
             }?.take(3)
@@ -122,6 +123,14 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             }
         }
     }
+    fun browseJobs(query:String){
+        // An explicit home search or the Explore action starts from the full catalogue.
+        focus.clearFocus(force=true)
+        feed.term=query.trim()
+        session.positions.remove(Desk.JOBS)
+        session.listOffsets.remove(Desk.JOBS)
+        open(Desk.JOBS)
+    }
     NativeTalentHomeScreen(model,if(t.english)"en" else "fr",onNavigate={route->
         when{
             route=="/ecosystem?mode=switcher"->switch()
@@ -133,14 +142,7 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             }
             else->routes.find{it.route==route}?.let(open)?:showAll()
         }
-    },onSearch={query->
-        // A home search targets the entire feed. Clear the previous page's local filters and offset.
-        focus.clearFocus(force=true)
-        feed.term=query.trim()
-        session.positions.remove(Desk.JOBS)
-        session.listOffsets.remove(Desk.JOBS)
-        open(Desk.JOBS)
-    },onDismissBonus={},
+    },onSearch=::browseJobs,onExplore={browseJobs("")},onDismissBonus={},onRetry={model=model.copy(loading=true);attempt++},
     modifier=Modifier.safeDrawingPadding().imePadding().clipToBounds().testTag("native-talent-direct"),onClose=showAll,
     motion=android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled())
 }

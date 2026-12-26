@@ -262,6 +262,11 @@ internal fun MerchantPairingPanel(
     session: JoblySession, t: DeskLanguage, expired: () -> Unit, onChanged: () -> Unit = {}
 ) {
     if (!session.role.equals("admin", ignoreCase = true)) return
+    if (!BuildConfig.MERCHANT_RECEIVER) {
+        Text(t("Pour associer une SIM, utilisez l’édition Marchand sur le téléphone de réception.",
+            "To pair a SIM, use the Merchant edition on the receiving phone."))
+        return
+    }
     key(session, session.owner) {
         var opened by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { opened = true }, modifier = Modifier.fillMaxWidth().testTag("merchant-manage")) {

@@ -139,9 +139,20 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
         data.put("pagination",JSONObject().put("page",page).put("hasPrevious",page>1).put("hasNext",data.getBoolean("hasNext")))
     }
     if(tab==Desk.OFFERS){
-        val counts=try{call(Desk.INBOX.api).rows("applications").groupingBy{it.field("recruiterJobId")}.eachCount()}
-        catch(e:JoblyFailure){if(e.status==401)throw e else null}
-        for(job in data.rows("jobs"))if(counts!=null)job.put("received",counts[job.field("id")]?:0)
+        val inbox=try{call(Desk.INBOX.api)}catch(e:JoblyFailure){if(e.status==401)throw e else null}
+        val paging=inbox?.optJSONObject("pagination")
+        if(inbox!=null && inbox.optJSONArray("applications")!=null && !inbox.optBoolean("hasNext") &&
+            paging?.optBoolean("hasNext")!=true && paging?.optBoolean("hasPrevious")!=true && (paging?.optInt("page",1)?:1)==1){
+            val all=inbox.rows("applications")
+            if(all.all{it.field("recruiterJobId").isNotBlank()} && (paging?.optInt("total",all.size)?:all.size)==all.size){
+                val groups=all.groupBy{it.field("recruiterJobId")}
+                for(job in data.rows("jobs"))if(job.field("id").isNotBlank()){
+                    val received=groups[job.field("id")].orEmpty()
+                    job.put("received",received.size)
+                    if(received.all{it.has("viewedAt")})job.put("openedCount",received.count{it.field("viewedAt").isNotBlank()})
+                }
+            }
+        }
     }
     if(tab==Desk.SPACES){
         val counts=data.rows("workspaces").groupingBy{if(it.optBoolean("enabled"))"ACTIVE" else "INACTIVE"}.eachCount()

@@ -60,18 +60,20 @@ val syncWelcomePortraitAssets by tasks.registering(Sync::class) {
     into(welcomePortraitAssets)
 }
 
+val publicDistribution = providers.gradleProperty("joblyPublicDistribution").orNull == "true"
 android {
     sourceSets.getByName("main").assets.srcDir(welcomePortraitAssets)
     namespace = "com.jobly.android"
     compileSdk = 36
 
     defaultConfig {
+        buildConfigField("boolean", "MERCHANT_RECEIVER", (!publicDistribution).toString())
         applicationId = "com.jobly.android"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
         manifestPlaceholders["joblyHost"] = joblyHost
         manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !productionOrigin)).toString()
         buildConfigField("boolean", "JOBLY_FCM_ENABLED", joblyPushEnabled.toString())
@@ -80,6 +82,9 @@ android {
         buildConfigField("String", "JOBLY_BASE_URL", "\"$joblyBaseUrl\"")
     }
 
+    if (publicDistribution) {
+        sourceSets.maybeCreate("nativeRc").manifest.srcFile("src/publicRc/AndroidManifest.xml")
+    }
     buildFeatures {
         buildConfig = true
         compose = true

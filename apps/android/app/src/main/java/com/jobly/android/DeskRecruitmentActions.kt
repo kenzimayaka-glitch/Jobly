@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.net.URI
@@ -41,7 +43,16 @@ internal fun selectionRequest(id:String,decision:String,reason:String,now:Long=S
     val options=mapOf("score" to t("Recalculer le score ATS","Recalculate ATS score"),
         "SHORTLISTED" to t("Retenir","Shortlist"),"RESERVE" to t("Placer dans le vivier","Add to pool"),
         "DEFERRED" to t("Différer de sept jours","Defer for seven days"),"REJECTED" to t("Refuser","Reject"))
-    if(!current.isNullOrBlank())Text(t("Décision actuelle","Current decision")+" · "+current)
+    if(!current.isNullOrBlank()){
+        val label=when(current){
+            "SHORTLISTED"->t("Présélection","Shortlisted")
+            "RESERVE"->t("Vivier","Talent pool")
+            "DEFERRED"->t("Report","Deferred")
+            "REJECTED"->t("Refus","Rejected")
+            else->t("Statut à vérifier","Check status")
+        }
+        Text(t("Décision actuelle","Current decision")+" · "+label,Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    }
     for((decision,label) in options){
         if(current==decision && decision!="DEFERRED")continue
         if(decision=="REJECTED"){
@@ -146,5 +157,64 @@ private fun saveListing(context:android.content.Context,destination:android.net.
         }
     }else Button(enabled=!busy,onClick={destination.launch("Jobly-"+stage+".pdf")}){Text(t("Enregistrer le PDF","Save PDF"))}
     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-    if(notice.isNotBlank())Text(notice)
+    if(notice.isNotBlank())Text(notice,Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+}
+
+
+/** Search and filters remain in DeskContent. Opening a row never changes its stage. */
+@Composable internal fun RecruiterBoard(
+    rows: List<JSONObject>, t: DeskLanguage, select: (JSONObject) -> Unit
+) {
+    val groups = remember(rows) { rows.groupBy { it.field("status") } }
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("recruiter-board")) {
+        val capacity = when {
+            maxWidth >= 900.dp -> 3
+            maxWidth >= 600.dp -> 2
+            else -> 1
+        }
+        val lanes = minOf(capacity, groups.size).coerceAtLeast(1)
+        val gutter = 20.dp
+        val hint = if (groups.size > lanes) 28.dp else 0.dp
+        val width = (maxWidth - hint - gutter * (lanes - 1)) / lanes
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(gutter)) {
+            for ((stage, candidates) in groups) key(stage) {
+                var limit by remember(rows) { mutableIntStateOf(16) }
+                Column(Modifier.width(width)) {
+                    val label = when (stage) {
+                        "" -> t("Étape à vérifier","Check stage")
+                        "VIEWED" -> t("Consultée","Viewed")
+                        "SHORTLISTED" -> t("Présélection","Shortlist")
+                        "SCREENING" -> t("Examen","Screening")
+                        else -> statusLabel(stage,t)
+                    }
+                    Text(label + " · " + candidates.size,
+                        Modifier.padding(vertical=8.dp).semantics { heading() },
+                        color=MaterialTheme.colorScheme.primary, style=MaterialTheme.typography.titleMedium)
+                    HorizontalDivider(color=MaterialTheme.colorScheme.primary)
+                    for (candidate in candidates.take(limit)) {
+                        Column(
+                            Modifier.fillMaxWidth().clickable(
+                                role=Role.Button,
+                                onClickLabel=t("Ouvrir la candidature","Open application")
+                            ) { select(candidate) }.padding(vertical=14.dp),
+                            verticalArrangement=Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(candidate.field("candidateName").ifBlank { t("Candidature","Application") },
+                                style=MaterialTheme.typography.titleMedium)
+                            val role = listOf("jobTitle","companyName","location","headline","accountType")
+                                .map { candidate.field(it) }.filter { it.isNotBlank() }.joinToString(" · ")
+                            if (role.isNotBlank()) Text(role, style=MaterialTheme.typography.bodyMedium)
+                            val date = deskLocalDate(candidate.field("interviewAt"),t)
+                            if (date.isNotBlank()) Text(t("Entretien","Interview")+" · "+date,
+                                color=MaterialTheme.colorScheme.primary)
+                        }
+                        HorizontalDivider()
+                    }
+                    if (limit < candidates.size) TextButton(onClick={ limit += 16 }) {
+                        Text(t("Voir plus","Show more")+" · "+(candidates.size-limit))
+                    }
+                }
+            }
+        }
+    }
 }

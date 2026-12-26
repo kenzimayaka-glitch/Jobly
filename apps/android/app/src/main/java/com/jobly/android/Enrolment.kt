@@ -175,9 +175,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }}finally{busy=false}
         }
     }
-    IdentityPanel(t,stage){
+    IdentityPanel(t,stage,enabled=!busy,openDocument={ document=it }){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
-        Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");else->t("Créer un compte","Create account")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+        Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");3->t("Compte créé","Account created");4->t("Vérification du profil","Profile check");else->t("Créer un compte","Create account")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
         if(stage<3)Text(t("Étape ${stage+1} sur 3","Step ${stage+1} of 3"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
         if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
         if(issue.isNotBlank())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
@@ -191,8 +191,6 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     isError=email.isNotBlank() && !validEmail,
                     supportingText={if(email.isNotBlank() && !validEmail)Text(t("Vérifiez votre adresse e-mail.","Check your email address."))})
                 OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
-                TextButton(onClick={document="/legal/terms"},enabled=!busy){Text(t("Conditions d’utilisation","Terms of use"))}
-                TextButton(onClick={document="/legal/privacy"},enabled=!busy){Text(t("Politique de confidentialité","Privacy policy"))}
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-signup-consent")
                     .toggleable(value=consent,enabled=!busy,role=Role.Checkbox,onValueChange={consent=it}),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
@@ -208,8 +206,14 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                 Text(email)
                 OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
                 ProofProgress(otp)
+                Text(t("Saisissez les 6 à 10 chiffres reçus par e-mail ou collez le lien de confirmation.",
+                    "Enter the 6–10 digits from the email or paste the confirmation link."),style=MaterialTheme.typography.bodySmall)
                 OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
                 OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                if (password.isNotEmpty() && !NativeRecoveryContract.password(password))
+                    Text(t("Utilisez de 8 à 64 caractères, dans la limite de 72 octets.","Use 8 to 64 characters, up to 72 bytes."),color=MaterialTheme.colorScheme.error)
+                if (confirmation.isNotEmpty() && confirmation != password)
+                    Text(t("Les mots de passe diffèrent.","Passwords do not match."),color=MaterialTheme.colorScheme.error)
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     try{enrollment.confirm(otp,password,referral,consent);stage=2}

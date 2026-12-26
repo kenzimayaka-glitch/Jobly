@@ -82,8 +82,11 @@ private val englishPublicDocuments=mapOf(
     "/decouvrir-jobly" to NativePublicDocument("This application was prepared with Jobly.",null,listOf(NativePublicSection("","Jobly is a career platform that helps candidates prepare, tailor and track their applications while keeping the final decision in their hands.")),null)
 )
 
+internal fun nativePublicDocument(route:String,english:Boolean):NativePublicDocument =
+    (if(english)englishPublicDocuments else NativePublicRoutes.documents).getValue(route)
+
 @Composable internal fun NativePublicPage(route: String, onHome: () -> Unit, modifier: Modifier = Modifier, english:Boolean=false) {
-    val document = (if(english)englishPublicDocuments else NativePublicRoutes.documents).getValue(route)
+    val document = nativePublicDocument(route,english)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) { Text(if(english)"← Back to JOBLY" else "← Retour à JOBLY") }
@@ -91,21 +94,21 @@ private val englishPublicDocuments=mapOf(
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY",
-                        Modifier.width(128.dp).height(44.dp))
+                    Surface(color = androidx.compose.ui.graphics.Color.White, shape = MaterialTheme.shapes.medium) {
+                        Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY",
+                            Modifier.padding(horizontal = 8.dp, vertical = 4.dp).width(128.dp).height(44.dp))
+                    }
                     Spacer(Modifier.height(8.dp))
                     Text(document.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                     document.date?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 items(document.sections.size) { index ->
                     val section = document.sections[index]
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (section.heading.isNotBlank()) Text(section.heading, Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.titleMedium)
-                            Text(section.body, style = MaterialTheme.typography.bodyLarge)
-                        }
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (index > 0) HorizontalDivider(Modifier.padding(bottom = 8.dp))
+                        if (section.heading.isNotBlank()) Text(section.heading, Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(section.body, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 document.note?.let { note -> item { Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }

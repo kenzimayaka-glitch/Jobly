@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -180,7 +181,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
         }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max=560.dp).fillMaxWidth().safeDrawingPadding().imePadding()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val compact = maxHeight < 560.dp
             Column(Modifier.fillMaxSize()) {
@@ -188,8 +189,8 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stageScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NativeIdentityLanguageControl(language,changeLanguage,!busy)
-                Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.testTag("recovery-stage-"+stage), style = MaterialTheme.typography.headlineSmall)
-                        if(stage=="done") NativeOtpSuccess(motion)
+                Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.testTag("recovery-stage-"+stage).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+                        if(stage=="done") NativeOtpSuccess(motion,Modifier.align(Alignment.CenterHorizontally))
                 if(!presentation.enabled){Text(t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet."));TextButton(onClick=onLegacyRecovery){Text(t("Récupérer par lien e-mail","Recover using an email link"))}}
                 else when(stage) {
                     "request" -> {

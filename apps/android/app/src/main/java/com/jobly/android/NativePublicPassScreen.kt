@@ -8,6 +8,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -95,24 +100,33 @@ internal object NativePublicPassContract {
 ){
     Column(Modifier.fillMaxSize().safeDrawingPadding().clipToBounds()
         .verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Text("JOBLY MOBILITY PASS",style=MaterialTheme.typography.headlineMedium)
+        Text("JOBLY MOBILITY PASS",Modifier.semantics { heading() },style=MaterialTheme.typography.headlineMedium)
+        val state = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         when(result){
             PublicPassResult.Loading->{
                 CircularProgressIndicator()
-                Text(t("Vérification en cours…","Checking pass…"))
+                Text(t("Vérification en cours…","Checking pass…"),state)
             }
             PublicPassResult.Invalid->{
-                Text(t("Pass invalide","Invalid pass"),style=MaterialTheme.typography.titleLarge)
+                Text(t("Pass invalide","Invalid pass"),state,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.titleLarge)
                 Text(t("Ce code ne correspond à aucun pass Jobly Mobility actif.","This code does not match an active Jobly Mobility pass."))
             }
             PublicPassResult.Unavailable->{
-                Text(t("Vérification indisponible","Verification unavailable"),style=MaterialTheme.typography.titleLarge)
+                Text(t("Vérification indisponible","Verification unavailable"),state,style=MaterialTheme.typography.titleLarge)
                 Text(t("Vérifiez votre connexion ou relancez la vérification. Aucun droit ne peut être confirmé hors connexion.",
                     "Check your connection or try again. A pass cannot be verified offline."))
             }
             is PublicPassResult.Valid->{
-                Text(NativePublicPassContract.code(route).orEmpty(),style=MaterialTheme.typography.titleLarge)
-                Text(t("Utilisations restantes","Remaining uses")+" · "+result.usages)
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(t("Pass actif","Active pass"), state, style=MaterialTheme.typography.titleLarge)
+                        Text(t("Utilisations restantes","Remaining uses")+" · "+result.usages,style=MaterialTheme.typography.titleMedium)
+                        HorizontalDivider(color=MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha=.35f))
+                        Text(NativePublicPassContract.code(route).orEmpty(),style=MaterialTheme.typography.bodyLarge,
+                            fontFamily=FontFamily.Monospace)
+                    }
+                }
                 Text(t("Présentez ce code au partenaire pour validation. Les droits sont contrôlés côté Jobly.",
                     "Show this code to the partner for validation. Jobly checks your eligibility."))
             }

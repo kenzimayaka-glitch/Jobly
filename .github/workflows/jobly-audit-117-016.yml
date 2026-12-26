@@ -1,4 +1,4 @@
-name: Jobly • 117 destinations et captures Android
+name: Jobly • 117 destinations et captures Android 0.1.6
 on:
   push:
     branches: [qa/jobly-commercial-20261225]

@@ -10,7 +10,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +26,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clipToBounds
@@ -57,14 +60,15 @@ internal object NativeTalentHomeContract {
     fun percent(value:Int?):String = value?.takeIf{it in 0..100}?.let{"$it%"} ?: "—"
 }
 @Composable internal fun NativeTalentHomeScreen(data:NativeTalentHomeData,lang:String,
-    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true,onAdmin:()->Unit={}){
+    onNavigate:(String)->Unit,onSearch:(String)->Unit,onDismissBonus:()->Unit,modifier:Modifier=Modifier,onClose:(()->Unit)?=null,motion:Boolean=true,onRetry:(()->Unit)?=null,
+    onExplore:()->Unit={onNavigate("/jobs")},onAdmin:()->Unit={}){
     fun copy(fr:String,english:String)=if(lang=="en")english else NativeTalentCopy.text(fr,lang)
     val navigate:(String)->Unit={if(NativeTalentHomeContract.accepts(it))onNavigate(it)}
     var menu by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Mon compte","My account") to "/talent/settings",
-        copy("Paramètres et sauvegarde","Settings and backup") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
+    val account=listOf(copy("Mon profil","My profile") to "/talent/profile",copy("Visibilité du profil","Profile visibility") to "/talent/settings",
+        copy("Appareils connectés","Connected devices") to "/settings",copy("Notifications","Notifications") to "/notifications",copy("Aide et support","Help and support") to "/support","JOBLY ID" to "/jobly-id",copy("Changer d’espace","Switch workspace") to "/ecosystem?mode=switcher")
     val scrollState=rememberScrollState()
     val context=LocalContext.current
     val accessibility=context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
@@ -83,7 +87,7 @@ internal object NativeTalentHomeContract {
         }
     }
     val limit=with(LocalDensity.current){32.dp.toPx()}
-    val canMove=motion&&data.allowMotion&&data.cutout
+    val canMove=motion&&data.allowMotion&&data.cutout&&!accessible
     val travel by remember(scrollState,limit,canMove){derivedStateOf{if(canMove)(scrollState.value*.10f).coerceIn(0f,limit) else 0f}}
     val reveal=remember(data.portrait){Animatable(if(canMove&&data.portrait!=null)0f else 1f)}
     LaunchedEffect(data.portrait,canMove){if(canMove&&data.portrait!=null&&reveal.value<1f)reveal.animateTo(1f,tween(950))else reveal.snapTo(1f)}
@@ -114,10 +118,17 @@ internal object NativeTalentHomeContract {
             Spacer(Modifier.weight(.1f))
             Box{
                 TextButton(onClick={menu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
-                    .semantics { contentDescription=copy("Autres options","More options") }) { Text("Menu"); Spacer(Modifier.width(4.dp)); Text("⋮") }
+                    .semantics { contentDescription=copy("Autres options","More options") }) {
+                    Text("Menu")
+                    Spacer(Modifier.width(4.dp))
+                    val ink=LocalContentColor.current
+                    Canvas(Modifier.size(22.dp,12.dp)) {
+                        for(i in 0..2) drawCircle(ink,2.dp.toPx(),androidx.compose.ui.geometry.Offset((3+8*i).dp.toPx(),center.y))
+                    }
+                }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                     account.forEach{(label,route)->DropdownMenuItem(modifier=Modifier.testTag("menu"+route),text={Text(label)},onClick={menu=false;navigate(route)})}
-                    if(data.canSwitchAdmin)DropdownMenuItem(text={Text("ADMIN ↗")},onClick={menu=false;onAdmin()})
+                    if(data.canSwitchAdmin)DropdownMenuItem(text={Text("ADMIN")},onClick={menu=false;onAdmin()})
                 }
             }
         }
@@ -132,11 +143,16 @@ internal object NativeTalentHomeContract {
                     Column(slot,verticalArrangement=Arrangement.spacedBy(8.dp)){
                         Text(copy("Bonjour","Welcome")+if(data.firstName.isBlank()) " !" else ", "+data.firstName+" !",
                             style=MaterialTheme.typography.labelLarge,color=Color(0xFFFFD600))
-                        Text(copy("Votre carrière mérite un vrai copilote.","Your career deserves a real copilot."),
+                        Text(copy("Bienvenue sur JOBLY Talent","Welcome to JOBLY Talent"),
                             Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
-                        Text(copy("Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités.","Find opportunities, grow your skills and move forward with confidence."),style=MaterialTheme.typography.bodyMedium)
-                        Button(onClick={navigate("/ai/companion")},modifier=Modifier.heightIn(min=48.dp),
+                        if(data.portrait==null) Text(copy("Je cherche, j’analyse, je prépare et je vous accompagne vers les meilleures opportunités.","Find opportunities, grow your skills and move forward with confidence."),style=MaterialTheme.typography.bodyMedium)
+                        Button(onClick=onExplore,modifier=Modifier.heightIn(min=48.dp).testTag("talent-explore"),
+                            contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp),
                             colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFD600),contentColor=Color(0xFF111827))){
+                            Text(copy("Explorer les offres","Explore jobs"))
+                        }
+                        TextButton(onClick={navigate("/ai/companion")},modifier=Modifier.heightIn(min=48.dp),
+                            colors=ButtonDefaults.textButtonColors(contentColor=Color.White)){
                             Text(copy("Parler à J’IA","Talk to J’IA"))
                         }
                     }
@@ -146,19 +162,18 @@ internal object NativeTalentHomeContract {
                     Box(slot.heightIn(min=210.dp).clipToBounds(),contentAlignment=Alignment.BottomEnd){
                         Box(Modifier.align(Alignment.Center).fillMaxWidth().height(168.dp).graphicsLayer{translationY=-travel*.12f;alpha=if(canMove)(reveal.value*4.75f).coerceIn(0f,1f) else 1f}
                             .background(Brush.radialGradient(listOf(Color(0xFF173B70),Color(0xFF081B33))),RoundedCornerShape(28.dp)))
-                        Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.85f).height(150.dp).graphicsLayer{translationY=-travel*.27f;rotationZ=9f}
-                            .background(Color(0x33173B70),RoundedCornerShape(24.dp))
-                            .border(1.dp,Color(0x6676CBFF),RoundedCornerShape(24.dp)))
-                        Box(Modifier.align(Alignment.BottomEnd).fillMaxWidth(.74f).height(132.dp).graphicsLayer{translationY=-travel*.50f;rotationZ=14f}
-                            .border(1.dp,Color(0x66FFD600),RoundedCornerShape(24.dp)))
+                        // Keep both arcs behind the photograph. Never tint or duplicate the subject.
+                        Canvas(Modifier.matchParentSize().graphicsLayer {
+                            translationY=-travel*.27f
+                            alpha=if(canMove)((reveal.value-.20f)/.27f).coerceIn(0f,1f) else 1f
+                        }){
+                            val pen=Stroke(width=1.dp.toPx())
+                            drawArc(Color(0x9900C2FF),190f,120f,false,style=pen)
+                            drawArc(Color(0xAAFFD600),22f,88f,false,style=pen)
+                        }
                         data.portrait?.let { bitmap ->
-                            val contour=with(LocalDensity.current){1.dp.toPx()}
-                            val portraitAlpha=if(canMove)((reveal.value-.20f)/.59f).coerceIn(0f,1f) else 1f
+                            val portraitAlpha=if(canMove)((reveal.value-.47f)/.32f).coerceIn(0f,1f) else 1f
                             val layer=Modifier.fillMaxWidth().height(210.dp)
-                            if(data.cutout){
-                                Image(bitmap,null,layer.graphicsLayer{translationX=-contour;translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd,colorFilter=ColorFilter.tint(Color(0xFF00C2FF)))
-                                Image(bitmap,null,layer.graphicsLayer{translationX=contour;translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd,colorFilter=ColorFilter.tint(Color(0xFFFFD600)))
-                            }
                             Image(bitmap,copy("Votre portrait de profil","Your profile portrait"),
                                 layer.graphicsLayer{translationY=-travel*.46f;alpha=portraitAlpha},contentScale=ContentScale.Fit,alignment=Alignment.BottomEnd)
                         }
@@ -166,21 +181,24 @@ internal object NativeTalentHomeContract {
                 }
                 if(data.portrait==null){
                     heroText(Modifier.fillMaxWidth().padding(16.dp))
-                }else if(compact)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                }else if(maxWidth<340.dp || density.fontScale>=1.35f)Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     heroText(Modifier.fillMaxWidth())
                     heroPortrait(Modifier.align(Alignment.End).fillMaxWidth(.76f))
                 }else Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    heroText(Modifier.weight(1f));heroPortrait(Modifier.weight(1f))
+                    heroText(Modifier.weight(.48f));heroPortrait(Modifier.weight(.52f))
                 }
             }
         }
+        val searchOptions=KeyboardOptions(imeAction=ImeAction.Search)
+        val submitSearch:()->Unit={onSearch(query.trim())}
+        val searchActions=KeyboardActions(onSearch={submitSearch()})
         if(compact)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),singleLine=true,label={Text(copy("Rechercher une offre","Search jobs"))})
-            Button(onClick={onSearch(query.trim())},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
+            OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=searchOptions,keyboardActions=searchActions,label={Text(copy("Rechercher une offre","Search jobs"))})
+            Button(onClick=submitSearch,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
         }else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            OutlinedTextField(query,{query=it.take(200)},Modifier.weight(1f),singleLine=true,
+            OutlinedTextField(query,{query=it.take(200)},Modifier.weight(1f),singleLine=true,keyboardOptions=searchOptions,keyboardActions=searchActions,
                 label={Text(copy("Rechercher une offre","Search jobs"))})
-            Button(onClick={onSearch(query.trim())},modifier=Modifier.heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
+            Button(onClick=submitSearch,modifier=Modifier.heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
         }
         data.welcomeBonus?.let{message->
             Card{Column(Modifier.padding(16.dp)){
@@ -191,7 +209,7 @@ internal object NativeTalentHomeContract {
         }
         val stats=listOf(Triple(copy("Offres disponibles","Available jobs"),NativeTalentHomeContract.count(data.offers),"/jobs"),
             Triple(copy("Candidatures envoyées","Applications sent"),NativeTalentHomeContract.count(data.applications),"/candidatures"),
-            Triple(copy("Profil professionnel","Professional profile"),NativeTalentHomeContract.percent(data.completion),"/career-os"))
+            Triple(copy("Profil professionnel","Professional profile"),NativeTalentHomeContract.percent(data.completion),"/talent/profile"))
         // Bento adapts to available width and font scale; real metrics and routes are unchanged.
         val statTile: @Composable (Triple<String,String,String>,Modifier,Boolean)->Unit = { stat,slot,featured ->
             val (label,value,route)=stat
@@ -199,12 +217,15 @@ internal object NativeTalentHomeContract {
                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(label,style=MaterialTheme.typography.labelLarge)
                     Text(value,style=MaterialTheme.typography.headlineMedium)
+                    if(route=="/talent/profile") data.completion?.takeIf{it in 0..100}?.let{score->
+                        LinearProgressIndicator(progress={score/100f},modifier=Modifier.fillMaxWidth())
+                    }
                     if(value=="—")Text(copy("Indisponible","Unavailable"),style=MaterialTheme.typography.bodySmall)
                 }
             }
         }
         if(compact){
-            stats.forEach{statTile(it,Modifier.fillMaxWidth(),it.third=="/career-os")}
+            stats.forEach{statTile(it,Modifier.fillMaxWidth(),it.third=="/talent/profile")}
         }else{
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 statTile(stats[0],Modifier.weight(1f),false)
@@ -214,7 +235,12 @@ internal object NativeTalentHomeContract {
         }
         Text(copy("Offres recommandées","Recommended jobs"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
         when{
-            data.recommendations==null -> Text(copy("Recommandations indisponibles","Recommendations unavailable"))
+            data.recommendations==null -> {
+                Text(copy("Recommandations indisponibles","Recommendations unavailable"))
+                if(onRetry!=null) TextButton(onClick=onRetry,modifier=Modifier.heightIn(min=48.dp)){
+                    Text(copy("Réessayer","Try again"))
+                }
+            }
             data.recommendations.isEmpty() -> Text(copy("Aucune recommandation disponible","No recommendations available"))
             else -> data.recommendations.take(3).forEach{offer->
                 val route=NativeTalentHomeContract.offerRoute(offer)
@@ -222,17 +248,44 @@ internal object NativeTalentHomeContract {
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                         Text(offer.title,style=MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(offer.company,offer.location).filter{it.isNotBlank()}.joinToString(" · ").ifBlank{copy("Détails dans l’offre","Details in listing")})
-                        Text(NativeTalentHomeContract.percent(offer.match))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            Text(copy("Compatibilité","Match"),Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
+                            Text(NativeTalentHomeContract.percent(offer.match),style=MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
         }
         OutlinedButton(onClick={navigate("/jobs?focus=match")},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Voir les offres","See jobs"))}
-        val links=listOf(copy("Mon CV","My CV") to "/talent/cvs",copy("Formations","Learning") to "/ai/learning",
-            "Career Intelligence" to "/career-os","GPS" to "/career-gps","Gap" to "/career-gap","Radar" to "/opportunity-radar",
-            "JOBLY ID" to "/jobly-id","Market Intelligence" to "/market-intelligence",copy("Communautés","Communities") to "/communities",
-            "Campus" to "/campus",copy("Événements","Events") to "/events")
-        links.forEach{(label,route)->OutlinedButton(onClick={navigate(route)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(label)}}
+        // Keep direct access to each destination without stacking eleven outlined buttons.
+        val groups=listOf(
+            copy("Mon parcours","My career") to listOf(
+                copy("Mon CV","My CV") to "/talent/cvs",
+                copy("Formations","Learning") to "/ai/learning",
+                copy("Bilan de carrière","Career overview") to "/career-os",
+                copy("Étapes de carrière","Career roadmap") to "/career-gps",
+                copy("Axes de progression","Development areas") to "/career-gap",
+                "JOBLY ID" to "/jobly-id"),
+            copy("Explorer","Explore") to listOf(
+                copy("Radar des offres","Opportunity radar") to "/opportunity-radar",
+                copy("Marché de l’emploi","Labour market") to "/market-intelligence",
+                copy("Communautés","Communities") to "/communities",
+                "Campus" to "/campus",copy("Événements","Events") to "/events"))
+        groups.forEach { (title,links) ->
+            Column(Modifier.fillMaxWidth()){
+                Text(title,Modifier.semantics{heading()}.padding(vertical=8.dp),style=MaterialTheme.typography.titleMedium)
+                HorizontalDivider()
+                links.chunked(if(wide && !compact) 2 else 1).forEach { line->
+                    Row(Modifier.fillMaxWidth()){
+                        line.forEach { (label,route) ->
+                            TextButton(onClick={navigate(route)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){
+                                Text(label,Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     }
     if(!wide)AnimatedVisibility(visible=tabsVisible||!motion||accessible,enter=expandVertically()+fadeIn(),exit=shrinkVertically()+fadeOut()){

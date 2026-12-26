@@ -1,4 +1,4 @@
-name: JOBLY • Parcours administrateur, talent et recruteur
+name: JOBLY • Recette des parcours administrateur, talent et recruteur
 on:
   push:
     branches: [qa/jobly-commercial-20261225]

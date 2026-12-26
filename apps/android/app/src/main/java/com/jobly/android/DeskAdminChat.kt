@@ -76,12 +76,11 @@ internal suspend fun JoblySession.askAdmin(question:String,conversation:String?)
             Text(if(show)t("Dernière réponse","Latest reply") else t("Voir les échanges récents","Show recent exchanges"))
         }
         (if(show)thread.asReversed() else thread.takeLast(1)).forEach{(question,answer)->
-            ElevatedCard(Modifier.fillMaxWidth()){
-                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    Text(question,style=MaterialTheme.typography.titleMedium)
-                    Text(answer.text,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-                    answer.sources.forEach{Text("Source · "+it,style=MaterialTheme.typography.bodySmall)}
-                }
+            HorizontalDivider()
+            Column(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text(question,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
+                Text(answer.text,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                answer.sources.forEach{Text("Source · "+it,style=MaterialTheme.typography.bodySmall)}
             }
         }
     }

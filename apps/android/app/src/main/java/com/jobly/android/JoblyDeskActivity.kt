@@ -117,14 +117,14 @@ internal class DeskLanguage(val english:Boolean){
             var login by remember{mutableStateOf("")}
             var secret by remember{mutableStateOf("")}
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
-            IdentityPanel(t,-1){
+            IdentityPanel(t,-1,enabled=!busy,openDocument={secret="";portal=it}){
 
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     TextButton(onClick=onExit){Text(t("Retour","Back"))}
                     TextButton(onClick={en=!en}){Text(t("English","Français"))}
                 }
 
-                Text(t("Connexion par identifiant","Sign in with your username"),style=MaterialTheme.typography.titleLarge)
+                Text(t("Connexion par identifiant","Sign in with your username"),modifier=Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
                 OutlinedTextField(login,{login=it.take(40)},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
                 OutlinedTextField(secret,{secret=it},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-password"),enabled=!busy,label={Text(t("Mot de passe","Password"))},
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
@@ -151,7 +151,8 @@ internal class DeskLanguage(val english:Boolean){
                             finally{busy=false}
                         }
                     }
-                },enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+                },colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink,
+                    disabledContainerColor=AlphaDesign.Canary.copy(alpha=0.55f),disabledContentColor=AlphaDesign.Ink),enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -174,11 +175,9 @@ internal class DeskLanguage(val english:Boolean){
                 TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
                 listOf(
                     "/auth/activation" to t("Activer un compte","Activate account"),"/pass" to t("Vérifier un pass","Check a pass"),
-                    "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download"),
-                    "/legal/privacy" to t("Confidentialité","Privacy"),"/legal/terms" to t("Conditions","Terms")).forEach{(path,label)->
+                    "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download")).forEach{(path,label)->
                     TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
                 }
-                Text("© NAXA",style=MaterialTheme.typography.labelSmall,modifier=Modifier.align(Alignment.CenterHorizontally))
             }
         }else if(LocalSelectedField.current!=null && (session.role!="talent" || session.institutionOnly)){
             val request=LocalSelectedField.current
@@ -275,6 +274,8 @@ private val LocalJobPosting = compositionLocalOf { "" }
         }
         return
     }
+    val config=androidx.compose.ui.platform.LocalConfiguration.current
+    val rail=config.screenWidthDp>=720 && config.screenHeightDp>=520 && config.fontScale<=1.35f
     Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
         topBar={
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
@@ -292,18 +293,27 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 }
             }
         },bottomBar={
-            NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
+            if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
                 routes.take(5).forEachIndexed{i,tab->
                     NavigationBarItem(selected=tab==page,onClick={open(tab)},label={Text(t.name(tab),maxLines=2)},
                         icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
                 }
             }
         }){padding->
-        Box(Modifier.fillMaxSize().padding(padding).clipToBounds()){
+        Row(Modifier.fillMaxSize().padding(padding)){
+            if(rail)NavigationRail(Modifier.width(124.dp).verticalScroll(rememberScrollState()),windowInsets=WindowInsets(0,0,0,0)){
+                routes.take(5).forEachIndexed{i,tab->
+                    NavigationRailItem(selected=page==tab,onClick={open(tab)},
+                        label={Text(t.name(tab),textAlign=androidx.compose.ui.text.style.TextAlign.Center)},
+                        icon={AlphaTabIcon(tab.route,i==2,page==tab)})
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()){
             key(page){
                 if(page==home)DeskHome(session,t,routes,open)
                 else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
                     DeskContent(session,t,page,open){logout(true)}
+                }
                 }
             }
         }
@@ -313,19 +323,29 @@ private val LocalJobPosting = compositionLocalOf { "" }
 @Composable internal fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit){
     LazyColumn(Modifier.testTag("ready"+routes.first().route),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
-            Text(session.name.ifBlank{"Jobly"},style=MaterialTheme.typography.displaySmall)
+            Text(session.name.ifBlank{"Jobly"},style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics{heading()})
             Text(when(session.role){
                 "talent"->t("Emploi et parcours professionnel","Jobs and career")
                 "recruiter"->t("Recrutement","Recruiting")
                 "admin"->t("Administration","Administration")
                 else->t("Espace partenaire","Partner workspace")
             },color=MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                Box(Modifier.width(46.dp).height(4.dp).background(AlphaDesign.BrandBlue))
+                Box(Modifier.width(22.dp).height(4.dp).background(AlphaDesign.Canary))
+            }
+            Spacer(Modifier.height(14.dp))
             if(session.role=="admin")AdminCounts(session,t) else RoleIndicators(session,t,open)
             Spacer(Modifier.height(18.dp))
             Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}
         }
         items(routes.drop(1).filter{it!=routes[2]},key={it.route}){tab->
-            Text(t.name(tab),Modifier.fillMaxWidth().clickable(role=Role.Button){open(tab)}.padding(vertical=16.dp),style=MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(role=Role.Button){open(tab)}.padding(vertical=12.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+                Text(t.name(tab),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                Text("›", Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.primary)
+            }
             HorizontalDivider()
         }
     }
@@ -569,8 +589,20 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     }
                 }
             }
-            if(shown.isEmpty() && current.optJSONObject("matching")?.optBoolean("unavailable")!=true)item{Text(t("Aucun résultat.","No results."))}
-            items(shown){r->
+            if(shown.isEmpty() && current.optJSONObject("matching")?.optBoolean("unavailable")!=true)item{
+                Column(Modifier.padding(vertical=12.dp).semantics(mergeDescendants=true){liveRegion=LiveRegionMode.Polite},verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Text(t("Aucun résultat.","No results."),style=MaterialTheme.typography.titleMedium)
+                    val hint=when{
+                        query.isNotBlank() || filter.isNotBlank() || talentSearch.isNotBlank()->t("Essayez une recherche plus courte ou retirez un filtre.","Try a shorter search or remove a filter.")
+                        page==Desk.FILES->t("Retrouvez ici le suivi de vos candidatures après envoi.","Track applications here once you submit them.")
+                        page==Desk.ATS || page==Desk.INBOX->t("Les candidatures reçues apparaîtront ici.","Incoming applications will appear here.")
+                        page==Desk.ALERTS->t("Vos prochaines notifications apparaîtront ici.","New notifications will appear here.")
+                        else->""
+                    }
+                    if(hint.isNotEmpty())Text(hint,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if(page==Desk.ATS && shown.isNotEmpty())item{RecruiterBoard(shown,t){notice="";selected=it}} else items(shown){r->
                 Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     val title=entryTitle(page,r).ifBlank{t.name(page)}
                     if(page==Desk.ALERTS && r.isNull("readAt"))Text(t("Non lue","Unread"),color=MaterialTheme.colorScheme.primary)
@@ -636,6 +668,16 @@ private fun payoutProviderLabel(code:String)=when(code){
 
 internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
     "ACTIVE"->t("Actif","Active")
+    "SUSPENDED"->t("Suspendu","Suspended")
+    "ASSIGNED"->t("Affecté","Assigned")
+    "COMPLETED"->t("Terminé","Completed")
+    "PAUSED"->t("En pause","Paused")
+    "ARCHIVED"->t("Archivé","Archived")
+    "VERIFIED"->t("Vérifié","Verified")
+    "NOT_STARTED"->t("À démarrer","Not started")
+    "VIEWED"->t("Consultée","Viewed")
+    "SHORTLISTED"->t("Présélection","Shortlist")
+    "SCREENING"->t("Examen","Screening")
     "INACTIVE"->t("Inactif","Inactive")
     "DRAFT","DISCOVERED"->t("Brouillon","Draft")
     "PUBLISHED"->t("Publiée","Published")
@@ -679,6 +721,7 @@ internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.ut
     val unknown=t("Indisponible","Unavailable")
     Text(t("Vues","Views")+" · "+row.field("views").ifBlank{unknown})
     Text(t("Candidatures","Applications")+" · "+row.field("received").ifBlank{unknown})
+    Text(t("Candidatures ouvertes","Opened applications")+" · "+row.field("openedCount").ifBlank{unknown})
 }
 
 internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
@@ -1238,7 +1281,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     NamedValue(t("Statut","Status"),statusLabel(request.field("status"),t))
                     NamedValue(t("Date","Date"),deskLocalDate(request.field("createdAt"),t,showTime=false))
                     val decision=data.optJSONObject("decision")
-                    NamedValue(t("Décision","Decision"),decision?.field("status").orEmpty())
+                    NamedValue(t("Décision","Decision"),statusLabel(decision?.field("status").orEmpty(),t))
                     Text(decision?.field("reason").orEmpty())
                     MobilityFunding(data,t,open)
                     val costs=data.optJSONArray("costs")
@@ -1290,12 +1333,15 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 Button(onClick={open(Desk.READY)}){Text(t.name(Desk.READY))}
             }
             Desk.READY->{
-                Text(data.field("readiness").ifBlank{missing},style=MaterialTheme.typography.displayMedium)
+                ReadinessDial(data,t,missing)
                 val dims=data.optJSONObject("dimensions")
                 if(dims!=null)for(key in dims.keys()){
                     val d=dims.optJSONObject(key)?:continue
                     var show by remember(key){mutableStateOf(false)}
-                    OutlinedButton(onClick={show=!show}){Text(key+" · "+d.field("score"))}
+                    OutlinedButton(onClick={show=!show}){Text(key+" · "+d.field("score").ifBlank{missing})}
+                    d.field("score").toFloatOrNull()?.takeIf{it in 0f..100f}?.let{score->
+                        LinearProgressIndicator(progress={score/100f},modifier=Modifier.fillMaxWidth().height(7.dp))
+                    }
                     if(show)d.strings("evidence").forEach{Text(it)}
                 }
             }
@@ -1338,16 +1384,26 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.CAREER->{
-                Text(t("Préparation","Readiness"),style=MaterialTheme.typography.titleMedium)
-                Text(data.field("readiness").ifBlank{missing},style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
-                Text(data.field("nextBestAction"))
-                if(data.has("roadmap") && data.optJSONArray("roadmap")!=null) for(step in data.rows("roadmap")){
-                    HorizontalDivider()
-                    Text(step.field("title"),style=MaterialTheme.typography.titleMedium)
-                    Text(step.field("action"))
+                ReadinessDial(data,t,missing)
+                if(data.optJSONArray("roadmap")!=null){
+                    val steps=data.rows("roadmap")
+                    steps.forEachIndexed{index,step->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(14.dp)){
+                            Column(Modifier.fillMaxHeight(),horizontalAlignment=Alignment.CenterHorizontally){
+                                Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.primaryContainer){
+                                    Text((index+1).toString(),Modifier.padding(10.dp),style=MaterialTheme.typography.titleSmall)
+                                }
+                                if(index<steps.lastIndex)Box(Modifier.width(3.dp).weight(1f).background(MaterialTheme.colorScheme.primary))
+                            }
+                            Column(Modifier.weight(1f).padding(bottom=16.dp)){
+                                Text(step.field("title"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
+                                Text(step.field("action"),color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
                 data.strings("gap").forEach{Text(it)}
-                listOf(Desk.BRAIN,Desk.GAP,Desk.GPS,Desk.JOURNEY).forEach{dest->
+                listOf(Desk.BRAIN,Desk.GAP,Desk.GPS,Desk.JOURNEY,Desk.READY).forEach{dest->
                     OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
                 }
             }
@@ -1362,7 +1418,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     else if(entries.length()==0)Text(t("Aucun élément.","No entries."))
                     else for(i in 0 until entries.length()){
                         val entry=entries.optJSONObject(i)?:continue
-                        Text(listOf("title","label","name","description","status").map{entry.field(it)}.filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{missing})
+                        Text(listOf("title","label","name","description","status").map{if(it=="status")statusLabel(entry.field(it),t) else entry.field(it)}.filter{it.isNotBlank()}.distinct().joinToString(" · ").ifBlank{missing})
                     }
                 }
             }
@@ -2113,4 +2169,21 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         if(parsed==null)issue=true else select(JSONObject().put("id",parsed.first).put("source",parsed.second))
     }){Text(t("Ouvrir l’offre","View job"))}
     if(issue)DeskNotice(t("Vérifiez le lien et sa source.","Check the link and its source."))
+}
+
+@Composable private fun ReadinessDial(data:JSONObject,t:DeskLanguage,missing:String) {
+    val raw=data.field("readiness")
+    val score=raw.toFloatOrNull()?.takeIf{it in 0f..100f}
+    Surface(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,color=AlphaDesign.Sapphire,contentColor=androidx.compose.ui.graphics.Color.White){
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Text(t("Préparation","Readiness"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
+            if(score==null)Text(missing) else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)){
+                CircularProgressIndicator(progress={score/100f},modifier=Modifier.size(68.dp),color=AlphaDesign.Canary,
+                    trackColor=AlphaDesign.Glacier.copy(alpha=0.2f),strokeWidth=7.dp)
+                Text(raw,style=MaterialTheme.typography.displaySmall)
+                Text("/ 100",style=MaterialTheme.typography.titleSmall)
+            }
+            data.field("nextBestAction").takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.bodyLarge)}
+        }
+    }
 }

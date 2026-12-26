@@ -4,6 +4,18 @@ package com.jobly.android
 internal object NativeTalentCopy {
     val languages=setOf("fr","en","ar","pt","es","sw")
     private val rows=mapOf(
+        "Bienvenue sur JOBLY Talent" to listOf("Welcome to JOBLY Talent","مرحبًا بك في JOBLY Talent","Boas-vindas ao JOBLY Talent","Te damos la bienvenida a JOBLY Talent","Karibu JOBLY Talent"),
+        "Explorer les offres" to listOf("Explore jobs","استكشف الوظائف","Explorar vagas","Explorar ofertas","Chunguza nafasi za kazi"),
+        "Réessayer" to listOf("Try again","إعادة المحاولة","Tentar novamente","Reintentar","Jaribu tena"),
+        "Visibilité du profil" to listOf("Profile visibility","ظهور الملف الشخصي","Visibilidade do perfil","Visibilidad del perfil","Mwonekano wa wasifu"),
+        "Appareils connectés" to listOf("Connected devices","الأجهزة المتصلة","Dispositivos ligados","Dispositivos conectados","Vifaa vilivyounganishwa"),
+        "Compatibilité" to listOf("Match","التوافق","Compatibilidade","Compatibilidad","Ulinganifu"),
+        "Mon parcours" to listOf("My career","مسيرتي المهنية","A minha carreira","Mi carrera","Taaluma yangu"),
+        "Bilan de carrière" to listOf("Career overview","ملخص المسيرة المهنية","Resumo da carreira","Resumen profesional","Muhtasari wa taaluma"),
+        "Étapes de carrière" to listOf("Career roadmap","مراحل المسيرة المهنية","Etapas da carreira","Etapas profesionales","Hatua za taaluma"),
+        "Axes de progression" to listOf("Development areas","مجالات التطوير","Áreas de desenvolvimento","Áreas de mejora","Maeneo ya maendeleo"),
+        "Radar des offres" to listOf("Opportunity radar","رادار الوظائف","Radar de vagas","Radar de ofertas","Rada ya nafasi za kazi"),
+        "Explorer" to listOf("Explore","استكشاف","Explorar","Explorar","Chunguza"),
         "Mon profil" to listOf("My profile","ملفي الشخصي","O meu perfil","Mi perfil","Wasifu wangu"),
         "Mon compte" to listOf("My account","حسابي","A minha conta","Mi cuenta","Akaunti yangu"),
         "Paramètres et sauvegarde" to listOf("Settings and backup","الإعدادات والنسخ الاحتياطي","Definições e cópia de segurança","Ajustes y copia de seguridad","Mipangilio na nakala rudufu"),

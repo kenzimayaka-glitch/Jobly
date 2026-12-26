@@ -8,22 +8,31 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 
 /** Legal content stays in the same composition; never clears the current KYC form or clock. */
-@Composable internal fun NativeKycFooter(enabled: Boolean = true, modifier: Modifier = Modifier, language:String="fr") {
+@Composable internal fun NativeKycFooter(enabled: Boolean = true, modifier: Modifier = Modifier, language:String="fr",
+    enrollment:Boolean=false, openDocument:((String)->Unit)?=null) {
     var legal by remember { mutableStateOf<String?>(null) }
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    fun open(path:String) {
+        if (openDocument != null) openDocument(path) else legal = path
+    }
+    val en = language=="en"
+    val terms = if(enrollment) (if(en)"Terms of use" else "Conditions d’utilisation") else if(en)"Terms" else "Conditions"
+    val privacy = if(enrollment) (if(en)"Privacy policy" else "Politique de confidentialité") else if(en)"Privacy" else "Confidentialité"
+    Column(modifier.fillMaxWidth().heightIn(max = 116.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextButton(onClick = { legal = "/legal/terms" }, enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(if(language=="en")"Terms" else "Conditions") }
-            TextButton(onClick = { legal = "/legal/privacy" }, enabled = enabled,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(if(language=="en")"Privacy" else "Confidentialité") }
+            TextButton(onClick = { open("/legal/terms") }, enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("native/legal/terms")) { Text(terms, textAlign = TextAlign.Center) }
+            TextButton(onClick = { open("/legal/privacy") }, enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("native/legal/privacy")) { Text(privacy, textAlign = TextAlign.Center) }
         }
         Text("© ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} NAXA",
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 4.dp))
     }
     legal?.let { route ->
-        val doc = NativePublicRoutes.documents.getValue(route)
+        val doc = nativePublicDocument(route,en)
         AlertDialog(onDismissRequest = { legal = null },
             title = { Text(doc.title) },
             text = {

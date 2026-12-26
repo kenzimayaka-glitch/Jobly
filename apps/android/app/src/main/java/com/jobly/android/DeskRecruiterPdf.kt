@@ -6,6 +6,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.net.URL
@@ -127,6 +129,6 @@ internal suspend fun fetchRecruiterPdf(job:String,reference:String,owner:String,
                 }
             }
         }){Text(t("Enregistrer le CV reçu","Save submitted résumé"))}
-        if(message.isNotEmpty())Text(message)
+        if(message.isNotEmpty())Text(message,Modifier.semantics{liveRegion=LiveRegionMode.Polite})
     }
 }

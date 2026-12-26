@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,8 +106,8 @@ private val englishPhrases = listOf(
                 val drawable = approvedScenes[scene]
                 if (drawable == null) {
                     val ctx = LocalContext.current
-                    val portrait = remember(ctx) { ctx.assets.open("ecosystem/talent-20.jpg").use { android.graphics.BitmapFactory.decodeStream(it).asImageBitmap() } }
-                    Image(portrait,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                    val portrait = remember(ctx) { runCatching { ctx.assets.open("ecosystem/talent-20.jpg").use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
+                    if (portrait != null) Image(portrait,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,alpha=0.95f)
                 } else {
                     Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Crop,
                         alpha = 0.95f, modifier = Modifier.fillMaxSize())
@@ -128,7 +129,7 @@ private val englishPhrases = listOf(
                     append(if (english) (if (talent) "Candidates, " else "Recruiters, ") else if (talent) "Chers talents, " else "Chers recruteurs, ")
                 }
                 withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(if (english) englishPhrases[index] else phrases[index]) }
-            }, modifier = Modifier.align(Alignment.BottomStart).padding(start=20.dp,end=20.dp,bottom=24.dp),
+            }, modifier = Modifier.align(Alignment.BottomStart).clearAndSetSemantics { }.padding(start=20.dp,end=20.dp,bottom=24.dp),
                 color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -137,8 +138,7 @@ private val englishPhrases = listOf(
 private val authEpoch = SystemClock.elapsedRealtime()
 internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()
 
-@Composable internal fun IdentityPanel(t:DeskLanguage,step:Int,content:@Composable ColumnScope.()->Unit) {
-    val compact=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<520
+@Composable internal fun IdentityPanel(t:DeskLanguage,step:Int,enabled:Boolean,openDocument:(String)->Unit,content:@Composable ColumnScope.()->Unit) {
     val scroll=rememberScrollState()
     val motion=authMotion()
     val reveal=remember { androidx.compose.animation.core.Animatable(if(motion)0f else 1f) }
@@ -148,16 +148,30 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
         scroll.scrollTo(0)
         if(motion){reveal.snapTo(0f);reveal.animateTo(1f,tween(320))}
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter){
-        Column(Modifier.widthIn(max=560.dp).fillMaxSize().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy((-16).dp)){
-            NativeAuthHero(motion,compact=compact,language=if(t.english)"en" else "fr")
-            Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
-                .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-                Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
+    MaterialTheme(colorScheme=if(step<0)joblyColorScheme(true).copy(surface=AlphaDesign.DarkSurface) else MaterialTheme.colorScheme){
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+        .safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
+        val compact = maxHeight < 590.dp
+        // Preserve the entire entry area in landscape, split screen and with the keyboard.
+        val short = maxHeight < 320.dp
+        val footerScroll = if (short) Modifier.verticalScroll(scroll) else Modifier
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Column(Modifier.widthIn(max=560.dp).fillMaxSize().then(footerScroll)){
+                Column(if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
+                    verticalArrangement=Arrangement.spacedBy((-16).dp)){
+                    NativeAuthHero(motion,compact=compact,language=if(t.english)"en" else "fr")
+                    val formScroll = if (short) Modifier else Modifier.weight(1f).verticalScroll(scroll)
+                    Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
+                        .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
+                        .then(formScroll).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                        Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
+                        content()
+                    }
+                }
+                NativeKycFooter(enabled=enabled,language=if(t.english)"en" else "fr",enrollment=step>=0,openDocument=openDocument)
             }
         }
+    }
     }
 }
 @Composable internal fun ProofProgress(value:String){

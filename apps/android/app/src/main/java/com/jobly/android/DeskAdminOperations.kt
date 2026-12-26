@@ -1,6 +1,10 @@
 package com.jobly.android
 
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,7 +17,7 @@ import org.json.JSONObject
     var rows by remember(session){mutableStateOf<JSONArray?>(null)}
     var failed by remember(session){mutableStateOf(false)}
     var attempt by remember(session){mutableIntStateOf(0)}
-    Text(t("Comptes par rôle","Accounts by role"),style=MaterialTheme.typography.titleMedium)
+    Text(t("Comptes par rôle","Accounts by role"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
     if(attempt==0) {
         TextButton(onClick={attempt++;failed=false}){Text(t("Charger les indicateurs","Load metrics"))}
     }
@@ -24,17 +28,24 @@ import org.json.JSONObject
         catch(e:Exception){failed=true}
     }
     val data=rows
-    if(failed)Text(t("Indicateurs indisponibles","Metrics unavailable"))
-    else if(data==null)LinearProgressIndicator()
+    if(failed)Text(t("Indicateurs indisponibles","Metrics unavailable"),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
+    else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+    else if(data.length()==0)Text(t("Aucun indicateur transmis.","No metrics returned."))
     else for(i in 0 until data.length()){
         val row=data.optJSONObject(i)?:continue
-        val label=when(val role=row.field("role")){
+        val label=when(row.field("role")){
             "TALENT"->"Talents"
             "RECRUITER"->t("Recruteurs","Recruiters")
             "PARTNER"->t("Partenaires","Partners")
-            else->role
+            "ADMIN"->t("Administrateurs","Administrators")
+            "INSTITUTION"->t("Établissements","Institutions")
+            "MOBILITY"->t("Mobilité","Mobility")
+            "PROVIDER"->t("Prestataires","Providers")
+            else->row.field("role").replace('_',' ').lowercase().replaceFirstChar{it.uppercase()}.ifBlank{t("Rôle inconnu","Unknown role")}
         }
-        Text(label+" · "+(if(row.optBoolean("available"))row.field("count") else "").ifBlank{"—"})
+        val value=if(row.optBoolean("available"))row.field("count") else ""
+        Text(label+" · "+value.ifBlank{t("Indisponible","Unavailable")},
+            Modifier.fillMaxWidth().padding(vertical=4.dp),style=MaterialTheme.typography.bodyLarge)
     }
     if(failed||data!=null)TextButton(onClick={failed=false;rows=null;attempt++}){Text(t("Actualiser","Refresh"))}
 }
@@ -114,12 +125,19 @@ import org.json.JSONObject
     var code by remember{mutableStateOf("")}
     var days by remember{mutableStateOf("30")}
     var count by remember{mutableStateOf("1")}
-    Text(t("Accès PRO pour les talents","PRO access for talents"),style=MaterialTheme.typography.titleLarge)
-    OutlinedTextField(code,{code=it.uppercase().filter{c->c in 'A'..'Z'||c in '0'..'9'||c=='-'}.take(48)},enabled=!busy,label={Text(t("Code promotionnel","Promo code"))},singleLine=true)
-    OutlinedTextField(days,{days=it.filter(Char::isDigit).take(4)},enabled=!busy,label={Text(t("Durée en jours","Duration in days"))},singleLine=true)
-    OutlinedTextField(count,{count=it.filter(Char::isDigit).take(6)},enabled=!busy,label={Text(t("Utilisations maximum","Maximum redemptions"))},singleLine=true)
+    Text(t("Accès PRO pour les talents","PRO access for talents"),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
+    OutlinedTextField(code,{code=it.uppercase().filter{c->c in 'A'..'Z'||c in '0'..'9'||c=='-'}.take(48)},modifier=Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,label={Text(t("Code promotionnel","Promo code"))},singleLine=true)
+    OutlinedTextField(days,{days=it.filter(Char::isDigit).take(4)},modifier=Modifier.fillMaxWidth().keepFieldVisible(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),enabled=!busy,label={Text(t("Durée en jours","Duration in days"))},singleLine=true)
+    OutlinedTextField(count,{count=it.filter(Char::isDigit).take(6)},modifier=Modifier.fillMaxWidth().keepFieldVisible(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),enabled=!busy,label={Text(t("Utilisations maximum","Maximum redemptions"))},singleLine=true)
     val duration=days.toIntOrNull()?:0
     val limit=count.toIntOrNull()?:0
+    val invalid=when {
+        code.isNotEmpty() && code.length<4->t("Saisissez au moins 4 caractères.","Enter at least 4 characters.")
+        duration !in 1..3650->t("Choisissez une durée de 1 à 3 650 jours.","Choose 1 to 3,650 days.")
+        limit<1->t("Autorisez au moins une utilisation.","Allow at least one redemption.")
+        else->""
+    }
+    if(invalid.isNotBlank())Text(invalid,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
     ConfirmAction(t,t("Créer le code","Create code"),code+" · "+days+t(" jours · "," days · ")+count+t(" utilisations"," redemptions"),busy||duration !in 1..3650||limit<1||code.length<4){
         write{
             check(session.role=="admin")
