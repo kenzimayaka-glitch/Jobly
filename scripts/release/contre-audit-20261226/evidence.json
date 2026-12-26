@@ -1,0 +1,111 @@
+{
+  "android": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+  "server": "a4dcb6c35751eb1b8388fbc8b8154108b05bc267",
+  "commercial": false,
+  "signed": false,
+  "apkSha256": "4811eb0f334fcaee8858589b06c96e7f2506e119dca0ee661e8b07986bda5f8f",
+  "runs": [
+    {
+      "id": 51936312972,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 1,
+      "title": "Inscription différée"
+    },
+    {
+      "id": 51937747197,
+      "commit": "a2f27735a06551ac8c3717c1894a2780ddb10c98",
+      "n": 1,
+      "title": "Parrainage et reconnexion"
+    },
+    {
+      "id": 51936312907,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 2,
+      "title": "Identité, Gmail et PDF"
+    },
+    {
+      "id": 51935961010,
+      "commit": "6f436151b93af0369c9848c9b98be2c302b9b421",
+      "n": 1,
+      "title": "Rapprochement de paiement"
+    },
+    {
+      "id": 51935960965,
+      "commit": "6f436151b93af0369c9848c9b98be2c302b9b421",
+      "n": 1,
+      "title": "Réservation de crédits"
+    },
+    {
+      "id": 51935960950,
+      "commit": "6f436151b93af0369c9848c9b98be2c302b9b421",
+      "n": 1,
+      "title": "Chaîne IA simulée"
+    },
+    {
+      "id": 51936312895,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 2,
+      "title": "API et SQL"
+    },
+    {
+      "id": 51936464593,
+      "commit": "dc64ed56db45d2a8ee85c26aa4015f4557117aa3",
+      "n": 1,
+      "title": "Contre-audit métier"
+    },
+    {
+      "id": 51936623734,
+      "commit": "a9c4f31bbe91b39faf18431f3dbb228443151b58",
+      "n": 6,
+      "title": "Contrats et intégration"
+    },
+    {
+      "id": 51936464710,
+      "commit": "dc64ed56db45d2a8ee85c26aa4015f4557117aa3",
+      "n": 1,
+      "title": "Compilation du serveur"
+    },
+    {
+      "id": 51936312871,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 5,
+      "title": "Android et navigation"
+    },
+    {
+      "id": 51936312959,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 1,
+      "title": "Parcours complémentaires"
+    },
+    {
+      "id": 51936312864,
+      "commit": "c5b5e0b9bec4f74a6b557811bce06c483d6d77a9",
+      "n": 1,
+      "title": "Candidat optimisé"
+    },
+    {
+      "id": 51937045597,
+      "commit": "2b480289908adec3fd41bcbd2cfd07ec911e0745",
+      "n": 1,
+      "title": "Outil de signature"
+    },
+    {
+      "id": 51937045517,
+      "commit": "2b480289908adec3fd41bcbd2cfd07ec911e0745",
+      "n": 1,
+      "title": "Nouvelle compilation optimisée"
+    },
+    {
+      "id": 51938588571,
+      "commit": "2e7675f0081fcfc38df68b50d65ecaaac791bc66",
+      "n": 1,
+      "title": "Domaine déployé"
+    },
+    {
+      "id": 51938111178,
+      "commit": "a4dcb6c35751eb1b8388fbc8b8154108b05bc267",
+      "n": 1,
+      "title": "Interface et accessibilité"
+    }
+  ]
+}

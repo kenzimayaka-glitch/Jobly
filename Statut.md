@@ -1,3 +1,13 @@
+# JOBLY · 26 décembre 2026 · Correctifs Android 0.1.3 (4) et serveur
+
+**Les sept points techniques du contre-audit ont été traités. La diffusion commerciale reste suspendue.** [Correctifs, justificatifs GitHub et conditions de levée](docs/design/JOBLY-CORRECTIFS-20261226.md).
+
+- Serveur Vercel `a4dcb6c3` en production. Contrats 319/319, API 60/60, contrôles métier 44/44 et domaine 28/28. Migrations et ai-core v11 inchangés. Aucun débit réel ni envoi utilisateur.
+- Android `c5b5e0b9` · 278/278 tests instrumentés de développement, 38/38 scénarios complémentaires, 11 parcours visuels et deux compilations optimisées éprouvées hors connexion. Les campagnes se recoupent. La vérification de R09 ne couvre pas une session authentifiée.
+- R10 attend la signature locale avec la clé officielle. Les parcours hébergés, les services commerciaux, les mentions publiques et la formule Vercel restent à qualifier. R11 reste distinct. Les entrées suivantes sont historiques.
+
+---
+
 # JOBLY · 26 décembre 2026 · qualification finale Android 0.1.2 (3)
 
 **Diffusion commerciale suspendue.** [Bilan et conditions de levée](docs/design/JOBLY-REPRISE-20261226.md) · [Compléments sur 68 des 117 destinations](docs/design/JOBLY-117-COMPLEMENT-20261226.md).

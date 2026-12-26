@@ -1,0 +1,107 @@
+name: Jobly • Vérification consolidée après le contre-audit
+on:
+  push:
+    branches: [qa/jobly-commercial-20261225]
+    paths:
+      - '.github/workflows/jobly-bulk-evidence-20261226.yml'
+      - 'docs/design/JOBLY-CORRECTIFS-20261226.md'
+      - 'scripts/release/contre-audit-20261226/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-commercial-20261225'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 70
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rejouer les six scénarios initiaux puis les contrôles additionnels
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=spec scripts/release/contre-audit-20261226/contre-audit-apres.mjs
+          node --test --test-reporter=spec scripts/jobly-bulk-*.test.mjs scripts/jobly-117-commercial-api.test.mjs
+      - name: Vérifier les références, les résultats et le contenu des variantes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=scripts/release/contre-audit-20261226
+          android=$(jq -er '.android' "$dir/evidence.json")
+          server=$(jq -er '.server' "$dir/evidence.json")
+          git diff --exit-code "$android" HEAD -- apps/android
+          git diff --exit-code "$server" HEAD -- app lib components supabase public package.json pnpm-lock.yaml vercel.json
+          jq -e '.commercial == false and .signed == false and (.runs | length == 17) and ([.runs[].id] | unique | length == 17)' "$dir/evidence.json"
+          jq -er '.runs[] | [.id,.commit,.n] | @tsv' "$dir/evidence.json" > "$RUNNER_TEMP/verified.tsv"
+          while read -r run sha expected_jobs; do
+            [[ "$run" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$sha" HEAD
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
+              jq -er --arg sha "$sha" --arg repository "$GITHUB_REPOSITORY" '
+                select(.repository.full_name==$repository and .head_sha==$sha and
+                  .head_branch=="qa/jobly-commercial-20261225" and .conclusion=="success") | [.id,.name,.conclusion] | @tsv'
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" |
+              jq -e --argjson n "$expected_jobs" '(.total_count == $n) and (.jobs|length==$n) and all(.jobs[]; .conclusion=="success")' > /dev/null
+          done < "$RUNNER_TEMP/verified.tsv"
+          node --input-type=module - <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const file=p=>readFileSync(p,'utf8');
+          const pins=JSON.parse(file('scripts/release/jobly-local/candidate.json'));
+          const evidence=JSON.parse(file('scripts/release/contre-audit-20261226/evidence.json'));
+          assert.equal(evidence.android,pins.commit);
+          assert.equal(evidence.apkSha256,pins.sha256);
+          assert.match(pins.sha256,/^[a-f0-9]{64}$/);
+          assert.ok(evidence.runs.some(row=>String(row.id)===String(pins.runId)&&row.commit===pins.commit));
+          const rows=file('docs/design/JOBLY-117-AUDIT-20261225.md').match(/^\| J-\d{3} \|/gm);
+          assert.equal(new Set(rows).size,117);
+          const doc=file('docs/design/JOBLY-CORRECTIFS-20261226.md');
+          for (const run of evidence.runs) assert.ok(doc.includes('/actions/runs/'+run.id));
+          console.log("Révisions, identité du candidat, 117 entrées et liens concordants");
+          JS
+      - name: Recompter les cas Android dans les rapports XML de la livraison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io,json,os,subprocess,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          data=json.loads(Path("scripts/release/contre-audit-20261226/evidence.json").read_text())
+          commits={r["id"]:r["commit"] for r in data["runs"]}
+          def get(path):
+              return subprocess.check_output(["gh","api","repos/"+os.environ["GITHUB_REPOSITORY"]+"/actions/"+path])
+          def reports(run, targets):
+              assert commits[run]==data["android"]
+              items=json.loads(get(f"runs/{run}/artifacts?per_page=100"))["artifacts"]
+              cases=set()
+              for label,count in targets.items():
+                  [item]=[a for a in items if a["name"]==label and not a["expired"]]
+                  assert item["size_in_bytes"] < 10_000_000
+                  with zipfile.ZipFile(io.BytesIO(get("artifacts/"+str(item["id"])+"/zip"))) as z:
+                      start=len(cases)
+                      for name in z.namelist():
+                          if not (name.endswith(".xml") and Path(name).name.startswith("TEST-")): continue
+                          assert z.getinfo(name).file_size < 20_000_000
+                          for t in ET.fromstring(z.read(name)).iter("testcase"):
+                              key=(t.attrib["classname"],t.attrib["name"])
+                              assert not any(t.find(tag) is not None for tag in ("error","failure","skipped"))
+                              assert key not in cases
+                              cases.add(key)
+                      assert len(cases)-start==count
+                      print(label,count)
+              return cases
+          main=reports(51936312871,{"android-qa-reports-remaining":274,"android-qa-reports-public-pages":3,"android-qa-reports-system-back":1})
+          assert len(main)==278 and sum(name.endswith(".TalentHomeMetricsTest") for name,_ in main)==3
+          assert len(reports(51936312959,{"JOBLY-117-residual-xml":38}))==38
+          PY
