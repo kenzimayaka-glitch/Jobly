@@ -1,6 +1,6 @@
 # Validation isolée de J’IA
 
-**Candidat de test, sans autorisation de diffusion.** La base Git est `a5dc69d0`. La lecture de JOBLY-PROD du 26 décembre 2026 a trouvé `ai-core` active en version 10, avec vérification JWT activée. Le fichier `jia-reasoning.ts` est identique. Deux fonctions de `index.ts` différaient déjà sur la branche, `prompt` et `deterministicCv`. Le candidat conserve les changements du dépôt concernant les rubriques du CV et l’absence d’expérience renseignée. Il ne faut donc pas le présenter comme un simple redéploiement de la version 10.
+**Mise à jour du 26 décembre.** La version 11 a été activée après autorisation, qualification sous Deno 2 et déploiement du serveur compatible. L’empreinte des deux sources a été vérifiée après lecture. La barrière JWT a refusé l’appel sans session avec HTTP 401. Le [bilan](../../../docs/design/JOBLY-REPRISE-20261226.md) conserve les preuves et la procédure de retour. Les éléments qui suivent décrivent le contrôle préalable. La base Git est `a5dc69d0`. La lecture de JOBLY-PROD du 26 décembre 2026 a trouvé `ai-core` active en version 10, avec vérification JWT activée. Le fichier `jia-reasoning.ts` est identique. Deux fonctions de `index.ts` différaient déjà sur la branche, `prompt` et `deterministicCv`. Le candidat conserve les changements du dépôt concernant les rubriques du CV et l’absence d’expérience renseignée. Il ne faut donc pas le présenter comme un simple redéploiement de la version 10.
 
 ## Périmètre des contrôles
 
@@ -10,7 +10,7 @@
 - Vérifier sur le transport simulé que la requête Gemini utilise un en-tête et une URL sans paramètres. Contrôler le scénario du CV de test en l’absence de réponse du modèle. Les crédits de ces scénarios n’existent que dans la base supprimée en fin de campagne.
 - Aucune de ces réussites ne prouve un appel fournisseur réel, la délivrance d’un jeton en production, la validité des clés de l’hébergeur ni la compilation Deno dans son environnement de production.
 
-## Ordre pour un changement autorisé séparément
+## Ordre de déploiement
 
 1. Vérifier à nouveau la version active et ses deux fichiers, conserver la source de retour et la configuration de vérification JWT hors des journaux. Toute divergence avec la version contrôlée impose une comparaison avant intégration.
 2. Déployer en premier la passerelle compatible, qui transmet la référence de réservation dans un en-tête interne. Vérifier les appelants des neuf opérations avant d’activer l’exigence côté Edge. Les fonctions de discussion CEO et de recherche Web ont un contrôle d’accès distinct et ne créent pas de réservation dans ce lot.

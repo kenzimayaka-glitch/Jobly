@@ -1,3 +1,16 @@
+# JOBLY · 26 décembre 2026 · qualification finale Android 0.1.2 (3)
+
+**Diffusion commerciale suspendue.** [Bilan et conditions de levée](docs/design/JOBLY-REPRISE-20261226.md) · [Compléments sur 68 des 117 destinations](docs/design/JOBLY-117-COMPLEMENT-20261226.md).
+
+- Candidat Android `a5dc69d0` · 275 tests instrumentés distincts et 38 scénarios de la suite ciblée. Les campagnes ont des contrôles communs. Le kit hors ligne vérifie le certificat officiel. Le candidat demeure non signé par l’éditeur.
+- Serveur Vercel `54465632` · 318 contrôles des contrats, 60 contrôles d’API, 26 lectures sur le domaine. Les deux migrations et la fonction `ai-core` v11 sont actives. Les quatre essais sur la base hébergée sont annulés sans résidu.
+- Firebase utilise la fédération Vercel sans clé privée. La file utilisateurs reste désactivée. La réception a été constatée sur émulateur isolé. Aucune transaction opérateur ni envoi aux utilisateurs.
+- R05 et R09 validés dans leur périmètre. R01 à R04 et R06 à R08 restent partiels. R10 dépend de la clé de signature existante. R11 reste au propriétaire. Les textes légaux et le plan d’hébergement sont à régler avant ouverture.
+
+Les entrées suivantes sont historiques. Le bilan ci-dessus prévaut sur les statuts antérieurs.
+
+---
+
 # 26/12/2026 — JOBLY Android · Candidat 0.1.1 (2)
 
 [Décision et preuves par réserve](docs/design/JOBLY-REPRISE-20261226.md) · [Contrôles complémentaires](docs/design/JOBLY-117-COMPLEMENT-20261226.md) · [Registre de référence des 117 destinations](docs/design/JOBLY-117-AUDIT-20261225.md)

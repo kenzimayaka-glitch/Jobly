@@ -1,14 +1,14 @@
 {
   "pages": [
-    51913215232,
+    51918849098,
     "Actions Android"
   ],
   "res": [
-    51914565458,
+    51918849192,
     "Parcours Android"
   ],
   "api": [
-    51914908509,
+    51919990046,
     "API et SQL"
   ],
   "tb": [
@@ -16,11 +16,11 @@
     "TalkBack"
   ],
   "signup": [
-    51912677515,
+    51918849082,
     "Inscription"
   ],
   "details": [
-    51913976357,
+    51918849072,
     "Fiches"
   ],
   "reg": [
@@ -40,31 +40,31 @@
     "Concurrence"
   ],
   "extra": [
-    51916371737,
+    51918849146,
     "Captures"
   ],
   "hero": [
-    51916371737,
+    51918849146,
     "Contraste et accueil"
   ],
   "rc": [
-    51914565489,
+    51919574386,
     "Candidat optimisé"
   ],
   "full": [
-    51914565468,
+    51919574420,
     "Campagne Android"
   ],
   "types": [
-    51914908516,
-    "Contrôles et compilation"
+    51922317907,
+    "Compilation serveur"
   ],
   "contracts": [
-    51914908515,
+    51922317903,
     "Contrats du serveur"
   ],
   "register": [
-    51914908534,
+    51922317920,
     "Registre"
   ],
   "access": [
@@ -72,15 +72,59 @@
     "Paramètres accessibles"
   ],
   "local": [
-    51915601625,
+    51920343935,
     "Signature hors ligne"
   ],
   "momo": [
-    51913215307,
+    51918918291,
     "Mobile Money"
   ],
   "video": [
-    51913976404,
+    51918849114,
     "Vidéos Android"
+  ],
+  "deno": [
+    51920595056,
+    "Deno et sessions"
+  ],
+  "jia": [
+    51920594870,
+    "Crédits et réponse simulée"
+  ],
+  "mail": [
+    51919574387,
+    "Gmail et J’IA"
+  ],
+  "credits": [
+    51919902808,
+    "Réservations"
+  ],
+  "first": [
+    51918806321,
+    "Première admission"
+  ],
+  "live": [
+    51922851175,
+    "Domaine et session"
+  ],
+  "validation": [
+    51920840320,
+    "Validation Firebase"
+  ],
+  "proof1": [
+    51920840242,
+    "Domaine après déploiement"
+  ],
+  "ime": [
+    51921531040,
+    "Clavier et recherche"
+  ],
+  "receive": [
+    51922249478,
+    "Réception sur émulateur"
+  ],
+  "closed": [
+    51922851175,
+    "Fermeture du test"
   ]
 }

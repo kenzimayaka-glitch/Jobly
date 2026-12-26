@@ -42,7 +42,7 @@ for keys,summary,todo,ref in data['audit']:
     for k in keys.split():
         assert k not in audit
         audit[k]=(summary,todo,ref)
-assert len(audit)==61 and len(data['pages'])==117
+assert len(audit)==68 and len(data['pages'])==117
 part=[]
 def append(s):part.append(s)
 append("""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
@@ -59,23 +59,24 @@ header a{color:white}nav, .meta,.filters,.lead,.top, .phead{display:flex;align-i
 </style></head><body><header><div class="wrap"><div class="top"><div class="brand">JOBLY</div><nav aria-label="Rapport"><a href="#reserves">Réserves</a><a href="#ecrans">Écrans</a><a href="#registre">117 destinations</a></nav></div>
 <div class="eyebrow">Recette Android &nbsp; / &nbsp; 26 décembre 2026</div>
 <div class="lead"><h1>Décision de commercialisation</h1><span class="pill">Diffusion suspendue</span></div>
-<p class="sub">Le candidat 0.1.1 (2) a démarré sur émulateur. La signature officielle, la mise en service et les essais sur les circuits réels restent à valider avant la diffusion.</p>
+<p class="sub">Le candidat 0.1.2 (3) a démarré sur émulateur. Les deux migrations, le serveur et la fonction J’IA sont en production. La signature éditeur et les essais avec les services externes restent à compléter.</p>
 <div class="meta">""")
-append(git('369ce06dc033fa8acdc19d68c4e5543ecf14589d','Android · 369ce06d'))
-append(git('86de7800c0198d2bd1cd3549a51c2abd2f498236','Serveur candidat · 86de7800'))
-append(git('8a54e6277ab7c4513178912bc5fb59bc04ee2354','En production · 8a54e627'))
+append(git('a5dc69d0a20c679d6f28866c727af518f0a5f78e','Android · a5dc69d0'))
+append(git('544656324539d2704cf551545c3c89735922f152','Vercel · 54465632'))
+append(run('live') + run('deno'))
 append('</div></div></header><main><div class="summary">')
-for a in [('full','273 / 273','Tests instrumentés distincts'),('contracts','318 / 318','Quatre suites de contrôle'),('res','35 / 35','Scénarios ciblés sur Android'),('api','44 / 44','Tests d’API sur données de recette')]: append(metric(*a))
+for a in [('full','275 / 275','Tests instrumentés distincts'),('contracts','318 / 318','Quatre suites de contrôle'),('res','38 / 38','Scénarios ciblés sur Android'),('api','60 / 60','Tests d’API sur données de recette')]: append(metric(*a))
 append("""</div><p class="note">Les séries ont des scénarios en commun. Leurs résultats ne s’additionnent pas. Les liens ouvrent les preuves GitHub Actions.</p>
+<section style="margin:18px 0;background:white;border:1px solid var(--line);border-radius:16px;padding:20px 22px"><h2>Vérifications en production</h2><p style="line-height:1.6">Les inscriptions aux événements, les missions, les candidatures et l’activation d’un abonnement simulé ont été vérifiées avec des données temporaires. Chaque transaction a été annulée. Les 37 contrôles de résidus ont réussi. Aucun paiement réel. Une notification de test a été reçue puis retirée sur un émulateur isolé. La route temporaire est fermée.</p><p class="note">L’ouverture au public exige aussi un hébergement compatible avec l’usage commercial et la validation des mentions de l’éditeur. Le plan Vercel actuel est Hobby. GitHub demande une confirmation à deux facteurs pour supprimer l’entrée du secret d’essai désactivé.</p></section>
 <section id="reserves"><div class="phead"><h2>Réserves de lancement</h2><button class="btn" id="all">Tout déplier</button></div>
-<p class="note">Deux réserves validées dans leur périmètre, six partielles et deux bloquées. Le test sur téléphone reste distinct. Ouvrez une ligne pour lire la preuve et la condition de clôture.</p>
+<p class="note">Deux réserves validées dans leur périmètre, sept partielles et une bloquée. Le test sur téléphone reste distinct. Ouvrez une ligne pour lire la preuve et la condition de clôture.</p>
 <div class="rows">""")
 for name,proof,todo in data['r']:
     status,num,title=re.match(r'^(\S+) (R\d\d) · (.+)$',name).groups()
     style,word={'🟢':('ok','Validé'),'🔴':('stop','Bloqué'),'🟡':('mid','Partiel'),'⚪':('','Propriétaire')}[status]
     append(f'<details><summary><span class="tag {style}">{word}</span><code>{num}</code><span class="label">{h(title)}</span></summary><div class="info"><p><b>Résultat</b>{md(proof)}</p><p><b>Avant diffusion</b>{md(todo)}</p></div></details>')
 append("""</div></section><section id="ecrans"><h2>Parcours sur Android 15</h2>
-<p class="note">Les captures emploient des données fictives. Elles montrent les écrans réels de l’application sans dépôt de pièce d’identité ni paiement. Cliquez pour agrandir.</p>
+<p class="note">Les vues 1 à 22 proviennent du premier candidat 0.1.2. Les vues 23 à 27 proviennent de la version retenue. Elles montrent le clavier et les résultats de la recherche et du suivi de paiement. Les données sont fictives. Cliquez pour agrandir.</p>
 <div class="gallery">""")
 titles=['Accord pour le PDF','Reçu de candidature','Envoi confirmé','Entretien','Proposition d’embauche','Décision du recruteur','Consultation du CV','Avertissement avant export','Partage retiré','Variante de CV pour les logiciels de tri','Variante en thème sombre','CV optimisé','Pass actif','Pass épuisé','Pièces à fournir','Consentement partiel','Dossier transmis','Échéance dépassée','Réponse bloquée','Paiement en attente','Logo à la vérification','Accueil sans portrait']
 if data['final']:
@@ -86,10 +87,20 @@ if data['final']:
         blob=z.read(entry["name"])
         assert entry['name'].startswith(f'{idx+1:02}-') and hashlib.sha256(blob).hexdigest()==entry["sha256"]
         append(f'<button class="shot"><img loading="lazy" alt="{h(titles[idx])}" src="data:image/png;base64,{base64.b64encode(blob).decode()}"><span>{idx+1:02} · {h(titles[idx])}</span></button>')
-append('</div><p>'+run('extra')+' · '+run('video')+' · '+run('tb')+'</p></section>')
+    imetitles=["Recherche et clavier","Liste après recherche","Référence de paiement","État de la commande","Titre du CV"]
+    iz=zipfile.ZipFile(root/'ime.zip')
+    im=json.loads(iz.read('manifest.json'))
+    assert im['commit']=="f2c1a2f62bf85201db6aff06247307547070bda2" and im['passed'] and im['synthetic'] and len(im['files'])==len(imetitles)
+    assert sum(1 for f in im["files"] if f["imeBottom"]>0)==3
+    for idx, file in enumerate(im["files"]):
+        blob=iz.read(file["file"])
+        assert file["nodeBottom"]<=file["height"]-max(file["imeBottom"],file["barBottom"])+2
+        assert hashlib.sha256(blob).hexdigest()==file["sha256"]
+        append(f'<button class="shot"><img loading="lazy" alt="{h(imetitles[idx])}" src="data:image/png;base64,{base64.b64encode(blob).decode()}"><span>{idx+23:02} · {h(imetitles[idx])}</span></button>')
+append('</div><p>'+run('extra')+' · '+run('ime')+' · '+run('video')+' · '+run('tb')+'</p></section>')
 append("""<section id="registre"><div class="phead"><h2>Registre des destinations</h2><span aria-live="polite" id="count">117 sur 117</span></div>
-<p class="note">Les contrôles complémentaires portent sur 61 destinations. Les 56 autres gardent leur constat du 25 décembre. Une nouvelle preuve peut couvrir une seule action d’un parcours.</p>
-<div class="filters"><input type="search" placeholder="Rechercher un écran, une route ou un identifiant" aria-label="Rechercher une destination" id="q"><select id="group" aria-label="Périmètre des contrôles"><option value="">Toutes les destinations</option><option value="recent">Contrôle complémentaire · 61</option><option value="old">Constat antérieur · 56</option></select><button type="button" id="reset" class="btn">Réinitialiser</button></div><div class="rows">""")
+<p class="note">Les contrôles complémentaires portent sur 68 destinations. Les 49 autres gardent leur constat du 25 décembre. Une nouvelle preuve peut couvrir une seule action d’un parcours.</p>
+<div class="filters"><input type="search" placeholder="Rechercher un écran, une route ou un identifiant" aria-label="Rechercher une destination" id="q"><select id="group" aria-label="Périmètre des contrôles"><option value="">Toutes les destinations</option><option value="recent">Contrôle complémentaire · 68</option><option value="old">Constat antérieur · 49</option></select><button type="button" id="reset" class="btn">Réinitialiser</button></div><div class="rows">""")
 for num,route,component,feature,oldtest,prev,limit in data['pages']:
     recent = num[2:] in audit
     if recent:
@@ -103,8 +114,8 @@ for num,route,component,feature,oldtest,prev,limit in data['pages']:
 append('</div><p class="note" id="nothing" hidden>Aucun résultat. Essayez un autre mot ou modifiez le filtre.</p></section><footer>')
 append(link(rbase+"blob/"+data['tag']+"/docs/design/JOBLY-REPRISE-20261226.md","Continuité et conditions de mise en service"))
 append(' · '+run("local")+' · '+run('types')+' · '+run('register'))
-append(r"""<p class="key">Empreinte SHA-256 de l’APK avant signature<br><code>3e4afe212ee59213a4b5952da33bf52bc331ef082612974ff279036dc3321835</code></p>
-Le kit est réservé à la qualification. Aucun certificat de remplacement n’a été créé pour la distribution.</footer></main>
+append(r"""<p class="key">Empreinte SHA-256 de l’APK avant signature<br><code>7de61179e55e153716949f7a0f6a695788a733949262020a10b80b0b4fa37569</code></p>
+Le kit de signature locale est réservé à la qualification. L’archive ne contient aucune clé privée. Aucun certificat de remplacement n’a été créé pour la distribution.</footer></main>
 <dialog id="view"><form method="dialog"><b></b><button class="btn" aria-label="Fermer la capture">Fermer</button></form><img alt=""></dialog>
 <script>
 const id=x=>document.getElementById(x), q=id('q'), group=id('group'),view=id('view')
@@ -126,6 +137,6 @@ const enlarged=view.querySelector('img')
 enlarged.src=b.querySelector('img').src;enlarged.alt=b.innerText
 view.querySelector('b').textContent=b.innerText;view.showModal()}
 </script></body></html>""")
-dst=root/'Jobly-Recette-20261226.html'
+dst=root/'Jobly-Bilan-Final-20261226.html'
 dst.write_text(''.join(part))
 print(dst,dst.stat().st_size)

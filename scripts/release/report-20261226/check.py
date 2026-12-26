@@ -20,13 +20,13 @@ with sync_playwright() as p:
   assert page.locator("#reserves details[open]").count()==11
   page.locator('#all').click()
   page.locator('#group').select_option('recent')
-  assert page.locator('#count').inner_text()=="61 sur 117"
+  assert page.locator('#count').inner_text()=="68 sur 117"
   page.locator('#q').fill('J-098')
   assert page.locator('#count').inner_text()=="1 sur 117"
   page.locator('#reset').click()
   assert page.locator('#count').inner_text()=="117 sur 117"
   if target.name!='preview.html':
-   assert page.locator('button.shot').count()==22
+   assert page.locator('button.shot').count()==27
    page.locator('button.shot').last.click()
    page.wait_for_function('document.querySelector("dialog img").naturalWidth>=720')
    page.locator('dialog button').click()
