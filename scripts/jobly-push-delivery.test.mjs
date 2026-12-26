@@ -9,12 +9,12 @@ for(const [scenario,expected] of [["missing",null],["accepted","sent"],["revoked
   const env=process.env;process.env={...env,JOBLY_FCM_SERVICE_ACCOUNT_JSON:scenario==="missing"?"":credential};t.after(()=>{process.env=env});
   let claims=0,removed=false,calls=0,state=null,body;
   const records={
-   JoblyNotificationDevice:{fid:"fake"},UserDeviceSession:{revokedAt:scenario==="revoked"?"now":null},
+   JoblyPushDelivery:{lease:"l1"},JoblyNotificationDevice:{fid:"fake"},UserDeviceSession:{revokedAt:scenario==="revoked"?"now":null},
    JoblyNotificationPreference:{settings:{push:scenario!=="opt-out"}},
    Notification:{id:"n1",userId:"owner",type:"NEW_APPLICATION",readAt:scenario==="read"?"now":null,locale:"fr",channels:{push:true},actionPayload:{private:"secret"}}
   };
   const db={
-   rpc(){claims++;return {data:[{fid:"fake",sessionId:"s",notificationId:"n1",userId:"owner",attempts:scenario==="exhausted"?6:1}]}},
+   rpc(){claims++;return {data:[{fid:"fake",sessionId:"s",notificationId:"n1",lease:"l1",userId:"owner",attempts:scenario==="exhausted"?6:1}]}},
    from(name){return {select(){return this},eq(){return this},is(){return this},maybeSingle(){return {data:records[name]}},update(v){if(name==="JoblyPushDelivery")state=v.state;return this},delete(){removed=true;return this}}}
   };
   t.mock.method(globalThis,"fetch",async(url,opts)=>{

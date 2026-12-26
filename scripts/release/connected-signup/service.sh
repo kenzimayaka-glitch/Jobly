@@ -22,6 +22,19 @@ case "$1" in
     docker logs "$cid" 2>&1 | grep -Ei "SyntaxError|ERR_|TypeError|Timed out waiting for|EACCES|ENOENT" | head -10 || :
     echo "::error::Registration bridge did not create its private socket"; exit 1
   fi
+  # Only this private tmpfs database. Simulate a delayed signup and reproduce
+  # the hosted trigger that inserts a shell before an identity is assigned.
+  "${stack[@]}" exec -T db psql -X -U postgres -d jobly -v ON_ERROR_STOP=1 <<'SQL'
+create function public.ci_pending_jobly() returns trigger
+language plpgsql security definer set search_path=public as $$
+begin
+  new.created_at := now()-interval '11 minutes';
+  insert into public."User"(id,email) values(new.id,new.email);
+  return new;
+end $$;
+create trigger ci_pending_jobly before insert on auth.users
+for each row execute function public.ci_pending_jobly();
+SQL
   nohup node --input-type=module -e '
    import net from "node:net";
    net.createServer(s=>{
@@ -38,6 +51,17 @@ case "$1" in
   sed -n '/^# Independent persisted evidence/,$p' scripts/release/jobly-r01-auth.sh >"$dir/evidence.sh"
   grep -q 'R01 verified in temporary PostgreSQL' "$dir/evidence.sh"
   source "$dir/evidence.sh"
+  "${stack[@]}" exec -T db psql -X -U postgres -d jobly -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if not exists(select 1 from auth.users a join public."User" u on a.id=u.id and u."authUserId"=a.id
+    where a.email_confirmed_at-a.created_at>=interval '11 minutes'
+      and u."aiWelcomeGrantedAt" is not null and u."aiWelcomeCredits"=30) then
+    raise exception 'Delayed confirmation did not claim the original shell';
+  end if;
+end $$;
+select 'R01 delayed signup verified with one linked identity and one welcome grant' as result;
+SQL
   ;;
  stop)
   if [[ -f "$dir/pid" ]]; then kill "$(cat "$dir/pid")" || true; fi

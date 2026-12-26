@@ -38,7 +38,7 @@ function setup(t, override={}, fault="") {
   t.after(()=>{process.env=original});
   const calls=[], events=[];
   const records={
-    JoblyNotificationDevice:{fid:"sample-fid"}, UserDeviceSession:{revokedAt:null},
+    JoblyPushDelivery:{lease:"l1"},JoblyNotificationDevice:{fid:"sample-fid"}, UserDeviceSession:{revokedAt:null},
     JoblyNotificationPreference:{settings:{push:true}},
     Notification:{id:"n1",userId:"u1",type:"NEW_APPLICATION",readAt:null,locale:"fr",channels:{push:true},actionPayload:{private:"do-not-forward"}}
   };
@@ -75,7 +75,7 @@ test("R03 WIF exchanges the invocation identity before claiming and sends only a
   const {db,calls,events}=setup(t);
   const subject=token();
   const result=await runPushNotifications(db,subject);
-  assert.deepEqual(result,{enabled:true,sent:1,failed:0,skipped:0});
+  assert.deepEqual(result,{enabled:true,sent:1,failed:0,skipped:0,deferred:0,claimed:1,batches:1,stop:"drained",mayHaveMore:false});
   assert.deepEqual(events,[sts,iam,"jobly_claim_push",fcm,"sent"]);
   for(const {opts} of calls){
     assert.equal(opts.method,"POST");

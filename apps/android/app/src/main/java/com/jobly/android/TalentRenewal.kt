@@ -39,10 +39,34 @@ internal fun checkedCheckout(result:JSONObject,amount:Int?=null):JSONObject{
     return order
 }
 
+// Tracking does not require live payment instructions. A revoked receiver must
+// hide its USSD code without erasing the identity of an outstanding payment.
+internal data class PendingTalentPayment(
+    val id:String, val amount:Int, val provider:String, val merchant:String, val payer:String
+)
+
+internal fun pendingTalentPayment(result:JSONObject):PendingTalentPayment?=runCatching{
+    if(!result.isNull("checkout")){
+        val order=checkedCheckout(result)
+        PendingTalentPayment(order.field("paymentReference"),checkNotNull(order.positiveXaf("amount")),
+            order.field("provider"),order.field("merchantAccount"),order.field("payerPhone"))
+    }else{
+        val plan=result.getJSONObject("subscription")
+        val payment=result.getJSONObject("payment")
+        check(plan.field("productType")=="TALENT" && plan.field("status")=="PENDING")
+        check(plan.field("id").isNotBlank() && payment.field("subscriptionId")==plan.field("id"))
+        check(payment.field("status") in setOf("PENDING","CREATED") && payment.field("currency")=="XAF")
+        check(payment.field("provider") in setOf("SMS_MTN","SMS_ORANGE"))
+        check(payment.field("smsMerchantAccount").isNotBlank() && payment.field("payerPhone").isNotBlank())
+        PendingTalentPayment(localId(payment.field("id")),checkNotNull(payment.positiveXaf("amount")),
+            payment.field("provider"),payment.field("smsMerchantAccount"),payment.field("payerPhone"))
+    }
+}.getOrNull()
+
 // An active entitlement may still be the old plan. Match the operator
 // receipt and the independently reloaded subscription to the same order.
 internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JSONObject?):Boolean{
-    val order=runCatching{checkedCheckout(pending)}.getOrNull()?:return false
+    val order=pendingTalentPayment(pending)?:return false
     val request=pending.getJSONObject("subscription")
     val expected=request.field("requestedPlan")
     val id=request.field("id")
@@ -50,12 +74,12 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     val payment=reply.optJSONObject("payment")?:return false
     val active=fresh?.optJSONObject("subscription")?:return false
     return reply.opt("accepted")==true && reply.opt("matched")==true &&
-        payment.field("id")==order.field("paymentReference") && payment.field("status")=="SUCCESSFUL" &&
+        payment.field("id")==order.id && payment.field("status")=="SUCCESSFUL" &&
         payment.field("subscriptionId")==id && payment.field("currency")=="XAF" &&
-        payment.positiveXaf("amount")==order.positiveXaf("amount") &&
-        payment.field("provider")==order.field("provider") &&
-        payment.field("smsMerchantAccount")==order.field("merchantAccount") &&
-        (order.field("payerPhone").isBlank() || payment.field("payerPhone")==order.field("payerPhone")) &&
+        payment.positiveXaf("amount")==order.amount &&
+        payment.field("provider")==order.provider &&
+        payment.field("smsMerchantAccount")==order.merchant &&
+        (order.payer.isBlank() || payment.field("payerPhone")==order.payer) &&
         active.field("id")==id && active.field("productType")=="TALENT" &&
         active.field("status")=="ACTIVE" && active.field("plan")==expected &&
         (!active.has("planCode") || active.field("planCode")==expected)
@@ -99,19 +123,25 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
     val sub=current.getJSONObject("subscription")
     Text(listOf(sub.field("plan"),statusLabel(sub.field("status"),t),deskLocalDate(sub.field("currentPeriodEnd"),t,showTime=false)).filter{it.isNotEmpty()}.joinToString(" · "))
     if(sub.field("status")=="PENDING"){
-        val order=runCatching{checkedCheckout(current)}.getOrNull()
+        val tracking=pendingTalentPayment(current)
+        val order=current.optJSONObject("checkout")
         if(order==null){
             Text(t("Commande en attente. Ne payez pas sans coordonnées vérifiées.","Order pending. Do not pay without verified details."))
+        }
+        if(tracking==null){
+            if(order!=null)Text(t("Commande non vérifiée. Rechargez avant de payer.","Unverified order. Reload before paying."))
             return
         }
-        val id=order.field("paymentReference")
+        val id=tracking.id
         val requested=sub.field("requestedPlan")
         if(requested.isNotBlank())Text(t("Formule demandée","Requested plan")+" · "+requested)
-        Text(t("Montant exact","Exact amount")+" · "+order.field("amount")+" XAF")
-        Text(order.field("providerLabel")+" · "+order.field("merchantAccount"))
-        SelectionContainer{Text(t("Code de paiement","Payment code")+" · "+order.field("paymentCode"))}
+        Text(t("Montant exact","Exact amount")+" · "+tracking.amount+" XAF")
         SelectionContainer{Text(t("Référence Jobly","Jobly reference")+" · "+id)}
-        Text(t("Validez sur le téléphone de paiement. Ne saisissez jamais votre PIN ici.","Approve on the payment phone. Never enter your PIN here."))
+        if(order!=null){
+            Text(order.field("providerLabel")+" · "+order.field("merchantAccount"))
+            SelectionContainer{Text(t("Code de paiement","Payment code")+" · "+order.field("paymentCode"))}
+            Text(t("Validez sur le téléphone de paiement. Ne saisissez jamais votre PIN ici.","Approve on the payment phone. Never enter your PIN here."))
+        }
         var reference by remember(id){mutableStateOf("")}
         OutlinedTextField(reference,{reference=it.take(80)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,singleLine=true,
             label={Text(t("Référence opérateur facultative","Optional operator reference"))})
@@ -177,7 +207,14 @@ internal fun talentPaymentConfirmed(pending:JSONObject,reply:JSONObject,fresh:JS
         val body=JSONObject().put("requestId",token).put("plan",selected).put("interval",interval)
             .put("phone",normalized).put("provider",provider).put("productType","TALENT").put("quotedXaf",amount)
         act{
-            val result=session.call("/subscription","POST",body)
+            val result=try{session.call("/subscription","POST",body)}
+            catch(e:JoblyFailure){
+                if(e.status!=409)throw e
+                refresh()
+                notice=t("Commande modifiée. Ne payez pas à nouveau. Vérifiez votre statut.",
+                    "Order changed. Do not pay again. Check your status.")
+                return@act
+            }
             check(checkedCheckout(result,amount).field("provider")==body.field("provider"))
             check(result.getJSONObject("subscription").field("requestedPlan")==body.field("plan"))
             data=result

@@ -75,7 +75,7 @@ async function emitMatch(db:DB,source:Source,job:any,candidate:Candidate){
       p_link:"/recruiter/talents/profile?userId="+candidate.user.id,p_payload:{offerId:job.id,source:"recruiter",talentId:candidate.user.id,score:scorePct,confidence:score.confidence},p_locale:"fr"}));
   }
 }
-async function scanPage(db:DB,s:Scan){
+async function scanPage(db:DB,s:Scan,deadline:number){
   const source:Source=s.kind.includes("recruiter")?"recruiter":"discovery";
   const table=source==="recruiter"?"RecruiterJob":"Job", columns=source==="recruiter"?recruiterColumns:discoveryColumns;
   if(s.kind.startsWith("profile_")){
@@ -87,7 +87,13 @@ async function scanPage(db:DB,s:Scan){
     if(s.cursor)query=query.gt("id",s.cursor);
     query=source==="recruiter"?query.eq("status","published").eq("applicationReady",true):query.eq("isActive",true);
     const jobs=await withHarvest(db,source,data<any[]>(await query)||[]);
-    for(const job of jobs)await emitMatch(db,source,job,contexts[0]);
+    for(const [index,job] of jobs.entries()){
+      if(Date.now()>=deadline){
+        if(!index)throw Error("Scan budget exhausted");
+        return jobs[index-1].id;
+      }
+      await emitMatch(db,source,job,contexts[0]);
+    }
     return jobs.length===limit?jobs.at(-1).id:null;
   }
   const job=data<any>(await (db.from(table) as any).select(columns).eq("id",s.entityId).maybeSingle());
@@ -96,18 +102,25 @@ async function scanPage(db:DB,s:Scan){
   let q=db.from("Profile").select(profileColumns).order("userId",{ascending:true}).limit(limit);
   if(s.cursor)q=q.gt("userId",s.cursor);
   const profiles=data(await q)||[];
-  for(const candidate of await candidateContext(db,profiles))await emitMatch(db,source,jobs[0],candidate);
+  let last:string|null=null;
+  for(const candidate of await candidateContext(db,profiles)){
+    if(Date.now()>=deadline){
+      if(!last)throw Error("Scan budget exhausted");
+      return last;
+    }
+    await emitMatch(db,source,jobs[0],candidate);
+    last=candidate.profile.userId;
+  }
   return profiles.length===limit?profiles.at(-1)!.userId:null;
 }
-export async function runMatchNotifications(db:DB){
+export async function runMatchNotifications(db:DB,deadline=Date.now()+24000){
   let processed=0,failed=0;
-  const deadline=Date.now()+24000;
   while(processed+failed<12 && Date.now()<deadline){
   const rows=(data(await db.rpc("jobly_claim_match_scans",{p_limit:1}))||[]) as Scan[];
   if(!rows.length)break;
   for(const s of rows){
     try{
-      const cursor=await scanPage(db,s);
+      const cursor=await scanPage(db,s,deadline);
       const where=db.from("JoblyMatchScan");
       const result=cursor?await where.update({cursor,lease:null,availableAt:new Date().toISOString(),updatedAt:new Date().toISOString()}).eq("kind",s.kind).eq("entityId",s.entityId).eq("revision",s.revision).eq("lease",s.lease)
         :await where.delete().eq("kind",s.kind).eq("entityId",s.entityId).eq("revision",s.revision).eq("lease",s.lease);
@@ -186,47 +199,128 @@ async function pushAccessToken(subject: string | null) {
   const c=fcmCredential(process.env.JOBLY_FCM_SERVICE_ACCOUNT_JSON);
   return c ? accessToken(c) : null;
 }
-export async function runPushNotifications(db:DB,subject:string|null=null){
+
+// Keep a small claim size so a slow provider does not tie up the whole queue.
+// Each SQL lease lasts three minutes. The cron stops well before that.
+const batchSize=4;
+const maxBatches=25;
+const sendWindowMs=10000;
+type Delivery={
+  notificationId:string;fid:string;userId:string;sessionId:string;lease:string;attempts:number;
+};
+type Outcome="sent"|"skipped"|"failed"|"throttled"|"deferred"|"uncertain";
+
+async function deliverPush(db:DB,row:Delivery,token:string,deadline:number):Promise<Outcome>{
+  const finish=async(state:string,extra:Record<string,unknown>={})=>{
+    const r=await db.from("JoblyPushDelivery").update({state,lease:null,...extra})
+      .eq("notificationId",row.notificationId).eq("fid",row.fid).eq("lease",row.lease);
+    if(r.error)throw Error("Delivery state unavailable");
+  };
+  const defer=async()=>{
+    // No request was sent. Return this claim without consuming a retry.
+    await finish("pending",{attempts:row.attempts-1,availableAt:new Date().toISOString()});
+    return "deferred" as const;
+  };
+  try{
+    if(Date.now()+sendWindowMs>=deadline)return await defer();
+    const notice=data(await db.from("Notification").select("id,userId,type,channels,locale,readAt,actionPayload")
+      .eq("id",row.notificationId).eq("userId",row.userId).maybeSingle());
+    if(!notice||notice.readAt){await finish("skipped");return "skipped";}
+    if(notice.type.startsWith("MATCH90_")){
+      const recent=await db.from("JoblyPushDelivery").select("notificationId",{count:"exact",head:true})
+        .eq("fid",row.fid).eq("userId",row.userId).eq("state","sent").in("notificationType",["MATCH90_TALENT","MATCH90_RECRUITER"])
+        .gte("sentAt",new Date(Date.now()-3600000).toISOString());
+      if(recent.error)throw Error("Delivery throttle unavailable");
+      if((recent.count||0)>0){await finish("skipped");return "skipped";}
+    }
+    const validity=await currentMatchEligibility(db,notice);
+    if(!validity.valid){await finish("skipped");return "skipped";}
+    // Revalidate the binding, account, consent, unread flag and lease after
+    // eligibility checks, even for devices already seen in a previous batch.
+    const [device,session,pref,latest,claim]=await Promise.all([
+      db.from("JoblyNotificationDevice").select("fid").eq("fid",row.fid).eq("userId",row.userId).eq("sessionId",row.sessionId).maybeSingle(),
+      db.from("UserDeviceSession").select("revokedAt").eq("authSessionId",row.sessionId).eq("userId",row.userId).maybeSingle(),
+      db.from("JoblyNotificationPreference").select("settings").eq("userId",row.userId).maybeSingle(),
+      db.from("Notification").select("id,userId,type,channels,locale,readAt").eq("id",row.notificationId).eq("userId",row.userId).maybeSingle(),
+      db.from("JoblyPushDelivery").select("lease").eq("notificationId",row.notificationId).eq("fid",row.fid)
+        .eq("state","sending").eq("lease",row.lease).maybeSingle(),
+    ]);
+    if(!row.lease||data(claim)?.lease!==row.lease)return "skipped";
+    const d=data(device),s=data(session),p=data(pref),n=data(latest);
+    if(!d||!s||s.revokedAt||!n||n.readAt||n.type!==notice.type||!pushAllowed(preferences(p?.settings),n)){
+      await finish("skipped");return "skipped";
+    }
+    if(Date.now()+sendWindowMs>=deadline)return await defer();
+    const content=safePush(n.locale);
+    const r=await fetch("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send",{
+      method:"POST",redirect:"error",cache:"no-store",
+      headers:{"Authorization":`Bearer ${token}`,"Content-Type":"application/json"},
+      body:JSON.stringify({message:{fid:row.fid,data:{id:n.id,title:content.title,body:content.body},
+        android:{priority:"HIGH",ttl:String(validity.ttl)+"s",collapse_key:"jobly-account-updates"}}}),
+      signal:AbortSignal.timeout(8000)
+    });
+    if(r.ok){
+      const at=new Date().toISOString();
+      await finish("sent",{sentAt:at});
+      await db.from("Notification").update({pushSentAt:at}).eq("id",n.id).is("pushSentAt",null);
+      return "sent";
+    }
+    const result=await r.json().catch(()=>null);
+    if(r.status===404&&Array.isArray(result?.error?.details)&&result.error.details.some((d:any)=>d?.errorCode==="UNREGISTERED")){
+      await db.from("JoblyNotificationDevice").delete().eq("fid",row.fid).eq("userId",row.userId).eq("sessionId",row.sessionId);
+    }
+    const retry=(r.status===429||r.status>=500)&&row.attempts<6;
+    await finish(retry?"pending":"failed",{availableAt:new Date(Date.now()+Math.min(3600,60*2**row.attempts)*1000).toISOString()});
+    return r.status===429||r.status===401||r.status===403?"throttled":"failed";
+  }catch{
+    // An ambiguous delivery stays leased. Never immediately replay it.
+    return "uncertain";
+  }
+}
+
+export async function runPushNotifications(db:DB,subject:string|null=null,deadline=Date.now()+55000){
+  let sent=0,failed=0,skipped=0,deferred=0,claimed=0,batches=0;
+  const summary=(stop:"drained"|"limit"|"deadline"|"provider"|"claim-error")=>({
+    enabled:true,sent,failed,skipped,deferred,claimed,batches,stop,
+    // A short claim means no further eligible rows were observed at that instant.
+    // This flag is not an estimate of queue size or a delivery guarantee.
+    mayHaveMore:stop!=="drained",
+  });
+  if(Date.now()+sendWindowMs+14000>=deadline)return summary("deadline");
   const token=await pushAccessToken(subject);
   if(!token)return {enabled:false,sent:0,failed:0};
-  const claims=data(await db.rpc("jobly_claim_push",{p_limit:4}))||[];
-  let sent=0,failed=0,skipped=0;
-  for(const row of claims){
-    const finish=async(state:string,extra:Record<string,unknown>={})=>{
-      const r=await db.from("JoblyPushDelivery").update({state,lease:null,...extra}).eq("notificationId",row.notificationId).eq("fid",row.fid).eq("lease",row.lease);
-      if(r.error)throw Error("Delivery state unavailable");
-    };
+  while(batches<maxBatches){
+    if(Date.now()+sendWindowMs>=deadline)return summary("deadline");
+    let claims:Delivery[];
     try{
-      const [device,session,pref,notice]=await Promise.all([
-        db.from("JoblyNotificationDevice").select("fid").eq("fid",row.fid).eq("userId",row.userId).eq("sessionId",row.sessionId).maybeSingle(),
-        db.from("UserDeviceSession").select("revokedAt").eq("authSessionId",row.sessionId).eq("userId",row.userId).maybeSingle(),
-        db.from("JoblyNotificationPreference").select("settings").eq("userId",row.userId).maybeSingle(),
-        db.from("Notification").select("id,userId,type,channels,locale,readAt,actionPayload").eq("id",row.notificationId).eq("userId",row.userId).maybeSingle(),
-      ]);
-      const d=data(device),s=data(session),p=data(pref),n=data(notice);
-      if(!d||!s||s.revokedAt||!n||n.readAt||!pushAllowed(preferences(p?.settings),n)){await finish("skipped");skipped++;continue;}
-      if(n.type.startsWith("MATCH90_")){
-        const recent=await db.from("JoblyPushDelivery").select("notificationId",{count:"exact",head:true})
-          .eq("fid",row.fid).eq("userId",row.userId).eq("state","sent").in("notificationType",["MATCH90_TALENT","MATCH90_RECRUITER"])
-          .gte("sentAt",new Date(Date.now()-3600000).toISOString());
-        if(recent.error)throw Error("Delivery throttle unavailable");
-        if((recent.count||0)>0){await finish("skipped");skipped++;continue;}
-      }
-      const validity=await currentMatchEligibility(db,n);
-      if(!validity.valid){await finish("skipped");skipped++;continue;}
-      const content=safePush(n.locale);
-      const r=await fetch("https://fcm.googleapis.com/v1/projects/jobly-276db/messages:send",{method:"POST",redirect:"error",cache:"no-store",headers:{"Authorization":`Bearer ${token}`,"Content-Type":"application/json"},
-       body:JSON.stringify({message:{fid:row.fid,data:{id:n.id,title:content.title,body:content.body},android:{priority:"HIGH",ttl:String(validity.ttl)+"s",collapse_key:"jobly-account-updates"}}}),signal:AbortSignal.timeout(8000)});
-      if(r.ok){const at=new Date().toISOString();await finish("sent",{sentAt:at});
-       await db.from("Notification").update({pushSentAt:at}).eq("id",n.id).is("pushSentAt",null);sent++;continue;}
-      const result=await r.json().catch(()=>null);
-      if(r.status===404&&Array.isArray(result?.error?.details)&&result.error.details.some((d:any)=>d?.errorCode==="UNREGISTERED")){await db.from("JoblyNotificationDevice").delete().eq("fid",row.fid).eq("userId",row.userId).eq("sessionId",row.sessionId);}
-      const retry=(r.status===429||r.status>=500)&&row.attempts<6;
-      await finish(retry?"pending":"failed",{availableAt:new Date(Date.now()+Math.min(3600,60*2**row.attempts)*1000).toISOString()});failed++;
-    }catch{
-      // Unknown result remains leased until timeout; stable notification ID prevents duplicate UI.
-      failed++;
+      claims=data<Delivery[]>(await db.rpc("jobly_claim_push",{p_limit:batchSize}))||[];
+    }catch{return summary("claim-error");}
+    if(!claims.length)return summary("drained");
+    batches++;
+    claimed+=claims.length;
+    // Independent devices can run in parallel. Serialize each installation
+    // to preserve its one-per-hour match throttle and observe revocations.
+    const groups=new Map<string,Delivery[]>();
+    for(const row of claims){
+      const group=groups.get(row.fid)??[];
+      group.push(row);groups.set(row.fid,group);
     }
+    let blocked=false;
+    await Promise.all([...groups.values()].map(async group=>{
+      for(const row of group){
+        const outcome=await deliverPush(db,row,token,blocked?0:deadline);
+        if(outcome==="sent")sent++;
+        else if(outcome==="skipped")skipped++;
+        else if(outcome==="deferred")deferred++;
+        else{
+          failed++;
+          if(outcome==="throttled"||outcome==="uncertain")blocked=true;
+        }
+      }
+    }));
+    if(blocked)return summary("provider");
+    if(deferred)return summary("deadline");
+    if(claims.length<batchSize)return summary("drained");
   }
-  return {enabled:true,sent,failed,skipped};
+  return summary("limit");
 }

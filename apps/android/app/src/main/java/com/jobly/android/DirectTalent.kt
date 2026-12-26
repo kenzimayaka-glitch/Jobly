@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import kotlin.math.roundToInt
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
@@ -60,6 +61,34 @@ private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(D
     }finally{connection.disconnect()}
 }
 
+// /applications also includes private drafts and items still being reviewed.
+// Only the server counter knows which dossiers have actually been sent.
+internal fun talentSentCount(data:JSONObject):Int? {
+    val value=data.optJSONObject("counters")?.opt("envoyees") as? Number ?: return null
+    val count=value.toInt()
+    return count.takeIf{it>=0 && it.toDouble()==value.toDouble()}
+}
+
+// Match the nine checks and rounding used by app/dashboard/page.tsx.
+// This is profile completion, distinct from career readiness.
+internal fun talentProfileCompletion(data:JSONObject):Int? {
+    val user=data.optJSONObject("user")?:return null
+    val profile=data.optJSONObject("profile")?:return null
+    val skills=data.optJSONArray("skills")?:return null
+    val experiences=data.optJSONArray("experiences")?:return null
+    val education=data.optJSONArray("education")?:return null
+    fun present(row:JSONObject,key:String)=!(row.opt(key) as? String).isNullOrEmpty()
+    val checks=listOf(
+        present(user,"displayName"),present(profile,"headline"),
+        present(profile,"summary"),present(profile,"location"),
+        (profile.optJSONArray("targetRoles")?.length()?:0)>0,
+        (profile.optJSONArray("preferredSectors")?.length()?:0)>0,
+        (0 until skills.length()).any{!(skills.optJSONObject(it)?.opt("name") as? String).isNullOrBlank()},
+        experiences.length()>0,education.length()>0
+    )
+    return (100.0*checks.count{it}/checks.size).roundToInt()
+}
+
 @Composable internal fun DirectTalent(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit,
     showAll:()->Unit,switch:()->Unit,expired:()->Unit){
     val feed=LocalJobFeed.current
@@ -79,9 +108,14 @@ private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(D
             }?.take(3)
             model=model.copy(loading=false,offers=jobs?.optInt("totalAvailable",-1)?.takeIf{it>=0},recommendations=recommendations)
         }
-        launch{val count=read(Desk.FILES)?.optJSONArray("applications")?.length();model=model.copy(applications=count)}
         launch{
-            val user=read(Desk.PROFILE)?.optJSONObject("user")?:return@launch
+            val count=read(Desk.FILES)?.let(::talentSentCount)
+            model=model.copy(applications=count)
+        }
+        launch{
+            val profile=read(Desk.PROFILE)?:return@launch
+            model=model.copy(completion=talentProfileCompletion(profile))
+            val user=profile.optJSONObject("user")?:return@launch
             for(name in listOf("heroPhotoUrl","profilePhotoUrl")){
                 val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}
                 if(image!=null){model=model.copy(portrait=image,cutout=name=="heroPhotoUrl");break}

@@ -101,13 +101,21 @@ test("R04 classic applications populate SQL NOT NULL fields and stay private bef
     assert.equal(application[source==="discovery"?"jobId":"recruiterJobId"],job.id);
     assert.equal(application.submittedAt,null);
   }
+  const overview=handler("applications","GET");
+  const measure=async()=> (await overview.GET(request(talent))).json();
+  const drafts=await measure();
+  assert.equal(drafts.applications.length,2);
+  assert.equal(drafts.counters.envoyees,0);
   const draft=tables.Application[1];
   for(const status of ["DISCOVERED","PREPARED","USER_REVIEW","SUBMITTING"]){
     draft.status=status;
     assert.deepEqual(await (await inbox.GET(request(recruiter))).json(),{applications:[]});
     assert.equal((await decision.PATCH(request(recruiter,{status:"REJECTED"}),context(draft.id))).status,404);
     assert.equal(draft.status,status);
+    assert.equal((await measure()).counters.envoyees,0);
   }
+  draft.status="SUBMITTED";draft.submittedAt=new Date().toISOString();
+  assert.equal((await measure()).counters.envoyees,1);
 });
 
 test("R02 Android draft, owner publication, detail view, direct CV, scoped receipt, inbox and closure",async()=>{
@@ -179,6 +187,11 @@ test("R02 Android draft, owner publication, detail view, direct CV, scoped recei
   assert.equal((await modify(recruiter,"closed")).status,200);
   assert.equal((await action(talent,"render",{revision,rendered:true})).status,410);
   assert.equal((await (await action(talent,"prepare")).json()).reference,first.reference);
+  // The original owner keeps the receipt, a first application cannot enter after closure.
+  const second=user("TALENT");
+  tables.User.push({...second,cvOriginalStoragePath:second.authUserId+"/"+crypto.randomUUID()+".pdf",cvOriginalUploadedAt:version});
+  assert.equal((await action(second,"apply",{revision,version,consent:true})).status,410);
+  assert.equal(tables.Application.length,1);
   tables.jobly_direct_receipts[0].candidate_account=other.id;
   assert.equal((await doc(recruiter)).status,404);
   const wrong=await action(talent,"prepare");

@@ -13,7 +13,7 @@ const body={action:"confirm",email:address,password:"Example-Password-2026!",cod
 const signup=(opts={})=>{
   const updates=[],logouts=[]
   const db={from(){return {select(){return this},eq(){return this},maybeSingle(){return {data:opts.account}}}}}
-  const user={id:"qa",email:address,email_confirmed_at:"ok",created_at:new Date(Date.now()-5000).toISOString(),...opts.user}
+  const user={id:"qa",email:address,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:"email"},created_at:new Date(Date.now()-5000).toISOString(),...opts.user}
   const auth={
     verifyOtp:async input=>({data:{user,session:{access_token:"qa"}}}),
     signOut:async input=>logouts.push(input),
@@ -32,7 +32,7 @@ for(const [name,opts,status] of [
   ["foreign backend",{env:{NEXT_PUBLIC_SUPABASE_URL:"https://example.invalid"}},503],
   ["throttled",{blocked:true},429],
   ["existing name",{account:{username:"JB-TEST"}},409],
-  ["established identity",{user:{created_at:"2020-01-01T00:00:00Z"}},409],
+  ["established identity",{user:{created_at:"2020-01-01T00:00:00Z",email_confirmed_at:"2020-01-01T00:01:00Z"}},409],
   ["managed identity",{user:{app_metadata:{jobly_managed_v2:true}}},403],
   ["wrong address",{user:{email:"another@example.invalid"}},401]
 ])test("signup refuses "+name,async()=>{

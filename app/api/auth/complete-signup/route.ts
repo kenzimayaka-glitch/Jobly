@@ -29,6 +29,23 @@ export async function POST(request: NextRequest) {
     const supabase = adminClient();
     const { data: existing, error: existingError } = await supabase.from("User").select("id,username").eq("authUserId", authUser.id).maybeSingle();
     if (existingError) throw new Error(existingError.message);
+    // The hosted Auth trigger pre-creates only User(id = auth.uid, email).
+    // Never claim an account by email alone, or grant credits over existing data.
+    let pendingId:string|null=null;
+    if (!existing && authUser.email_confirmed_at && JOBLY_IDENTITY_V2) {
+      const {data:row,error}=await supabase.from("User")
+        .select("id,authUserId,email,role,username,privacyAcceptedAt,aiWelcomeCredits,aiWelcomeGrantedAt")
+        .eq("id",authUser.id).maybeSingle();
+      if(error)throw new Error("Vérification de l'inscription indisponible.");
+      if(row){
+        if(row.id!==authUser.id || row.email!==email || row.authUserId!==null ||
+          row.role!=="TALENT" || row.username!==null || row.privacyAcceptedAt!==null ||
+          row.aiWelcomeGrantedAt!==null || row.aiWelcomeCredits!==0 ||
+          authUser.app_metadata?.jobly_managed_v2 || authUser.app_metadata?.jobly_activation_pending)
+          return NextResponse.json({message:"Compte déjà attribué ou modifié."},{status:409});
+        pendingId=row.id;
+      }
+    }
     if (JOBLY_IDENTITY_V2) {
       if (!authUser.email_confirmed_at) return NextResponse.json({message:"E-mail non vérifié."},{status:403});
       if (existing?.username) {
@@ -50,7 +67,15 @@ export async function POST(request: NextRequest) {
     const welcomeFields = existing ? {} : { aiWelcomeCredits: 30, aiWelcomeGrantedAt: now };
 
     let userId = existing?.id;
-    if (userId) {
+    if(pendingId){
+      const {data:claimed,error}=await supabase.from("User").update({...payload,...welcomeFields})
+        .eq("id",pendingId).eq("email",email).is("authUserId",null).eq("role","TALENT")
+        .is("username",null).is("privacyAcceptedAt",null).is("aiWelcomeGrantedAt",null)
+        .eq("aiWelcomeCredits",0).select("id").maybeSingle();
+      if(error?.code==="23505"||(!error&&claimed?.id!==pendingId))return NextResponse.json({message:"Compte ou identifiant déjà attribué."},{status:409});
+      if(error)throw new Error("Finalisation de l'inscription indisponible.");
+      userId=pendingId;
+    } else if (userId) {
       const update=supabase.from("User").update(payload).eq("id",userId).eq("authUserId",authUser.id);
       const guarded=JOBLY_IDENTITY_V2?(existing?.username?update.eq("username",existing.username):update.is("username",null)):update;
       const {data:updated,error}=await guarded.select("id").maybeSingle();

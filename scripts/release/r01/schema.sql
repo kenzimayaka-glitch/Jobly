@@ -10,11 +10,11 @@ create role ci_api nologin;
 create role ci_rest login noinherit password 'disposable-ci-only';
 grant ci_api to ci_rest;
 create table "User" (
-  id uuid primary key, "authUserId" uuid unique not null,
+  id uuid primary key, "authUserId" uuid unique, role text not null default 'TALENT',
   email text not null unique, username text unique, "displayName" text,
   "firstName" text, "lastName" text, phone text, country text,
   "privacyAcceptedAt" timestamptz, "updatedAt" timestamptz,
-  "aiWelcomeCredits" integer, "aiWelcomeGrantedAt" timestamptz
+  "aiWelcomeCredits" integer not null default 0, "aiWelcomeGrantedAt" timestamptz
 );
 create table "Profile" (
   id uuid primary key, "userId" uuid unique not null references "User"(id),

@@ -18,6 +18,19 @@ class JoblyPaymentReadbackTest {
 
     @Test fun successfulPaymentWithoutTheRequestedPlanCannotConfirm(){
         assertTrue(talentPaymentConfirmed(pending(),payment(),active()))
+        val revoked=pending().put("checkout",JSONObject.NULL)
+        assertEquals("p1",pendingTalentPayment(revoked)?.id)
+        assertTrue(runCatching{checkedCheckout(revoked)}.isFailure)
+        assertTrue(talentPaymentConfirmed(revoked,payment(),active()))
+        assertFalse(talentPaymentConfirmed(revoked,payment(),null))
+        for((key,value) in mapOf("subscriptionId" to "s2","status" to "SUCCESSFUL",
+                "currency" to "EUR","amount" to 0,"provider" to "UNKNOWN","id" to "invalid/id",
+                "smsMerchantAccount" to "","payerPhone" to "")){
+            val invalid=pending().put("checkout",JSONObject.NULL)
+            invalid.getJSONObject("payment").put(key,value)
+            assertNull(key,pendingTalentPayment(invalid))
+            assertFalse(key,talentPaymentConfirmed(invalid,payment(),active()))
+        }
         for((key,value) in mapOf("id" to "s2","status" to "PENDING","productType" to "RECRUITER",
                 "plan" to "START","planCode" to "START")){
             val wrong=active()
@@ -34,6 +47,7 @@ class JoblyPaymentReadbackTest {
             val wrong=payment()
             wrong.getJSONObject("payment").put(key,value)
             assertFalse(key,talentPaymentConfirmed(pending(),wrong,active()))
+            assertFalse(key,talentPaymentConfirmed(pending().put("checkout",JSONObject.NULL),wrong,active()))
         }
         for(key in listOf("accepted","matched")){
             assertFalse(talentPaymentConfirmed(pending(),payment().put(key,false),active()))
@@ -52,6 +66,7 @@ class JoblyPaymentReadbackTest {
             val quote=pending()
             quote.getJSONObject("payment").put(key,"other")
             assertTrue(runCatching{checkedCheckout(quote)}.isFailure)
+            assertNull(pendingTalentPayment(quote))
         }
     }
 }

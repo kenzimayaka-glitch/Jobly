@@ -166,7 +166,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                 is IllegalArgumentException->t("Vérifiez les champs et le lien de parrainage.","Check your entries and referral link.")
                 is JoblyFailure->when {
                     stage==2 && e.status==409->t("Identifiant indisponible. Essayez un autre identifiant.","Username unavailable. Try another username.")
-                    e.status==409->t("Compte existant ou identifiant indisponible.","Account exists or username unavailable.")
+                    e.status==409->t(
+                        "Si vous avez déjà défini un mot de passe, demandez un nouveau code et saisissez ce même mot de passe. Si le compte est finalisé, revenez à la connexion.",
+                        "If you already chose a password, request a new code and use that same password. If setup is complete, return to sign in.")
                     else->t.error(e)
                 }
                 else->t("Enregistrement non confirmé.","Could not confirm registration.")
