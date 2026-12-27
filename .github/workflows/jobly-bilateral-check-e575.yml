@@ -17,6 +17,5 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          sed -i '/assert.equal(score.matchPercent, target)/i\  console.log("JOBLY_METRICS",target,score.matchPercent,score.rawMatchPercent,score.breakdown.map(x=>x.id+"="+x.weight+"x"+x.score).join(","))' scripts/release/matching-e575/bilateral.test.mjs
-          node --experimental-strip-types --test --test-reporter=tap scripts/release/matching-e575/bilateral.test.mjs > "$RUNNER_TEMP/isolated.txt" || { grep -E '^# JOBLY_METRICS|^not ok|^    (name|code|actual|expected): [0-9A-Za-z_]+$' "$RUNNER_TEMP/isolated.txt" | head -18; exit 1; }
+          node --experimental-strip-types --test --test-reporter=tap scripts/release/matching-e575/bilateral.test.mjs scripts/release/jobly-language-contract.test.mjs scripts/jobly-notifications-360.test.mjs > "$RUNNER_TEMP/isolated.txt" || { grep -E '^not ok|^    (name|code|actual|expected): [0-9A-Za-z_]+$' "$RUNNER_TEMP/isolated.txt" | head -24; exit 1; }
           tail -10 "$RUNNER_TEMP/isolated.txt"

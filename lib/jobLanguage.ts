@@ -19,8 +19,8 @@ const ALIASES: Record<string, JobLanguageCode> = {
 };
 
 export function normalizeJobLanguage(value: unknown): JobLanguageCode | null {
-  const raw = String(value ?? "").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-  return ALIASES[raw] ?? null;
+  const raw = String(value ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return Object.prototype.hasOwnProperty.call(ALIASES,raw) ? ALIASES[raw] : null;
 }
 
 export function detectJobLanguage(text: string, hint?: unknown): JobLanguageCode {
