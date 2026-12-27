@@ -57,3 +57,14 @@ internal const val DESK_UNKNOWN_FAILURE = -3
         }
     }
 }
+
+@Composable internal fun JoblyPendingRead(t:DeskLanguage) {
+    Column(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Text(t("Chargement…","Loading…"),Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        if(LocalAlphaMotion.current)LinearProgressIndicator(Modifier.fillMaxWidth().clearAndSetSemantics{})
+    }
+}
+
+@Composable internal fun JoblyReadError(message:String){
+    Text(message,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
+}

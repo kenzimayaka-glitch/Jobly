@@ -29,7 +29,7 @@ import org.json.JSONObject
     }
     val data=rows
     if(failed)Text(t("Indicateurs indisponibles","Metrics unavailable"),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
-    else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+    else if(data==null)JoblyPendingRead(t)
     else if(data.length()==0)Text(t("Aucun indicateur transmis.","No metrics returned."))
     else for(i in 0 until data.length()){
         val row=data.optJSONObject(i)?:continue

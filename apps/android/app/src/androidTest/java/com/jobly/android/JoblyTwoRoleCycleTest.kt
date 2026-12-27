@@ -141,4 +141,3 @@ class JoblyTwoRoleCycleTest {
     @Test fun publishedOfferToInterview() = runBlocking { cycle("INTERVIEW") }
     @Test fun refusalAndCrossRoleIsolation() = runBlocking { cycle("REJECTED") }
 }
-

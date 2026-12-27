@@ -12,6 +12,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.URI
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):String{
     val uri=URI(input.trim())
@@ -42,7 +44,7 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
     androidx.activity.compose.BackHandler{close()}
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         TextButton(onClick=close){Text(t("Retour","Back"))}
-        Text(t("Lien de partage Jobly","Shared Jobly link"),style=MaterialTheme.typography.headlineSmall)
+        Text(t("Lien de partage Jobly","Shared Jobly link"),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
         Text(t("CV, sélection de talents, liste officielle ou rapport partagé","Shared résumé, talent shortlist, official listing or report"))
         OutlinedTextField(input,{input=it.take(512);document=null;pdfPath="";error=""},enabled=!loading,modifier=Modifier.fillMaxWidth().keepFieldVisible(),maxLines=3,label={Text(t("Lien HTTPS","HTTPS link"))})
         Button(enabled=!loading && input.isNotBlank(),onClick={
@@ -60,13 +62,17 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                         input=""
                     }catch(e:CancellationException){throw e}
                     catch(e:Exception){
-                        error=if(e is JoblyFailure && e.status!=404)t.error(e) else t("Lien invalide, expiré ou révoqué.","Invalid, expired or revoked link.")
+                        error=when {
+                            e is java.io.IOException -> t("Connexion interrompue. Réessayez avec ce lien.","Connection interrupted. Try this link again.")
+                            e is JoblyFailure && e.status!=404 && e.status!=410 -> t.error(e)
+                            else -> t("Lien invalide, expiré ou révoqué.","Invalid, expired or revoked link.")
+                        }
                     }finally{loading=false}
                 }
             }
         }){Text(t("Consulter","View"))}
-        if(loading)LinearProgressIndicator()
-        if(error.isNotBlank())Text(error)
+        if(loading)JoblyPendingRead(t)
+        if(error.isNotBlank())JoblyReadError(error)
         document?.let{d->
             if(pdfPath.isNotEmpty())key(pdfPath){PublicPdfSave(pdfPath,d.optInt("version"),t)}
             when(category){

@@ -22,8 +22,8 @@ import org.json.JSONObject
         catch(e:Exception){error=t.error(e)}
     }
     val current=data
-    if(error.isNotEmpty())Text(error)
-    else if(current==null)LinearProgressIndicator()
+    if(error.isNotEmpty())JoblyReadError(error)
+    else if(current==null)JoblyPendingRead(t)
     else{
         if(target==Desk.PAY){
             val totals=current.optJSONObject("totals")

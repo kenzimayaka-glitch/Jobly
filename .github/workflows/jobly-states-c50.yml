@@ -1,4 +1,4 @@
-name: Jobly • États et reprise des parcours
+name: Jobly • Liens, reprise des indicateurs et lecture sans animation
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
@@ -22,28 +22,6 @@ jobs:
           gradle-version: '8.13'
       - name: Préparer les tests à données fictives
         run: |
-          # Visibility only, in the transient working copy. No change to a function body.
-          python3 - <<'PY'
-          from pathlib import Path
-          base=Path("apps/android/app/src/main/java/com/jobly/android")
-          for file,names in {
-            "JoblyDeskActivity.kt":["EventInfo","CommunityInfo","ManagedAccount","DeskDetail","ProfileDetails","OfferLink","DetailOffer","JobForm"],
-            "DirectTools.kt":["PublishEvent"]
-          }.items():
-              path=base/file
-              body=path.read_text()
-              for name in names:
-                  private="@Composable private fun "+name+"("
-                  public="@Composable internal fun "+name+"("
-                  assert body.count(private)==1, name
-                  body=body.replace(private,public)
-              path.write_text(body)
-          PY
-          cp scripts/release/details/*DoorsTest.kt scripts/release/entry/JoblyEntrySurfaceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
-          cp scripts/release/identity015/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
-          python3 scripts/release/render016/capture.py
-          sed -i 's/private class ReadOnly/internal class ReadOnly/' apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt
-          cp scripts/release/states-c50/JoblyStateMatrixTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
           mkdir evidence016
           sudo chmod 666 /dev/kvm
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
@@ -64,30 +42,6 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyTwoRoleCycleTest,com.jobly.android.JoblyResumeGestureTest,com.jobly.android.JoblyStateMatrixTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/state-results.txt
-            adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
-      - name: Vérifier les scénarios et les captures
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          root=Path('evidence016')
-          raw=(root/'state-results.txt').read_text()
-          for line in raw.splitlines():
-              if re.match(r'^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|OK \(|Tests run:)',line):
-                  print(line[:165])
-          ids={p.name.rsplit('-',1)[0] for p in (root/'files/screens016').glob('J-*.jpg')}
-          print('ROLE_ROUTE_COUNT',len(ids))
-          for case in sorted(ids):
-              for kind in ('loading','error','offline'):
-                  image=root/'files/screens016'/(case+'-'+kind+'.jpg')
-                  assert image.is_file() and image.stat().st_size>3500,case
-          assert 'OK (10 tests)' in raw and len(ids)>50
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Jobly-states-c50
-          path: evidence016/files/screens016/*.jpg
-          retention-days: 1
+            adb shell am instrument -w -r -e class com.jobly.android.JoblyLinkAndMetricsTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/links.txt
+            grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|OK |Tests run:)' evidence016/links.txt | cut -c1-165
+            grep -F 'OK (7 tests)' evidence016/links.txt
