@@ -1,0 +1,22 @@
+name: Jobly • Contrats Web et cache local
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-web-contracts-017.yml']
+permissions:
+  contents: read
+jobs:
+  web-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node scripts/check-pwa.mjs
+          node --experimental-strip-types --test --test-reporter=spec scripts/release/web017/cache.test.mjs scripts/jobly-alpha-candidate.test.mjs scripts/jobly-alpha-workspaces.test.mjs scripts/external-application-assistant.test.mjs scripts/p2-jobly-offer-watermark.test.mjs > "$RUNNER_TEMP/tests" 2>&1 || { grep -E '✖|^ℹ|Error|!==|^  [0-9]+ ' "$RUNNER_TEMP/tests" | cut -c1-135 | tail -25; exit 1; }
+          grep '^ℹ' "$RUNNER_TEMP/tests"
