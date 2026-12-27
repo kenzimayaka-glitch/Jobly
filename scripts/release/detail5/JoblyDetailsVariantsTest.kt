@@ -92,6 +92,7 @@ class JoblyDetailsVariantsTest {
             "110"->"Public analyst"
             else->"Sample 307"
         })
+        if(id=="018")visible(t("Mise à jour · Date indisponible","Last update · Date unavailable"))
         saveFrame016("J-$id-detail-"+(if(en)"en" else "fr")+"-$theme-200")
     }
     @Test fun j003FrLight()=detail("003",false,"light")

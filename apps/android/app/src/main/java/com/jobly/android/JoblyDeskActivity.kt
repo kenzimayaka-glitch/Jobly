@@ -1145,7 +1145,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Desk.SPACES->{
             val enabled=r.opt("enabled") as? Boolean
             Text(r.field("code"))
-            Text(t("Mise à jour","Last update")+" · "+deskLocalDate(r.field("updatedAt"),t))
+            val updated=deskLocalDate(r.field("updatedAt"),t).ifBlank{t("Date indisponible","Date unavailable")}
+            Text(t("Mise à jour","Last update")+" · "+updated)
             if(enabled!=null)ConfirmAction(t,if(enabled)t("Désactiver","Disable") else t("Activer","Enable"),r.field("label"),busy){
                 write{
                     check(session.role=="admin")
