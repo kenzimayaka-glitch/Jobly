@@ -1,7 +1,7 @@
 "use client";
 
 import {isProviderEmailOtp,EMAIL_OTP_MIN_LENGTH,EMAIL_OTP_MAX_LENGTH} from "@/lib/recovery-policy";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {useI18n} from "../lib/i18n";
 import {AFRICA_LANGUAGES,CORE_LANGUAGES} from "../lib/i18n/africaLanguages";
 import {ENTRY_PACKS,ENTRY_UI,ENTRY_HEADLINES,ENTRY_BENEFITS} from "../lib/i18n/entryLanguages";
@@ -141,10 +141,10 @@ const translations = {
     firstName: "Prénom",
     phone: "Numéro de téléphone",
     email: "Adresse e-mail",
-    continue: "Continuer →",
+    continue: "Continuer",
     verifyTitle: "Vérifie ton e-mail",
     verifyText: "Un code a été envoyé à",
-    verify: "Vérifier le code →",
+    verify: "Vérifier le code",
     resend: "Renvoyer le code",
     finalTitle: "Crée ton accès JOBLY",
     finalSubtitle: "Choisi ton Username et ton Mot de passe pour commencer",
@@ -154,10 +154,10 @@ const translations = {
     usernameTaken: "Username indisponible",
     usernameChecking: "Vérification…",
     accept: "J'accepte les Conditions d'utilisation et la Politique de confidentialité.",
-    signup: "Commencer →",
+    signup: "Commencer",
     forgotTitle: "Mot de passe oublié ?",
     forgotText: "Entre l'adresse e-mail associée à ton compte. JOBLY t'enverra un lien sécurisé pour créer un nouveau mot de passe.",
-    reset: "Réinitialiser par e-mail →",
+    reset: "Réinitialiser par e-mail",
     sentTitle: "Demande enregistrée",
     sentText: "Si un compte correspond à cette adresse, un lien de récupération sera envoyé. Vérifie ta boîte e-mail.",
     backLogin: "Retour à la connexion",
@@ -189,10 +189,10 @@ const translations = {
     firstName: "First name",
     phone: "Phone number",
     email: "Email address",
-    continue: "Continue →",
+    continue: "Continue",
     verifyTitle: "Verify your email",
     verifyText: "A code was sent to",
-    verify: "Verify code →",
+    verify: "Verify code",
     resend: "Resend code",
     finalTitle: "Create Your Jobly Identity",
     finalSubtitle: "Choose a strong username and password to secure your JOBLY account.",
@@ -202,10 +202,10 @@ const translations = {
     usernameTaken: "Username unavailable",
     usernameChecking: "Checking…",
     accept: "I accept the Terms of Use and Privacy Policy.",
-    signup: "Get started →",
+    signup: "Get started",
     forgotTitle: "Forgot password?",
     forgotText: "Enter the email address associated with your account. JOBLY will send you a secure link to create a new password.",
-    reset: "Reset by email →",
+    reset: "Reset by email",
     sentTitle: "Request received",
     sentText: "If an account matches this address, a recovery link will be sent. Check your inbox.",
     backLogin: "Back to sign in",
@@ -455,17 +455,14 @@ const JOURNEY_SLIDES = [
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("welcome");
   const previousScreen = useRef(screen);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousScreen.current===screen) return;
     previousScreen.current=screen;
-    const frame=requestAnimationFrame(()=>{
-      const heading=document.querySelector<HTMLElement>(".jobly-auth-step h1, .jobly-entry h1");
-      if (!heading) return;
-      heading.tabIndex=-1;
-      heading.focus({preventScroll:true});
-      heading.scrollIntoView({block:"nearest",behavior:"instant"});
-    });
-    return ()=>cancelAnimationFrame(frame);
+    const heading=document.querySelector<HTMLElement>(".jobly-auth-step h1, .jobly-entry h1");
+    if (!heading) return;
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:"nearest",behavior:"instant"});
   },[screen]);
   const [headlineIndex, setHeadlineIndex] = useState(0);
   const [homeStats, setHomeStats] = useState<PublicHomeStats | null>(null);
