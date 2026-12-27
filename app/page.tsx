@@ -454,10 +454,12 @@ const JOURNEY_SLIDES = [
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("welcome");
-  const previousScreen = useRef(screen);
+  const previousScreen = useRef<Screen | null>(null);
   useLayoutEffect(() => {
     if (previousScreen.current===screen) return;
+    const initial=previousScreen.current===null;
     previousScreen.current=screen;
+    if (initial && !window.history.state?.jobly && (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type!=="back_forward") return;
     const heading=document.querySelector<HTMLElement>(".jobly-auth-step h1, .jobly-entry h1");
     if (!heading) return;
     heading.tabIndex=-1;
@@ -582,7 +584,7 @@ export default function Home() {
   useEffect(() => {
     try {
       if (!(window.history.state && window.history.state.jobly)) {
-        window.history.pushState({ jobly: true, screen: "welcome", joblyGuard: true }, "", window.location.href);
+        window.history.pushState({ ...window.history.state, jobly: true, screen: "welcome", joblyGuard: true }, "", window.location.href);
       }
     } catch {}
   }, []);
@@ -636,7 +638,7 @@ export default function Home() {
   }, []);
 
   function goTo(next: Screen) {
-    try { window.history.pushState({ jobly: true, screen: next }, "", window.location.href); } catch {}
+    try { window.history.pushState({ ...window.history.state, joblyGuard: false, jobly: true, screen: next }, "", window.location.href); } catch {}
     setScreen(next);
   }
 
@@ -656,7 +658,7 @@ export default function Home() {
     function onPopState(event: PopStateEvent) {
       const state = event.state as { jobly?: boolean; screen?: Screen } | null;
       if (!state || !state.jobly) {
-        try { window.history.pushState({ jobly: true, screen: "welcome", joblyGuard: true }, "", window.location.href); } catch {}
+        try { window.history.pushState({ ...window.history.state, jobly: true, screen: "welcome", joblyGuard: true }, "", window.location.href); } catch {}
         setScreen("welcome");
         return;
       }

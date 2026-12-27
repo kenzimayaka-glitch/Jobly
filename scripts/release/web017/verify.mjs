@@ -59,12 +59,15 @@ for(const [width,height] of widths){
   });
  }
  await verify("signup-"+width,async()=>{
+    const snapshot=async()=>console.log("HISTORY",width,await page.evaluate(()=>[performance.getEntriesByType("navigation")[0].type,Boolean(history.state?.__NA),history.state?.screen||"-",document.activeElement?.tagName,document.querySelector(".jobly-entry h1")?.tabIndex,document.activeElement?.className?.slice(0,30)]));
+    await snapshot();
     await page.locator(".jobly-login-register").click();
     await layout("signup",".jobly-auth-step form");
     await page.goBack({waitUntil:"domcontentloaded"});
     await page.locator(".jobly-login-submit").waitFor();
+    await snapshot();
     // Wait for the browser's history traversal and the focus of the restored screen.
-    await page.waitForFunction(()=>document.activeElement?.matches(".jobly-entry h1"));
+    await page.waitForFunction(()=>document.activeElement?.matches(".jobly-entry h1")).catch(async e=>{await snapshot();throw e});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
     const forgot=page.locator("button.jobly-login-recover").first();
     await page.evaluate(()=>{
