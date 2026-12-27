@@ -431,19 +431,27 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     var revision by remember{mutableIntStateOf(0)}
+    val sessionOwner=session.owner
     val saved=session.positions[page]
-    var number by remember{mutableIntStateOf(if(page==Desk.PEOPLE)1 else saved?.first?:1)}
+    var number by remember{mutableIntStateOf(saved?.first?:1)}
     val feed=LocalJobFeed.current
-    var talentSearch by remember{mutableStateOf(if(page==Desk.JOBS)feed.term else "")}
-    var talentInput by remember{mutableStateOf(if(page==Desk.JOBS)feed.term else "")}
+    var talentSearch by remember{mutableStateOf(when(page){Desk.JOBS->feed.term;Desk.PEOPLE->session.appliedPeopleSearch;else->""})}
+    var talentInput by remember{mutableStateOf(when(page){Desk.JOBS->feed.term;Desk.PEOPLE->session.appliedPeopleSearch;else->""})}
     var query by remember{mutableStateOf(saved?.second.orEmpty())}
     var filter by remember{mutableStateOf(saved?.third.orEmpty())}
-    DisposableEffect(page,session){onDispose{if(session.role.isNotEmpty())session.positions[page]=Triple(number,query,filter)}}
+    DisposableEffect(page,session,sessionOwner){
+        onDispose{
+            if(sessionOwner.isNotEmpty() && sessionOwner==session.owner){
+                session.positions[page]=Triple(number,query,filter)
+                if(page==Desk.PEOPLE)session.appliedPeopleSearch=talentSearch
+            }
+        }
+    }
     var data by remember{mutableStateOf<JSONObject?>(null)}
     var rows by remember{mutableStateOf(emptyList<JSONObject>())}
     var selected by remember{mutableStateOf<JSONObject?>(if(page==Desk.JOBS)session.pendingOffer else if(page==Desk.PEOPLE)session.pendingTalent?.let{JSONObject().put("userId",it)} else null)}
     LaunchedEffect(page){if(page==Desk.JOBS)session.pendingOffer=null;if(page==Desk.PEOPLE)session.pendingTalent=null}
-    var error by remember{mutableStateOf("")}
+    var failure by remember(session,page){mutableStateOf<Int?>(null)}
     var notice by remember{mutableStateOf("")}
     var saving by remember{mutableStateOf(false)}
     var creating by remember{mutableStateOf(page==Desk.NEW)}
@@ -452,7 +460,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     val state=rememberLazyListState(offset?.first ?: 0,offset?.second ?: 0)
     DisposableEffect(page,session,state){
         onDispose{
-            if(session.role.isNotEmpty())
+            if(sessionOwner.isNotEmpty() && sessionOwner==session.owner)
                 session.listOffsets[page]=state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
         }
     }
@@ -475,28 +483,35 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             }
         }
     }
-    LaunchedEffect(revision,number){
+    LaunchedEffect(session,page,revision,number){
         data=null
-        error=""
+        failure=null
         try{
             val reply=session.readDesk(page,number,talentSearch)
             rows=records(page,reply)
             data=reply
         }catch(e:CancellationException){throw e}
-        catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else error=t.error(e)}
+        catch(e:Exception){
+            when {
+                e is JoblyFailure && e.status==401 -> expired()
+                e is JoblyFailure -> failure=e.status
+                e is java.net.UnknownHostException || e is java.net.ConnectException ||
+                    e is java.net.NoRouteToHostException -> failure=DESK_NETWORK_UNREACHABLE
+                e is java.net.SocketTimeoutException -> failure=DESK_READ_TIMEOUT
+                else -> failure=DESK_UNKNOWN_FAILURE
+            }
+        }
     }
     val current=data
     val row=selected
     val close={selected=null;creating=false;notice=""}
     if((row!=null || creating)&&page!=Desk.NEW)BackHandler{if(!saving)close()}
     if(current==null){
-        Column(Modifier.fillMaxWidth().padding(20.dp)){
-            if(error.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
-            else{
-                DeskNotice(error)
-                TextButton(onClick={revision++}){Text(t("Réessayer","Retry"))}
-            }
-        }
+        DeskReadStatus(page,t,failure,
+            offerOffline= !session.institutionOnly && Desk.OFFLINE in Desk.allowed(session.role) &&
+                session.recent.keys.any{it in Desk.allowed(session.role)},
+            offline={open(Desk.OFFLINE)},
+            retry={if(failure!=null){failure=null;revision++}})
         return
     }
     if(creating || row!=null){
@@ -585,10 +600,10 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         Text(t("Effacer la recherche et les filtres","Clear search and filters"))
                     }
                 }
-                val statuses=rows.map{it.field(if(page==Desk.DEALS)"category" else "status")}.filter{it.isNotBlank()}.distinct()
+                val statuses=(rows.map{it.field(if(page==Desk.DEALS)"category" else "status")}+filter).filter{it.isNotBlank()}.distinct()
                 if(statuses.isNotEmpty()||filter.isNotBlank()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     (listOf("")+statuses).forEach{status->
-                        FilterChip(selected=filter==status,onClick={filter=status},label={Text(if(status.isBlank())t("Tous","All") else if(page==Desk.DEALS)status else statusLabel(status,t))})
+                        FilterChip(selected=filter==status,onClick={filter=if(filter==status)"" else status},label={Text(if(status.isBlank())t("Tous","All") else if(page==Desk.DEALS)status else statusLabel(status,t))})
                     }
                 }
             }
