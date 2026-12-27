@@ -39,13 +39,28 @@ for lang in fr en; do
   point CLEAR
   if [[ $lang == fr ]]; then link=continuant; heading=objet; else link=continuing; heading=purpose; fi
   focus_tab "$x" "$link"
-  gesture double "$x"
-  await_line "OPENED $lang"
+  for tap in 1 2 3; do
+    gesture double "$x"
+    for check in {1..14}; do
+      if markers | grep -Fx "OPENED $lang" >/dev/null; then break 2; fi
+      sleep .3
+    done
+    if markers | grep -E '^(DIRECT_TOUCH|PART0 |OPENED )' >/dev/null; then diagnose; exit 1; fi
+    echo "Awaiting activation on trial $tap"
+    gesture explore "$x"
+    sleep 1
+  done
+  await_line "OPENED $lang" 4
   [[ $(markers | grep -Fxc "OPENED $lang") == 1 ]]
   report "Double tap J-084 to J-076 $lang"
   point PART0
   sleep 1
-  focus_tab "$x" "$heading"
+  if markers | grep -Fx "REQUEST $heading" >/dev/null; then
+    markers | grep -Fx CALLER_VALID >/dev/null
+    report "TalkBack → TTS | $lang | $heading on entry"
+  else
+    focus_tab "$x" "$heading"
+  fi
   adb logcat -b main -c
   adb shell input keyevent KEYCODE_BACK
   point CLEAR
