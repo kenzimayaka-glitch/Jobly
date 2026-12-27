@@ -94,7 +94,7 @@ class JoblyFileStatesTest {
     private fun interrupt(id:String, button:String, file:Boolean=false) {
         val progress = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo)
         ui.waitUntil(12000){ ui.onAllNodes(progress).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNode(progress).performScrollTo().assertIsDisplayed()
+        ui.onNode(progress).assertIsDisplayed()
         saveFrame016("J-$id-loading")
         gate.complete(Unit)
         val message="Dossier ou avis 360 indisponible."
@@ -155,5 +155,45 @@ class JoblyFileStatesTest {
         interrupt("061","Réessayer")
         visible("Salle QA")
         saveFrame016("J-061-resumed")
+    }
+
+    @Test fun uncertainSendCannotBeRetriedAsRead(){
+        var reads=0
+        var sends=0
+        val io=object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                if(path=="/auth/username/login")return JSONObject().put("access_token","fixture")
+                if(path=="/me")return JSONObject("""{"user":{"role":"talent","authUserId":"fixture"}}""")
+                assertEquals("/applications/mail24/submit",path)
+                if(method=="GET"){
+                    reads++
+                    return JSONObject("""{"recipient":"contact@example.test","channel":"GMAIL","application":{"id":"mail24","status":"USER_REVIEW","letterText":"Lettre de test"}}""")
+                }
+                assertEquals("POST",method)
+                assertEquals("contact@example.test",body?.optString("expectedRecipient"))
+                assertEquals("Lettre de test",body?.optString("letterText"))
+                sends++
+                throw java.net.SocketTimeoutException()
+            }
+        }
+        val session=JoblySession(io)
+        runBlocking{session.login("fixture","local")}
+        ui.setContent{AlphaDesignTheme("dark",motion=false){
+            Column(Modifier.verticalScroll(rememberScrollState())){
+                ReviewFile(language,session,"mail24"){fail()}
+            }
+        }}
+        visible("Relire le dossier").performClick()
+        visible("Envoyer par Gmail").performClick()
+        ui.onNodeWithText("Annuler").performClick()
+        ui.runOnIdle{assertEquals(0,sends)}
+        visible("Envoyer par Gmail").performClick()
+        ui.onNodeWithText("Envoyer").performClick()
+        visible("Vérifiez le dossier et les envois Gmail avant toute nouvelle tentative.")
+        ui.onNodeWithText("Relire le dossier").assertDoesNotExist()
+        ui.onNodeWithText("Envoyer par Gmail").assertDoesNotExist()
+        assertEquals(1,reads)
+        assertEquals(1,sends)
+        saveFrame016("J-024-uncertain")
     }
 }
