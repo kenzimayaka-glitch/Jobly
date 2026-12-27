@@ -45,6 +45,41 @@ class JoblySpacesTest {
         }
     }
 
+    private fun dialog(suffix:String){
+        ui.waitForIdle()
+        val image=ui.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val dir=java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,"screens016").apply{mkdirs()}
+        java.io.File(dir,"J-060-dialog-$suffix.jpg").outputStream().use{
+            check(image.compress(android.graphics.Bitmap.CompressFormat.JPEG,92,it))
+        }
+    }
+    @Test fun frenchLightPicker()=picker(false,"light")
+    @Test fun frenchDarkPicker()=picker(false,"dark")
+    @Test fun englishLightPicker()=picker(true,"light")
+    @Test fun englishDarkPicker()=picker(true,"dark")
+
+    private fun picker(en:Boolean,theme:String){
+        val net=ReadOnly("talent")
+        val session=JoblySession(net)
+        val t=DeskLanguage(en)
+        val suffix=(if(en)"en" else "fr")+"-"+theme+"-200"
+        ui.setContent{
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)){
+                AlphaDesignTheme(theme,motion=false){JoblyDesk(session){}}
+            }
+        }
+        val language=t("Français","English")
+        if(ui.onAllNodesWithText(language).fetchSemanticsNodes().isNotEmpty())click(language)
+        tap("native/ecosystem")
+        see(t("Établissement","Institution"))
+        for(label in listOf("Talent",t("Recruteur","Recruiter"),t("Partenaire","Partner"),t("Établissement","Institution"),t("Selon mon compte","Use my account role"))){
+            ui.onNodeWithText(label).assertIsDisplayed().assertHasClickAction()
+        }
+        dialog(suffix)
+        ui.onNodeWithText(t("Fermer","Close")).performClick()
+        ui.onNode(isDialog()).assertDoesNotExist()
+        assertEquals(0,net.attempts)
+    }
     @Test fun frenchLight()=login(false,"light")
     @Test fun frenchDark()=login(false,"dark")
     @Test fun englishLight()=login(true,"light")
@@ -81,7 +116,7 @@ class JoblySpacesTest {
             tap("terms-accept")
             tap("native/ecosystem")
             see(label)
-            if(id=="065")frame("J-060-selector-"+suffix)
+            if(id=="065")dialog(suffix)
             ui.onNodeWithText(label).performClick()
             ui.onNodeWithTag("native/ecosystem").performScrollTo().assertTextContains(label)
             frame("J-$id-"+suffix)
