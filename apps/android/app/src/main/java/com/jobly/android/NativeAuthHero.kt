@@ -1,8 +1,6 @@
 package com.jobly.android
 
 import android.os.SystemClock
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +50,7 @@ internal object NativeAuthTimeline {
     }
 }
 private val approvedScenes = listOf(
-    R.drawable.career_scene_search, null, R.drawable.career_scene_interview,
+    R.drawable.career_scene_search, R.drawable.career_scene_invitation, R.drawable.career_scene_interview,
     R.drawable.career_scene_acceptance, R.drawable.career_scene_contract,
     R.drawable.career_scene_congrats, R.drawable.career_scene_growth
 )
@@ -66,7 +64,6 @@ private val phrases = listOf(
     "continuez à grandir et à vous surpasser.", "accompagnez l'évolution de vos talents."
 )
 
-// Use the bundled talent portrait until the dedicated invitation photograph is approved.
 // No credential, role or account data is collected by this visual component.
 private val englishPhrases = listOf(
     "find a job that matches your ambitions.", "discover the people who will shape your future.",
@@ -103,15 +100,8 @@ private val englishPhrases = listOf(
     Box(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
         Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
             Box(Modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
-                val drawable = approvedScenes[scene]
-                if (drawable == null) {
-                    val ctx = LocalContext.current
-                    val portrait = remember(ctx) { runCatching { ctx.assets.open("ecosystem/talent-20.jpg").use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
-                    if (portrait != null) Image(portrait,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,alpha=0.95f)
-                } else {
-                    Image(painterResource(drawable), contentDescription = null, contentScale = ContentScale.Crop,
-                        alpha = 0.95f, modifier = Modifier.fillMaxSize())
-                }
+                Image(painterResource(approvedScenes[scene]), contentDescription = null,
+                    contentScale = ContentScale.Crop, alpha = 0.95f, modifier = Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color(0x10081B33), Color(0xEE041331), Color(0xFF06142C)))))
             }
         }
