@@ -1,3 +1,29 @@
+# Jobly Android · Parcours et correspondances du 27 décembre 2026
+
+[Sources contrôlées 12c43781](https://github.com/kenzimayaka-glitch/Jobly/commit/12c4378120b50f06638ff7aee548c494bc8ee0f6) · [Campagne GitHub Actions Jobly](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781) · [Registre et empreintes](docs/design/JOBLY-117-12c43781.tsv) · [Registre précédent conservé](docs/design/JOBLY-117-e575.tsv)
+
+Branche `qa/jobly-native-final-e575860`. Reprise depuis `1ec6f2d858998f992b9154539cca62ba3a0f6502`. Les trois tâches ont réussi sur la même révision. Les deux workflows temporaires sont retirés après recette. La clé, le paquet et les versions n’ont pas changé. Aucune signature, mise en production ou distribution de cette révision.
+
+## Preuves disponibles
+
+| Périmètre | Vérification |
+|---|---|
+| [Parcours Android 15](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781/job/161053912896) | 49 tests instrumentés réussis sur émulateur hors réseau, dont inscription, clavier, code de récupération masqué, accueil Talent, mouvements réduits, accessibilité de la jauge, rôles, candidature et reçu, boîte recruteur, retour de pertinence et révocation des alertes. Les transports de test sont simulés. |
+| [Rendus Android 15](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781/job/161053912497) | 51 scénarios de rendu et validations du registre de 117 destinations. 442 JPEG décodés dont 408 sur 102 couples de rôle et de destination de menu en français et anglais, clair et sombre. Au moins une image diffère sur 30 destinations, y compris des horodatages variables. Inspection des planches ciblées. Les trois captures J-060, J-065 et J-086 confirment le profil sélectionné et le mot de passe effacé. Archive temporaire `17967036424`, SHA-256 `a80172a9201fccac39260b57a7d20b0f42f0501f5dfcd76f192d9627b94ac4b9`. |
+| [Calcul et alertes simulées](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781/job/161053913025) | 19 tests Node réussis. Fonctions de score et de décision du produit, offre et profils synthétiques, base simulée, aucun envoi. À 89 et 89,5 %, aucun destinataire même si 89,5 s’affiche 90. À 90 et 91 %, les deux destinataires sont sélectionnés si les droits sont réunis. Révocation, profil masqué, transfert de l’offre et candidature existante contrôlés. Le contenu de l’écran verrouillé est testé séparément. |
+
+## Corrections et limites
+
+L’[échec initial](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52085620088) a révélé que le traitement des accents supprimait des lettres du code de langue. Le critère français manquait aux calculs et un profil prévu à 90 obtenait 88,89. La correction du module de langue consommé par les API est validée hors production pour fr, en, es, pt, ar et sw. Une langue requise non renseignée bloque la recommandation même si le score affiché atteint 100 %. Les trois erreurs de compilation du test de saisie ont été corrigées en séparant les actions de clavier et les assertions.
+
+Le détail des offres reprend le score, traduit les motifs connus et distingue une note absente de zéro. Une source indisponible masque ses suggestions obsolètes. Les listes sans résultat présentent des indications adaptées au parcours. L’accueil Talent conserve cinq onglets et applique les préférences de mouvement et de lecture aux animations. Le clavier ne soumet pas les formulaires de sa propre initiative.
+
+Ces preuves ne couvrent pas chaque état de chaque destination en situation connectée. Les 31 destinations hors menu ne disposent pas toutes de quatre variantes. La fidélité de chaque transition aux 24 références, les 116 apparences de J’IA, la voix et les parcours complets avec comptes habilités restent à établir. Les réserves externes et la signature officielle sont suivies séparément ci-dessous. Aucune écriture en production, notification, transaction ou modification de l’hébergement.
+
+---
+
+
+
 # Jobly Android · Qualification ciblée du 27 décembre 2026
 
 **Diffusion suspendue.** Aucun APK issu de cette révision. La branche `qa/jobly-native-final-e575860` part de [la continuité commerciale e5758609](https://github.com/kenzimayaka-glitch/Jobly/commit/e5758609716f42175e562bd2019c4984e94e4f0e). Le chantier antérieur de récupération reste intact. La révision Android [d90ebbb5](https://github.com/kenzimayaka-glitch/Jobly/commit/d90ebbb5bdb2732580bf55bd9a3b39382b8e76c1) modifie les cinq onglets, les commandes des alertes et la collecte des rendus. Le commit [a6e3d889](https://github.com/kenzimayaka-glitch/Jobly/commit/a6e3d8892487baef509e2cd3df1f51e234abccdc) ajoute uniquement la recette voisine.
