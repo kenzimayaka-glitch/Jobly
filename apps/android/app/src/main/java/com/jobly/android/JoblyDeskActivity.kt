@@ -1629,12 +1629,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 @Composable private fun EventInfo(session:JoblySession,row:JSONObject,t:DeskLanguage,expired:()->Unit){
     var event by remember(row){mutableStateOf<JSONObject?>(null)}
     var error by remember(row){mutableStateOf("")}
-    LaunchedEffect(row){
+    var attempt by remember(row){mutableStateOf(0)}
+    LaunchedEffect(row,attempt){
         try{event=session.call("/events/"+localId(row.getString("id"))).getJSONObject("event")}
         catch(e:CancellationException){throw e}
         catch(e:Exception){error=t.error(e)}
     }
-    if(error.isNotBlank())DeskNotice(error)
+    if(error.isNotBlank()){
+        DeskNotice(error)
+        OutlinedButton(onClick={error="";attempt++}){Text(t("Réessayer","Retry"))}
+    }else if(event==null)LinearProgressIndicator(Modifier.fillMaxWidth())
     event?.let{e->
         NamedValue(t("Lieu","Venue"),e.field("venue"))
         NamedValue("Mode",when(val mode=e.field("mode")){
@@ -1662,12 +1666,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
     var posts by remember(row){mutableStateOf<List<JSONObject>?>(null)}
     var error by remember(row){mutableStateOf("")}
-    LaunchedEffect(row){
+    var attempt by remember(row){mutableStateOf(0)}
+    LaunchedEffect(row,attempt){
         try{posts=session.call("/community/"+localId(row.getString("id"))+"/posts").rows("posts")}
         catch(e:CancellationException){throw e}
         catch(e:Exception){error=t.error(e)}
     }
-    if(error.isNotBlank())DeskNotice(error)
+    if(error.isNotBlank()){
+        DeskNotice(error)
+        OutlinedButton(onClick={error="";attempt++}){Text(t("Réessayer","Retry"))}
+    }else if(posts==null)LinearProgressIndicator(Modifier.fillMaxWidth())
     posts?.let{entries->
         var draft by remember(row){mutableStateOf("")}
         OutlinedTextField(draft,{draft=it.take(4000)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!busy,

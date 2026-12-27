@@ -455,10 +455,12 @@ internal fun eventTime(value:String):Long?{
     var busy by remember(id){mutableStateOf(false)}
     var confirm by remember(id){mutableStateOf(false)}
     val scope=rememberCoroutineScope()
+    var readFailed by remember(id){mutableStateOf(false)}
     fun request(send:Boolean){
         if(busy)return
         busy=true
         result=""
+        readFailed=false
         scope.launch{
             try{
                 val path="/applications/"+localId(id)+"/submit"
@@ -477,12 +479,13 @@ internal fun eventTime(value:String):Long?{
                     review=r
                 }
             }catch(e:CancellationException){throw e}
-            catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else result=if(send)t("Vérifiez le dossier et les envois Gmail avant toute nouvelle tentative.","Check the file and Gmail sent folder before retrying.") else t.error(e)}
+            catch(e:Exception){if(e is JoblyFailure && e.status==401)expired() else {readFailed=!send;result=if(send)t("Vérifiez le dossier et les envois Gmail avant toute nouvelle tentative.","Check the file and Gmail sent folder before retrying.") else t.error(e)}}
             finally{busy=false}
         }
     }
     if(result.isNotBlank())Text(result)
-    if(review==null && result.isEmpty())OutlinedButton(enabled=!busy,onClick={request(false)}){Text(t("Relire le dossier","Review application"))}
+    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+    if(review==null && (result.isEmpty() || readFailed))OutlinedButton(enabled=!busy,onClick={request(false)}){Text(t("Relire le dossier","Review application"))}
     review?.let{r->
         Text(r.line("subject","recipient","channel"))
         Text(r.related("application").field("tailoredCvText"))
