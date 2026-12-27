@@ -295,7 +295,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
         },bottomBar={
             if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
                 routes.take(5).forEachIndexed{i,tab->
-                    NavigationBarItem(selected=tab==page,onClick={open(tab)},label={Text(t.name(tab),maxLines=2)},
+                    NavigationBarItem(selected=tab==page,onClick={open(tab)},label={JoblyTabLabel(t.name(tab))},
                         icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
                 }
             }

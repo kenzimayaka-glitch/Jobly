@@ -112,6 +112,23 @@ s=s.replace('            return response.put("publicDiscoverable"', '''         
             if(tab==Desk.ATS)response.put("applications",org.json.JSONArray().put(JSONObject().put("id","demo").put("candidateName","Alex").put("status","SUBMITTED").put("jobTitle","Analyste")).put(JSONObject().put("id","demo2").put("candidateName","Camille").put("status","INTERVIEW").put("jobTitle","Analyste")))
             if(tab==Desk.CAREER)response.put("roadmap",org.json.JSONArray().put(JSONObject().put("title","Portfolio").put("action","CV")).put(JSONObject().put("title","Formation").put("action","SQL")))
             return response.put("publicDiscoverable"''')
+# Only instrumented fixtures are expanded. Do not change the normal regression suite.
+for original, expanded in [
+    ("mutableStateOf(home to false)", "mutableStateOf(Triple(home,false,false))"),
+    ("val (tab,english)=state.value", "val (tab,english,dark)=state.value"),
+    ('AlphaDesignTheme(if(english)"dark" else "light",motion=false)', 'AlphaDesignTheme(if(dark)"dark" else "light",motion=false)'),
+    ("key(tab,english){", "key(tab,english,dark){"),
+    ("for(en in listOf(false,true))for(tab in tabs){",
+     "for(en in listOf(false,true))for(dark in listOf(false,true))for(tab in tabs){"),
+    ("fixture.tab=tab;state.value=tab to en", "fixture.tab=tab;state.value=Triple(tab,en,dark)"),
+    ('+role+if(en)"-en" else "-fr"', '+role+"-"+variant'),
+    ('+if(en)"en-dark" else "fr-light"', '+variant'),
+    ("saveFrame016(routeID.getValue(tab.route)",
+     'val variant=(if(en)"en" else "fr")+(if(dark)"-dark" else "-light")\n            saveFrame016(routeID.getValue(tab.route)'),
+]:
+    if s.count(original) != 1:
+        raise ValueError("DeskRenderTest: incompatible fixture for language/theme coverage")
+    s=s.replace(original, expanded)
 p.write_text(s)
 p=base/'Identity015Test.kt'
 p.write_text(p.read_text().rstrip()[:-1]+'''

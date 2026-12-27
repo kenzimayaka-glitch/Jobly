@@ -71,6 +71,7 @@ internal object JoblyPush {
     private val bindings=PushBindingQueue()
     private fun storage(context:Context)=context.getSharedPreferences("jobly_push",Context.MODE_PRIVATE)
     fun hasConsentFor(context:Context,owner:String)=owner.isNotBlank()&&storage(context).getString("owner","")==owner
+    internal fun devicePrefs(context: Context) = storage(context)
     fun permitted(context:Context)=Build.VERSION.SDK_INT<33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     fun enabled(context:Context)=BuildConfig.JOBLY_FCM_ENABLED && context.packageName=="com.jobly.android" &&
@@ -188,6 +189,16 @@ class JoblyMessagingService:FirebaseMessagingService(){
     override fun onUnregistered(installationId:String){ /* FID may be re-used on the next authenticated opt-in. */ }
 }
 
+internal enum class PhoneAlertState { OFF, RETRY, ACTIVE }
+
+internal fun phoneAlertState(
+    optedIn: Boolean, consent: Boolean, bound: Boolean, permitted: Boolean
+): PhoneAlertState = when {
+    !optedIn || !consent -> PhoneAlertState.OFF
+    !bound || !permitted -> PhoneAlertState.RETRY
+    else -> PhoneAlertState.ACTIVE
+}
+
 @androidx.compose.runtime.Composable
 internal fun JoblyAlertPreferences(session:JoblySession,t:DeskLanguage){
     val context=androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -228,11 +239,50 @@ internal fun JoblyAlertPreferences(session:JoblySession,t:DeskLanguage){
              "recruitment" to t("Recrutement","Recruitment"),"messages" to t("Messages","Messages"),"support" to t("Assistance","Support"),
              "billing" to t("Abonnements et paiements","Billing"),"security" to t("Sécurité","Security"),"events" to t("Événements et formations","Events and training"),
              "community" to t("Communautés","Communities"),"jia" to "J’IA","updates" to t("Mises à jour","Updates"),"other" to t("Autres","Other"))
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            val owner = session.owner
+            val prefs = JoblyPush.devicePrefs(context)
+            fun readState() = phoneAlertState(
+                value.optBoolean("push"), JoblyPush.hasConsentFor(context, owner),
+                prefs.getBoolean("bound", false), JoblyPush.permitted(context)
+            )
+            var phone by androidx.compose.runtime.remember(owner, value) {
+                androidx.compose.runtime.mutableStateOf(readState())
+            }
+            androidx.compose.runtime.DisposableEffect(lifecycle, owner, value) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) phone = readState()
+                }
+                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                    phone = readState()
+                }
+                prefs.registerOnSharedPreferenceChangeListener(listener)
+                lifecycle.addObserver(observer)
+                phone = readState()
+                onDispose {
+                    lifecycle.removeObserver(observer)
+                    prefs.unregisterOnSharedPreferenceChangeListener(listener)
+                }
+            }
+            if (phone == PhoneAlertState.RETRY) {
+                androidx.compose.material3.Text(t("Les alertes sont suspendues sur ce téléphone.", "Alerts are paused on this phone."))
+            }
             androidx.compose.material3.TextButton(enabled=!busy&&JoblyPush.enabled(context),onClick={
-                if(value.optBoolean("push")&&JoblyPush.hasConsentFor(context,session.owner))change("push",false)
+                if (phone == PhoneAlertState.ACTIVE) change("push",false)
                 else if(JoblyPush.permitted(context))change("push",true)
                 else if(Build.VERSION.SDK_INT>=33)permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }){androidx.compose.material3.Text(if(value.optBoolean("push")&&JoblyPush.hasConsentFor(context,session.owner))t("Désactiver les alertes téléphone","Turn off phone alerts") else t("Activer les alertes téléphone","Enable phone alerts"))}
+            }) {
+                androidx.compose.material3.Text(when (phone) {
+                    PhoneAlertState.ACTIVE -> t("Désactiver les alertes téléphone","Turn off phone alerts")
+                    PhoneAlertState.OFF -> t("Activer les alertes téléphone","Enable phone alerts")
+                    PhoneAlertState.RETRY -> t("Réessayer l’activation","Retry activation")
+                })
+            }
+            if (phone == PhoneAlertState.RETRY) {
+                androidx.compose.material3.TextButton(enabled=!busy, onClick={ change("push",false) }) {
+                    androidx.compose.material3.Text(t("Désactiver les alertes téléphone","Turn off phone alerts"))
+                }
+            }
             labels.forEach{(key,label)->androidx.compose.material3.TextButton(enabled=!busy,onClick={change(key,!value.optBoolean(key,true))}){
                 androidx.compose.material3.Text(label+" : "+if(value.optBoolean(key,true))t("Activé","On") else t("Désactivé","Off"))
             }}

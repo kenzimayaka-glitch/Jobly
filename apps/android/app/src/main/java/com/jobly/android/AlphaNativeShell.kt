@@ -158,8 +158,27 @@ internal fun AlphaNativeShell(content: View, navigation: AlphaNativeNavigation, 
     }
 }
 @Composable private fun AlphaTabLabel(tab: AlphaTab, lang: String) {
-    Text(if (lang == "en") tab.en else tab.fr, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+    JoblyTabLabel(if (lang == "en") tab.en else tab.fr)
 }
+// Keep the full string in the semantics tree. A long press reveals it at the user's font size.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun JoblyTabLabel(name: String) {
+    val lines = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(name) } },
+        state = rememberTooltipState()
+    ) {
+        Text(
+            name,
+            maxLines = lines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
 @Composable internal fun AlphaTabIcon(route: String, central: Boolean = false, selected: Boolean = false) {
     if (central) {
         Surface(shape = RoundedCornerShape(10.dp), color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer) {
