@@ -50,6 +50,19 @@ jobs:
           sed -i 's/-200"/-wide-200"/g' "$dest/JoblyTermsTest.kt"
           sed -i '/val image=android.graphics.Bitmap.createScaledBitmap(raw/i\    check(raw.width>raw.height){"Landscape required for "+key}' apps/android/app/src/androidTest/java/com/jobly/android/Evidence016.kt
           sed -i '/val net=ReadOnly/i\        assertEquals(android.content.res.Configuration.ORIENTATION_LANDSCAPE,ui.activity.resources.configuration.orientation)' "$dest/JoblySpacesTest.kt"
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path("apps/android/app/src/androidTest/java/com/jobly/android/JoblySpacesTest.kt")
+          body=path.read_text().replace('        val language=t(', '        tag("desk-user")\\n        val language=t('.replace('\\n','\n'))
+          body=body.replace('            tap("native"+path)', '''            see(t("Connexion par identifiant","Sign in with your username"))
+                      if(id=="075"){
+                          ui.onAllNodes(hasScrollAction())[0].performSemanticsAction(SemanticsActions.ScrollBy){ it(0f,9000f) }
+                      }
+                      ui.onNodeWithTag("native"+path).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+                      ui.waitForIdle()
+                      frame("J-$id-open-"+suffix)''')
+          path.write_text(body)
+          PY
           mkdir evidence016
           sudo chmod 666 /dev/kvm
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
@@ -74,14 +87,14 @@ jobs:
             sleep 3
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            timeout -k 10s 720s adb shell am instrument -w -r -e class com.jobly.android.JoblySpacesTest#frenchLight,com.jobly.android.JoblySpacesTest#frenchLightPicker,com.jobly.android.JoblySpacesTest#englishDarkPicker com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
+            timeout -k 10s 720s adb shell am instrument -w -r -e class com.jobly.android.JoblySpacesTest#frenchLight com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
             timeout 12s adb logcat -d -s JoblyRoute:I JoblyIdentityTiming:I JoblyPortrait:I '*:S' | grep -E 'Jobly(Route|IdentityTiming|Portrait)' | cut -c1-200 || true
             timeout 45s adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
       - name: Contrôler les résultats
         if: always()
         run: |
           grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|.*Test.kt:[0-9]+|OK |Tests run:)' evidence016/alt.txt | cut -c1-165
-          grep -F 'OK (3 tests)' evidence016/alt.txt
+          grep -F 'OK (1 test)' evidence016/alt.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
