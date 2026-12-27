@@ -176,7 +176,7 @@ internal class DeskLanguage(val english:Boolean){
                     Text(spaces[access]?:t("Choisir un espace","Choose workspace"))
                 }
                 if(selector)AlertDialog(onDismissRequest={selector=false},title={Text(t("Choisir un espace","Choose workspace"))},
-                    text={Column{
+                    text={Column(Modifier.verticalScroll(rememberScrollState())){
                         (spaces+("" to t("Selon mon compte","Use my account role"))).forEach{(key,label)->
                             TextButton(onClick={secret="";access=key;selector=false;error=""}){Text(label)}
                         }
