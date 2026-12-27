@@ -222,7 +222,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
         val back:()->Unit={if(selected==Desk.INST_MOB)selected=Desk.INSTITUTE else leave=true}
-        BackHandler{back()}
+        BackHandler(enabled=selected==Desk.INSTITUTE){back()}
         if(leave)AlertDialog(onDismissRequest={leave=false},title={Text(t("Fermer cette session ?","End this session?"))},
             confirmButton={Button(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
             dismissButton={TextButton(onClick={leave=false}){Text(t("Annuler","Cancel"))}})
@@ -232,7 +232,10 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 TextButton(onClick=language){Text(t("English","Français"))}
             }
             Text(t.name(selected),Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.headlineSmall)
-            key(selected){DeskContent(session,t,selected,{if(it==Desk.INST_MOB)selected=it},{logout(true)})}
+            val stack=if(selected==Desk.INSTITUTE) listOf(selected) else listOf(Desk.INSTITUTE,selected)
+            WorkspaceNavigation(stack,back){destination->
+                DeskContent(session,t,destination,{if(it==Desk.INST_MOB)selected=it},{logout(true)})
+            }
         }
         return
     }
@@ -261,7 +264,6 @@ private val LocalJobPosting = compositionLocalOf { "" }
     })}
     val page=history.last()
     LaunchedEffect(page){if(page!=Desk.SHARE_JOB)pendingPosting=""}
-    var menu by remember{mutableStateOf(false)}
     var dashboard by remember{mutableStateOf(home==Desk.HOME)}
     var switchSpace by remember{mutableStateOf(false)}
     var confirmExit by remember{mutableStateOf(false)}
@@ -271,59 +273,63 @@ private val LocalJobPosting = compositionLocalOf { "" }
             history=if(prior<0)history+next else history.take(prior+1)
         }
     }
-    BackHandler{if(history.size>1)history=history.dropLast(1) else confirmExit=true}
+    val back:()->Unit={if(history.size>1)history=history.dropLast(1) else confirmExit=true}
+    BackHandler(enabled=history.size==1){back()}
     if(switchSpace)AlertDialog(onDismissRequest={switchSpace=false},title={Text(t("Fermer cette session et choisir un autre espace ?","End this session and choose another workspace?"))},
         confirmButton={Button(onClick={logout(false)}){Text(t("Changer de compte","Switch account"))}},
         dismissButton={TextButton(onClick={switchSpace=false}){Text(t("Annuler","Cancel"))}})
     if(confirmExit)AlertDialog(onDismissRequest={confirmExit=false}, title={Text(t("Fermer cette session ?","End this session?"))},
         confirmButton={TextButton(onClick={logout(false)}){Text(t("Déconnexion","Sign out"))}},
         dismissButton={TextButton(onClick={confirmExit=false}){Text(t("Annuler","Cancel"))}})
-    if(page==Desk.HOME && dashboard){
-        CompositionLocalProvider(LocalJobFeed provides feed){
-            DirectTalent(session,t,routes,open,{dashboard=false},{switchSpace=true},{logout(true)})
+    WorkspaceNavigation(history,back){page->
+        if(page==Desk.HOME && dashboard){
+            CompositionLocalProvider(LocalJobFeed provides feed){
+                DirectTalent(session,t,routes,open,{dashboard=false},{switchSpace=true},{logout(true)})
+            }
+            return@WorkspaceNavigation
         }
-        return
-    }
-    val config=androidx.compose.ui.platform.LocalConfiguration.current
-    val rail=config.screenWidthDp>=720 && config.screenHeightDp>=520 && config.fontScale<=1.35f
-    Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
-        topBar={
-            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
-                Text(t.name(page),Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.headlineSmall)
-                Box{
-                    TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
-                    DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                        DropdownMenuItem(text={Text(t("Changer d’espace","Switch workspace"))},onClick={menu=false;switchSpace=true})
-                        if(home==Desk.HOME)DropdownMenuItem(text={Text(t("Accueil Talent","Talent home"))},onClick={menu=false;dashboard=true;open(home)})
-                        routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
-                        HorizontalDivider()
-                        DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
-                        DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})
+        var menu by remember{mutableStateOf(false)}
+        val config=androidx.compose.ui.platform.LocalConfiguration.current
+        val rail=config.screenWidthDp>=720 && config.screenHeightDp>=520 && config.fontScale<=1.35f
+        Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
+            topBar={
+                Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
+                    Text(t.name(page),Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+                    Box{
+                        TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
+                        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                            DropdownMenuItem(text={Text(t("Changer d’espace","Switch workspace"))},onClick={menu=false;switchSpace=true})
+                            if(home==Desk.HOME)DropdownMenuItem(text={Text(t("Accueil Talent","Talent home"))},onClick={menu=false;dashboard=true;open(home)})
+                            routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
+                            HorizontalDivider()
+                            DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
+                            DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})
+                        }
                     }
                 }
-            }
-        },bottomBar={
-            if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
-                routes.take(5).forEachIndexed{i,tab->
-                    NavigationBarItem(selected=tab==page,onClick={open(tab)},label={JoblyTabLabel(t.name(tab))},
-                        icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
+            },bottomBar={
+                if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
+                    routes.take(5).forEachIndexed{i,tab->
+                        NavigationBarItem(selected=tab==page,onClick={open(tab)},label={JoblyTabLabel(t.name(tab))},
+                            icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
+                    }
                 }
-            }
-        }){padding->
-        Row(Modifier.fillMaxSize().padding(padding)){
-            if(rail)NavigationRail(Modifier.width(124.dp).verticalScroll(rememberScrollState()),windowInsets=WindowInsets(0,0,0,0)){
-                routes.take(5).forEachIndexed{i,tab->
-                    NavigationRailItem(selected=page==tab,onClick={open(tab)},
-                        label={Text(t.name(tab),textAlign=androidx.compose.ui.text.style.TextAlign.Center)},
-                        icon={AlphaTabIcon(tab.route,i==2,page==tab)})
+            }){padding->
+            Row(Modifier.fillMaxSize().padding(padding)){
+                if(rail)NavigationRail(Modifier.width(124.dp).verticalScroll(rememberScrollState()),windowInsets=WindowInsets(0,0,0,0)){
+                    routes.take(5).forEachIndexed{i,tab->
+                        NavigationRailItem(selected=page==tab,onClick={open(tab)},
+                            label={Text(t.name(tab),textAlign=androidx.compose.ui.text.style.TextAlign.Center)},
+                            icon={AlphaTabIcon(tab.route,i==2,page==tab)})
+                    }
                 }
-            }
-            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()){
-            key(page){
-                if(page==home)DeskHome(session,t,routes,open)
-                else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
-                    DeskContent(session,t,page,open){logout(true)}
-                }
+                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()){
+                Column(Modifier.fillMaxSize()){
+                    if(page==home)DeskHome(session,t,routes,open)
+                    else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
+                        DeskContent(session,t,page,open){logout(true)}
+                    }
+                    }
                 }
             }
         }

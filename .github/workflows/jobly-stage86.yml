@@ -1,0 +1,84 @@
+name: Jobly • stage86
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-stage86.yml', 'scripts/release/stage86/**']
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Préparer les tests à données fictives
+        run: |
+          # Visibility only, in the transient working copy. No change to a function body.
+          python3 - <<'PY'
+          from pathlib import Path
+          base=Path("apps/android/app/src/main/java/com/jobly/android")
+          for file,names in {
+            "JoblyDeskActivity.kt":["EventInfo","CommunityInfo","ManagedAccount","DeskDetail","ProfileDetails","OfferLink","DetailOffer","JobForm"],
+            "DirectTools.kt":["PublishEvent"]
+          }.items():
+              path=base/file
+              body=path.read_text()
+              for name in names:
+                  private="@Composable private fun "+name+"("
+                  public="@Composable internal fun "+name+"("
+                  assert body.count(private)==1, name
+                  body=body.replace(private,public)
+              path.write_text(body)
+          PY
+          cp scripts/release/details/*DoorsTest.kt scripts/release/entry/JoblyEntrySurfaceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          cp scripts/release/identity015/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          python3 scripts/release/render016/capture.py
+          sed -i 's/private class ReadOnly/internal class ReadOnly/' apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt
+          cp scripts/release/stage86/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          mkdir evidence016
+          sudo chmod 666 /dev/kvm
+          gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          target: default
+          disable-animations: false
+          script: |
+            adb shell am wait-for-broadcast-idle
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell wm dismiss-keyguard
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 1
+            sleep 3
+            adb install -t apps/android/app/build/outputs/apk/debug/*.apk
+            adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
+            timeout -k 10s 720s adb shell am instrument -w -r -e class com.jobly.android.JoblyWorkspaceNavigationTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
+            timeout 12s adb logcat -d -s JoblyRoute:I JoblyIdentityTiming:I JoblyPortrait:I '*:S' | grep -E 'Jobly(Route|IdentityTiming|Portrait)' | cut -c1-200 || true
+            timeout 45s adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
+      - name: Contrôler les résultats
+        if: always()
+        run: |
+          grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|.*Test.kt:[0-9]+|OK |Tests run:)' evidence016/alt.txt | cut -c1-165
+          grep -F 'OK (4 tests)' evidence016/alt.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Jobly-stage86
+          path: evidence016/files/screens016/*.jpg
+          retention-days: 1
