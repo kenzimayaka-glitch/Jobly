@@ -37,7 +37,7 @@ class JoblyProofStatesTest {
                 return NativeRecoveryReply(200,JSONObject().put("verified",true).put("identifier","JB-TEST"))
             }
         }
-        ui.setContent{AlphaDesignTheme("light",motion=false){NativeActivationScreen(gateway,false,{},{})}}
+        ui.setContent{AlphaDesignTheme("dark",motion=false){NativeActivationScreen(gateway,false,{},{})}}
         tap("activation-submit-code")
         assertEquals(0,calls)
         frame("J-025-empty")
@@ -54,7 +54,7 @@ class JoblyProofStatesTest {
 
     @Test fun publicPass(){
         val state=mutableStateOf<PublicPassResult>(PublicPassResult.Loading)
-        ui.setContent{AlphaDesignTheme("light",motion=false){
+        ui.setContent{AlphaDesignTheme("dark",motion=false){
             PublicPassDetails("/pass/JOBLY-MOB-"+"a".repeat(32),state.value,DeskLanguage(true),{
                 state.value=PublicPassResult.Valid(1)
             },{})
@@ -92,7 +92,7 @@ class JoblyProofStatesTest {
                 return JSONObject("""{"userId":"new","hasUsername":true,"needsSetup":false}""")
             }
         }
-        ui.setContent{AlphaDesignTheme("dark",motion=false){JoinJobly(fr,io){}}}
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoinJobly(fr,io){}}}
         fill("native-signup-email","demo@example.org")
         ui.onNodeWithText("Recevoir mon code").assertIsNotEnabled()
 
@@ -145,7 +145,7 @@ class JoblyProofStatesTest {
                 return NativeRecoveryReply(200,JSONObject().put("message","ok").put("verified",true).put("changed",true).put("revocationConfirmed",false))
             }
         }
-        ui.setContent{AlphaDesignTheme("dark",motion=false){NativeRecoveryScreen(gateway,false,{},{},presentation=NativeIdentityPresentation(language="fr"))}}
+        ui.setContent{AlphaDesignTheme("light",motion=false){NativeRecoveryScreen(gateway,false,{},{},presentation=NativeIdentityPresentation(language="fr"))}}
         tap("recovery-submit-request")
         assertEquals(0,calls)
         frame("J-027-empty")

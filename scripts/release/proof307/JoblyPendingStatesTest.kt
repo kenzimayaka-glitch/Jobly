@@ -58,7 +58,7 @@ class JoblyPendingStatesTest {
     private fun pending(id:String){
         val matcher=SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo)
         ui.waitUntil(12000){ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()}
-        ui.onAllNodes(matcher)[0].performScrollTo().assertIsDisplayed()
+        ui.onAllNodes(matcher)[0].assertIsDisplayed()
         saveFrame016("J-$id-busy")
         gate.complete(Unit)
     }
