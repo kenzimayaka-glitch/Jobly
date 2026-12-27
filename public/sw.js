@@ -1,4 +1,4 @@
-const CACHE = "jobly-pwa-v7";
+const CACHE = "jobly-pwa-v8";
 const APP_SHELL = [
   "/",
   "/offline",

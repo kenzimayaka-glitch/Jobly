@@ -90,6 +90,10 @@ for(const [width,height] of widths){
    await verify(route+"-"+width,async()=>{
      await page.goto(origin+"/"+route,{waitUntil:"domcontentloaded"});
      await layout(route.replace("/","-"),"main h1");
+     if(route==="offline"){
+       const colour=await page.locator('.jobly-offline a[href="/settings"]').last().evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+       assert.deepEqual(colour,["rgb(8, 27, 51)","rgb(255, 214, 10)"]);
+     }
      if(route==="download")assert.equal(await page.locator(".jobly-apk").getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk");
    });
  }
@@ -143,7 +147,7 @@ await verify("pwa",async()=>{
   await page.waitForFunction(()=>navigator.serviceWorker.controller!=null);
   const m=await page.evaluate(async()=>await (await fetch("/manifest.webmanifest")).json());
   assert.equal(m.id,"/");assert.equal(m.display,"standalone");assert.equal(m.icons.length,4);
-  const keys=await page.evaluate(async()=>{let c=await caches.open("jobly-pwa-v7");return (await c.keys()).map(k=>new URL(k.url).pathname)});
+  const keys=await page.evaluate(async()=>{let c=await caches.open("jobly-pwa-v8");return (await c.keys()).map(k=>new URL(k.url).pathname)});
   assert.ok(keys.includes("/offline"),"missing offline HTML");
   assert.ok(!keys.some(k=>/^\/(api|auth)\//.test(k)));
   for(const i of m.icons) assert.ok(keys.includes(i.src),i.src);

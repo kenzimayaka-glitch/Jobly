@@ -206,3 +206,7 @@ html[data-theme=dark] :is(.jobly-quick button,.jobly-fit,.jobly-institution arti
 .jobly-entry .jobly-entry-language-option{min-height:48px}
 @media(max-width:389px){.jobly-entry .jobly-entry-language{display:grid;grid-template-columns:repeat(3,minmax(48px,1fr));flex:1}.jobly-entry .jobly-entry-language-option{min-width:48px}}
 .jobly-entry h1[tabindex="-1"]:focus,.jobly-auth-step h1[tabindex="-1"]:focus{outline:none}
+
+html[data-theme] body main.jobly-offline a[href]{color:var(--link)!important}
+html[data-theme] body main.jobly-offline :is(a,button):is([class~="bg-[#FFD60A]"],[class~="bg-[#FFD600]"]){color:#081b33!important;background:#ffd60a!important}
+html[data-theme] body main.jobly-offline img[alt="JOBLY"]{background:#fff!important;border-radius:6px}
