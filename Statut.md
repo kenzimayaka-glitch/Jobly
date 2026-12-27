@@ -1,3 +1,48 @@
+# Jobly Android · Qualification ciblée du 27 décembre 2026
+
+**Diffusion suspendue.** Aucun APK issu de cette révision. La branche `qa/jobly-native-final-e575860` part de [la continuité commerciale e5758609](https://github.com/kenzimayaka-glitch/Jobly/commit/e5758609716f42175e562bd2019c4984e94e4f0e). Le chantier antérieur de récupération reste intact. La révision Android [d90ebbb5](https://github.com/kenzimayaka-glitch/Jobly/commit/d90ebbb5bdb2732580bf55bd9a3b39382b8e76c1) modifie les cinq onglets, les commandes des alertes et la collecte des rendus. Le commit [a6e3d889](https://github.com/kenzimayaka-glitch/Jobly/commit/a6e3d8892487baef509e2cd3df1f51e234abccdc) ajoute uniquement la recette voisine.
+
+## Ce que prouvent les Actions Jobly
+
+Les sept campagnes déclenchées sur [0b679faa](https://github.com/kenzimayaka-glitch/Jobly/commit/0b679faaf8a5251ceae0d11393fe6966cb73a136) ont réussi. Contrôle des statuts GitHub et des jobs de [non-régression](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51970955923) et de [rendu](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51970955980). Les trois jobs de [signature et publication](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51972040703) sur `5cc121d6a9ec57521281699dd7d983217fa39e1a` ont réussi. Ces preuves concernent uniquement la 0.1.6 (7). Le lanceur ponctuel a été retiré au commit suivant. Certificat SHA-256 attendu dans ce lanceur et le [registre R06](docs/design/JOBLY-R06-20261226.md) `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`. Aucun accès à la clé. Versions et éditions inchangées.
+
+D’après la continuité précédente, Vercel `a4dcb6c3`, ai-core v11 et les migrations `20261226075605` et `20261226075609` sont acquis. Aucun redéploiement, aucune migration rejouée et aucune vérification en production durant cette reprise.
+
+## Qualification Android ciblée
+
+Le [registre du 27 décembre](docs/design/JOBLY-117-e575.tsv) lie chaque destination à ses tests et aux empreintes des rendus dans le même ordre que les fichiers. Les archives de cette passe sont temporaires. Les données sont fictives et l’émulateur est hors ligne.
+
+| Contrôle | Preuve et portée |
+|---|---|
+| [Rendus et commandes](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52083216932) | 51 scénarios de rendu et quatre tests supplémentaires. Les cinq onglets ont été exercés à 320 dp et 200 % de texte en français clair et anglais sombre, avec contrôles de sélection et de dimensions minimales. Les deux tests d’état des alertes couvrent le consentement, la liaison et la permission. Le comportement des infobulles sous TalkBack reste à observer. |
+| [Régression ciblée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52083620860) | 9 tests réussis sur la navigation principale, l’accueil Talent et le retrait des alertes, dont le retour tardif après révocation. La modification du banc de capture a aussi déclenché [une répétition automatique](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52084436186), exclue du total. Aucun envoi à un utilisateur. |
+| [Captures des profils](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52084436179) | 3/3 sur Android 15. Les nouvelles captures montrent respectivement Recruiter, Institution et Partner, mot de passe effacé. Archive `17965648900`, SHA-256 `963fd09abd8fccbbad63ea2873454e2e607b0db97551a3ebe1a1277b8cb545ef`. |
+
+L’archive initiale `17965647837`, SHA-256 `c9c7a04333a6280f4dbf7cc528bd46056f16942cfa93c06ed64940ac82407e14`, contient 442 JPEG décodés. Les planches ont été examinées par langue et par thème. Les 86 destinations de menu représentent 102 combinaisons de rôle et de destination, chacune rendue en français et en anglais, en clair et en sombre, soit 408 images. Les 34 autres images portent sur des parcours particuliers ou des vues supplémentaires. Plusieurs états restreints, listes vides et réponses hors réseau n’établissent pas le résultat attendu avec des comptes actifs.
+
+Les captures initiales J-060, J-065 et J-086 ont été écartées parce qu’un dialogue du lanceur Android Quickstep masquait le sélecteur. [Révision du banc](https://github.com/kenzimayaka-glitch/Jobly/commit/79be006c22e66d36f51283d32e8ae25d399279da) pour saisir uniquement la fenêtre de l’application après le choix et le contrôle de l’effacement du mot de passe. Aucun changement de code applicatif entre ces campagnes.
+
+## Relecture des références de mouvement
+
+Revue par échantillonnage de 254 images extraites des 24 vidéos du [registre](docs/design/JOBLY-BULKS-20261224.md), rapprochées de leurs préfixes SHA-256. Dix images supplémentaires de la boucle de sept secondes montrent trois compositions sombres avec touches jaunes. Ces observations guident les contrôles. Elles ne prouvent ni les durées ni la fluidité de Jobly.
+
+| Références | Comportements à vérifier sur Android |
+|---|---|
+| 01, 02 | Offres. Grille stable pendant le chargement, calques d’aperçu, favori rempli après confirmation, recherche déployée, menu ancré et bouton de progression. |
+| 03, 04, 05 | Accès et édition. Aligner les cases OTP, réserver la convergence au succès, rendre le balayage réversible, associer la disparition d’une ligne à sa suppression confirmée. |
+| 06, 07, 08 | Profil stable au retour, thème conservé, carte avec fiche basse et jalons. Distinguer les cinq onglets, les segments locaux et la pile de détail. |
+| 09, 10 | Sur petit écran, adapter les colonnes ATS et conserver le lien entre les rappels et leur calendrier. |
+| 11, 12, 15 | Pass et justificatifs. Conserver le contexte de lecture lors du scan. Afficher le récapitulatif avant QR et garder le reçu accessible au retour. |
+| 13, 14, 16 | Carrière. Donner un libellé à chaque compteur, anneau et courbe. Maintenir le sujet pendant les transitions avec un titre court. |
+| 17, 18 | Relances et missions. Distinguer l’intention d’envoyer du consentement, puis du résultat. Préserver les saisies entre scan, formulaire, carte et rédaction. |
+| 19, 20, 21 | Profil et portfolio. Vérifier contraste, rapport entre portrait et texte, stabilité de l’action et accès à l’agenda. |
+| 22, 23, 24 | Justificatif de parcours, agrandissement de la photo puis retour à la liste filtrée, quantités et suivi liés aux événements reçus. Aucun ajout de NFC sans prise en charge métier. |
+
+## Réserves de lancement
+
+Le [registre des réserves](docs/design/JOBLY-REPRISE-20261226.md) doit être lu avec les mises à jour R06 et R10 ci-dessous. Restent à documenter l’activation hébergée R01, le cycle d’offre R02, la réception et le retrait sur compte pilote R03, les droits intersessions et les mentions approuvées R04, les circuits marchands autorisés R06, les consentements et fournisseurs Gmail et J’IA R07 et la couverture visuelle et fonctionnelle R08. Confirmer la compatibilité commerciale de l’hébergement existant avant ouverture. R11 reste indépendant des travaux internes. Aucun paiement, envoi ni changement d’accès.
+
+---
 # Jobly Android 0.1.6 (7) · 26 décembre 2026
 
 [Audit des 117 destinations et planches Android](docs/design/JOBLY-117-016.md) · [Contrôles et publication](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/51972040703) · Sources `0b679faa`.
