@@ -52,8 +52,9 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           target: default
-          disable-animations: true
+          disable-animations: false
           script: |
             adb shell am wait-for-broadcast-idle
             adb shell input keyevent KEYCODE_WAKEUP
@@ -64,7 +65,7 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyDirectStatesTest,com.jobly.android.JoblyCoachStatesTest,com.jobly.android.JoblyEditStatesTest,com.jobly.android.JoblyAccessStatesTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt
+            timeout -k 10s 290s adb shell am instrument -w -r -e class com.jobly.android.JoblyDirectStatesTest,com.jobly.android.JoblyCoachStatesTest,com.jobly.android.JoblyEditStatesTest,com.jobly.android.JoblyAccessStatesTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
             adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
       - name: Contrôler les résultats
         if: always()

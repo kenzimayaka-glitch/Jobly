@@ -28,7 +28,7 @@ class JoblyDirectStatesTest {
             }
         })
         runBlocking{session.login("fixture","local")}
-        ui.setContent{AlphaDesignTheme("dark",motion=false){
+        ui.setContent{AlphaDesignTheme("light",motion=false){
             DeskContent(session,DeskLanguage(true),page,{fail()},{fail()})
         }}
         ui.waitUntil(12000){ui.onAllNodesWithTag("ready"+page.route).fetchSemanticsNodes().isNotEmpty()}
@@ -110,7 +110,7 @@ class JoblyDirectStatesTest {
             }
         })
         runBlocking{session.login("fixture","local")}
-        ui.setContent{AlphaDesignTheme("light",motion=false){
+        ui.setContent{AlphaDesignTheme("dark",motion=false){
             DeskContent(session,DeskLanguage(true),page,{fail()},{fail()})
         }}
         see(if(page==Desk.PROVIDER)"Operations require" else "Unavailable")

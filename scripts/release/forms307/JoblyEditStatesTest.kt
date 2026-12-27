@@ -60,7 +60,9 @@ class JoblyEditStatesTest {
     private fun loading(id:String){
         val progress=SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
         ui.waitUntil(10000){ui.onAllNodes(progress).fetchSemanticsNodes().isNotEmpty()}
-        ui.onNode(progress).performScrollTo().assertIsDisplayed()
+        val node=ui.onNode(progress)
+        if(!node.isDisplayed())node.performScrollTo()
+        node.assertIsDisplayed()
         saveFrame016(id)
     }
     @Test fun j100EditRetainsTextAndChannelAcrossRefusalAndDisconnect(){

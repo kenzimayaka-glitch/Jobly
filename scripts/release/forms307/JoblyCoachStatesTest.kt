@@ -48,7 +48,7 @@ class JoblyCoachStatesTest {
         val button = "Demander à J’IA"
         val response = "Réponse de recette locale"
         ui.setContent {
-            AlphaDesignTheme("light", motion = false) {
+            AlphaDesignTheme("dark", motion = false) {
                 Surface(Modifier.fillMaxSize()) {
                     if (mounted.value) DeskContent(session, lang, page, {}, { error("Session expired") })
                 }
