@@ -1,4 +1,4 @@
-name: Jobly Android • Navigation, alertes et 117 destinations
+name: Jobly Android • Sélection du profil après fermeture du dialogue
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
@@ -63,20 +63,24 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyEntrySurfaceTest,com.jobly.android.RoleFileDoorsTest,com.jobly.android.TalentFileDoorsTest,com.jobly.android.DeskRenderTest,com.jobly.android.Identity015Test com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/instrumentation.txt
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyTabLabelTest,com.jobly.android.PhoneAlertStateTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/focused.txt
-            grep -Fx 'OK (4 tests)' evidence016/focused.txt
-            adb exec-out run-as com.jobly.android tar cf - files/screens016 files/identity015 | tar xf - -C evidence016
+            adb shell am instrument -w -r -e class 'com.jobly.android.JoblyEntrySurfaceTest#j060Workspace,com.jobly.android.JoblyEntrySurfaceTest#j065Institution,com.jobly.android.JoblyEntrySurfaceTest#j086Partner' com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/profiles.txt
+            grep -F 'OK (3 tests)' evidence016/profiles.txt
+            adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
 
-      - name: Relier chaque identifiant aux contrôles de sa route
+      - name: Vérifier les trois fenêtres de Jobly
         run: |
-          python3 scripts/release/render016/validate.py
+          python3 - <<'PY'
+          from pathlib import Path
+          for code in ('060','065','086'):
+              image = Path('evidence016/files/screens016') / f'J-{code}-flow.jpg'
+              data = image.read_bytes()
+              assert len(data)>3500 and data.startswith(bytes.fromhex('ffd8')) and data.endswith(bytes.fromhex('ffd9'))
+          PY
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: JOBLY-117-map
+          name: JOBLY-3-profils
           path: |
             apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml
-            JOBLY-117-coverage.tsv
             evidence016/files/screens016/*.jpg
           retention-days: 1

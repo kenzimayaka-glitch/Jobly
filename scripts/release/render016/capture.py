@@ -14,10 +14,7 @@ internal fun saveFrame016(key:String){
     val dev=InstrumentationRegistry.getInstrumentation()
     android.os.SystemClock.sleep(230)
     // Read the test activity's own window, not another process layered over it.
-    // The three workspace dialogs live in separate windows, so use the display for them.
-    val raw=if(key.take(5) in listOf("J-060","J-065","J-086")){
-        checkNotNull(dev.uiAutomation.takeScreenshot())
-    }else {
+    val raw=run {
         val ready=java.util.concurrent.CountDownLatch(1)
         var image:android.graphics.Bitmap?=null
         var result=-1
@@ -93,7 +90,7 @@ s=s.replace('    @org.junit.After fun recordState(){','''    private var recorde
     }
     @org.junit.After fun recordState(){
         if(recorded)return''')
-for mark in ['ui.onNodeWithText("← Back to JOBLY")','ui.onNodeWithTag("native-signup-close")','ui.onNodeWithText("Back").performClick()', 'ui.onNodeWithText(label).performClick()', 'ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(input)']:
+for mark in ['ui.onNodeWithText("← Back to JOBLY")','ui.onNodeWithTag("native-signup-close")','ui.onNodeWithText("Back").performClick()', 'ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(input)']:
     s=s.replace('        '+mark,'        captureHere()\n        '+mark)
 p.write_text(s)
 p=base/'DeskRenderTest.kt'
