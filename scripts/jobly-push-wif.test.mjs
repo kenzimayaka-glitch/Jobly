@@ -149,6 +149,7 @@ for(const fault of ["refused","invalid","network","denied","expired"]){
 
 const validationSecret = "test-only-r03-validation-credential";
 const validationEnv = {
+  JOBLY_FCM_VALIDATION_STARTED_AT: new Date().toISOString(),
   JOBLY_NOTIFICATIONS_ENABLED: "false",
   JOBLY_FCM_WIF_PROJECT_ID: "jobly-276db",
   JOBLY_FCM_WIF_PROJECT_NUMBER: "158734275847",
@@ -207,3 +208,17 @@ for (const fault of ["refused","denied","expired","fcm-denied","foreign"]) {
     assert.equal(await response.text(), "");
   });
 }
+
+test("R03 remains closed outside an explicit one-hour window despite a valid credential", async t => {
+  const {events} = setup(t, validationEnv);
+  for (const start of [undefined, "", "not-a-date", new Date(Date.now()-3600000).toISOString(),
+      new Date(Date.now()+60000).toISOString(), new Date().toISOString().slice(0,-1)]) {
+    if (start === undefined) delete process.env.JOBLY_FCM_VALIDATION_STARTED_AT;
+    else process.env.JOBLY_FCM_VALIDATION_STARTED_AT = start;
+    const response = await validate();
+    assert.equal(response.status,404);
+    assert.equal(response.headers.get("cache-control"),"no-store");
+    assert.equal(await response.text(),"");
+  }
+  assert.deepEqual(events,[]);
+});

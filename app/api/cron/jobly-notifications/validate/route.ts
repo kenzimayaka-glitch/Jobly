@@ -11,6 +11,12 @@ function empty(status: number) {
 
 // Separate, opt-in credential. Never distribute the queue processor's cron token.
 export async function POST(req: Request) {
+  // A retained credential must never reopen the diagnostic endpoint on redeploy.
+  const start = process.env.JOBLY_FCM_VALIDATION_STARTED_AT ?? "";
+  const since = Date.parse(start);
+  const elapsed = Date.now() - since;
+  if (!Number.isFinite(since) || new Date(since).toISOString() !== start ||
+      elapsed < 0 || elapsed >= 60 * 60 * 1000) return empty(404);
   const secret = process.env.JOBLY_FCM_VALIDATION_SECRET;
   if (!secret || !/^[A-Za-z0-9_-]{32,128}$/.test(secret) ||
       secret === process.env.CRON_SECRET || secret === process.env.JOBLY_NOTIFICATIONS_CRON_SECRET) return empty(404);
