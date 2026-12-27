@@ -40,6 +40,9 @@ jobs:
               path.write_text(body)
           PY
           cp scripts/release/details/*DoorsTest.kt scripts/release/entry/JoblyEntrySurfaceTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          cp scripts/release/identity015/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
+          python3 scripts/release/render016/capture.py
+          sed -i 's/private class ReadOnly/internal class ReadOnly/' apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt
           python3 - <<'PY'
           from pathlib import Path
           p=Path("apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt")
@@ -53,9 +56,6 @@ jobs:
           assert '2f)){' in source and 'continue' in source and '-200' in source
           p.write_text(source)
           PY
-          python3 scripts/release/render016/capture.py
-          sed -i 's/private class ReadOnly/internal class ReadOnly/' apps/android/app/src/androidTest/java/com/jobly/android/DeskRenderTest.kt
-          cp scripts/release/large5/*.kt apps/android/app/src/androidTest/java/com/jobly/android/
           mkdir evidence016
           sudo chmod 666 /dev/kvm
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
