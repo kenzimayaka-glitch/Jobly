@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -140,6 +142,8 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     val enrollment=remember(transport){Enrolment(transport)}
     val scope=rememberCoroutineScope()
     val focus=androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard=androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val finishInput=KeyboardActions(onDone={focus.clearFocus(force=true);keyboard?.hide()})
     var email by remember{mutableStateOf("")}
     var referral by remember{mutableStateOf(initialReferral)}
     var otp by remember{mutableStateOf("")}
@@ -187,10 +191,10 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                 val validEmail=signupEmail(email)!=null
                 OutlinedTextField(email,{email=it;issue=""},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
                     label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy,
-                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next),
                     isError=email.isNotBlank() && !validEmail,
                     supportingText={if(email.isNotBlank() && !validEmail)Text(t("Vérifiez votre adresse e-mail.","Check your email address."))})
-                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
+                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-referral"),singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),keyboardActions=finishInput,label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-signup-consent")
                     .toggleable(value=consent,enabled=!busy,role=Role.Checkbox,onValueChange={consent=it}),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
@@ -204,16 +208,16 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             1->{
                 Text(email)
-                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-proof"),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
                 ProofProgress(otp)
                 Text(t("Saisissez les 6 à 10 chiffres reçus par e-mail ou collez le lien de confirmation.",
                     "Enter the 6–10 digits from the email or paste the confirmation link."),style=MaterialTheme.typography.bodySmall)
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
-                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next),isError=password.isNotEmpty() && !NativeRecoveryContract.password(password))
+                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),keyboardActions=finishInput,isError=confirmation.isNotEmpty() && confirmation!=password)
                 if (password.isNotEmpty() && !NativeRecoveryContract.password(password))
-                    Text(t("Utilisez de 8 à 64 caractères, dans la limite de 72 octets.","Use 8 to 64 characters, up to 72 bytes."),color=MaterialTheme.colorScheme.error)
+                    Text(t("Utilisez de 8 à 64 caractères, dans la limite de 72 octets.","Use 8 to 64 characters, up to 72 bytes."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 if (confirmation.isNotEmpty() && confirmation != password)
-                    Text(t("Les mots de passe diffèrent.","Passwords do not match."),color=MaterialTheme.colorScheme.error)
+                    Text(t("Les mots de passe diffèrent.","Passwords do not match."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     try{enrollment.confirm(otp,password,referral,consent);stage=2}
@@ -231,6 +235,10 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                         fields[key]=it.take(100)
                         issue=""
                     },Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-$key"),label={Text(label)},enabled=!busy,singleLine=true,
+                        keyboardOptions=KeyboardOptions(
+                            keyboardType=if(key=="phone") KeyboardType.Phone else KeyboardType.Text,
+                            imeAction=if(key=="username") ImeAction.Done else ImeAction.Next
+                        ),keyboardActions=finishInput,
                         isError=key=="username" && username.isNotEmpty() && !validName)
                 }
                 if(!validName)Text(t(

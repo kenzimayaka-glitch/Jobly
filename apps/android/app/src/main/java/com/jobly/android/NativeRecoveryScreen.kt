@@ -122,11 +122,15 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val finishInput = KeyboardActions(onDone = { focusManager.clearFocus(force = true); keyboard?.hide() })
     val stageScroll = key(stage) { rememberScrollState() }
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
     BackHandler { if (!busy) onClose() }
     fun submit(action: String) {
         if (busy || !presentation.enabled) return
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        visible = false
         val payload = JSONObject().put("action", action)
         when (action) {
             "request" -> {
@@ -148,9 +152,6 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             }
             else -> return
         }
-        // Release the previous field before changing stage or opening another input.
-        focusManager.clearFocus(force = true)
-        keyboard?.hide()
         busy = true; message = ""
         scope.launch {
             try {
@@ -205,7 +206,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                             RadioButton(mode == "identifier", { mode = "identifier"; identifier = "" }, enabled = !busy)
                             Text(t("Identifiant oublié","Forgot identifier"))
                         }
-                        if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true)
+                        if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                         OutlinedTextField(
                             email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"),
                             enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true,
@@ -224,14 +225,14 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                             Text(if(useLink)t("Utiliser le code","Use a code") else t("Utiliser un lien de récupération","Use a recovery link"))
                         }
                         if(allowLink && useLink)
-                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation())
-                        else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation(), keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done), keyboardActions=finishInput)
+                        else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done), keyboardActions = finishInput)
                         if(!useLink || !allowLink) ProofProgress(code)
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
                     "reset" -> {
-                        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("recovery-password"), enabled = !busy, label = { Text(t("Nouveau mot de passe","New password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                        OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("recovery-confirmation"), enabled = !busy, label = { Text(t("Confirmer le mot de passe","Confirm password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("recovery-password"), enabled = !busy, label = { Text(t("Nouveau mot de passe","New password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next))
+                        OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("recovery-confirmation"), enabled = !busy, label = { Text(t("Confirmer le mot de passe","Confirm password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = finishInput, isError = confirmation.isNotEmpty() && confirmation != password)
                         TextButton(onClick={visible=!visible},enabled=!busy){Text(if(visible) t("Masquer les mots de passe","Hide passwords") else t("Afficher les mots de passe","Show passwords"))}
                         Text(t("8 caractères minimum.","At least 8 characters."),style=MaterialTheme.typography.bodySmall)
                     }

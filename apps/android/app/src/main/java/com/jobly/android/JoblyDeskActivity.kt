@@ -370,7 +370,7 @@ private fun records(tab:Desk,data:JSONObject):List<JSONObject> = when(tab){
         row
     }
     Desk.JOBS,Desk.OFFERS->data.rows("jobs")
-    Desk.MATCH->data.rows("opportunities")
+    Desk.MATCH->if(data.optJSONObject("matching")?.optBoolean("unavailable")==true) emptyList() else data.rows("opportunities")
     Desk.INBOX,Desk.ATS,Desk.FILES->data.rows("applications")
     Desk.PEOPLE->data.rows("talents")
     Desk.SUPPORT,Desk.CASES->data.rows("tickets")
@@ -428,6 +428,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     else->r.field("title")
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     var revision by remember{mutableIntStateOf(0)}
     val saved=session.positions[page]
@@ -528,7 +529,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             if(notice.isNotBlank())DeskNotice(notice)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(onClick={revision++}){Text(t("Actualiser","Refresh"))}
                 if(page==Desk.CODES)Button(onClick={notice="";creating=true}){Text(t("Créer un code","Create code"))}
                 if(page==Desk.SUPPORT)Button(onClick={notice="";creating=true}){Text(t("Nouvelle demande","New request"))}
@@ -538,6 +539,9 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         if(page==Desk.SMS && session.role=="admin" && !session.institutionOnly)item{MerchantPairingPanel(session,t,expired){revision++}}
         if(page==Desk.REPORTS)item{SaveDeskReport(session,t,expired)}
         if(page==Desk.ALERTS)item{JoblyAlertPreferences(session,t)}
+        if(page==Desk.MATCH && current.optJSONObject("matching")?.optBoolean("unavailable")==true)item{
+            DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
+        }
         if(page==Desk.JOURNEY)item{Button(onClick={query="";filter="";notice="";creating=true}){Text(t("Nouvel objectif","New goal"))}}
         if(page==Desk.PEOPLE && current.has("pagination"))item{
             val term=talentInput.trim()
@@ -588,7 +592,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     }
                 }
             }
-            if(shown.isEmpty() && current.optJSONObject("matching")?.optBoolean("unavailable")!=true)item{
+            if(shown.isEmpty() && !(page in listOf(Desk.MATCH, Desk.RADAR) && current.optJSONObject("matching")?.optBoolean("unavailable")==true))item{
                 Column(Modifier.padding(vertical=12.dp).semantics(mergeDescendants=true){liveRegion=LiveRegionMode.Polite},verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(t("Aucun résultat.","No results."),style=MaterialTheme.typography.titleMedium)
                     val hint=when{
@@ -596,7 +600,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         page==Desk.FILES->t("Retrouvez ici le suivi de vos candidatures après envoi.","Track applications here once you submit them.")
                         page==Desk.ATS || page==Desk.INBOX->t("Les candidatures reçues apparaîtront ici.","Incoming applications will appear here.")
                         page==Desk.ALERTS->t("Vos prochaines notifications apparaîtront ici.","New notifications will appear here.")
-                        else->""
+                        else->emptyDeskHint(page,t)
                     }
                     if(hint.isNotEmpty())Text(hint,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -610,11 +614,12 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         Desk.FILES->r.optJSONObject("job")?.field("companyName").orEmpty()
                         Desk.RSET,Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else deskLocalDate(r.field("lastSeenAt"),t,showTime=false)
                         Desk.SPACES->if(r.optBoolean("enabled"))t("Actif","Active") else t("Inactif","Inactive")
-                        Desk.MATCH->r.field("matchPercent").let{if(it.isBlank())"" else t("Compatibilité","Match")+" · "+it+" %"}
+                        Desk.MATCH->r.field("location")
                         Desk.ALERTS->deskLocalDate(r.field("createdAt"),t,showTime=false)
                         else->listOf("companyName","jobTitle","location","headline","accountType").map{if(it=="accountType")partnerTypeLabel(r.field(it),t) else r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
                     }
-                    if(secondary.isNotBlank())Text(secondary)
+                    if(secondary.isNotBlank())Text(secondary,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    if(page==Desk.MATCH) DeskMatchGauge(r,t)
                     if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
                     if(page==Desk.OFFERS)OfferCounts(r,t)
                     if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+deskLocalDate(r.field("interviewAt"),t).ifBlank{"—"})
@@ -1026,7 +1031,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Desk.JOBS->DetailOffer(session,t,r,expired)
         Desk.MATCH->{
             Text(r.field("location"))
-            Text(r.strings("why").joinToString(" · "))
+            DeskMatchGauge(r,t)
+            val reasons=r.strings("why").map{deskReason(it,t)}.filter{it.isNotBlank()}.distinct()
+            if(reasons.isNotEmpty())Text(reasons.joinToString(" · "))
             Text(r.field("description"))
             listOf("INTERESTED" to t("Ce poste m’intéresse","Interested"),"NOT_RELEVANT" to t("Ce poste ne me convient pas","Not relevant"),"APPLIED" to t("J’ai déjà postulé","Already applied")).forEach{(value,label)->
                 OutlinedButton(enabled=!busy,onClick={write{

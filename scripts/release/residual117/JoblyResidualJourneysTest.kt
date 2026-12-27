@@ -178,7 +178,8 @@ class JoblyResidualJourneysTest {
         }
         ui.onNodeWithText("Match · 80 %").assertExists()
         select(Desk.MATCH, "Payroll")
-        ui.onNodeWithText("Ville souhaitée · Contrat souhaité").assertExists()
+        ui.onNodeWithText("Preferred city · Preferred contract").assertExists()
+        ui.onNodeWithText("Match · 80 %").assertExists()
         assertTrue(writes().isEmpty())
         tap("Not relevant")
         waitText("Saved.")
@@ -187,6 +188,16 @@ class JoblyResidualJourneysTest {
         assertEquals("offer7", vote.getString("jobId"))
         assertEquals("NOT_RELEVANT", vote.getString("feedback"))
         assertEquals("discovery", vote.getString("source"))
+    }
+
+    @Test fun j082UnavailableCannotPresentStaleSuggestions() {
+        open(Desk.MATCH) {
+            """{"matching":{"unavailable":true},"opportunities":[{"title":"Stale suggestion","id":"role9","matchPercent":99}]}"""
+        }
+        waitText("Matches unavailable.")
+        ui.onNodeWithText("Stale suggestion").assertDoesNotExist()
+        ui.onNodeWithText("No results.").assertDoesNotExist()
+        assertTrue(writes().isEmpty())
     }
 
     @Test fun j082FailedFeedbackDoesNotReportSuccessOrRepeatItself() {
