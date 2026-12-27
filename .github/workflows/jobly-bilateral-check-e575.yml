@@ -1,0 +1,22 @@
+name: Jobly • Vérification isolée du seuil
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-bilateral-check-e575.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          sed -i '/assert.equal(score.matchPercent, target)/i\  console.log("JOBLY_METRICS",target,score.matchPercent,score.rawMatchPercent,score.breakdown.map(x=>x.id+"="+x.weight+"x"+x.score).join(","))' scripts/release/matching-e575/bilateral.test.mjs
+          node --experimental-strip-types --test --test-reporter=tap scripts/release/matching-e575/bilateral.test.mjs > "$RUNNER_TEMP/isolated.txt" || { grep -E '^# JOBLY_METRICS|^not ok|^    (name|code|actual|expected): [0-9A-Za-z_]+$' "$RUNNER_TEMP/isolated.txt" | head -18; exit 1; }
+          tail -10 "$RUNNER_TEMP/isolated.txt"
