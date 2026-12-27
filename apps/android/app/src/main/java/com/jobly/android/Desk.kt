@@ -103,6 +103,7 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
 
 internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:String=""):JSONObject {
     require(tab in Desk.allowed(role) && page>0)
+    require(!institutionOnly || tab==Desk.INSTITUTE || tab==Desk.INST_MOB)
     if(tab.api.isBlank())return JSONObject()
     val suffix=when{
         tab==Desk.JOBS->"?page=$page&limit=20"+if(talentSearch.isBlank())"" else "&q="+java.net.URLEncoder.encode(talentSearch,"UTF-8")

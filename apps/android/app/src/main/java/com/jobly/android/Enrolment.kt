@@ -150,6 +150,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     var password by remember{mutableStateOf("")}
     var confirmation by remember{mutableStateOf("")}
     var consent by remember{mutableStateOf(false)}
+    var agreement by remember(enrollment,email,t.english){mutableStateOf<TermsReceipt?>(null)}
     var stage by remember{mutableIntStateOf(0)}
     var busy by remember{mutableStateOf(false)}
     var issue by remember{mutableStateOf("")}
@@ -205,7 +206,9 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     Checkbox(consent,null,enabled=!busy)
                     Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))
                 }
-                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && validEmail,onClick={runTask{
+                TermsChoice(t,!busy,agreement,{document="/legal/terms"}){agreement=it}
+                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && agreement!=null && validEmail,onClick={runTask{
+                    checkNotNull(agreement)
                     referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
                     enrollment.start(email);stage=1
                 }}){Text(t("Recevoir mon code","Send my code"))}
@@ -224,7 +227,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     Text(t("Les mots de passe diffèrent.","Passwords do not match."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
-                    try{enrollment.confirm(otp,password,referral,consent);stage=2}
+                    try{checkNotNull(agreement);enrollment.confirm(otp,password,referral,consent);stage=2}
                     finally{password="";confirmation="";otp=""}
                 }}){Text(t("Vérifier mon adresse","Verify email"))}
                 TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}

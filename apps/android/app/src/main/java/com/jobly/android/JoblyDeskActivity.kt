@@ -115,6 +115,7 @@ internal class DeskLanguage(val english:Boolean){
         }else if(shared)SharedDocument(t,initialLink=launch?.share.orEmpty()){shared=false;launch=null}
         else if(role.isBlank()){
             var login by remember{mutableStateOf("")}
+            var accepted by remember(session,access,en,login){mutableStateOf<TermsReceipt?>(null)}
             var secret by remember{mutableStateOf("")}
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
             IdentityPanel(t,-1,enabled=!busy,openDocument={secret="";portal=it}){
@@ -130,9 +131,14 @@ internal class DeskLanguage(val english:Boolean){
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
 
 
+                TermsChoice(t,!busy,accepted,{secret="";portal="/legal/terms"}){choice->
+                    accepted=choice
+                    if(choice==null)secret=""
+                }
                 if(error.isNotBlank())DeskNotice(error)
                 Button(onClick={
-                    if(!busy){
+                    val agreement=accepted
+                    if(!busy && agreement!=null){
                         focus.clearFocus(force=true)
                         busy=true
                         val pass=secret
@@ -140,19 +146,19 @@ internal class DeskLanguage(val english:Boolean){
                         error=""
                         scope.launch{
                             try{
-                                session.login(login,pass,access)
+                                session.loginWithTerms(login,pass,access,agreement)
                                 session.restoreLists(context)
                                 launch?.applyTo(session)
                                 role=session.role
                                 access=""
                             }
                             catch(e:CancellationException){throw e}
-                            catch(e:Exception){error=t.error(e)}
+                            catch(e:Exception){accepted=null;error=t.error(e)}
                             finally{busy=false}
                         }
                     }
                 },colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink,
-                    disabledContainerColor=AlphaDesign.Canary.copy(alpha=0.55f),disabledContentColor=AlphaDesign.Ink),enabled=!busy && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+                    disabledContainerColor=AlphaDesign.Canary.copy(alpha=0.55f),disabledContentColor=AlphaDesign.Ink),enabled=!busy && accepted!=null && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
