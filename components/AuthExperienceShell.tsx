@@ -81,8 +81,8 @@ export default function AuthExperienceShell({
             />
           </div>
           <header className="jobly-entry-controls">{headerAction}</header>
+          {entryHeading && <div className="jobly-entry-heading">{entryHeading}</div>}
           <div className="jobly-entry-access">
-            {entryHeading && <div className="jobly-entry-heading">{entryHeading}</div>}
           <div className="jobly-entry-panel">
             <div className="jobly-entry-form-content">
               <div className="jobly-entry-brand">
@@ -113,14 +113,10 @@ export default function AuthExperienceShell({
   }
 
   return (
-    <section lang={language} dir={language==="ar"?"rtl":"ltr"} className="relative isolate flex min-h-[100dvh] w-full items-stretch justify-center overflow-hidden bg-[#F1F5FA] text-[#0A1931] dark:bg-[#08172B] sm:items-center sm:px-5 sm:py-5">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-[#FFD60A]/15 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-[#2F6BCE]/12 blur-3xl" />
-
+    <section lang={language} dir={language==="ar"?"rtl":"ltr"} className="jobly-auth-step relative isolate flex min-h-[100dvh] w-full items-stretch justify-center overflow-hidden bg-[#F1F5FA] text-[#0A1931] dark:bg-[#08172B] sm:items-center sm:px-5 sm:py-5">
       <div className="relative mx-auto grid min-h-[100dvh] w-full max-w-[1280px] overflow-hidden bg-white shadow-[0_28px_90px_rgba(10,25,49,0.14)] dark:bg-[#101F35] sm:min-h-[min(820px,calc(100dvh-40px))] sm:rounded-[32px] sm:border sm:border-white/80 lg:grid-cols-[minmax(0,1fr)_minmax(460px,560px)]">
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-[radial-gradient(circle_at_18%_16%,rgba(255,214,10,0.2),transparent_34%),linear-gradient(145deg,#09182E_0%,#12396E_58%,#174A87_100%)] p-10 text-white lg:flex xl:p-14">
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-80 w-80 rounded-full border border-white/10" />
-          <div aria-hidden="true" className="pointer-events-none absolute bottom-8 right-8 h-44 w-44 rounded-full border border-white/10" />
+          <Image src={ENTRY_PHOTO} alt="" fill unoptimized className="object-cover" />
           <div className="relative z-10">
             <div className="inline-flex rounded-2xl bg-white px-4 py-2.5 shadow-lg shadow-black/10">
               <Image src="/jobly-logo-official-transparent.png" alt="JOBLY" width={400} height={120} priority className="h-auto w-[150px] object-contain" />

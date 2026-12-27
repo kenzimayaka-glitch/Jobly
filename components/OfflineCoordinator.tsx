@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {offlineBatch} from "@/lib/offline-batch";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
   countPendingOfflineOperations,
@@ -15,6 +15,7 @@ type Connectivity = "online" | "offline" | "syncing" | "attention";
 
 export default function OfflineCoordinator() {
   const router = useRouter();
+  const inWorkspace = usePathname() === "/offline";
   const [connectivity, setConnectivity] = useState<Connectivity>("online");
   const [pendingCount, setPendingCount] = useState(0);
   const [message, setMessage] = useState("");
@@ -179,7 +180,7 @@ export default function OfflineCoordinator() {
     };
   }, [refreshCount, synchronize, validateDeviceSession]);
 
-  if (connectivity === "online" && pendingCount === 0 && !message) return null;
+  if ((connectivity === "online" || (inWorkspace && connectivity === "offline")) && pendingCount === 0 && !message) return null;
 
   const label = connectivity === "offline"
     ? "Mode hors connexion"
@@ -191,13 +192,13 @@ export default function OfflineCoordinator() {
 
   return (
     <div role="status" aria-live="polite" className="fixed inset-x-0 top-0 z-[100] px-2 pt-[env(safe-area-inset-top)] pointer-events-none">
-      <div className={`mx-auto mt-2 flex max-w-3xl items-center justify-between gap-3 rounded-2xl border px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur-xl pointer-events-auto ${connectivity === "offline" ? "border-amber-300 bg-amber-50/95 text-amber-950" : connectivity === "attention" ? "border-orange-300 bg-orange-50/95 text-orange-950" : "border-blue-200 bg-white/95 text-[#0A1931]"}`}>
+      <div className={`mx-auto mt-2 flex flex-wrap max-w-3xl items-center justify-between gap-3 rounded-2xl border px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur-xl pointer-events-auto ${connectivity === "offline" ? "border-amber-300 bg-amber-50/95 text-amber-950" : connectivity === "attention" ? "border-orange-300 bg-orange-50/95 text-orange-950" : "border-blue-200 bg-white/95 text-[#0A1931]"}`}>
         <span className="min-w-0">
           <span className="block">{label}</span>
           {message ? <span className="block mt-0.5 font-medium opacity-80">{message}</span> : null}
         </span>
-        <div className="flex shrink-0 items-center gap-2">
-          {connectivity === "offline" || pendingCount > 0 ? <a href="/offline" className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-extrabold">Ouvrir</a> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {!inWorkspace && (connectivity === "offline" || pendingCount > 0) ? <a href="/offline" className="inline-flex min-h-12 items-center rounded-lg bg-black/5 px-2.5 py-1 text-[11px] font-extrabold">Ouvrir</a> : null}
           {pendingCount > 0 ? <span className="rounded-full bg-black/5 px-2.5 py-1">{pendingCount} en attente</span> : null}
         </div>
       </div>

@@ -1,0 +1,123 @@
+import {chromium} from "playwright-core";
+import {mkdirSync} from "node:fs";
+import assert from "node:assert/strict";
+const origin=process.env.JOBLY_WEB_ORIGIN||"http://127.0.0.1:3000";
+const local=origin.startsWith("http://127.0.0.1");
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+mkdirSync("evidence",{recursive:true});
+let fails=0,count=0;
+async function verify(label,fn){
+  count++;
+  try {await fn();console.log("OK",label)}
+  catch(e){fails++;console.log("FAIL",label,e.message.slice(0,220))}
+}
+const widths=[[320,660],[390,844],[844,390],[768,1024],[1024,768],[1440,900]];
+for(const [width,height] of widths){
+ const ctx=await browser.newContext({viewport:{width,height},reducedMotion:width===320?"reduce":"no-preference",colorScheme:[390,768,1024].includes(width)?"dark":"light",serviceWorkers:"block"});
+ const page=await ctx.newPage();
+ page.setDefaultTimeout(5000);
+ await page.route("**/*", r=>{
+   let u=new URL(r.request().url());
+   if(u.origin!==origin) return r.abort();
+   if(u.pathname==="/api/public/home-stats") return r.fulfill({json:{offersCount:23,talentsCount:41}});
+   if(u.pathname.startsWith("/api/")) return r.fulfill({status:401,json:{}});
+   return r.continue();
+ });
+ const shot=async(label)=>{await page.screenshot({path:"evidence/"+label+"-"+width+".jpg",quality:79,fullPage:true,animations:"disabled"})};
+ const layout=async(label,sel)=>{
+   await page.locator(sel).first().waitFor();
+   await page.waitForTimeout(160);
+   if(label) await shot(label);
+   const errors=await page.evaluate(()=>{
+     const nodes=Array.from(document.querySelectorAll("form,main h1,main h2,main button,main input:not([type=file]),.jobly-entry-controls button,.jobly-work-nav button,.jobly-work-header button,.jobly-apk"));
+     const bad=nodes.filter(n=>{let r=n.getBoundingClientRect();return r.width>1&&r.height>1&&(r.x < -2 || r.right>innerWidth+2)}).map(n=>n.tagName+"."+n.className.slice(0,24));
+     if(document.documentElement.scrollWidth>innerWidth+1)bad.push("document");
+     return bad;
+   });
+   assert.deepEqual(errors,[]);
+ };
+ await verify("entry-"+width,async()=>{
+   await page.goto(origin,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>document.querySelector(".jobly-entry-metric")?.textContent==="23");
+   assert.equal(await page.locator(".jobly-entry-metric").last().textContent(),"41");
+   await layout("home",".jobly-login-submit");
+   assert.equal(await page.locator('link[rel="manifest"]').getAttribute("href"),"/manifest.webmanifest");
+   assert.equal(await page.locator(".jobly-policy-links a").count(),2);
+   await page.locator(".jobly-login-eye").click();
+   assert.equal(await page.locator('[autocomplete=current-password]').getAttribute("type"),"text");
+   await page.locator(".jobly-login-eye").click();
+   const theme=await page.locator("html").getAttribute("data-theme");
+   await page.locator(".jobly-login-theme-toggle").click();
+   await page.waitForFunction(t=>document.documentElement.dataset.theme!==t,theme);
+ });
+ if(width===320||width===1440){
+  for(const lang of ["en","pt","es","sw","ar","fr"])await verify("language-"+lang+"-"+width,async()=>{
+    await page.locator(".jobly-entry-language-option").filter({hasText:lang.toUpperCase()}).click();
+    await layout(lang==="ar"?"arabic":null,'.jobly-entry[lang="'+lang+'"]');
+    assert.equal(await page.locator(".jobly-entry").getAttribute("dir"),lang==="ar"?"rtl":"ltr");
+  });
+ }
+ await verify("signup-"+width,async()=>{
+    await page.locator(".jobly-login-register").click();
+    await layout("signup",".jobly-auth-step form");
+    await page.goBack({waitUntil:"domcontentloaded"});
+    await page.locator(".jobly-login-submit").waitFor();
+    await page.locator("button.jobly-login-recover").last().click();
+    await layout("recover",".jobly-auth-step form");
+ });
+ for(const route of ["download","legal/privacy","legal/terms","offline"]){
+   await verify(route+"-"+width,async()=>{
+     await page.goto(origin+"/"+route,{waitUntil:"domcontentloaded"});
+     await layout(route.replace("/","-"),"main h1");
+     if(route==="download")assert.equal(await page.locator(".jobly-apk").getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk");
+   });
+ }
+ if(local){
+  await page.goto(origin+"/qa-shell",{waitUntil:"domcontentloaded"});
+  for(const role of ["talent","recruiter","partner"])await verify("shell-"+role+"-"+width,async()=>{
+    await page.locator("[data-work="+role+"]").click();
+    await layout("shell-"+role,".jobly-work-nav");
+    assert.equal(await page.locator(".jobly-work-nav button").count(),5);
+    assert.equal(await page.locator(".jobly-work-nav [aria-current=page]").count(),1);
+    await page.locator(".jobly-work-header .jobly-menu-button").first().click();
+    await page.locator("dialog[open]").waitFor();
+    assert.ok(await page.locator("dialog[open] nav button").count()>=5);
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({state:"hidden"});
+    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(()=>document.querySelector("#last").getBoundingClientRect().bottom<=document.querySelector(".jobly-work-nav").getBoundingClientRect().top+1));
+  });
+ }
+ if(width===390||width===1024)await verify("type200-"+width,async()=>{
+   await page.goto(origin,{waitUntil:"domcontentloaded"});
+   await page.addStyleTag({content:"html{font-size:200%!important}"});
+   await layout("large",".jobly-login-submit");
+ });
+ await ctx.close();
+}
+await verify("pwa",async()=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844}});
+  const page=await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(origin+"/download",{waitUntil:"load"});
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!=null);
+  const m=await page.evaluate(async()=>await (await fetch("/manifest.webmanifest")).json());
+  assert.equal(m.id,"/");assert.equal(m.display,"standalone");assert.equal(m.icons.length,4);
+  const keys=await page.evaluate(async()=>{let c=await caches.open("jobly-pwa-v7");return (await c.keys()).map(k=>new URL(k.url).pathname)});
+  assert.ok(keys.includes("/offline"),"missing offline HTML");
+  assert.ok(!keys.some(k=>/^\/(api|auth)\//.test(k)));
+  for(const i of m.icons) assert.ok(keys.includes(i.src),i.src);
+  await ctx.setOffline(true);
+  await page.goto(origin+"/dashboard",{waitUntil:"domcontentloaded"});
+  await page.locator(".jobly-offline h1").waitFor();
+  assert.equal(new URL(page.url()).pathname,"/offline");
+  await page.screenshot({path:"evidence/disconnected.jpg"});
+  await ctx.setOffline(false);
+  await page.goto(origin+"/download");
+  await page.locator(".jobly-apk").waitFor();
+  await ctx.close();
+});
+await browser.close();
+console.log("CHECKS",count,"FAILURES",fails);
+if(fails)process.exitCode=1;

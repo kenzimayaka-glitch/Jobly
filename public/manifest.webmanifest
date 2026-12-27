@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "JOBLY — Your Career OS",
   "short_name": "JOBLY",
   "description": "Your Career OS, powered by J'IA.",
@@ -8,7 +9,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#FFFFFF",
-  "theme_color": "#FFD60A",
+  "theme_color": "#FFD600",
   "categories": [
     "business",
     "productivity",

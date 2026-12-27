@@ -6,6 +6,8 @@ import {useI18n} from "../lib/i18n";
 import {AFRICA_LANGUAGES,CORE_LANGUAGES} from "../lib/i18n/africaLanguages";
 import {ENTRY_PACKS,ENTRY_UI,ENTRY_HEADLINES,ENTRY_BENEFITS} from "../lib/i18n/entryLanguages";
 import Image from "next/image";
+import Link from "next/link";
+import { Sun, Moon } from "lucide-react";
 import { AnimatePresence, motion, animate } from "framer-motion";
 import {
   loginWithUsernamePassword,
@@ -250,21 +252,19 @@ const HOME_HEADLINE_PERIOD_MS = 6000;
 
 const BENEFITS = {
   fr: [
-    { Icon: ShieldStarIcon, kind: "static", title: "100 % GRATUIT", subtitle: "Accédez aux opportunités qui correspondent le mieux à votre profil.", iconClass: "text-[#3478C8]" },
+    { Icon: ShieldStarIcon, kind: "static", title: "RECHERCHE D’EMPLOI", subtitle: "Accédez aux opportunités qui correspondent le mieux à votre profil.", iconClass: "text-[#3478C8]" },
     { Icon: PeopleStarIcon, kind: "offers", title: "DES OFFRES DE TOUTE L’AFRIQUE", subtitle: "Offres disponibles sur Jobly à travers l’Afrique.", iconClass: "text-[#8064D8]" },
-    { Icon: CheckCircleIcon, kind: "talents", title: "UN PIPELINE DE TALENT", subtitle: "Talents partout en Afrique.", iconClass: "text-[#28A99B]" },
-    { Icon: ShieldStarIcon, kind: "static", title: "J’IA", subtitle: "Postulez à 50+ offres en un clic. Simplifiez vos candidatures avec J’IA.", iconClass: "text-[#D99A16]" },
+    { Icon: CheckCircleIcon, kind: "talents", title: "TALENTS", subtitle: "Talents partout en Afrique.", iconClass: "text-[#28A99B]" },
+    { Icon: ShieldStarIcon, kind: "static", title: "J’IA", subtitle: "Préparez chaque candidature avec J’IA et gardez la main sur l’envoi.", iconClass: "text-[#D99A16]" },
   ],
   en: [
-    { Icon: ShieldStarIcon, kind: "static", title: "100% FREE", subtitle: "Access opportunities that best match your profile.", iconClass: "text-[#3478C8]" },
+    { Icon: ShieldStarIcon, kind: "static", title: "JOB SEARCH", subtitle: "Access opportunities that best match your profile.", iconClass: "text-[#3478C8]" },
     { Icon: PeopleStarIcon, kind: "offers", title: "OFFERS ACROSS AFRICA", subtitle: "Offers available on Jobly across Africa.", iconClass: "text-[#8064D8]" },
-    { Icon: CheckCircleIcon, kind: "talents", title: "A TALENT PIPELINE", subtitle: "Talents across Africa.", iconClass: "text-[#28A99B]" },
-    { Icon: ShieldStarIcon, kind: "static", title: "J’IA", subtitle: "Apply to 50+ offers in one click. Simplify your applications with J’IA.", iconClass: "text-[#D99A16]" },
+    { Icon: CheckCircleIcon, kind: "talents", title: "TALENT", subtitle: "Talents across Africa.", iconClass: "text-[#28A99B]" },
+    { Icon: ShieldStarIcon, kind: "static", title: "J’IA", subtitle: "Prepare each application with J’IA and decide when to send it.", iconClass: "text-[#D99A16]" },
   ],
 } as const;
 
-const PUBLIC_HOME_OFFERS_BASE = 75_000;
-const PUBLIC_HOME_TALENTS_BASE = 415_000;
 
 type PublicHomeStats = { offersCount: number; talentsCount: number };
 
@@ -274,6 +274,7 @@ function AnimatedCounter({ value, locale }: { value: number | null; locale: stri
 
   useEffect(() => {
     if (value === null) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { previousValue.current=value; setDisplayedValue(value); return; }
     const controls = animate(previousValue.current, value, {
       duration: 0.9,
       ease: "easeOut",
@@ -1061,6 +1062,10 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[screen,displayLanguage]);
 
+  const policyLinks = <div className="jobly-policy-links">
+    <a href="/legal/terms" target="_blank" rel="noopener noreferrer">{translations[displayLanguage].terms}</a>
+    <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">{translations[displayLanguage].privacy}</a>
+  </div>;
   const isEntry = screen === "welcome" || screen === "login";
   return <main className={`relative isolate flex min-h-[100dvh] w-full flex-col ${isEntry ? "jobly-entry-root" : "overflow-x-hidden bg-off-white dark:bg-[#0A1931] dark:text-white overflow-y-auto"}`}>
     <div className={`relative z-10 flex min-h-0 w-full flex-col gap-0 ${isEntry ? "jobly-entry-flow" : "flex-1"}`}>
@@ -1096,10 +1101,10 @@ export default function Home() {
                 {BENEFITS[lang].map(({ Icon, kind, iconClass },i) => {
                   const localized=displayLanguage==="fr"||displayLanguage==="en"?BENEFITS[displayLanguage][i]:ENTRY_BENEFITS[displayLanguage][i];const {title,subtitle}=localized;
                   const metric = kind === "offers" ? homeStats?.offersCount ?? null : kind === "talents" ? homeStats?.talentsCount ?? null : null;
-                  const displayedMetric = metric === null ? null : metric + (kind === "offers" ? PUBLIC_HOME_OFFERS_BASE : PUBLIC_HOME_TALENTS_BASE);
+                  const displayedMetric = metric;
                   return <div key={title} className="jobly-entry-benefit">
                     <Icon className={`jobly-entry-benefit-icon ${iconClass}`} />
-                    <div><p className="jobly-entry-benefit-title">{title}</p>{kind !== "static" && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={displayLanguage} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
+                    <div><p className="jobly-entry-benefit-title">{title}</p>{displayedMetric !== null && <span className="jobly-entry-metric"><AnimatedCounter value={displayedMetric} locale={displayLanguage} /></span>}<p className="jobly-entry-benefit-detail">{subtitle}</p></div>
                   </div>;
                 })}
               </div>
@@ -1111,7 +1116,7 @@ export default function Home() {
                 {CORE_LANGUAGES.map((language) => <button key={language} type="button" aria-label={AFRICA_LANGUAGES[language]} aria-pressed={displayLanguage === language} onClick={() => { setDisplayLanguage(language); if(language==="fr"||language==="en")setLang(language);setHeadlineIndex(0); }} className="jobly-entry-language-option">{language.toUpperCase()}</button>)}
               </div>
               <button type="button" onClick={toggleDarkMode} aria-label={darkMode ? ui.darkOff : ui.darkOn} className="jobly-login-theme-toggle">
-                {darkMode ? "☀️" : "🌙"}
+                {darkMode ? <Sun aria-hidden size={20}/> : <Moon aria-hidden size={20}/>}
               </button>
             </>
           }
@@ -1160,6 +1165,8 @@ export default function Home() {
               {translations[displayLanguage].google}
             </button>
             <p className="jobly-login-google-note">{ui.googleNote}</p>
+            {policyLinks}
+            <Link className="jobly-download-link" href="/download">{({fr:"Installer Jobly",en:"Install Jobly",ar:"تثبيت Jobly",pt:"Instalar Jobly",es:"Instalar Jobly",sw:"Sakinisha Jobly"})[displayLanguage]}</Link>
 
             {message && <div role="alert" aria-live="assertive" className="jobly-login-error">{message}</div>}
           </form>
@@ -1284,6 +1291,7 @@ export default function Home() {
             </label>
             {JOBLY_IDENTITY_V2 ? <><label className="block"><span className="mb-2 block text-sm font-bold">{ui.confirmPassword}</span><input type={showPassword?"text":"password"} value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} autoComplete="new-password" className="h-[52px] w-full rounded-2xl border border-slate-300 bg-white px-4 text-slate-900" required /></label><p className="text-xs">{ui.passwordRule}</p></> : <PasswordStrengthGauge password={password} />}
             <p className="text-[10px] leading-[1.45] text-[#8792A2] dark:text-slate-400">{translations[displayLanguage].conditions}</p>
+            {policyLinks}
             <label className="flex items-start gap-2.5 text-[11px] leading-5 text-[#647184] dark:text-slate-300">
               <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#FFD60A]" />
               <span>{translations[displayLanguage].accept}</span>

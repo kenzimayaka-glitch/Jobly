@@ -1,8 +1,12 @@
-const CACHE = "jobly-pwa-v6";
+const CACHE = "jobly-pwa-v7";
 const APP_SHELL = [
   "/",
   "/offline",
   "/manifest.webmanifest",
+  "/icons/jobly-wa9815-192.png",
+  "/icons/jobly-wa9815-512.png",
+  "/icons/jobly-wa9815-192-maskable.png",
+  "/icons/jobly-wa9815-512-maskable.png",
   "/jobly-logo-official-transparent.png",
   "/hero-jobly-community.webp"
 ];
@@ -61,9 +65,8 @@ self.addEventListener("activate", (event) => {
           .filter((key) => key.startsWith("jobly-pwa-") && key !== CACHE)
           .map((key) => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -86,7 +89,6 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       if (url.pathname === "/offline" && !url.search) {
         const cached = await (await caches.open(CACHE)).match("/offline");
-        if (cached) return cached;
         try {
           // Request the public shell without credentials; private data is loaded
           // separately by the owner-bound offline workspace.
@@ -97,6 +99,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         } catch {
+          if (cached) return cached;
           return new Response("Hors connexion / Offline", {status:503, headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
         }
       }

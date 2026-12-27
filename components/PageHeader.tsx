@@ -80,7 +80,7 @@ export default function PageHeader({
   }
 
   return (
-    <><header className={`sticky top-0 z-30 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 ${transparent ? "border-b-0 bg-transparent shadow-none backdrop-blur-0" : "border-b border-line bg-white/95 shadow-[0_6px_24px_rgba(10,25,49,.04)] backdrop-blur-xl"}`}>
+    <><header className={`jobly-work-header sticky top-0 z-30 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 ${transparent ? "border-b-0 bg-transparent shadow-none backdrop-blur-0" : "border-b border-line bg-white/95 shadow-[0_6px_24px_rgba(10,25,49,.04)] backdrop-blur-xl"}`}>
       <div className="mx-auto flex max-w-5xl items-center justify-between">
         <div className="flex min-w-0 items-center gap-1"><button type="button" aria-label="Ouvrir la navigation" aria-haspopup="dialog" aria-expanded={drawer} className="jobly-menu-button" onClick={()=>setDrawer(true)}><Menu size={22}/></button><button
           type="button"

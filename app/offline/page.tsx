@@ -146,34 +146,34 @@ export default function OfflineWorkspacePage() {
   }
 
   if (loading) {
-    return <main className="min-h-screen bg-[#F5F7FB] px-4 pt-24 text-center text-sm text-slate-600">Chargement de votre espace hors connexion…</main>;
+    return <main className="jobly-offline min-h-screen bg-[#F5F7FB] px-4 pt-24 text-center text-sm text-slate-600">Chargement de votre espace hors connexion…</main>;
   }
 
   if (!snapshot) {
     return (
-      <main className="min-h-screen bg-[#F5F7FB] px-4 pb-12 pt-24 text-[#0A1931]">
+      <main className="jobly-offline min-h-screen bg-[#F5F7FB] px-4 pb-12 pt-24 text-[#0A1931]">
         <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <a href="/settings" className="text-sm font-bold text-[#2457B8]">← Paramètres</a>
-          <div className="mt-6 grid h-14 w-14 place-items-center rounded-2xl bg-amber-100 text-2xl">☁️</div>
+          {online && <a href="/settings" className="text-sm font-bold text-[#2457B8]">← Paramètres</a>}
+          <img alt="JOBLY" src="/jobly-logo-official-transparent.png" width="142" height="44" className="mt-5 h-auto bg-white p-1" />
           <h1 className="mt-4 text-2xl font-black">Votre espace hors connexion</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">Aucune copie locale n'est encore disponible sur cet appareil. Lorsque vous avez Internet, ouvrez les paramètres et téléchargez vos données pour préparer l'accès hors connexion.</p>
-          <a href="/settings" className="mt-5 inline-flex rounded-2xl bg-[#FFD60A] px-5 py-3 text-sm font-extrabold text-[#0A1931]">Préparer cet appareil</a>
+          {online ? <a href="/settings" className="mt-5 inline-flex rounded-2xl bg-[#FFD60A] px-5 py-3 text-sm font-extrabold text-[#0A1931]">Préparer cet appareil</a> : <button type="button" onClick={() => void loadLocal()} className="mt-5 min-h-12 rounded-lg bg-[#FFD600] px-5 font-bold text-[#081B33]">Réessayer</button>}
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#F5F7FB] px-4 pb-16 pt-24 text-[#0A1931]">
+    <main className="jobly-offline min-h-screen bg-[#F5F7FB] px-4 pb-16 pt-24 text-[#0A1931]">
       <div className="mx-auto max-w-4xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <a href="/dashboard" className="text-sm font-bold text-[#2457B8]">← Retour au tableau de bord</a>
+          {online && <a href="/dashboard" className="text-sm font-bold text-[#2457B8]">← Retour au tableau de bord</a>}
           <span className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
             {online ? "● En ligne" : "● Hors connexion"}
           </span>
         </div>
         <header className="mt-5 rounded-3xl bg-[#0A1931] p-6 text-white shadow-[0_18px_45px_rgba(10,25,49,.15)] sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#FFD60A]">JOBLY · OFFLINE-FIRST</p>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#FFD60A]">JOBLY · Accès hors connexion</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Continuez, même sans réseau.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">Vos données enregistrées sur cet appareil restent consultables. Les modifications autorisées seront synchronisées dès que la connexion revient.</p>
           <p className="mt-4 text-xs text-white/60">Copie du {new Date(snapshot.generatedAt).toLocaleString("fr-FR")} · Expire le {new Date(snapshot.expiresAt).toLocaleDateString("fr-FR")}</p>
@@ -317,7 +317,7 @@ export default function OfflineWorkspacePage() {
         </section>
 
         <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
-          **Certaines fonctions exigent Internet :** connexion à un nouveau compte, offres en direct, cerveau Internet de J’IA, envoi définitif d'une candidature, paiements, vidéo en direct et actions recruteur. Les données locales expirent après 7 jours et doivent être actualisées en ligne.
+          <strong>Connexion nécessaire.</strong> connexion à un nouveau compte, offres en direct, cerveau Internet de J’IA, envoi définitif d'une candidature, paiements, vidéo en direct et actions recruteur. Les données locales expirent après 7 jours et doivent être actualisées en ligne.
         </section>
       </div>
     </main>

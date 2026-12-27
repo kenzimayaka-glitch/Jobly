@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { registerJoblyServiceWorker } from "../src/pwa";
+import { registerJoblyServiceWorker, setPendingInstall, type WebInstall } from "../src/pwa";
 import { getJoblyDeviceHeaders } from "../lib/device-identity";
 // Réutilise le point d'entrée existant "app/pwa-init.ts" (attendu par
 // scripts/check-pwa.mjs) plutôt que de dupliquer l'appel d'enregistrement.
@@ -11,6 +11,19 @@ import { getJoblyDeviceHeaders } from "../lib/device-identity";
 // n'était jamais importé nulle part, donc le service worker n'était
 // jamais enregistré (mode hors-ligne / installabilité dégradés).
 export default function PwaInit() {
+  useEffect(() => {
+    const ready = (event:Event) => {
+      event.preventDefault();
+      setPendingInstall(event as WebInstall);
+    };
+    const clear = () => setPendingInstall(null);
+    window.addEventListener("beforeinstallprompt",ready);
+    window.addEventListener("appinstalled",clear);
+    return () => {
+      window.removeEventListener("beforeinstallprompt",ready);
+      window.removeEventListener("appinstalled",clear);
+    };
+  }, []);
   useEffect(() => {
     registerJoblyServiceWorker();
 

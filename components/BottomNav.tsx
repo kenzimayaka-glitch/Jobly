@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ALPHA_TABS, alphaActive, alphaLabel, alphaPrimary, type AlphaRole } from "@/lib/alpha-navigation";
 import { useAndroidAlphaNavigation } from "./useAndroidAlphaNavigation";
 import { useNativeAlphaTabs } from "./useNativeAlphaTabs";
-import {useState,useEffect} from "react";
+import {useState,useEffect,useRef} from "react";
 import {MoreHorizontal} from "lucide-react";
 import ExperienceMenu from "./ExperienceMenu";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -157,7 +157,18 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   const nativeTabs=useNativeAlphaTabs(alpha,alphaRole,pathname,lang);
   const navItems: NavItem[] = alpha&&alphaRole ? ALPHA_TABS[alphaRole].map(i=>({...i,label:alphaLabel(i,lang)})) : items ?? TALENT_NAV;
   const [more,setMore]=useState(false);
-  const primary:NavItem[]=alpha&&alphaRole?alphaPrimary(alphaRole).map(i=>({...i,label:alphaLabel(i,lang)})):navItems.slice(0,4),secondary=navItems.filter(i=>!primary.some(p=>p.href===i.href));
+  const primary:NavItem[]=alpha&&alphaRole?alphaPrimary(alphaRole).map(i=>({...i,label:alphaLabel(i,lang)})):navItems.slice(0,5);
+  // The full web list is retained in PageHeader's navigation drawer.
+  const secondary=alpha ? navItems.filter(i=>!primary.some(p=>p.href===i.href)) : [];
+  const bar=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const node=bar.current;
+    if(!node || typeof ResizeObserver==="undefined") return;
+    const root=document.documentElement;
+    const observer=new ResizeObserver(()=>root.style.setProperty("--jobly-bar-height",node.offsetHeight+"px"));
+    observer.observe(node);
+    return ()=>{observer.disconnect(); root.style.removeProperty("--jobly-bar-height");};
+  },[nativeTabs]);
   // `active` peut contenir une query (?mode=…) : on compare au chemin seul.
   const activePath = active.split("?")[0];
   // Un seul onglet actif : le plus spécifique (ex. /recruiter/jobs l’emporte sur /recruiter).
@@ -170,7 +181,7 @@ export default function BottomNav({ active, items }: { active: string; items?: N
   useEffectNativeTabSpacing(nativeTabs);
   if (nativeTabs) return null;
   return (
-    <><nav aria-label={t("nav.aria")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <><nav ref={bar} aria-label={t("nav.aria")} className="jobly-work-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur-xl shadow-[0_-8px_30px_rgba(10,25,49,.06)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className={`mx-auto flex items-center justify-between gap-0.5 px-2 py-2 ${navItems.length >= 6 ? "max-w-lg" : navItems.length === 5 ? "max-w-md" : "max-w-sm"}`}>
         {primary.map(({ icon, label, labelKey, href }, index) => {
           const hrefPath = href.split("?")[0];

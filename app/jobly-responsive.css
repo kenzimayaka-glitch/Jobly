@@ -1,0 +1,110 @@
+/* Jobly · layout shared by the browser and installed app */
+:root { --paper:#fff; --ink:#081b33; --link:#004ec7; --divider:#d3dce7; --secondary:#42546c; --sun:#ffd600 }
+html.dark,html[data-theme=dark]{--paper:#0b1b30;--ink:#f8fbff;--secondary:#c4d4e6;--divider:#344b67;--link:#94c4ff}
+html:has(.jobly-work-nav){scroll-padding-bottom:calc(var(--jobly-bar-height,92px) + 12px)}
+:where(.jobly-entry,.jobly-auth-step,.jobly-legal,.jobly-install,.jobly-app,.jobly-offline,.jobly-work-nav,.jobly-work-header) :focus-visible{
+  outline:3px solid var(--link);outline-offset:3px;scroll-margin-block:12px;
+}
+.jobly-entry .jobly-entry-layout{
+  padding:0;gap:0;isolation:isolate;background:var(--paper);color:var(--ink);
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto clamp(154px,30svh,290px) auto auto auto auto;
+  grid-template-areas:"controls" "headline" "login" "tip" "benefits" "footer";
+}
+.jobly-entry .jobly-entry-controls{grid-area:controls;width:100%;padding:max(.45rem,env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right)) .45rem max(.75rem,env(safe-area-inset-left));justify-content:center;gap:4px}
+.jobly-entry-language {flex-wrap:wrap;gap:0;min-width:0;justify-content:center}
+.jobly-entry .jobly-entry-language-option{min-width:38px;min-height:48px;padding-inline:4px;font-size:.8rem;text-shadow:none;color:var(--secondary)}
+.jobly-entry .jobly-entry-language-option[aria-pressed=true]{color:var(--link);border-color:currentColor}
+.jobly-entry .jobly-login-theme-toggle{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;background:none;border:none;color:var(--ink)}
+.jobly-entry .jobly-entry-visual{position:relative;grid-area:headline;width:100%;height:100%;z-index:0}
+.jobly-entry .jobly-entry-heading{grid-area:headline;z-index:1;align-self:end;justify-self:start;text-align:start;padding:1.15rem clamp(18px,4vw,72px);width:100%;background:linear-gradient(transparent,rgba(4,17,36,.9));text-shadow:0 1px 4px #081b33}
+.jobly-entry-headline{font-size:clamp(1.65rem,5vw,3.9rem);line-height:1.1;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+.jobly-entry-headline>span{display:block}
+.jobly-entry-headline>span+span:before{content:none}
+.jobly-entry .jobly-entry-access{grid-area:login;padding:1.25rem max(1.125rem,env(safe-area-inset-right)) 1.5rem max(1.125rem,env(safe-area-inset-left))}
+.jobly-entry .jobly-entry-panel{border:0;padding:0;box-shadow:none;background:transparent;color:var(--ink)}
+.jobly-entry .jobly-entry-brand{justify-content:start;margin-bottom:.9rem}
+.jobly-entry .jobly-entry-logo{width:8.6rem}
+:is(html.dark,html[data-theme=dark]) .jobly-entry-logo{background:white;padding:.3rem;border-radius:6px}
+.jobly-entry .jobly-login-title{text-align:start;margin-bottom:1.1rem}
+.jobly-entry .jobly-login-title h1{font-size:clamp(1.65rem,3vw,2.22rem);letter-spacing:-.035em}
+.jobly-entry .jobly-login-rule,.jobly-entry .jobly-login-kicker,.jobly-entry .jobly-login-footer-copy{display:none}
+.jobly-entry .jobly-login-form{gap:.65rem}
+.jobly-entry .jobly-login-form input:not([type=checkbox]){font-size:1rem;min-width:0}
+.jobly-entry .jobly-login-form :is(button,.jobly-login-remember),.jobly-entry .jobly-login-register{min-height:48px;height:auto}
+.jobly-entry .jobly-login-form .jobly-login-options{flex-wrap:wrap}
+.jobly-entry .jobly-login-form .jobly-login-submit{background:var(--sun);font-weight:800}
+.jobly-entry .jobly-login-google-note,.jobly-entry .jobly-login-register-copy,.jobly-entry .jobly-login-divider-text{color:var(--secondary);text-shadow:none}
+.jobly-entry .jobly-login-register,.jobly-entry .jobly-login-recover,.jobly-policy-links a,.jobly-download-link{color:var(--link);font-weight:700}
+.jobly-policy-links{display:flex;justify-content:center;gap:0 1rem;flex-wrap:wrap}
+.jobly-policy-links a,.jobly-download-link{font-size:.825rem;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:4px;text-align:center}
+.jobly-entry .jobly-entry-floating-messages{grid-area:tip;max-width:none;padding:1.4rem clamp(18px,4vw,72px);background:#081b33;align-items:center}
+.jobly-entry .jobly-entry-floating-tip[data-kind]{font-size:clamp(1rem,1.7vw,1.55rem);color:#fff;text-shadow:none;text-align:start;align-self:center;line-height:1.4;border-inline-start:4px solid var(--sun);padding-inline-start:1rem}
+.jobly-entry .jobly-entry-editorial{grid-area:benefits;width:100%;max-width:90rem;padding:2.25rem clamp(18px,4vw,72px);text-align:start}
+.jobly-entry .jobly-entry-benefits{gap:1.6rem;max-width:none;margin:0}
+html .jobly-entry .jobly-entry-benefit{align-items:start;text-align:start;justify-content:start;gap:.75rem;box-shadow:none;border-radius:0;background:none;border:none;padding:0}
+.jobly-entry .jobly-entry-benefit-title{font-size:.82rem;letter-spacing:.015em}
+.jobly-entry .jobly-entry-benefit-detail{font-size:.88rem;margin-top:.35rem}
+.jobly-entry .jobly-entry-metric{font-size:1.85rem;font-variant-numeric:tabular-nums}
+.jobly-entry .jobly-entry-site-footer{grid-area:footer;background:#eef3fa;color:#253851;text-shadow:none;padding:.85rem 5vw max(.85rem,env(safe-area-inset-bottom));font-size:.75rem;align-self:end}
+.jobly-entry-site-footer img{filter:none}
+@media(min-width:940px){
+ .jobly-entry .jobly-entry-layout{grid-template-columns:minmax(0,1fr) minmax(462px,42vw);grid-template-areas:"headline controls" "headline login" "tip login" "benefits benefits" "footer footer";grid-template-rows:auto minmax(30rem,1fr) auto auto auto}
+ .jobly-entry .jobly-entry-heading{padding-block:5rem 2rem}
+ .jobly-entry .jobly-entry-access{padding-block:1.5rem 2.6rem}
+ .jobly-entry .jobly-entry-language-option{min-width:48px}
+}
+@media(max-width:739px){.jobly-entry .jobly-entry-benefits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:359px){.jobly-entry .jobly-entry-benefits{grid-template-columns:1fr}.jobly-entry .jobly-entry-language-option{min-width:35px}}
+@media(max-height:510px) and (max-width:939px){.jobly-entry .jobly-entry-layout{grid-template-rows:auto 8rem auto auto auto auto}}
+.jobly-auth-step{background:var(--paper);overflow-wrap:anywhere}
+.jobly-auth-step>div:first-child{box-shadow:none;border:0;border-radius:0;background:var(--paper);min-width:0}
+.jobly-auth-step aside::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#081b33e8,#081b3380 48%,#081b33ef)}
+.jobly-auth-step aside>div>div.flex{border:none;background:none;box-shadow:none;backdrop-filter:none;padding:6px 0}
+.jobly-auth-step aside>div>div.flex>span{background:none;color:#ffd600;border-radius:0}
+.jobly-auth-step :is(input,textarea,select){min-width:0;font-size:1rem}
+.jobly-auth-step :is(button,a){overflow-wrap:anywhere}
+.jobly-auth-step form>button{min-height:48px;height:auto;padding-block:.75rem}
+.jobly-auth-step h1{font-size:clamp(1.65rem,4vw,2.25rem)}
+.jobly-legal,.jobly-install,.jobly-offline{background:var(--paper)!important;color:var(--ink);overflow-wrap:anywhere;min-height:100dvh}
+.jobly-legal {padding-block:max(2rem,env(safe-area-inset-top)) max(3rem,env(safe-area-inset-bottom))}
+.jobly-legal article{max-width:68ch}
+.jobly-legal article :is(h1,h2){color:var(--ink)}
+.jobly-legal article p,.jobly-legal article li{color:var(--secondary)}
+.jobly-legal article a,.jobly-install a{color:var(--link);display:inline-flex;align-items:center;min-height:48px}
+.jobly-legal article section{padding-block-start:1.35rem;border-top:1px solid var(--divider)}
+.jobly-install {display:grid;grid-template-columns:minmax(0,1fr)}
+.jobly-install-photo{min-height:clamp(144px,28vh,320px);background:url('/design-images/jobly-equipe-africaine.png') center/cover}
+.jobly-install section{width:min(100%,36rem);padding:clamp(22px,5vw,56px) max(22px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));margin:auto}
+.jobly-install h1{font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin:2rem 0}
+.jobly-install h2,.jobly-install .jobly-apk{display:flex;gap:.8rem;align-items:center}
+.jobly-install h2{font-size:1.25rem;font-weight:700;margin-bottom:1rem}
+.jobly-install .jobly-apk,.jobly-install button{background:var(--sun);color:#081b33;justify-content:center;font-weight:800;border-radius:8px;padding:1rem 1.25rem}
+.jobly-install img{background:white;padding:4px}
+.jobly-install p,.jobly-install [role=status]{font-size:.95rem;color:var(--secondary);margin-top:.85rem;line-height:1.6}
+.jobly-install hr{margin:1.5rem 0;border-color:var(--divider)}
+@media(min-width:900px){.jobly-install{grid-template-columns:1fr 1fr}}
+.jobly-offline>div.rounded-3xl{background:var(--paper);border:0;box-shadow:none}
+.jobly-offline>div.rounded-3xl p{color:var(--secondary)}
+.jobly-work-header{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));overflow-wrap:anywhere}
+.jobly-work-header>div:first-child{flex-wrap:wrap;gap:4px}
+.jobly-work-header>div:first-child>div:first-child{flex:1 1 124px;min-width:min(100%,124px)}
+.jobly-work-header>div:first-child>div:first-child>button:last-child{min-width:0;max-width:140px}
+.jobly-work-header button>div[aria-label]{min-width:0}
+.jobly-work-header>div:first-child>div:last-child{margin-inline-start:auto;gap:0;flex-wrap:wrap}
+.jobly-work-header button,.jobly-experience-menu button{min-height:48px;min-width:48px}
+.jobly-work-header button:not(:has(img)){justify-content:center}
+.jobly-experience-menu{overscroll-behavior:contain;overflow-wrap:anywhere}
+.jobly-experience-menu-right{max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.jobly-menu-link{text-align:start;border-radius:8px}
+.jobly-work-nav>div{max-width:54rem;gap:0;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+.jobly-work-nav .jobly-m3-nav-item{min-width:0;min-height:60px;padding:3px 1px;transition:background-color .18s,color .18s;border-radius:10px;box-shadow:none}
+.jobly-work-nav button>span{line-height:1.25;max-width:100%;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
+.jobly-work-nav button:nth-child(3)>svg{color:var(--link);stroke-width:2.6}
+html[data-theme] .jobly-work-nav button[aria-current=page]{background:#ffd600!important;color:#081b33!important}
+.jobly-work-nav button[aria-current=page]>svg{color:#081b33}
+.jobly-page.jobly-app:has(>.jobly-work-nav){padding-bottom:0}
+.jobly-app:has(>.jobly-work-nav)>main{padding-bottom:calc(var(--jobly-bar-height,100px) + 24px)}
+@media(min-width:740px){.jobly-work-nav .jobly-m3-nav-item{flex-direction:row;gap:8px;font-size:.875rem;min-height:48px;padding-inline:6px}}
+@media(max-height:520px){.jobly-work-header{position:relative}.jobly-work-nav .jobly-m3-nav-item{min-height:48px}.jobly-work-nav>div{padding-block:2px}}
+@media(prefers-reduced-motion:reduce){.jobly-work-nav button,.jobly-menu-button,.jobly-auth-step *{animation:none!important;transition:none!important}}

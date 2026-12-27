@@ -306,7 +306,7 @@ export const ENTRY_HEADLINES={
 export const ENTRY_BENEFITS={
   "ar": [
     {
-      "title": "مجاني 100٪",
+      "title": "البحث عن عمل",
       "subtitle": "استفد من الفرص التي تناسب ملفك."
     },
     {
@@ -319,12 +319,12 @@ export const ENTRY_BENEFITS={
     },
     {
       "title": "J’IA",
-      "subtitle": "قدّم إلى أكثر من 50 وظيفة بنقرة واحدة. بسّط طلباتك باستخدام J’IA."
+      "subtitle": "حضّر طلبك مع J’IA واختر وقت إرساله."
     }
   ],
   "pt": [
     {
-      "title": "100% GRATUITO",
+      "title": "PROCURAR EMPREGO",
       "subtitle": "Acede às oportunidades que correspondem ao teu perfil."
     },
     {
@@ -337,12 +337,12 @@ export const ENTRY_BENEFITS={
     },
     {
       "title": "J’IA",
-      "subtitle": "Candidata-te a mais de 50 ofertas num clique. Simplifica candidaturas com J’IA."
+      "subtitle": "Prepara a candidatura com J’IA e decide quando enviar."
     }
   ],
   "es": [
     {
-      "title": "100 % GRATUITO",
+      "title": "BUSCAR EMPLEO",
       "subtitle": "Accede a oportunidades acordes a tu perfil."
     },
     {
@@ -355,12 +355,12 @@ export const ENTRY_BENEFITS={
     },
     {
       "title": "J’IA",
-      "subtitle": "Postúlate a más de 50 ofertas en un clic. Simplifica candidaturas con J’IA."
+      "subtitle": "Prepara tu candidatura con J’IA y decide cuándo enviarla."
     }
   ],
   "sw": [
     {
-      "title": "BILA MALIPO 100%",
+      "title": "TAFUTA KAZI",
       "subtitle": "Pata fursa zinazolingana na wasifu wako."
     },
     {
@@ -373,7 +373,7 @@ export const ENTRY_BENEFITS={
     },
     {
       "title": "J’IA",
-      "subtitle": "Omba zaidi ya kazi 50 kwa mbofyo mmoja. Rahisisha maombi kwa J’IA."
+      "subtitle": "Andaa ombi na J’IA na uamue lini kulituma."
     }
   ]
 } as const;

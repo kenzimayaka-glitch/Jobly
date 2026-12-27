@@ -1,0 +1,13 @@
+"use client";
+import AppShell from "@/components/ui/AppShell";
+import {useState} from "react";
+const roots = {talent:"/dashboard",recruiter:"/recruiter",partner:"/partner"} as const;
+export default function Fixture(){
+ const [role,select]=useState<keyof typeof roots>("talent");
+ return <AppShell role={role} active={roots[role]} title="Jobly">
+   <h1>Navigation</h1>
+   {(Object.keys(roots) as (keyof typeof roots)[]).map(k=><button key={k} style={{padding:12}} data-work={k} onClick={()=>select(k)}>{k}</button>)}
+   <div style={{height:"130vh"}}/>
+   <button id="last">Fin</button>
+ </AppShell>;
+}

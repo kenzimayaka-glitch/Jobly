@@ -344,10 +344,7 @@ body{
   overflow-x: clip;
 }
 
-.jobly-app main,
-.jobly-page main,
-.jobly-app section,
-.jobly-page section {
+:where(.jobly-app,.jobly-page) :where(main,section) {
   min-width: 0;
   max-width: 100%;
 }
@@ -1113,7 +1110,7 @@ html[data-theme="light"]:not(.dark) .jobly-entry.jobly-login-editorial {
 .jobly-menu-link:hover,.jobly-menu-link:focus-visible{background:#e1ebff;outline:2px solid #1264eb;}
 .jobly-m3-nav-item{letter-spacing:.005em;}
 @keyframes jobly-drawer-in{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
-@media (prefers-reduced-motion:no-preference){.jobly-app main,.talent-shell>div{animation:jobly-page-in 260ms var(--jobly-motion-standard) both;}}@keyframes jobly-page-in{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:no-preference){.jobly-app main,.talent-shell>div{animation:jobly-page-in 260ms var(--jobly-motion-standard) both;}}@keyframes jobly-page-in{from{opacity:.65}to{opacity:1}}
 @media(max-width:380px){.jobly-menu-button{width:44px;height:44px}.jobly-m3-nav-item{font-size:10px}}
 [data-theme="dark"] .jobly-experience-menu{background:#13243b;color:#f1f5ff}[data-theme="dark"] .jobly-menu-link{background:#1d3451;color:#f1f5ff}[data-theme="dark"] .jobly-menu-button{color:inherit;}
 

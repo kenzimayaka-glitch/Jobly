@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-[100dvh] overflow-y-auto bg-white px-5 py-8 text-navy">
+    <main className="jobly-legal min-h-[100dvh] overflow-y-auto bg-white px-5 py-8 text-navy">
       <article className="mx-auto w-full max-w-3xl">
         <Link href="/" aria-label="Retour à JOBLY" className="inline-block">
-          <img src="/jobly-logo-reference.jpg" alt="JOBLY" className="h-auto w-[120px] mix-blend-multiply" />
+          <img src="/jobly-logo-official-transparent.png" alt="JOBLY" className="h-auto w-[120px] bg-white" />
         </Link>
         <Link href="/" className="mt-3 block text-sm font-bold text-jobly-blue">← Retour à JOBLY</Link>
         <h1 className="mt-6 font-heading text-3xl font-extrabold tracking-tight">Politique de confidentialité</h1>

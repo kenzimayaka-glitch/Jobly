@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./jobly-responsive.css";
 import type { Metadata, Viewport } from "next";
 import PwaInit from "../components/PwaInit";
 import OfflineCoordinator from "../components/OfflineCoordinator";
@@ -13,10 +14,18 @@ import { LanguageProvider } from "../lib/i18n";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    {media:"(prefers-color-scheme: light)",color:"#FFD600"},
+    {media:"(prefers-color-scheme: dark)",color:"#081B33"}
+  ],
   viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  applicationName: "JOBLY",
+  icons: {icon:"/icons/jobly-wa9815-192.png",apple:"/icons/jobly-wa9815-192.png"},
+  appleWebApp: {capable:true,title:"JOBLY",statusBarStyle:"default"},
   title: "JOBLY — Your Career OS",
   description: "Your Career OS, powered by J'IA.",
 };
