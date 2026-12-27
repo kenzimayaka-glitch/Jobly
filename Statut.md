@@ -1,3 +1,36 @@
+# Jobly Android · Navigation, paysage et accessibilité · 27 décembre 2026
+
+**CGU J-076 · VERT.** Le propriétaire confirme avoir déjà relu et validé le texte en place. Cette décision clôt la réserve de relecture des CGU des précédentes entrées. Aucune modification du document, du contenu FR/EN ni du consentement des utilisateurs. Le fichier NativePublicPages.kt conserve son empreinte Git `1b1ecc9c0ef38e01ecdd126d2738a7b16abdefc4`. Les mentions de complément qui figurent dans les textes d’origine restent visibles. L’approbation du produit et le choix individuel de l’utilisateur sont distincts.
+
+Reprise exacte de `86fa0ab949efc52932138dac46ec5a9e7b8fe70a` sur `qa/jobly-native-final-e575860`. [Registre actuel des réserves et vérifications](docs/design/JOBLY-NAVIGATION-86FA.tsv) · [146 empreintes d’images](docs/design/JOBLY-PAYSAGE-86FA.tsv). Les matrices précédentes conservent leur valeur historique. Aucune relance des 244 champs déjà examinés.
+
+## Navigation et commandes
+
+Le lanceur Android utilisait key(page) pour remplacer immédiatement l’écran. WorkspaceNavigation utilise Navigation 3 dans les espaces connectés avec la pile de destinations du rôle, y compris le périmètre institutionnel. Seules des destinations Desk sont transmises au navigateur. Les animations de translation et de fondu suivent le sens du déplacement et sont désactivées pendant l’exploration tactile et en mode réduit. L’espace de saisie en paysage est agrandi. Le sélecteur d’espace défile si les cinq choix dépassent la fenêtre.
+
+- [Navigation 3](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52112212020) · 4/4. Pour 98 couples rôle et destination, déplacement mesuré à 80 ms de +124 px à l’aller et de −124 px au retour. Retour pendant une entrée, stabilisation, retrait de l’ancien écran et absence de déplacement en mode réduit. Les quatre accueils sont les points de retour. Le banc monte les contenus et la navigation du produit avec des lectures synthétiques.
+- [Pile réelle de JoblyDesk](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52113704502) · 5/5. Cinq onglets, deux changements successifs, retour Android vers la sélection précédente puis l’accueil, annulation et fermeture de session, effacement du reçu. La recherche candidat repart de la première page sans dupliquer la requête.
+- [Fournisseur d’accessibilité Android](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52114674496) · 4/4. Les 98 entrées ont reçu le focus d’accessibilité, accepté le clic Android et ouvert la destination attendue avant le retour. Une capacité d’initialisation synthétique inclut J-002. La lecture vocale n’est pas déduite de ces actions.
+- [Google TalkBack 16.2](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52113636577) · J-084 vers J-076 en français clair et anglais sombre. Le lecteur a demandé la synthèse du lien puis du premier intertitre. Double appui, ouverture unique et retour système sans accord dans chacune des deux langues. Le moteur de test est silencieux et vérifie l’UID appelant. Le premier passage 52112027350 avait identifié le lien sans confirmer son ouverture. La reprise vérifie le résultat avant toute nouvelle tentative. La sonde reste réservée à la compilation debug du banc.
+
+## Paysage et texte agrandi
+
+Les 117 identifiants et 133 contextes ont une observation en paysage. Le registre associe chaque image à son essai et à son SHA-256. Les artefacts GitHub sont temporaires. La qualification couvre les vues observées, sans extrapolation à la lecture vocale intégrale de chaque écran ni aux opérations distantes.
+
+- Les 102 vues de menu proviennent de la recette Navigation 3 en français sombre. Les 16 vues de détail et de partage à 200 % ont donné [20 images horizontales](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52113188217). Les prises de 52112335629 restées en portrait sont exclues.
+- [Identité](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52112335539) · 6/7. Seules les 16 images horizontales des parcours terminés sont retenues. [Sélecteur](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52113761843) · 2/3. Les deux fenêtres de dialogue sont plus hautes que larges dans l’activité dont l’orientation paysage a été contrôlée. La troisième méthode a dépassé son délai. [Reprise publique](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52114867029) · 1/1 après défilement jusqu’au pied de page et contrôle de la visibilité avant activation. Les captures redondantes sont exclues.
+
+## Version Public et distribution
+
+[Préqualification 52114261583](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52114261583) réussie sur `572e56b432cc59d2984965e39afc0e1ab9ef79aa`. Les commits de tests suivants n’ont pas modifié les sources Android. Paquet com.jobly.android, 0.1.6 (7). SHA-256 de l’APK **non signé** `c8b99423c616e8e6c53ade25a71920ae7e45ad6854de6e647fbf8656266a0335`. Les 117 contrôles de route, les permissions Public, l’alignement, le démarrage, les rotations, la reprise, les liens et les 205 entrées du paquet ont été vérifiés sur Android 15 émulé ou par les contrôles de construction du même job. Anciennes versions 6 et 7 signées par `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`. Mise à jour historique 6 vers 7 réussie. Refus attendu du remplacement par une clé de test. La signature éphémère sert uniquement à l’émulateur.
+
+**Diffusion commerciale en attente.** J-075 est le document distinct de confidentialité. Son article 9 attend les coordonnées de l’exploitant, son article 6 les durées définitives. Le bandeau des parcours d’identité conserve le portrait d’attente de la deuxième scène. Le prompt demande une invitation par courriel et une autorisation avant toute génération. Aucun changement des six photos approuvées. Les preuves synthétiques ne qualifient pas les comptes fournisseurs, le transport réel OTP, Gmail, les notifications FCM des deux rôles ni les règlements partenaires. Aucun envoi ou paiement réel.
+
+La version 7 déjà diffusée ne constitue pas une progression de version. Un code supérieur exige une décision de version. Le [lanceur éditeur historique](https://github.com/kenzimayaka-glitch/Jobly/blob/5cc121d6/.github/workflows/jobly-publisher-016.yml) a été retiré, cible une autre révision et publiait les APK publiquement. Le workflow jobly-commercial-publisher.yml contrôle le contrat uniquement. La diffusion privée requiert un lanceur Jobly habilité à signer le candidat épinglé, une vérification du certificat, le contrôle de l’installation sur la version 7 et une remise privée. Aucune indisponibilité de clé n’est déduite de l’absence du lanceur. Aucun accès à la clé éditeur, changement de protection ou publication d’APK.
+
+
+
+
 # Jobly Android · Consentement, accessibilité et intégrité · 27 décembre 2026
 
 Départ `5ced676c6c62bd1e7fae1a395329318e61af1f80`. [Registre des variantes par ID](docs/design/JOBLY-VARIANTES-5CED.tsv) · [Empreintes des observations](docs/design/JOBLY-RENDUS-5CED.tsv) · [États antérieurs préservés](docs/design/JOBLY-MATRICE-C50.tsv). La base reste à 133 combinaisons pour 117 destinations, 203 observations et 41 cas sans objet. Les 459 captures et la préqualification 52098104823 restent attachées à leurs révisions.
