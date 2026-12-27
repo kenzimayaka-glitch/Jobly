@@ -154,6 +154,64 @@ class JoblyTermsTest {
         assertEquals(3,calls)
     }
 
+    @Test fun frenchLightJoin()=join(false,"light")
+    @Test fun frenchDarkJoin()=join(false,"dark")
+    @Test fun englishLightJoin()=join(true,"light")
+    @Test fun englishDarkJoin()=join(true,"dark")
+    private fun join(en:Boolean,theme:String){
+        val t=DeskLanguage(en)
+        val suffix=(if(en)"en" else "fr")+"-"+theme+"-200"
+        var calls=0
+        val io=object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                check(path=="/auth/android-signup")
+                return when(++calls){
+                    1->JSONObject().put("requested",true)
+                    2->throw JoblyFailure(403)
+                    else->JSONObject().put("access_token","fixture")
+                }
+            }
+        }
+        ui.setContent{
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)){
+                AlphaDesignTheme(theme,motion=true){JoinJobly(t,io){}}
+            }
+        }
+        frame("J-074-start-"+suffix)
+        fill("native-signup-email","qa@example.test")
+        tap("native-signup-consent")
+        tap("terms-document")
+        see(nativePublicDocument("/legal/terms",en).title)
+        ui.runOnIdle{ui.activity.onBackPressedDispatcher.onBackPressed()}
+        tag("native-signup-email")
+        tap("terms-decline")
+        ui.onNodeWithText(t("Recevoir mon code","Send my code")).assertIsNotEnabled()
+        frame("J-074-decline-"+suffix)
+        assertEquals(0,calls)
+        tap("terms-accept")
+        fill("native-signup-email","other@example.test")
+        ui.onNodeWithTag("terms-accept").assertIsNotSelected()
+        ui.onNodeWithTag("native-signup-consent").assertIsOff()
+        tap("terms-accept")
+        tap("native-signup-consent")
+        click(t("Recevoir mon code","Send my code"))
+        tag("native-signup-proof")
+        fun verify(){
+            val edits=ui.onAllNodes(hasSetTextAction())
+            listOf("123456","Example-307","Example-307").forEachIndexed{i,v->edits[i].performScrollTo().performTextReplacement(v)}
+            click(t("Vérifier mon adresse","Verify email"))
+        }
+        verify()
+        see(t.error(JoblyFailure(403)))
+        ui.onNodeWithTag("signup-success").assertDoesNotExist()
+        frame("J-026-refused-"+suffix)
+        verify()
+        tag("signup-success")
+        ui.onNodeWithTag("signup-success").performScrollTo().assertIsDisplayed()
+        frame("J-081-verified-after-refusal-"+suffix)
+        assertEquals(3,calls)
+    }
+
     @Test fun orbit()=progress(true)
     @Test fun staticProof()=progress(false)
     private fun progress(animated:Boolean){
