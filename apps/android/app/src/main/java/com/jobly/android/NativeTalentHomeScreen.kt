@@ -330,7 +330,13 @@ internal object NativeTalentHomeContract {
     val width=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val scale=LocalDensity.current.fontScale
     val fits=(if(width>=720) 88f else (width-24f)/5f-8f)>=84f*scale
-    val visible=if(name=="Candidatures" && !fits)when(lang){
+    val visible=if(scale>=1.5f && !fits)when(name){
+        "Accueil"->when(lang){"fr"->"Début";"en"->"Home";else->full}
+        "Emplois"->when(lang){"fr","en"->"Jobs";else->full}
+        "Candidatures"->when(lang){"fr"->"Suivi";"en"->"Track";else->"Estado"}
+        "Carrière"->"Pro"
+        else->full
+    }else if(name=="Candidatures" && !fits)when(lang){
         "fr"->"Suivi"
         "en"->"Track"
         "es"->"Estado"
@@ -338,7 +344,7 @@ internal object NativeTalentHomeContract {
         else->full
     }else full
     Text(visible,modifier=Modifier.clearAndSetSemantics{contentDescription=full},
-        style=MaterialTheme.typography.labelSmall,maxLines=if(visible!=full)1 else 2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        style=MaterialTheme.typography.labelSmall,maxLines=if(visible!=full || scale>=1.5f)1 else 2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 @Composable private fun NativeTalentTabs(lang:String,wide:Boolean,onNavigate:(String)->Unit,modifier:Modifier=Modifier){
     val destinations=listOf(Triple("Accueil","/dashboard",R.drawable.alpha_ic_home),Triple("Emplois","/jobs",R.drawable.alpha_ic_work),

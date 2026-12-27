@@ -187,7 +187,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             Column(Modifier.widthIn(max=560.dp).fillMaxSize()) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val showPhoto = maxHeight >= 224.dp
-                val compact = maxHeight < 560.dp
+                val compact = maxHeight < 560.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
             Column(Modifier.fillMaxSize()) {
             if(showPhoto)NativeAuthHero(motion, compact = compact, language = language)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stageScroll).padding(horizontal = 16.dp),

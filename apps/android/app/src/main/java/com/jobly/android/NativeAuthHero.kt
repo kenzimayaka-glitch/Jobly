@@ -151,7 +151,7 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
     MaterialTheme(colorScheme=MaterialTheme.colorScheme){
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
         .safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
-        val compact = maxHeight < 590.dp
+        val compact = maxHeight < 590.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
         // Preserve the entire entry area in landscape, split screen and with the keyboard.
         val short = maxHeight < 320.dp
         val footerScroll = if (short) Modifier.verticalScroll(scroll) else Modifier

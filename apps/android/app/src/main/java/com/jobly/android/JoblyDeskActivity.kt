@@ -704,6 +704,7 @@ private fun payoutProviderLabel(code:String)=when(code){
 }
 
 internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.util.Locale.ROOT)){
+    "PAYABLE"->t("À verser","Payable")
     "ACTIVE"->t("Actif","Active")
     "PROPOSED"->t("Proposée","Proposed")
     "DEFERRED"->t("Reportée","Deferred")
