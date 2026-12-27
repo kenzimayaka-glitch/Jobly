@@ -127,12 +127,22 @@ class JoblyPhotoTest {
         }
         assertEquals(NativeAuthTimeline.frame(0,true),NativeAuthTimeline.frame(35000,true))
         ui.setContent{AlphaDesignTheme("dark",motion=true){NativeAuthHero(true)}}
+        val samples=mutableSetOf<Int>()
         val start=android.os.SystemClock.elapsedRealtime()
         repeat(14){i->
-            val ms=start+2500L*i+500L-android.os.SystemClock.elapsedRealtime()
+            val ms=start+2500L*i+1200L-android.os.SystemClock.elapsedRealtime()
             if(ms>0)android.os.SystemClock.sleep(ms)
+            ui.mainClock.advanceTimeBy(960)
+            ui.waitForIdle()
+            val image=ui.onRoot().captureToImage()
+            val width=image.width
+            val height=with(ui.density){224.dp.roundToPx()}
+            val pixels=IntArray(width*height)
+            image.readPixels(pixels,0,0,width,height)
+            samples.add(pixels.contentHashCode())
             ui.onNodeWithContentDescription("JOBLY").assertIsDisplayed()
             capture("J-084-cycle-"+i.toString().padStart(2,'0'))
         }
+        assertTrue(samples.size>=12)
     }
 }
