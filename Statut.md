@@ -1,3 +1,29 @@
+# Jobly Android Public 0.1.7 (8) · Distribution privée · 27 décembre 2026
+
+**Binaire de distribution Android livré en privé.** Paquet `com.jobly.android`, fichier `Jobly-0.1.7-8-Public.apk`, 18940474 octets. L’édition Public exclut les permissions de réception SMS. Conserver l’édition Marchand sur le terminal de rapprochement. Aucune publication publique du binaire. L’ouverture commerciale du service reste suspendue aux conditions ci-dessous.
+
+## Identité et installation
+
+- Les sources Android de la [révision cc31868](https://github.com/kenzimayaka-glitch/Jobly/commit/cc318680dac68fb8fce1da22eb5e41dbaac79988) sont communes au contrôle préalable et à la signature. La révision serveur ultérieure ne modifie pas l’application. Continuité reprise à `3346746ca4a4704736511c236b725b774eb6107a`. Les 117 destinations, les matrices, les 133 contextes et les validations antérieures restent acquis.
+- [Qualification Public 52134553679](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52134553679) sur Android 15. Version 8, identifiant, permissions, réception FCM déclarée, alignement, sept images, installation, changement de langue, rotations, reprise, liens, retour, démarrage à froid. Refus attendu de la clé d’essai sur la version 7. Vérification de 206 entrées communes au paquet non signé et au paquet d’essai.
+- SHA-256 avant signature `283627c63a9bda947214c336f0f42b2b9a009928b9184578443d5433b6b92e9c`.
+- [Signature et installation 52135580014](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135580014) par le circuit GitHub Actions Jobly à la révision `68c907cd4f73cb22068977179cb72a1c9097648f`, édition Public seulement. Clé Jobly existante, un seul signataire, signatures v2 et v3. SHA-256 du certificat `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`. SHA-256 du fichier livré `10936a3c2a7add7bf88349ff2d465239d15a8c70e5acd088c7487689f363bb46`.
+- Mise à jour de la version Public 7 vers 8, démarrage, réinstallation neuve et comparaison octet par octet de l’APK installé. Copie privée dans les versions non publiées de Jobly. Le lien de remise est réservé au propriétaire et aux collaborateurs habilités. Téléchargement authentifié identique et accès anonyme refusé. Aucun APK signé de cette version dans les artefacts Actions. Les cinq lanceurs temporaires de cette campagne ont été retirés après les vérifications.
+
+## Changements depuis la dernière recette
+
+La deuxième scène d’authentification montre le même candidat lisant une invitation sur son ordinateur. Variante créée par ImageGen à partir de la référence du personnage de la scène téléphonique. Ressource `career_scene_invitation.png`, empreinte Git `3499e21906e57a0601145f09d31fa2d87c66baf7`. Le portrait provisoire est retiré du cycle. Les six autres photos, les durées, la réduction de mouvement, le portrait de profil et le logo sont conservés. J-076 demeure validé selon la décision du propriétaire. Aucun accord utilisateur ajouté.
+
+Le déploiement Vercel `dpl_9kiFUhvpqgaaqaJAqxbiNRQmMMD2` a mis en service la correction de la normalisation des langues dans le matching. Le [premier contrôle 52135190360](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135190360) a donné 47/48. La route temporaire de validation Firebase répondait 401 au lieu de 404. [Google a accepté la validation sans livraison](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135312349) avec HTTP 204 après refus de la requête anonyme. Aucun destinataire réel.
+
+La [correction du serveur](https://github.com/kenzimayaka-glitch/Jobly/commit/7a2bd35401e7614857d527a2d16fcd30048103e3) impose une fenêtre d’une heure sur ouverture explicite. Fermeture par défaut, y compris en présence du secret antérieur. [17 tests sur 17](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135424651) sur doubles locaux dans Actions. Déploiement `dpl_3PRzMrnWy4Di4eLaBkzzYDHdoEjj` actif sur le domaine existant `jobly-c0651.vercel.app`. [Contrôle après déploiement](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135972252) · 48/48, dont le refus HTTP 404 de la route temporaire, le domaine et l’association Android.
+
+## Conditions d’exploitation commerciale
+
+- La formule Vercel de l’équipe Jobly est Hobby. [L’article 4](https://vercel.com/legal/terms) exige un cadre compatible avec l’usage commercial. Aucun abonnement souscrit.
+- J-075, articles 6 et 9. L’identité légale, l’adresse professionnelle, le courriel de confidentialité et les durées de conservation n’ont pas été fournis. Les mentions existantes sont conservées. La validation des CGU reste distincte de la politique de confidentialité.
+- Les relevés agrégés de JOBLY-PROD du 27 décembre confirment les protections d’accès aux statistiques, à l’audit et aux réservations. Aucun appareil enregistré, aucun compte Gmail relié dans les deux rôles, aucun administrateur actif selon le contrôle R06, aucune configuration marchande active ni aucun terminal appairé pour les deux opérateurs. L’activation des comptes et les essais de bout en bout OTP, Gmail, réception de notifications des deux rôles dès 90 %, règlement et remboursement opérateur restent distincts des simulations. La file de livraison reste désactivée. Aucun changement de secrets ou d’habilitations, aucun envoi réel ni paiement.
+
 # Jobly Android · Navigation, paysage et accessibilité · 27 décembre 2026
 
 **CGU J-076 · VERT.** Le propriétaire confirme avoir déjà relu et validé le texte en place. Cette décision clôt la réserve de relecture des CGU des précédentes entrées. Aucune modification du document, du contenu FR/EN ni du consentement des utilisateurs. Le fichier NativePublicPages.kt conserve son empreinte Git `1b1ecc9c0ef38e01ecdd126d2738a7b16abdefc4`. Les mentions de complément qui figurent dans les textes d’origine restent visibles. L’approbation du produit et le choix individuel de l’utilisateur sont distincts.
