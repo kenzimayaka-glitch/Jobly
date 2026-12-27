@@ -57,12 +57,19 @@ internal fun shareApi(input:String,base:String=BuildConfig.JOBLY_BASE_URL):Strin
                     try{
                         val path=shareApi(input)
                         category=path.split("/")[1]
-                        document=transport.request(path,"GET",null,"")
+                        val result=transport.request(path,"GET",null,"")
+                        if(category=="public"){
+                            // Reject incomplete or malformed lists before exposing data or the PDF action.
+                            result.rows("posts")
+                            result.rows("errata")
+                        }
+                        document=result
                         pdfPath=if(category=="public" || category=="cv-share")path else ""
                         input=""
                     }catch(e:CancellationException){throw e}
                     catch(e:Exception){
                         error=when {
+                            e is org.json.JSONException -> t("Liste incomplète. Rechargez le lien.","Incomplete listing. Reload the link.")
                             e is java.io.IOException -> t("Connexion interrompue. Réessayez avec ce lien.","Connection interrupted. Try this link again.")
                             e is JoblyFailure && e.status!=404 && e.status!=410 -> t.error(e)
                             else -> t("Lien invalide, expiré ou révoqué.","Invalid, expired or revoked link.")

@@ -32,7 +32,7 @@ class JoblyLinkAndMetricsTest {
                 check(method=="GET" && path==shareApi(link) && body==null && bearer.isEmpty())
                 when(++calls){
                     1->{gate.await();throw java.net.UnknownHostException()}
-                    2->return JSONObject().put("title","Preview").put("companyName","Preview")
+                    2->return JSONObject().put("posts",org.json.JSONArray()).put("errata",org.json.JSONArray()).put("title","Preview").put("companyName","Preview")
                         .put("share",JSONObject().put("jobTitle","Preview")).put("user",JSONObject().put("displayName","Preview"))
                         .put("payload",JSONObject())
                     else->throw JoblyFailure(410)
@@ -56,6 +56,31 @@ class JoblyLinkAndMetricsTest {
         ui.runOnIdle{assertEquals(3,calls)}
     }
     @Test fun j056Resume()=document("/cv/share/")
+    @Test fun j094IncompleteThenEmpty(){
+        val link=BuildConfig.JOBLY_BASE_URL.trimEnd('/')+"/public/recruitment-listing/"+"q".repeat(44)
+        var calls=0
+        val fake=object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                check(method=="GET" && path==shareApi(link) && body==null && bearer.isEmpty())
+                return when(++calls){
+                    1->JSONObject().put("companyName","Partial")
+                    2->JSONObject("""{"companyName":"Partial","posts":[42],"errata":[]}""")
+                    else->JSONObject("""{"companyName":"Complete","posts":[],"errata":[]}""")
+                }
+            }
+        }
+        ui.setContent{AlphaDesignTheme("light",motion=false){SharedDocument(t,fake,link){}}}
+        repeat(2){
+            click("View")
+            ui.onNodeWithText("Incomplete listing. Reload the link.").assertExists()
+            ui.onNodeWithText("Partial").assertDoesNotExist()
+            ui.onNodeWithText("No published positions.").assertDoesNotExist()
+        }
+        click("View")
+        ui.onNodeWithText("No published positions.").assertExists()
+        ui.onNodeWithText("Complete").assertExists()
+        ui.runOnIdle{assertEquals(3,calls)}
+    }
     @Test fun j094Official()=document("/public/recruitment-listing/")
     @Test fun j099Selection()=document("/recruiter/discover/")
     @Test fun j112Report()=document("/shared/analytics/")

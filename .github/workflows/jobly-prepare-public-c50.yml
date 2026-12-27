@@ -1,4 +1,4 @@
-name: Jobly • Préqualification Android Public et contrôle du certificat attendu
+name: Jobly • Préqualification Public après contrôle des liens et contrôle du certificat attendu
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
