@@ -40,7 +40,7 @@ class JoblyShareVariantsTest {
             }
         }
         ui.setContent{CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)){AlphaDesignTheme(theme,motion=false){
-           SharedDocument(t,io,input){}
+           androidx.compose.material3.Surface{SharedDocument(t,io,input){}}
         }}}
         ui.waitForIdle()
         assertEquals(0,calls)

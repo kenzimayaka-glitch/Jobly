@@ -78,6 +78,7 @@ class JoblyFileVariantsTest {
             val d=androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density,2f)){
                 AlphaDesignTheme(theme,motion=false){
+                    androidx.compose.material3.Surface(Modifier.fillMaxSize()){
                     if(id=="064") DeskContent(session,t,Desk.PUBLISH,{fail()},{fail()})
                     else Column(Modifier.verticalScroll(rememberScrollState())){
                         when(id){
@@ -86,6 +87,7 @@ class JoblyFileVariantsTest {
                             "053"->CommunityInfo(session,JSONObject().put("id","group53").put("isMember",true),t,false){fail()}
                             "061"->EventInfo(session,JSONObject().put("id","event61"),t){fail()}
                         }
+                    }
                     }
                 }
             }

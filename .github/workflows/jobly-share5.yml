@@ -2,7 +2,7 @@ name: Jobly • share5
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
-    paths: ['.github/workflows/jobly-share5.yml', 'scripts/release/share5/**']
+    paths: ['scripts/release/share5/solo.yml']
 permissions:
   contents: read
 jobs:
