@@ -1,3 +1,21 @@
+# Jobly · Confirmation du binaire de distribution Android · 27 décembre 2026 à 16 h 34 UTC
+
+**L’application remise au propriétaire est l’édition de distribution Android Public 0.1.7 (8)**, signée avec le certificat officiel. La remise reste privée. L’ouverture commerciale au public attend les conditions ci-dessous.
+
+Le contrôle de reprise à `e95582a30279fb9967b107eddc4a1c7c5f60cb8c` a retrouvé le fichier `Jobly-0.1.7-8-Public.apk` de 18940474 octets. L’empreinte SHA-256 enregistrée par GitHub, `10936a3c2a7add7bf88349ff2d465239d15a8c70e5acd088c7487689f363bb46`, correspond à celle de la [signature et de l’installation sur Android 15](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52135580014). La révision Android reste `cc318680dac68fb8fce1da22eb5e41dbaac79988`. Le déploiement Vercel actif reste `7a2bd35401e7614857d527a2d16fcd30048103e3`. Aucune nouvelle compilation, diffusion, relance de recette ou modification de production à cette reprise.
+
+### Conditions encore nécessaires
+
+| Périmètre | Constat et validation attendue |
+|---|---|
+| Hébergement | L’équipe qui héberge le domaine Jobly est toujours sur Hobby. Un accord commercial applicable ou une offre compatible avec budget autorisé est nécessaire. |
+| J-075 · Confidentialité | Les articles 6 et 9 attendent les durées par finalité, l’identité, l’adresse et le courriel de confidentialité publiables. Ces mentions sont intégrées au binaire. Leur mise à jour exigera une nouvelle version signée et la vérification des consentements sur le nouveau texte. J-076 reste validé. |
+| J-002 et J-015 · Administration et encaissement | Le serveur est configuré pour un titulaire désigné. Aucune identité administrateur active ni terminal marchand appairé. L’[activation](https://jobly-c0651.vercel.app/admin-setup) exige la session du titulaire avec adresse vérifiée. Les [opérations marchandes](docs/design/JOBLY-R06-20261226.md) exigent l’édition Marchand, le terminal habilité et des opérations autorisées. |
+| J-074 et J-044 · Inscription et Gmail | L’inscription et la liaison Google nécessitent la confirmation par le titulaire. La configuration OAuth existe. Aucune liaison candidat ou recruteur enregistrée. Un accord Google et la réception effective du code restent à constater. |
+| J-078 · Notifications | Aucun appareil enregistré. Le contrôle Firebase HTTP 204 est acquis. Une réception bilatérale sur des appareils consentants à partir de 90 % reste nécessaire avant activation générale. |
+
+Les constats concernant les comptes proviennent de vérifications agrégées en lecture seule. Aucun courriel, reçu, numéro, code, secret ou identifiant personnel n’est collecté dans ce registre. Les preuves complètes de livraison figurent dans l’entrée suivante.
+
 # Jobly Android Public 0.1.7 (8) · Distribution privée · 27 décembre 2026
 
 **Binaire de distribution Android livré en privé.** Paquet `com.jobly.android`, fichier `Jobly-0.1.7-8-Public.apk`, 18940474 octets. L’édition Public exclut les permissions de réception SMS. Conserver l’édition Marchand sur le terminal de rapprochement. Aucune publication publique du binaire. L’ouverture commerciale du service reste suspendue aux conditions ci-dessous.
