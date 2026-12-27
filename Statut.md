@@ -1,3 +1,11 @@
+# Jobly Android · Distribution publique 0.1.7 (8) · 27 décembre 2026
+
+**[Télécharger l’édition Public signée pour Android](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk)** · [Page de la version](https://github.com/kenzimayaka-glitch/Jobly/releases/tag/jobly-android-v0.1.7-8)
+
+Cette édition est celle destinée à la distribution aux clients. La remise privée des entrées précédentes est remplacée par le téléchargement public demandé par le propriétaire. Le [contrôle 52148058638](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52148058638) a vérifié le paquet, la version, le signataire officiel et les permissions, puis comparé octet par octet le fichier téléchargé sans authentification à l’actif validé. SHA-256 `10936a3c2a7add7bf88349ff2d465239d15a8c70e5acd088c7487689f363bb46`. La révision Android `cc318680dac68fb8fce1da22eb5e41dbaac79988` reste intacte. Aucune recompilation ni nouvelle signature. Les terminaux SMS gardent l’édition Marchand.
+
+Le périmètre technique de livraison Android est vert. Le téléchargement public ne vaut ni qualification de la réception sur appareils physiques ni validation des comptes fournisseurs. J-075 et l’autorisation commerciale de l’hébergement restent à compléter avant exploitation commerciale générale.
+
 # Jobly · Confirmation du binaire de distribution Android · 27 décembre 2026 à 16 h 34 UTC
 
 **L’application remise au propriétaire est l’édition de distribution Android Public 0.1.7 (8)**, signée avec le certificat officiel. La remise reste privée. L’ouverture commerciale au public attend les conditions ci-dessous.
