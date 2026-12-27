@@ -1,4 +1,4 @@
-name: Jobly • Réponses de partage incomplètes et reprise
+name: Jobly • États locaux et reprise sans requêtes
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
@@ -22,6 +22,7 @@ jobs:
           gradle-version: '8.13'
       - name: Préparer les tests à données fictives
         run: |
+          cp scripts/release/states-c50/JoblyLocalStatesTest.kt apps/android/app/src/androidTest/java/com/jobly/android/
           mkdir evidence016
           sudo chmod 666 /dev/kvm
           gradle -p apps/android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -PjoblyBaseUrl=https://jobly.test
@@ -42,6 +43,6 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyLinkAndMetricsTest#j094IncompleteThenEmpty,com.jobly.android.JoblyLinkAndMetricsTest#j094Official,com.jobly.android.JoblyLinkAndMetricsTest#j056Resume,com.jobly.android.JoblyLinkAndMetricsTest#j099Selection,com.jobly.android.JoblyLinkAndMetricsTest#j112Report com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/links.txt
+            adb shell am instrument -w -r -e class com.jobly.android.JoblyLocalStatesTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/links.txt
             grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|OK |Tests run:)' evidence016/links.txt | cut -c1-165
-            grep -F 'OK (5 tests)' evidence016/links.txt
+            grep -F 'OK (4 tests)' evidence016/links.txt
