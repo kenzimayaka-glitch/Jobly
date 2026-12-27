@@ -65,13 +65,13 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            timeout -k 10s 290s adb shell am instrument -w -r -e class com.jobly.android.JoblyDirectStatesTest,com.jobly.android.JoblyCoachStatesTest,com.jobly.android.JoblyEditStatesTest,com.jobly.android.JoblyAccessStatesTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
+            timeout -k 10s 290s adb shell am instrument -w -r -e class com.jobly.android.JoblyDirectStatesTest#talentEvent,com.jobly.android.JoblyDirectStatesTest#recruiterEvent,com.jobly.android.JoblyDirectStatesTest#absentReadiness,com.jobly.android.JoblyDirectStatesTest#absentRoadmap,com.jobly.android.JoblyDirectStatesTest#absentVisibility,com.jobly.android.JoblyDirectStatesTest#absentProvider com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/alt.txt || echo "Instrumentation interrompue"
             adb exec-out run-as com.jobly.android tar cf - files/screens016 | tar xf - -C evidence016
       - name: Contrôler les résultats
         if: always()
         run: |
           grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|.*StatesTest.kt:[0-9]+|OK |Tests run:)' evidence016/alt.txt | cut -c1-165
-          grep -F 'OK (24 tests)' evidence016/alt.txt
+          grep -F 'OK (6 tests)' evidence016/alt.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

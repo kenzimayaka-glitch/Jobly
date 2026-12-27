@@ -1,4 +1,4 @@
-name: Jobly • Préqualification après correction des états partenaire et inscription
+name: Jobly • Préqualification après distinction des états de publication
 on:
   push:
     branches: [qa/jobly-native-final-e575860]

@@ -373,7 +373,9 @@ internal fun eventTime(value:String):Long?{
         }
         return
     }
-    if(uncertain){
+    if(uncertain && busy){
+        Text(t("Envoi en cours…","Submitting…"))
+    }else if(uncertain){
         Text(t("Envoi non confirmé. Vérifiez les événements et les paiements avant de réutiliser ce brouillon.",
             "Submission unconfirmed. Check events and payments before reusing this draft."))
         OutlinedButton(enabled=!busy,onClick={confirm(t("Avez-vous vérifié qu’aucun événement n’a été créé ?",

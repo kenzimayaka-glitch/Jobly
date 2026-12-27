@@ -44,9 +44,18 @@ class JoblyDirectStatesTest {
     private fun offline(id:String){
         ui.waitUntil(12000){calls==1}
         ui.waitForIdle()
+        if(id.startsWith("J-062")){
+            see("Submitting…")
+            ui.onNodeWithText("Submission unconfirmed.",substring=true).assertDoesNotExist()
+            ui.onNodeWithText("I have checked").assertDoesNotExist()
+        }
         saveFrame016(id+"-busy")
         gate.complete(Unit)
         see("No response available.")
+        if(id.startsWith("J-062")){
+            ui.onNodeWithText("Submitting…").assertDoesNotExist()
+            see("Submission unconfirmed.")
+        }
         saveFrame016(id+"-offline")
     }
     @Test fun setupTalent()=bootstrap("talent")
@@ -111,7 +120,9 @@ class JoblyDirectStatesTest {
         })
         runBlocking{session.login("fixture","local")}
         ui.setContent{AlphaDesignTheme("dark",motion=false){
-            DeskContent(session,DeskLanguage(true),page,{fail()},{fail()})
+            androidx.compose.material3.Surface {
+                DeskContent(session,DeskLanguage(true),page,{fail()},{fail()})
+            }
         }}
         see(if(page==Desk.PROVIDER)"Operations require" else "Unavailable")
         ui.onNodeWithText("Show my profile").assertDoesNotExist()
