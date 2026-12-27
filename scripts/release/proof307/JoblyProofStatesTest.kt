@@ -126,7 +126,9 @@ class JoblyProofStatesTest {
         click("Finaliser mon profil")
         busy("081",2)
         tag("native-signup-readback")
-        frame("J-081-offline")
+        see("Vérification indisponible. Réessayez sans renvoyer votre profil.")
+        ui.onNodeWithText("Enregistrement non confirmé.").assertDoesNotExist()
+        frame("J-081-check-only")
         tap("native-signup-readback")
         see("Compte créé")
 

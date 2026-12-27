@@ -166,7 +166,11 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         scope.launch{
             try{block()}
             catch(e:CancellationException){throw e}
-            catch(e:Exception){issue=when(e){
+            catch(e:Exception){issue=if(enrollment.awaitingReadback){
+                if(e is JoblyFailure && e.status in setOf(401,403))t.error(e)
+                else t("Vérification indisponible. Réessayez sans renvoyer votre profil.",
+                    "Verification unavailable. Try again without resubmitting your profile.")
+            }else when(e){
                 is IllegalArgumentException->t("Vérifiez les champs et le lien de parrainage.","Check your entries and referral link.")
                 is JoblyFailure->when {
                     stage==2 && e.status==409->t("Identifiant indisponible. Essayez un autre identifiant.","Username unavailable. Try another username.")

@@ -1,4 +1,4 @@
-name: Jobly • Préqualification après reprise réseau
+name: Jobly • Préqualification après correction des états partenaire et inscription
 on:
   push:
     branches: [qa/jobly-native-final-e575860]

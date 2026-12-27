@@ -36,7 +36,7 @@ class JoblyPendingStatesTest {
     }
     private fun show(scroll:Boolean=true,content:@Composable ()->Unit){
         ui.setContent{
-            AlphaDesignTheme("light",motion=false){
+            AlphaDesignTheme("dark",motion=false){
                 Surface(Modifier.fillMaxSize()){
                     if(scroll)Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())){content()}
                     else content()
@@ -114,7 +114,10 @@ class JoblyPendingStatesTest {
         tap(action);tap("Cancel")
         ui.runOnIdle{assertEquals(0,calls)}
         tap(action);tap("Confirm")
+        visible(action).assertIsNotEnabled()
         pending("014")
+        capture("J-014-after-wait","Unconfirmed. Check before retrying. "+denied)
+        assertEquals(1,calls)
     }
     @Test fun j018NoOptimisticDisableOnFailure(){
         var writes=0

@@ -2200,6 +2200,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     }
     OutlinedTextField(city,{city=it.uppercase(java.util.Locale.ROOT).filter{c->c in 'A'..'Z'}.take(12)},label={Text(t("Code ville","City code"))},enabled=!busy)
     OutlinedTextField(target,{target=it.trim().take(160)},label={Text(t("Identifiant utilisateur","User ID"))},enabled=!busy)
+    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     if(code.isNotBlank())NamedValue(t("Code attribué","Assigned code"),code)
     ConfirmAction(t,t("Créer le partenaire","Create partner"),kind+" · "+city+" · "+target,busy || city.isBlank() || !target.matches(Regex("[A-Za-z0-9_-]{1,160}"))){
         write{
