@@ -23,6 +23,7 @@ for(const [width,height] of widths){
    if(u.pathname.startsWith("/api/")) return r.fulfill({status:401,json:{}});
    return r.continue();
  });
+ page.on("console",msg=>{if(msg.text().startsWith("NAV "))console.log(width,msg.text().slice(0,55))});
  const shot=async(label)=>{await page.screenshot({path:"evidence/"+label+"-"+width+".jpg",quality:79,fullPage:true,animations:"disabled"})};
  const layout=async(label,sel)=>{
    await page.locator(sel).first().waitFor();
@@ -62,14 +63,22 @@ for(const [width,height] of widths){
     await layout("signup",".jobly-auth-step form");
     await page.goBack({waitUntil:"domcontentloaded"});
     await page.locator(".jobly-login-submit").waitFor();
-    const forgot=page.locator("button.jobly-login-recover").last();
+    // Wait for the browser's history traversal and the focus of the restored screen.
+    await page.waitForFunction(()=>document.activeElement?.matches(".jobly-entry h1"));
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+    const forgot=page.locator("button.jobly-login-recover").first();
+    await page.evaluate(()=>{
+      for(const type of ["popstate","focusin","click","keydown","pageshow"]) window.addEventListener(type,e=>console.log("NAV",type,e.target.tagName||"window",history.state?.screen||"-"),true);
+    });
     await forgot.focus();
-    await forgot.press("Enter");
+    assert.ok(await forgot.evaluate(node=>document.activeElement===node));
+    await page.keyboard.press("Enter");
     await layout("recover",".jobly-auth-step form");
     await page.waitForFunction(()=>document.activeElement.tagName==="H1");
     if(width===1024){
       await page.goBack({waitUntil:"domcontentloaded"});
       await page.locator(".jobly-login-submit").waitFor();
+      await page.waitForFunction(()=>document.activeElement?.matches(".jobly-entry h1"));
       await forgot.click();
       await page.locator(".jobly-auth-step form").waitFor();
     }
