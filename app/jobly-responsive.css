@@ -180,3 +180,29 @@ html[data-theme] .jobly-auth-step aside p{color:#fff!important}
 html[data-theme] .jobly-auth-step aside>.relative>p:first-of-type{color:#ffd600!important}
 html[data-theme] .jobly-auth-step>div>div>div>p:last-child{color:var(--secondary);font-size:.8rem}
 .jobly-auth-step button[type=submit]{box-shadow:none;border-radius:8px}
+
+/* Keep ink and its surface paired, including the admin cards and filters. */
+html[data-theme] .jobly-admin-index :is(h1,h2,h3),
+html[data-theme] .jobly-admin-index section button>div:nth-child(2),
+html[data-theme] .jobly-admin>div>header>div>div:first-child>div{color:var(--ink)!important}
+html[data-theme] .jobly-admin-index p,
+html[data-theme] .jobly-admin-index section button>div:first-child:not(:has(h3)),
+html[data-theme] .jobly-admin-index section button>div:nth-child(3){color:var(--secondary)!important}
+html[data-theme] .jobly-admin-index section button:not([aria-pressed]),
+html[data-theme] .jobly-admin-index>div>section,
+html[data-theme] .jobly-admin>div>header,
+html[data-theme] .jobly-admin>div>header select{background:var(--paper)!important;color:var(--ink)!important;border-color:var(--divider)!important}
+html[data-theme] .jobly-admin-index .jobly-card-unified>div>span{color:var(--secondary)!important;background:transparent}
+html[data-theme] .jobly-admin-index section button:hover{outline:2px solid var(--link);outline-offset:-2px}
+html[data-theme] .jobly-admin-index button[aria-pressed=false],html[data-theme] .jobly-admin-index section>div>button[class*="text-xs"]{color:var(--link)!important}
+html[data-theme] .jobly-admin-index button[aria-pressed=true],html[data-theme] .jobly-admin-index [class~="bg-[#FFE135]"]{color:#081b33!important;background:#ffd600!important}
+html[data-theme=dark] .jobly-work-header button>div[aria-label]{background:white;border-radius:5px;padding:4px}
+html[data-theme=dark] .jobly-stat>div:nth-child(2){color:#9cc9ff!important}
+html[data-theme=dark] .jobly-stat .text-emerald-600{color:#79e5b8!important}
+html[data-theme=dark] .jobly-stat [class~="text-[#8A6D00]"]{color:#ffdf65!important}
+html[data-theme=dark] .jobly-partner .jobly-balances strong{color:#d7e6ff!important}
+html[data-theme=dark] :is(.jobly-quick button,.jobly-fit,.jobly-institution article,.jobly-institution section,.jobly-partner section)>:is(strong,h1,h2,p){color:var(--ink)!important}
+@media(min-width:940px){.jobly-entry .jobly-entry-benefits{grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr))}}
+.jobly-entry .jobly-entry-language-option{min-height:48px}
+@media(max-width:389px){.jobly-entry .jobly-entry-language{display:grid;grid-template-columns:repeat(3,minmax(48px,1fr));flex:1}.jobly-entry .jobly-entry-language-option{min-width:48px}}
+.jobly-entry h1[tabindex="-1"]:focus,.jobly-auth-step h1[tabindex="-1"]:focus{outline:none}

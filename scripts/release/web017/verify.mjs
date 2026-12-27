@@ -62,8 +62,17 @@ for(const [width,height] of widths){
     await layout("signup",".jobly-auth-step form");
     await page.goBack({waitUntil:"domcontentloaded"});
     await page.locator(".jobly-login-submit").waitFor();
-    await page.locator("button.jobly-login-recover").last().click();
+    const forgot=page.locator("button.jobly-login-recover").last();
+    await forgot.focus();
+    await forgot.press("Enter");
     await layout("recover",".jobly-auth-step form");
+    await page.waitForFunction(()=>document.activeElement.tagName==="H1");
+    if(width===1024){
+      await page.goBack({waitUntil:"domcontentloaded"});
+      await page.locator(".jobly-login-submit").waitFor();
+      await forgot.click();
+      await page.locator(".jobly-auth-step form").waitFor();
+    }
  });
  for(const route of ["download","legal/privacy","legal/terms","offline"]){
    await verify(route+"-"+width,async()=>{
@@ -91,6 +100,13 @@ for(const [width,height] of widths){
   await verify("admin-"+width,async()=>{
     await page.locator("[data-admin]").click();
     await layout("admin",".jobly-admin-index");
+    const ratio=await page.evaluate(()=>{
+      const luminance=s=>s.match(/[0-9]+/g).slice(0,3).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,n,i)=>s+n*[.2126,.7152,.0722][i],0);
+      const title=document.querySelector(".jobly-card-unified h3");
+      const fg=luminance(getComputedStyle(title).color),bg=luminance(getComputedStyle(title.closest("button")).backgroundColor);
+      return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+    });
+    assert.ok(ratio>=4.5,"Admin contrast "+ratio);
     const filters=page.locator('[aria-label="Filtrer les modules"] button');
     await filters.nth(1).click();
     assert.equal(await filters.nth(1).getAttribute("aria-pressed"),"true");

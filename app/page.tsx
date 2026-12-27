@@ -454,6 +454,19 @@ const JOURNEY_SLIDES = [
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("welcome");
+  const previousScreen = useRef(screen);
+  useEffect(() => {
+    if (previousScreen.current===screen) return;
+    previousScreen.current=screen;
+    const frame=requestAnimationFrame(()=>{
+      const heading=document.querySelector<HTMLElement>(".jobly-auth-step h1, .jobly-entry h1");
+      if (!heading) return;
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:"nearest",behavior:"instant"});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[screen]);
   const [headlineIndex, setHeadlineIndex] = useState(0);
   const [homeStats, setHomeStats] = useState<PublicHomeStats | null>(null);
   const [username, setUsername] = useState("");

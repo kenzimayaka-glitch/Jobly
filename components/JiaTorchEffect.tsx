@@ -26,9 +26,11 @@ export default function JiaTorchEffect() {
     }
 
     const onPointerDown = (event: PointerEvent) => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       const anchor = document.querySelector<HTMLElement>("[data-jia-presence-anchor]");
-      const rect = anchor?.getBoundingClientRect();
+      if (!anchor?.getClientRects().length) return;
+      const rect = anchor.getBoundingClientRect();
       const fallbackX = Math.max(24, window.innerWidth - 58);
       const fallbackY = Math.max(24, window.innerHeight - 153);
       setTarget({
