@@ -130,10 +130,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const groups = ["Pilotage", "Intelligence", "Opérations", "Finance", "Écosystème"];
 
   return (
-    <div className="min-h-[100dvh] bg-[#F4F7FC] text-[#10264A] xl:flex">
+    <div className="jobly-admin min-h-[100dvh] bg-[#F4F7FC] text-[#10264A] xl:flex">
       <aside className="hidden w-[270px] shrink-0 border-r border-[#E1E8F2] bg-[#10264A] text-white xl:flex xl:flex-col">
         <div className="border-b border-white/10 px-6 py-6">
-          <div className="text-[10px] font-black uppercase tracking-[0.24em] text-[#FFE135]">JOBLY · 360°</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.24em] text-[#FFE135]">JOBLY</div>
           <div className="mt-2 text-xl font-black">Administration</div>
           <div className="mt-1 text-xs text-white/55">Compte maître · accès contrôlé</div>
         </div>
@@ -182,7 +182,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-40 border-b border-[#E1E8F2] bg-white/95 px-4 py-3 shadow-sm backdrop-blur-xl sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#6A7890] xl:hidden">JOBLY · ADMIN 360°</div>
+              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#6A7890] xl:hidden">JOBLY · ADMIN</div>
               <div className="text-sm font-black text-[#10264A]">Centre de pilotage</div>
             </div>
             <button onClick={switchToUser} className="shrink-0 rounded-full border border-[#DCE4F0] px-4 py-2 text-[11px] font-black text-[#17315D] hover:bg-[#FFF5C2] xl:hidden">

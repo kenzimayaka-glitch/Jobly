@@ -14,8 +14,11 @@ const APP_SHELL = [
 // Only deployment assets and explicitly public shell resources may enter the
 // shared CacheStorage. Never cache arbitrary image URLs or authenticated HTML.
 function publicAsset(url) {
-  return url.origin === self.location.origin && !url.search &&
-    (url.pathname.startsWith("/_next/static/") || APP_SHELL.includes(url.pathname));
+  if (url.origin !== self.location.origin) return false;
+  if (url.pathname.startsWith("/_next/static/")) {
+    return !url.search || /^\?dpl=dpl_[A-Za-z0-9]+$/.test(url.search);
+  }
+  return !url.search && APP_SHELL.includes(url.pathname);
 }
 function cacheable(response, expectedUrl) {
   return response.ok && response.type === "basic" && !response.redirected &&
@@ -27,7 +30,7 @@ async function precachePublic(cache, path) {
   const url = new URL(path, self.location.origin);
   if (!publicAsset(url)) return;
   const response = await fetch(url.href, {cache:"reload",credentials:"omit"});
-  if (cacheable(response, url.href)) await cache.put(url.pathname, response);
+  if (cacheable(response, url.href)) await cache.put(url.href, response);
 }
 async function precacheOfflineWorkspace(cache) {
   try {
@@ -89,6 +92,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       if (url.pathname === "/offline" && !url.search) {
         const cached = await (await caches.open(CACHE)).match("/offline");
+        if (cached && self.navigator?.onLine === false) return cached;
         try {
           // Request the public shell without credentials; private data is loaded
           // separately by the owner-bound offline workspace.
@@ -104,6 +108,7 @@ self.addEventListener("fetch", (event) => {
         }
       }
 
+      if (self.navigator?.onLine === false) return Response.redirect(new URL("/offline", self.location.origin).href, 302);
       try {
         const response = await fetch(request);
         // Only the public homepage is stored as a navigable HTML document.

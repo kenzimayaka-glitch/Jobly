@@ -187,8 +187,8 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
   const referralLink = partner ? referralUrl(partner.referralCode) : "";
 
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden bg-white pb-28 text-navy">
-      <DecorativeBackground />
+    <main className="jobly-partner relative min-h-[100dvh] overflow-x-clip bg-white pb-28 text-navy">
+      {alpha && <DecorativeBackground />}
       <div className="relative z-10">
         <PageHeader
           role="partner"
@@ -263,14 +263,14 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
 
           </>}
           {/* ── Stats commissions ────────────────────────────────────── */}
-          {(!alpha||paymentOnly)&&<section className="mt-4 grid grid-cols-3 gap-2.5">
+          {(!alpha||paymentOnly)&&<section className="jobly-balances mt-4 grid grid-cols-3 gap-2.5">
             {[
               { label: "À payer", value: totals.payable, color: "text-jobly-blue" },
               { label: "Déjà payé", value: totals.paid, color: "text-emerald-600" },
               { label: "En attente", value: totals.pending, color: "text-amber-600" },
             ].map(({ label, value, color }) => (
               <div key={label} className="flex flex-col items-center gap-1 rounded-2xl border border-slate-100 bg-white py-4 text-center shadow-card">
-                <strong className={`font-heading text-sm font-extrabold ${color}`}>{alpha&&!commissionsAvailable?"—":formatXAF(value, "F")}</strong>
+                <strong className={`font-heading text-sm font-extrabold ${color}`}>{!commissionsAvailable?"—":formatXAF(value, "F")}</strong>
                 <span className="text-[9px] font-semibold text-jobly-gray">{label}</span>
               </div>
             ))}
@@ -292,7 +292,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
           {/* ── Historique ───────────────────────────────────────────── */}
           {(!alpha||paymentOnly)&&<><section className="mt-5">
             <h2 className="mb-2.5 font-heading text-base font-extrabold text-navy">Historique</h2>
-            {alpha&&!commissionsAvailable?<p role="status" className="text-sm text-muted">Historique indisponible.</p>:commissions.length === 0 ? (
+            {!commissionsAvailable?<p role="status" className="text-sm text-muted">Historique indisponible.</p>:commissions.length === 0 ? (
               <div className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-card">
                 <p className="text-sm font-semibold text-navy">Aucune commission pour l'instant.</p>
                 <p className="mt-1 text-xs text-jobly-gray">
@@ -322,7 +322,7 @@ export function PartnerDashboard({paymentOnly=false,referralOnly=false}:{payment
 
               {/* Logo selector */}
               <p className="mb-3 text-xs font-bold text-jobly-gray">Sélectionnez votre opérateur :</p>
-              <div className="flex items-center justify-center gap-6">
+              <div className="flex flex-wrap items-center justify-center gap-6">
                 <button
                   type="button"
                   onClick={() => { setSelectedMethod("orange"); setPayoutPhone(""); }}

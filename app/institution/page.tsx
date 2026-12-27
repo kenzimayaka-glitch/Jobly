@@ -60,7 +60,7 @@ function LegacyInstitutionHubPage() {
 
   const k = data!.kpis;
   return (
-    <main className="min-h-[100dvh] bg-slate-50 px-4 py-6 md:px-8"><InstitutionAlphaNav authorized={mode==="dashboard"}/>
+    <main className="jobly-institution min-h-[100dvh] bg-slate-50 px-4 py-6 md:px-8"><InstitutionAlphaNav authorized={mode==="dashboard"}/>
       <div className="mx-auto max-w-7xl">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>

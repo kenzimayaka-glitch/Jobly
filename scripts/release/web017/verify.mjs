@@ -38,7 +38,7 @@ for(const [width,height] of widths){
  };
  await verify("entry-"+width,async()=>{
    await page.goto(origin,{waitUntil:"domcontentloaded"});
-   await page.waitForFunction(()=>document.querySelector(".jobly-entry-metric")?.textContent==="23");
+   await page.waitForFunction(()=>[...document.querySelectorAll(".jobly-entry-metric")].map(n=>n.textContent).join(",")==="23,41");
    assert.equal(await page.locator(".jobly-entry-metric").last().textContent(),"41");
    await layout("home",".jobly-login-submit");
    assert.equal(await page.locator('link[rel="manifest"]').getAttribute("href"),"/manifest.webmanifest");
@@ -88,6 +88,17 @@ for(const [width,height] of widths){
     await page.waitForTimeout(300);
     assert.ok(await page.evaluate(()=>document.querySelector("#last").getBoundingClientRect().bottom<=document.querySelector(".jobly-work-nav").getBoundingClientRect().top+1));
   });
+  await verify("admin-"+width,async()=>{
+    await page.locator("[data-admin]").click();
+    await layout("admin",".jobly-admin-index");
+    const filters=page.locator('[aria-label="Filtrer les modules"] button');
+    await filters.nth(1).click();
+    assert.equal(await filters.nth(1).getAttribute("aria-pressed"),"true");
+    const titles=page.locator(".jobly-admin-index section h2");
+    assert.ok(await titles.count()>=1);
+    await filters.first().click();
+    assert.ok(await titles.count()>=3);
+  });
  }
  if(width===390||width===1024)await verify("type200-"+width,async()=>{
    await page.goto(origin,{waitUntil:"domcontentloaded"});
@@ -108,9 +119,16 @@ await verify("pwa",async()=>{
   assert.ok(keys.includes("/offline"),"missing offline HTML");
   assert.ok(!keys.some(k=>/^\/(api|auth)\//.test(k)));
   for(const i of m.icons) assert.ok(keys.includes(i.src),i.src);
+  console.log("static assets",keys.filter(k=>k.startsWith("/_next/static/")).length);
+  page.on("pageerror",e=>console.log("PWA error",e.name,e.message.slice(0,90)));
+  page.on("requestfailed",r=>{if(r.url().startsWith(origin+"/_next/static/"))console.log("missing",new URL(r.url()).pathname)});
   await ctx.setOffline(true);
   await page.goto(origin+"/dashboard",{waitUntil:"domcontentloaded"});
+  await page.waitForTimeout(1200);
+  console.log("PWA landing",new URL(page.url()).pathname,await page.evaluate(()=>[navigator.onLine,document.querySelector("main")?.className,document.body.innerText.slice(0,65)]));
+  await page.screenshot({path:"evidence/offline-start.jpg"});
   await page.locator(".jobly-offline h1").waitFor();
+  await page.getByRole("button",{name:"Réessayer"}).click();
   assert.equal(new URL(page.url()).pathname,"/offline");
   await page.screenshot({path:"evidence/disconnected.jpg"});
   await ctx.setOffline(false);

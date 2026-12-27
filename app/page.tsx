@@ -7,6 +7,7 @@ import {AFRICA_LANGUAGES,CORE_LANGUAGES} from "../lib/i18n/africaLanguages";
 import {ENTRY_PACKS,ENTRY_UI,ENTRY_HEADLINES,ENTRY_BENEFITS} from "../lib/i18n/entryLanguages";
 import Image from "next/image";
 import Link from "next/link";
+import {useTheme} from "@/components/ThemeProvider";
 import { Sun, Moon } from "lucide-react";
 import { AnimatePresence, motion, animate } from "framer-motion";
 import {
@@ -479,7 +480,8 @@ export default function Home() {
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [journeyIndex, setJourneyIndex] = useState(0);
   const journeyPointerRef = useRef<{ x: number; y: number; time: number } | null>(null);
-  const [darkMode, setDarkMode] = useState(false);
+  const {resolvedTheme,setThemeMode}=useTheme();
+  const darkMode=resolvedTheme==="dark";
   const [rememberMe, setRememberMeState] = useState(false);
   const [nativeLoginAvailable, setNativeLoginAvailable] = useState(false);
   const nativeLoginNonce = useRef<string | null>(null);
@@ -654,19 +656,8 @@ export default function Home() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // Mode nuit — bascule manuelle, indépendante des préférences système,
-  // mémorisée pour les prochaines visites.
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("jobly-theme");
-      if (saved === "dark") setDarkMode(true);
-    } catch {}
-  }, []);
-  useEffect(() => {
-    try { document.documentElement.classList.toggle("dark", darkMode); } catch {}
-  }, [darkMode]);
   function toggleDarkMode() {
-    setDarkMode((v) => { const next = !v; try { window.localStorage.setItem("jobly-theme", next ? "dark" : "light"); } catch {}; return next; });
+    setThemeMode(darkMode ? "light" : "dark");
   }
 
   // Arrivée depuis /onboarding après création de l'identité : on saute

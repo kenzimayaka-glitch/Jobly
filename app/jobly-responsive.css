@@ -108,3 +108,75 @@ html[data-theme] .jobly-work-nav button[aria-current=page]{background:#ffd600!im
 @media(min-width:740px){.jobly-work-nav .jobly-m3-nav-item{flex-direction:row;gap:8px;font-size:.875rem;min-height:48px;padding-inline:6px}}
 @media(max-height:520px){.jobly-work-header{position:relative}.jobly-work-nav .jobly-m3-nav-item{min-height:48px}.jobly-work-nav>div{padding-block:2px}}
 @media(prefers-reduced-motion:reduce){.jobly-work-nav button,.jobly-menu-button,.jobly-auth-step *{animation:none!important;transition:none!important}}
+
+/* Workspaces retain role-specific actions, badges and profile imagery. */
+:is(main,.jobly-page):has(>.jobly-work-nav):not(.jobly-app){padding-bottom:calc(var(--jobly-bar-height,100px) + 24px)}
+.jobly-work-header+main,.jobly-partner,.jobly-institution,.jobly-admin,.jobly-search-heading,#jobly-offers-start{overflow-wrap:anywhere}
+:is(.jobly-admin,.jobly-partner,.jobly-app,.jobly-institution,.talent-shell) :is(h1,h2,h3,strong,button){min-width:0;overflow-wrap:anywhere}
+.jobly-stat,.jobly-action-row,.jobly-admin-index .jobly-card-unified{box-shadow:none;border:0;border-bottom:1px solid var(--divider);border-radius:0;background:var(--paper);min-width:0}
+.jobly-action-row,.jobly-admin-index .jobly-card-unified{padding:1rem .65rem}
+.jobly-stat{padding:1rem .8rem;font-variant-numeric:tabular-nums}
+.jobly-stat>div:first-child{font-size:.85rem;line-height:1.35}
+.jobly-stat>div:nth-child(2){font-size:clamp(1.65rem,3vw,2.35rem);margin-top:.65rem}
+.jobly-intro{border-inline-start:4px solid #0066ff;padding-inline-start:1.15rem;margin-block:.8rem 1.5rem}
+.jobly-intro>span{padding:0;background:transparent;color:var(--link)}
+.jobly-intro h1{font-size:clamp(1.75rem,3vw,2.65rem);line-height:1.15}
+.jobly-recruiting-kpis,.jobly-balances{gap:1px;background:var(--divider);border-block:1px solid var(--divider)}
+.jobly-recruiting-kpis .jobly-stat{border:0}
+.jobly-partner{background:var(--paper);color:var(--ink)}
+.jobly-partner section,.jobly-partner section>div,.jobly-institution section,.jobly-institution article {border-radius:10px;box-shadow:none}
+.jobly-partner .jobly-balances>div{border:0;border-radius:0;box-shadow:none;padding-inline:.4rem;background:var(--paper);font-variant-numeric:tabular-nums}
+.jobly-balances strong{font-size:clamp(1rem,2vw,1.4rem)}
+.jobly-balances span{font-size:.8rem;color:var(--secondary)}
+.jobly-admin>aside{position:sticky;top:0;height:100dvh}
+.jobly-admin>div>header>div:first-child{flex-wrap:wrap}
+.jobly-admin>div>header :is(button,select),.jobly-admin-index button{min-height:48px;border-radius:8px;font-size:.875rem}
+.jobly-admin-index [aria-label="Filtrer les modules"] button[aria-pressed=true]{background:var(--sun);color:#081b33;border-color:transparent}
+.jobly-admin-index .xl\:grid-cols-3>section{padding:0;border:0;background:none}
+.jobly-admin-index .xl\:grid-cols-3>section>div:first-child{padding-block:1rem}
+.jobly-admin-index .xl\:grid-cols-3>section>div:last-child>button{margin:0}
+.jobly-admin-index .jobly-card-unified h3,.jobly-admin-index h2{font-size:1rem}
+.jobly-admin-index .jobly-card-unified p{font-size:.89rem}
+.jobly-admin-index .jobly-card-unified>div{flex-wrap:wrap}
+.jobly-admin-index .jobly-card-unified>div>span{font-size:.76rem}
+.jobly-institution header{border-block-end:1px solid var(--divider);padding-bottom:1.5rem}
+.jobly-institution section>article{border:none;border-inline-start:3px solid var(--link);border-radius:0;min-width:0}
+.jobly-search-heading h1{color:var(--link);font-size:clamp(2.1rem,4vw,3.4rem);line-height:1.1}
+.jobly-search-heading h1+p{font-size:.98rem;font-weight:500;color:var(--secondary)}
+.jobly-search-heading button,#jobly-offers-start form button{min-height:48px;box-shadow:none;border-radius:8px}
+.jobly-search-heading>div:last-child{align-items:center}
+#jobly-offers-start form{box-shadow:none;border-radius:8px}
+#jobly-offers-start form input{min-width:0;font-size:1rem}
+#jobly-offers-start article{border-radius:12px;box-shadow:none}
+.talent-shell .jobly-quick button{box-shadow:none;border-radius:0;border:0;border-bottom:1px solid var(--divider);padding:1rem;background:var(--paper)}
+.talent-shell .jobly-quick strong{font-size:.9rem;white-space:normal;line-height:1.4}
+.talent-shell .jobly-quick button>span:nth-child(3){font-size:.79rem}
+.talent-shell .jobly-fit{background:var(--paper);border-radius:10px;box-shadow:none;border-inline-start:4px solid #0066ff}
+.talent-shell .jobly-offer-tray button{height:auto;min-height:190px;max-width:calc(100vw - 48px);border-radius:10px;box-shadow:none}
+.talent-shell .jobly-offer-tray{scrollbar-width:thin}
+.talent-shell .jobly-offer-tray::-webkit-scrollbar{display:block;height:6px}
+@media(max-width:680px){
+ .jobly-admin>div>header{position:relative}
+ .jobly-admin>div>header>div:first-child>label{flex-basis:100%}
+ .jobly-admin>div>header>div:first-child>div{flex:1 1 110px}
+ .jobly-admin-index h1{font-size:1.75rem}
+ .talent-shell .jobly-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jobly-balances{grid-template-columns:1fr}
+ .jobly-partner .jobly-balances>div{flex-direction:row-reverse;justify-content:space-between;gap:1rem;text-align:end}
+ .jobly-search-heading{padding-block:1rem}
+}
+@media(max-width:420px){
+ .talent-shell .jobly-fit>div{flex-direction:column;align-items:start}
+ .jobly-entry .jobly-login-options{justify-content:start}
+ .jobly-recruiting-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
+}
+@media(hover:hover){
+ .jobly-admin-index .jobly-card-unified:hover,.jobly-action-row:hover,a.jobly-stat:hover,.talent-shell .jobly-quick button:hover{background:color-mix(in srgb,var(--paper),#0066ff 8%);transform:none;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){.jobly-action-row,.jobly-stat,.jobly-quick button,.jobly-search-heading *{transition:none!important;animation:none!important;transform:none!important}}
+
+html[data-theme] .jobly-auth-step [class~="bg-[#FFD60A]"],html[data-theme] .jobly-offline [class~="bg-[#FFD600]"],html[data-theme] .jobly-search-heading [data-jia-guide=jobs-refresh]{color:#081b33!important}
+html[data-theme] .jobly-auth-step aside p{color:#fff!important}
+html[data-theme] .jobly-auth-step aside>.relative>p:first-of-type{color:#ffd600!important}
+html[data-theme] .jobly-auth-step>div>div>div>p:last-child{color:var(--secondary);font-size:.8rem}
+.jobly-auth-step button[type=submit]{box-shadow:none;border-radius:8px}

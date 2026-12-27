@@ -148,18 +148,21 @@ export default function DashboardPage() {
   useEffect(() => {
     const el = carouselRef.current;
     if (alpha || !el || topJobs.length < 2) return;
-    const step = 292;
-    const interval = window.setInterval(() => {
-      const halfway = topJobs.length * step;
-      const next = el.scrollLeft + step;
-      if (next >= halfway) {
-        el.scrollTo({ left: 0, behavior: "auto" });
-        requestAnimationFrame(() => el.scrollTo({ left: step, behavior: "smooth" }));
-      } else {
-        el.scrollTo({ left: next, behavior: "smooth" });
-      }
-    }, 3000);
-    return () => window.clearInterval(interval);
+    const motion=matchMedia("(prefers-reduced-motion: reduce)");
+    let interacted=false;
+    const pause=()=>{interacted=true;};
+    const events=["focusin","pointerdown","wheel","touchstart"];
+    events.forEach(event=>el.addEventListener(event,pause,{passive:true}));
+    const interval=window.setInterval(()=>{
+      if (interacted || document.hidden || motion.matches || el.matches(":hover") || el.scrollWidth<=el.clientWidth) return;
+      const first=el.querySelector("button");
+      const next=first?.nextElementSibling;
+      if (!first || !next) return;
+      const distance=next.getBoundingClientRect().left-first.getBoundingClientRect().left;
+      const end=Math.abs(el.scrollLeft)+el.clientWidth>=el.scrollWidth-2;
+      el.scrollTo({left:end?0:el.scrollLeft+distance,behavior:"smooth"});
+    },6000);
+    return ()=>{window.clearInterval(interval);events.forEach(event=>el.removeEventListener(event,pause));};
   }, [topJobs.length,alpha]);
 
 
@@ -183,7 +186,7 @@ export default function DashboardPage() {
           <TalentHero ownerKey={data?.user.id} photoUrl={data?.user.profilePhotoUrl} heroPhotoUrl={data?.user.heroPhotoUrl} firstName={firstName} />
         </div>
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-          <section className="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
+          <section className="jobly-quick mt-5 grid grid-cols-4 gap-2 sm:gap-3">
             {QUICK.map((item) => {
               const tone = item.tone === "violet"
                 ? "bg-[#EEF2FF] text-[#22448B]"
@@ -197,24 +200,24 @@ export default function DashboardPage() {
                   <span className={`grid h-10 w-10 place-items-center rounded-2xl ${tone} sm:h-12 sm:w-12`}><QuickIcon id={item.icon}/></span>
                   <strong className="mt-2 block truncate text-[11px] font-black sm:mt-3 sm:text-sm">{item.title}</strong>
                   <span className="mt-1 hidden min-h-8 text-[10px] leading-4 text-[#5D6C83] sm:block">{item.title === "Offres" ? availableOffersLabel : item.title === "Mes candidatures" ? (applicationsCount === null ? "Nombre indisponible" : applicationsCount + " candidatures") : item.title === "Mon CV" ? "Votre CV Jobly" : "Votre parcours professionnel"}</span>
-                  <span className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#D9E2F0] text-sm font-black text-[#22448B] sm:mt-3 sm:h-8 sm:w-8 sm:text-lg">→</span>
+
                 </button>
               );
             })}
           </section>
 
-          <button type="button" onClick={() => router.push("/jobs?focus=match")} className="mt-5 w-full rounded-[26px] border border-[#DCE8F4] bg-gradient-to-r from-[#EFFCF7] via-white to-[#FFFBE4] p-5 text-left shadow-[0_12px_32px_rgba(7,27,69,.07)] transition-all hover:-translate-y-0.5 hover:border-[#FFE135] sm:p-6">
+          <button type="button" onClick={() => router.push("/jobs?focus=match")} className="jobly-fit mt-5 w-full rounded-[26px] border border-[#DCE8F4] bg-gradient-to-r from-[#EFFCF7] via-white to-[#FFFBE4] p-5 text-left shadow-[0_12px_32px_rgba(7,27,69,.07)] transition-all hover:-translate-y-0.5 hover:border-[#FFE135] sm:p-6">
             <div className="flex items-center gap-4 sm:gap-6">
               {jobs?.jobs?.length ? <ScoreRing value={Math.round(jobs.jobs.reduce((sum, job) => sum + job.matchPercent, 0) / jobs.jobs.length)} size={112} label="Compatibilité" /> : <div className="grid h-28 w-28 shrink-0 place-content-center rounded-full border-2 border-[#DCE5F1] bg-white text-center text-xs font-semibold" aria-label="Compatibilité indisponible"><span className="text-2xl">—</span><span>Indisponible</span></div>}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-[17px] font-black sm:text-xl">Votre profil ouvre de nouvelles possibilités</h2>
-                    <p className="mt-1 text-xs leading-5 text-[#5D6C83] sm:text-sm">J’IA identifie les offres qui correspondent le mieux à votre profil actuel.</p>
+                    <h2 className="text-[17px] font-black sm:text-xl">Compatibilité avec les offres</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#5D6C83] sm:text-sm">Comparez les compétences recherchées avec celles de votre profil.</p>
                   </div>
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EEF2FF] text-[#22448B]">✦</span>
+
                 </div>
-                <span className="mt-3 inline-flex rounded-full bg-[#22448B] px-5 py-2.5 text-xs font-black text-white shadow-[0_8px_20px_rgba(0,87,184,.22)]">Voir mes meilleures offres&nbsp; →</span>
+                <span className="mt-3 inline-flex rounded-full bg-[#22448B] px-5 py-2.5 text-xs font-black text-white shadow-[0_8px_20px_rgba(0,87,184,.22)]">Voir les offres compatibles</span>
               </div>
             </div>
           </button>
@@ -222,9 +225,9 @@ export default function DashboardPage() {
           <section className="mt-6">
             <div className="flex items-end justify-between gap-3"><div><h2 className="font-heading text-xl font-black">Les offres qui vous correspondent</h2><p className="mt-1 text-xs text-[#64748B]">{visibleJobCount === null ? availableOffersLabel : visibleJobCount > 0 ? availableOffersLabel + "." : "Aucune offre disponible pour le moment."}</p></div><button type="button" onClick={() => router.push("/jobs")} className="shrink-0 text-xs font-black text-[#0057B8]">Voir tout →</button></div>
             {topJobs.length > 0 ? (
-              <div ref={carouselRef} className="mt-3 -mx-1 overflow-x-auto overflow-y-hidden pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div ref={carouselRef} aria-label="Offres recommandées" className="jobly-offer-tray mt-3 -mx-1 overflow-x-auto overflow-y-hidden pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <div className="flex w-max gap-3 pr-4">
-                  {[...topJobs, ...topJobs].map((job, index) => {
+                  {topJobs.map((job, index) => {
                     const remote = remoteLabel(job.remoteMode);
                     const destination = `/jobs/${encodeURIComponent(job.id)}?source=${job.source}`;
                     return (

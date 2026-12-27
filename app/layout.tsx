@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 
 // Apply the saved/system theme before the first paint to prevent a white flash.
 const THEME_BOOTSTRAP = `try {
-  const saved = localStorage.getItem("jobly:theme-mode");
+  const saved = localStorage.getItem("jobly:theme-mode") ?? localStorage.getItem("jobly-theme");
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const theme = saved === "dark" || saved === "light" ? saved : (systemDark ? "dark" : "light");
   const root = document.documentElement;

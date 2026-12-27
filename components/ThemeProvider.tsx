@@ -32,7 +32,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem("jobly-theme");
       if (isThemeMode(saved)) setMode(saved);
     } catch {
       // Le thème système reste disponible lorsque le stockage est bloqué.

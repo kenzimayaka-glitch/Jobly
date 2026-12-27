@@ -45,7 +45,7 @@ export function PageIntro({ eyebrow, title, subtitle, actions, className }: {
   eyebrow?: string; title: string; subtitle?: string; actions?: ReactNode; className?: string;
 }) {
   return (
-    <div className={cn("pt-1", className)}>
+    <div className={cn("jobly-intro pt-1", className)}>
       {eyebrow && <Badge tone="yellow" className="uppercase tracking-wider">{eyebrow}</Badge>}
       <h1 className="mt-3 text-[28px] font-black leading-[1.08] tracking-[-.035em] text-ink sm:text-[34px]">{title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-[15px] leading-6 text-muted">{subtitle}</p>}
@@ -68,7 +68,7 @@ export function StatCard({ label, value, hint, tone = "blue", href, className }:
       {hint && <div className="mt-1.5 text-[11px] leading-4 text-muted">{hint}</div>}
     </>
   );
-  const cls = cn("block rounded-[20px] border border-line bg-white p-4 shadow-soft", href && "transition hover:-translate-y-0.5 hover:shadow-card-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/25", className);
+  const cls = cn("jobly-stat block rounded-[20px] border border-line bg-white p-4 shadow-soft", href && "transition hover:-translate-y-0.5 hover:shadow-card-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/25", className);
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -84,14 +84,13 @@ export function DashboardCard({ title, description, icon, href, onClick, badge, 
         </span>
       )}
       <span className="min-w-0 flex-1 text-left">
-        <span className="flex items-center gap-2"><span className="truncate text-[15px] font-black text-ink">{title}</span>{badge}</span>
+        <span className="flex items-center gap-2"><span className="min-w-0 break-words text-[15px] font-black text-ink">{title}</span>{badge}</span>
         {description && <span className="mt-0.5 block text-xs leading-5 text-muted">{description}</span>}
       </span>
-      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
     </>
   );
   const cls = cn(
-    "flex w-full items-center gap-3 rounded-card border border-line bg-white p-4 shadow-soft transition duration-150",
+    "jobly-action-row flex w-full items-center gap-3 rounded-card border border-line bg-white p-4 shadow-soft transition duration-150",
     "hover:-translate-y-0.5 hover:shadow-card-lg active:scale-[.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-canari-blue/25", className,
   );
   return href ? <Link href={href} data-jia-guide={guideId} className={cls}>{inner}</Link> : <button type="button" data-jia-guide={guideId} onClick={onClick} className={cls}>{inner}</button>;
