@@ -47,10 +47,19 @@ class JoblyIdentityVariantsTest {
         val range = form.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         fun offset() = ui.runOnIdle { range.value() }
         val before = offset()
+        val maximum=ui.runOnIdle { range.maxValue() }
         form.performTouchInput { swipeUp() }
         ui.waitForIdle()
         val delta = offset() - before
-        assertTrue("Vertical gesture must move the form", delta > 0f)
+        if(maximum > before) {
+            assertTrue("Vertical gesture must move scrollable form",delta > 0f)
+        }else{
+            assertEquals(0f, maximum, 0f)
+            assertEquals(0f, delta, 0f)
+            node(stage).assertIsDisplayed()
+            node(if(stage=="activation-stage-code")"activation-submit-code" else "recovery-submit-request")
+                .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        }
         Log.i("JoblyIdentityTiming","$variant $stage swipe_px=$delta")
     }
 
