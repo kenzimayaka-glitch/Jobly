@@ -1,3 +1,31 @@
+# Jobly · Distribution Android et mise en service Web et PWA · 27 décembre 2026
+
+**[Jobly Android 0.1.7, code 8 · Télécharger l’APK officiel](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk)** · [Installer Jobly sur le Web](https://jobly-c0651.vercel.app/download)
+
+L’édition Public est la version signée à distribuer. L’actif GitHub publié est identique au binaire signé et qualifié sur Android 15. Le certificat, la révision Android et le contrôle du téléchargement sont consignés ci-dessous. Les changements Web et PWA ne modifient pas le paquet Android.
+
+## Web et PWA
+
+Le déploiement Vercel `dpl_284qFiWKyQ3sMz7mu6TYGbxSA2LX` sert la révision `3a924f062825780365021d0b0dadb26b6b903114` sur le domaine Jobly. La première mise en service Web a utilisé `b7aa686ea56a402c9a27b2c5d0611b31d94738ed` avant la correction de contraste hors connexion. La référence avant ces changements était `7a2bd35401e7614857d527a2d16fcd30048103e3`. Aucun changement d’hébergeur, de schéma partagé ou de clé.
+
+- L’accueil utilise le visuel et la marque Jobly. Le formulaire, les statistiques publiques, les liens juridiques, le choix de langue et le thème s’adaptent aux petits écrans, au paysage et au bureau. Les compteurs ne comportent plus de majorations artificielles.
+- La navigation principale à cinq accès, le menu secondaire, les tableaux de bord et les filtres d’administration s’adaptent à la largeur disponible. Les composants partagés prennent en charge le clavier et la réduction des animations.
+- La page d’installation distingue l’APK et l’application Web. Le manifeste expose quatre icônes. Le service worker v8 limite son cache aux ressources publiques. Les réponses d’API, les données de session et le contenu des tableaux de bord en sont exclus.
+
+## Vérifications GitHub Actions Jobly
+
+Les premières exécutions ont révélé des problèmes de synchronisation des statistiques, de thème, de reprise hors connexion et de retour depuis l’inscription. Après examen des rendus, le contraste sombre de l’administration a été renforcé. Le [contrôle 52150084927](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52150084927) a isolé trois échecs de navigation au clavier. Le premier changement de focus n’a pas suffi. Les contrôles 52150540991 et 52150922069 ont confirmé que le retour ne restaurait pas le titre. La conservation de l’état du routeur et le contrôle du focus avant frappe ont rétabli le parcours sur les six formats dans [52151380721](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52151380721). L’examen des 72 captures a ensuite conduit à corriger le texte blanc sur fond jaune des actions hors connexion et à vérifier leurs couleurs calculées.
+
+- [Contrôles complémentaires](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52149626311) · 26 réussites sur les sources de navigation, le manifeste et le cache. Ce contrôle précède les corrections du focus et du contraste ainsi que le changement de numéro du cache.
+- [Recette isolée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52151899363) · 40 tests de contrat et 75 scénarios Chromium sur la révision déployée. Largeurs de 320, 390, 768, 844, 1024 et 1440 pixels. Changement entre six langues aux deux largeurs extrêmes, sens de lecture arabe, agrandissement à 200 % sur deux formats, thèmes, réduction des animations, inscription et récupération sans envoi, menus des trois profils, filtres d’administration, coupure réseau et retour en ligne.
+- [Contrôle du domaine actif](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52152701189) · 48 contrôles sans session et 51 scénarios Chromium réussis sur la même révision. Le lien GitHub de l’APK, le manifeste, le fichier du service worker identique au dépôt et l’absence de la page de recette ont été vérifiés. Le navigateur a mis en cache 15 ressources statiques Next, présenté la page hors connexion après une coupure simulée et retrouvé le téléchargement après rétablissement du réseau. Les trois lanceurs temporaires de recette Web sont retirés. Les scripts restent dans `scripts/release/web017`.
+
+[Inventaire des rendus et empreintes SHA-256](docs/design/JOBLY-WEB-017.tsv). Les 72 rendus isolés et 48 rendus du domaine sont référencés séparément. Les dimensions indiquées sont celles des captures pleine page. Les artefacts GitHub ont une rétention limitée. Les profils de recette et les compteurs injectés dans Chromium sont synthétiques. Les mesures ne démontrent pas chaque combinaison des 117 destinations avec un compte de production, ni l’installation physique sur tous les appareils.
+
+## Périmètre de mise en vente
+
+La livraison technique Android est validée. J-076 reste approuvé par le propriétaire. Pour l’exploitation commerciale générale, il reste à renseigner les mentions de confidentialité J-075 détaillées plus bas et à disposer de droits commerciaux pour l’hébergement, actuellement sur [Vercel Hobby](https://vercel.com/legal/terms). La modification des mentions intégrées nécessitera une nouvelle édition signée. Les opérations de titulaire J-002, les encaissements J-015, la réception OTP J-074, la liaison Gmail J-044 et la livraison bilatérale des notifications J-078 restent séparées des preuves isolées. Aucun paiement, SMS ni envoi réel de notification n’a servi à ces contrôles.
+
 # Jobly Android · Distribution publique 0.1.7 (8) · 27 décembre 2026
 
 **[Télécharger l’édition Public signée pour Android](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk)** · [Page de la version](https://github.com/kenzimayaka-glitch/Jobly/releases/tag/jobly-android-v0.1.7-8)
