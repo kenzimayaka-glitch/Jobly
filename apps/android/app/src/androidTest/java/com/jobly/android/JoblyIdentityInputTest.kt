@@ -18,7 +18,8 @@ class JoblyIdentityInputTest {
         email.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
         email.performImeAction()
         val referral = ui.onNodeWithTag("native-signup-referral")
-        referral.assertIsFocused().performImeAction().assertIsNotFocused()
+        referral.assertIsFocused().performImeAction()
+        referral.assertIsNotFocused()
         ui.onNodeWithTag("native-signup-proof").assertDoesNotExist()
     }
 
@@ -37,13 +38,15 @@ class JoblyIdentityInputTest {
             }
         }
         ui.onNodeWithTag("recovery-email").performScrollTo().performClick()
-            .performTextReplacement("test@example.org").performImeAction()
+            .performTextReplacement("test@example.org")
+        ui.onNodeWithTag("recovery-email").performImeAction()
         ui.onNodeWithTag("recovery-submit-request").performScrollTo().performClick()
         ui.waitUntil(5000) { ui.onAllNodesWithTag("recovery-code").fetchSemanticsNodes().isNotEmpty() }
         val proof = ui.onNodeWithTag("recovery-code")
         proof.performScrollTo().performClick().performTextReplacement("123456")
         proof.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        proof.performImeAction().assertIsNotFocused()
+        proof.performImeAction()
+        proof.assertIsNotFocused()
         ui.onNodeWithTag("recovery-password").assertDoesNotExist()
         ui.runOnIdle { assertEquals(listOf("request"), actions) }
     }

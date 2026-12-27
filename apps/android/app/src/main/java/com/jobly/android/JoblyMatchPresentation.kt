@@ -38,7 +38,7 @@ internal fun deskReason(value:String,t:DeskLanguage):String = when(val label=val
     }
     val target=percent/100f
     key(row.optString("id")){
-        val progress by animateFloatAsState(target,tween(240),label="match")
+        val progress by animateFloatAsState(target,if(LocalAlphaMotion.current) tween(240) else androidx.compose.animation.core.snap(),label="match")
         Column(verticalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.padding(vertical=4.dp)){
             Text(t("Compatibilité","Match")+" · "+percent+" %",style=MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics{})

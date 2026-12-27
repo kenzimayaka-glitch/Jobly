@@ -35,22 +35,22 @@ async function simulate(target, options = {}) {
     id, recruiterUserId: owner, status: 'published', applicationReady: true,
     createdAt: new Date().toISOString(), countryCode: 'CM',
     title: 'Ingénieur logiciel', description: 'Compétences requises : SQL, Python.',
-    minExperienceYears: 10, location: 'Yaoundé', sector: 'Technologie',
+    minExperienceYears: target === 89.5 ? 40 : 10, location: 'Yaoundé', sector: 'Technologie',
     contract: 'CDI', remoteMode: 'NO', tags: ['SQL', 'Python'], languageRequirements: ['fr']
   }
   // Required + optional weights total 100. Five years lose 10 points,
   // six lose 8. A different contract preference loses one further point.
-  const years = target === 91 ? 6 : 5
+  const years = target === 89.5 ? 19 : target === 91 ? 6 : 5
   const candidate = {
     user: { id: talent, country: 'CM', preferredLanguages: ['fr'] },
     profile: { userId: talent, publicDiscoverable: !options.hidden, summary: privateText,
       location: 'Yaoundé', targetCities: ['Yaoundé'], targetRoles: [job.title],
-      preferredSectors: [job.sector], contractPreferences: [target === 90 ? 'CDI' : 'CDD'] },
+      preferredSectors: [job.sector], contractPreferences: [target === 90 || target === 89.5 ? 'CDI' : 'CDD'] },
     experience: [{ startDate: new Date(Date.now() - (365 * years + 15) * 86400000).toISOString() }],
     skills: [{ name: 'SQL' }, { name: 'Python' }], education: [{ degree: 'Master' }]
   }
   const score = matchScoreFor('recruiter', job, candidate)
-  assert.equal(score.matchPercent, target)
+  assert.equal(score.matchPercent, Math.round(target))
   assert.equal(score.rawMatchPercent, target)
   const calls = []
   const db = {
@@ -77,7 +77,7 @@ async function simulate(target, options = {}) {
   return calls
 }
 
-for (const pct of [89, 90, 91]) {
+for (const pct of [89, 89.5, 90, 91]) {
   test('Real score ' + pct + '% controls both recipients', async () => {
     const calls = await simulate(pct)
     assert.deepEqual(calls.map(c => [c.p_type, c.p_recipient, c.p_payload.score]),
@@ -104,4 +104,3 @@ test('Lock screen text discloses no match details', () => {
     assert.doesNotMatch(JSON.stringify(push), /Ingénieur|Python|SQL|@|%|\d{2}/i)
   }
 })
-
