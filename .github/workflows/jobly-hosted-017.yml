@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: cc318680dac68fb8fce1da22eb5e41dbaac79988
+          ref: 7a2bd35401e7614857d527a2d16fcd30048103e3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Verify official domain, identity, job gate and application links
         run: |
-          test "$(git rev-parse HEAD)" = cc318680dac68fb8fce1da22eb5e41dbaac79988
+          test "$(git rev-parse HEAD)" = 7a2bd35401e7614857d527a2d16fcd30048103e3
           node --test --test-reporter=spec scripts/jobly-production-bulk.mjs
