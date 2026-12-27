@@ -117,6 +117,8 @@ class JoblyGmailReturnTest {
         val consent=ui.onNodeWithTag("native-signup-consent")
         consent.performScrollTo().assertIsOff().assertTextContains("I accept the privacy policy.").performClick()
         consent.assertIsOn()
+        ui.onNodeWithText("Send my code").assertIsNotEnabled()
+        ui.onNodeWithTag("terms-accept").performScrollTo().performClick()
         ui.onNodeWithText("Send my code").assertIsEnabled()
         consent.performClick().assertIsOff()
         ui.onNodeWithText("Send my code").assertIsNotEnabled()

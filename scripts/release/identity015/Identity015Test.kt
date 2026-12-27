@@ -80,6 +80,7 @@ class Identity015Test {
         ui.setContent { AlphaDesignTheme("dark",motion=false){ JoinJobly(fr,api){} } }
         ui.onNodeWithTag("native-signup-email").performScrollTo().performTextInput("demo@example.org")
         ui.onNodeWithTag("native-signup-consent").performScrollTo().performClick()
+        ui.onNodeWithTag("terms-accept").performScrollTo().performClick()
         ui.onNodeWithText("Recevoir mon code").performScrollTo().performClick()
         ui.waitUntil(12000){ui.onAllNodesWithText("Vérifiez votre e-mail").fetchSemanticsNodes().isNotEmpty()}
         capture("otp")

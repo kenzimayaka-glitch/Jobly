@@ -71,6 +71,7 @@ internal class DeskLanguage(val english:Boolean){
         else->invoke("Réponse indisponible. Vérifiez votre connexion.","No response available. Check your connection.")
     }
 }
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},entry:NativeEntry?=null,onExit:()->Unit){
     var en by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(java.util.Locale.getDefault().language=="en")}
     val t=remember(en){DeskLanguage(en)}
@@ -118,7 +119,10 @@ internal class DeskLanguage(val english:Boolean){
             var accepted by remember(session,access,en,login){mutableStateOf<TermsReceipt?>(null)}
             var secret by remember{mutableStateOf("")}
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
-            IdentityPanel(t,-1,enabled=!busy,openDocument={secret="";portal=it}){
+            var legal by remember{mutableStateOf("")}
+            BackHandler(enabled=legal.isNotEmpty()){legal=""}
+            if(legal.isNotEmpty())NativePublicPage(legal,{legal=""},Modifier.fillMaxSize(),t.english)
+            else IdentityPanel(t,-1,enabled=!busy,openDocument={secret="";legal=it}){
 
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     TextButton(onClick=onExit){Text(t("Retour","Back"))}
@@ -131,7 +135,7 @@ internal class DeskLanguage(val english:Boolean){
                     visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),singleLine=true)
 
 
-                TermsChoice(t,!busy,accepted,{secret="";portal="/legal/terms"}){choice->
+                TermsChoice(t,!busy,accepted,{secret="";legal="/legal/terms"}){choice->
                     accepted=choice
                     if(choice==null)secret=""
                 }
@@ -153,7 +157,7 @@ internal class DeskLanguage(val english:Boolean){
                                 access=""
                             }
                             catch(e:CancellationException){throw e}
-                            catch(e:Exception){accepted=null;error=t.error(e)}
+                            catch(e:Exception){session.close();accepted=null;error=t.error(e)}
                             finally{busy=false}
                         }
                     }
@@ -161,7 +165,7 @@ internal class DeskLanguage(val english:Boolean){
                     disabledContainerColor=AlphaDesign.Canary.copy(alpha=0.55f),disabledContentColor=AlphaDesign.Ink),enabled=!busy && accepted!=null && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
                     Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
                 }
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     TextButton(enabled=!busy,onClick={secret="";portal="/join"},modifier=Modifier.testTag("native/join")){Text(t("Créer un compte","Sign up"))}
                     TextButton(enabled=!busy,onClick={secret="";portal="/auth/recovery"},modifier=Modifier.testTag("native/auth/recovery")){Text(t("Mot de passe oublié","Forgot password"))}
                 }

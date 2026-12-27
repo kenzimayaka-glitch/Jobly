@@ -97,6 +97,7 @@ class JoblyProofStatesTest {
         ui.onNodeWithText("Recevoir mon code").assertIsNotEnabled()
 
         tap("native-signup-consent")
+        tap("terms-accept")
         click("Recevoir mon code")
         busy("074",0)
         see("Enregistrement non confirmé.")

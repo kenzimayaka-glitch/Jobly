@@ -148,7 +148,7 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
         scroll.scrollTo(0)
         if(motion){reveal.snapTo(0f);reveal.animateTo(1f,tween(320))}
     }
-    MaterialTheme(colorScheme=if(step<0)joblyColorScheme(true).copy(surface=AlphaDesign.DarkSurface) else MaterialTheme.colorScheme){
+    MaterialTheme(colorScheme=MaterialTheme.colorScheme){
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
         .safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
         val compact = maxHeight < 590.dp

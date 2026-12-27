@@ -194,7 +194,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         when(stage){
             0->{
                 val validEmail=signupEmail(email)!=null
-                OutlinedTextField(email,{email=it;issue=""},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
+                OutlinedTextField(email,{email=it;issue="";consent=false},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
                     label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy,
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next),
                     isError=email.isNotBlank() && !validEmail,
@@ -230,10 +230,10 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     try{checkNotNull(agreement);enrollment.confirm(otp,password,referral,consent);stage=2}
                     finally{password="";confirmation="";otp=""}
                 }}){Text(t("Vérifier mon adresse","Verify email"))}
-                TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}
+                TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";agreement=null;consent=false;enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}
             }
             2->{
-                NativeOtpSuccess(authMotion(),Modifier.align(Alignment.CenterHorizontally))
+                NativeOtpSuccess(authMotion(),Modifier.align(Alignment.CenterHorizontally).testTag("signup-success"))
                 val labels=mapOf("firstName" to t("Prénom","First name"),"lastName" to t("Nom","Last name"),"phone" to t("Téléphone","Phone"),"country" to t("Code pays","Country code"),"username" to t("Identifiant JB-…","JB-… username"))
                 val username=fields["username"].orEmpty()
                 val validName=signupIdentifier(username)!=null

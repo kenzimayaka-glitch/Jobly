@@ -65,6 +65,7 @@ class JoblyAccessStatesTest {
     }
     private fun submit() {
         tag("desk-password").performScrollTo().performTextReplacement("Fixture-307")
+        tag("terms-accept").performScrollTo().performClick()
         text("Sign in").performScrollTo().assertIsEnabled().performClick()
     }
 
