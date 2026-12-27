@@ -1,3 +1,32 @@
+# Jobly Android · États et reprise · 27 décembre 2026
+
+[Couverture des 117 destinations par état et rôle](docs/design/JOBLY-MATRICE-C50.tsv) · [Planche des incidents réseau](docs/design/JOBLY-C50-RESEAU.jpg) · [Code Android préqualifié](https://github.com/kenzimayaka-glitch/Jobly/tree/04a909b57fafa855b678140423cffaeafa975926/apps/android)
+
+Reprise depuis `c50e18befdc14a00ec5b0de00f0de1d29d6dcaa5` sur `qa/jobly-native-final-e575860`. Les [49 parcours, 51 scénarios de rendu et 19 contrôles de correspondance](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781) restent attachés à leur révision. Les trois vues de sélection du profil et les deux registres antérieurs sont conservés.
+
+## Lecture de la matrice
+
+Les 133 lignes couvrent 102 combinaisons de rôles et de destinations de menu et 31 scénarios particuliers. La colonne de comparaison décrit la vue ou le comportement confronté au repère du prompt maître. Les images ne mesurent pas le rythme du mouvement. « Non établi » signifie qu’aucune preuve spécifique n’est attribuée à cette case. Certains formulaires locaux n’ont pas de chargement réseau initial.
+
+- [États, cycle des candidatures et retour AndroidX](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52088203688) · 10/10 sur `e5a1f246a8a26c9b92944f24b714b6368492deee`. Sur 78 couples de destination et de rôle, lecture suspendue, perte de connexion simulée, HTTP 503 puis nouvelle lecture réussie. Français clair pour Talent et administration, anglais sombre pour recruteur et partenaire, animations réduites. Les 267 JPEG ont été décodés et rapprochés des écrans. Les 33 vues vides complètent les 234 vues de chargement et d’erreur. Les 103 contenus distincts ont été examinés sur planches après dédoublonnage. Archive temporaire `17967542153`, SHA-256 `bbc17c2d23087ddb312b143110289adb21cdd314b89cf0090dff659c1284a465`.
+- Deux sessions Android avec transport partagé en mémoire ont exercé brouillon, publication, préparation et affichage, candidature, relecture du reçu unique, comptage et lecture de la décision, entretien ou refus. Les accès croisés sont bloqués. Le retour annulé puis validé utilise le répartiteur AndroidX. Le filtre et la recherche sont restaurés dans la même session, puis effacés à la déconnexion. Aucun paiement, contact utilisateur, push ou courriel.
+- [Indicateurs et liens](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52088550615) · Six tests réussis sur sept, dont les trois tableaux de bord. Un objet reçu sans liste de postes provoquait une exception J-094. Les listes sont désormais contrôlées avant affichage ou accès au PDF. [Reprise des liens](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52089261923) · 5/5. Une coupure conserve la saisie. Une réponse incomplète, une liste vide et un lien révoqué restent distincts.
+- [États locaux](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52089385103) · Les profils partenaire et administrateur ont réussi. Le test des deux autres profils recherchait une action avant d’ouvrir son formulaire. [Reprise ciblée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52090067558) · 2/2 pour Talent et recruteur, 20 combinaisons de page et rôle contrôlées au total sur les quatre profils. Le transport refuse tout appel après la connexion de test.
+
+Les tests de matrice utilisent le banc temporaire de [cette recette Jobly](https://github.com/kenzimayaka-glitch/Jobly/blob/e5a1f246a8a26c9b92944f24b714b6368492deee/.github/workflows/jobly-states-c50.yml). Il génère le collecteur des captures et rend la fixture de lecture accessible dans le seul jeu de tests. Les lanceurs temporaires ont été retirés. Les résultats ne s’additionnent pas en un pourcentage de conformité.
+
+## Préparation à la signature
+
+[Qualification Public Android 15](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52089261919) réussie sur `04a909b57fafa855b678140423cffaeafa975926`, après le correctif de J-094. Arbre Git applicatif `apps/android/app/src/main` à `6bc1cbe87c245a192bc17a9cfd80d0daf7bea00b`. Le paquet `com.jobly.android` reste en 0.1.6 (7). Build optimisé, contrôle d’alignement, installation, reprise au premier plan, rotation et liens sur émulateur isolé. Les 205 entrées applicatives concordent entre le candidat et le paquet de test. SHA-256 du candidat **non signé** `ac4bb060520943483844b5db2a35ef94bb96c8c82f864eeb39e7d43b55377538`. Certificat éditeur attendu `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`.
+
+Le contrôle préalable a vérifié le refus sans magasin de clés. La clé officielle n’a pas été lue. Seule une identité éphémère a servi à l’émulateur. Aucun APK exporté. L’empreinte documente cette compilation. Toute nouvelle compilation exige de vérifier son empreinte propre et de tester la mise à jour après signature. Les versions Web, Vercel, les migrations, les secrets et les workflows communs sont inchangés.
+
+La diffusion commerciale reste suspendue. Les cellules sans preuve, la chronométrie des animations et des gestes physiques, les variantes de taille, les parcours de comptes habilités et les réserves externes indiquées ci-dessous restent distincts de la préqualification. La version Marchand n’a pas été requalifiée dans cette passe.
+
+---
+
+
+
 # Jobly Android · Parcours et correspondances du 27 décembre 2026
 
 [Sources contrôlées 12c43781](https://github.com/kenzimayaka-glitch/Jobly/commit/12c4378120b50f06638ff7aee548c494bc8ee0f6) · [Campagne GitHub Actions Jobly](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52086137781) · [Registre et empreintes](docs/design/JOBLY-117-12c43781.tsv) · [Registre précédent conservé](docs/design/JOBLY-117-e575.tsv)
