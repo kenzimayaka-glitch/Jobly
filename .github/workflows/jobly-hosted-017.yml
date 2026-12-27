@@ -1,0 +1,23 @@
+name: Jobly • Admission en production sans écriture métier
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['scripts/jobly-production-bulk.mjs', '.github/workflows/jobly-hosted-017.yml']
+permissions:
+  contents: read
+jobs:
+  production-boundaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: cc318680dac68fb8fce1da22eb5e41dbaac79988
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify official domain, identity, job gate and application links
+        run: |
+          test "$(git rev-parse HEAD)" = cc318680dac68fb8fce1da22eb5e41dbaac79988
+          node --test --test-reporter=spec scripts/jobly-production-bulk.mjs
