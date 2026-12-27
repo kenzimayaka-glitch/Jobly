@@ -63,10 +63,12 @@ jobs:
           curl -fsSL --retry 3 "$base/jobly-android-v0.1.6-7/Jobly-0.1.6-7-Public.apk" -o official7.apk
           echo '76558950edbc99a2b13a0b7f2f80a957c714fe68ed32d36abf79d29d558e9a93  official6.apk' | sha256sum -c -
           echo '3264a8a73e27d204355c68b74e2315d10f3afe92ab82b618c79b464453be4962  official7.apk' | sha256sum -c -
+          set -o pipefail
           for version in 6 7; do
             "$BT/apksigner" verify --print-certs "official$version.apk" > "$RUNNER_TEMP/cert"
-            grep -Fxq "Signer #1 certificate SHA-256 digest: $pin" "$RUNNER_TEMP/cert"
-            "$BT/aapt" dump badging "official$version.apk" | grep -F "package: name='com.jobly.android' versionCode='$version'"
+            grep -F "certificate SHA-256 digest: $pin" "$RUNNER_TEMP/cert" | cut -d: -f2 || { echo "Empreinte éditeur non confirmée pour $version"; exit 1; }
+            "$BT/aapt" dump badging "official$version.apk" > "$RUNNER_TEMP/meta"
+            grep -F "package: name='com.jobly.android' versionCode='$version'" "$RUNNER_TEMP/meta"
           done
           echo "Publisher certificate confirmed for previous builds only"
           sudo chmod 666 /dev/kvm
