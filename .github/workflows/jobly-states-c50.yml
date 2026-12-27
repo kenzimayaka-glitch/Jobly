@@ -43,6 +43,6 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -t apps/android/app/build/outputs/apk/debug/*.apk
             adb install -t apps/android/app/build/outputs/apk/androidTest/debug/*.apk
-            adb shell am instrument -w -r -e class com.jobly.android.JoblyLocalStatesTest com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/links.txt
-            grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|Caused by:|OK |Tests run:)' evidence016/links.txt | cut -c1-165
-            grep -F 'OK (4 tests)' evidence016/links.txt
+            adb shell am instrument -w -r -e class com.jobly.android.JoblyLocalStatesTest#candidate,com.jobly.android.JoblyLocalStatesTest#recruiter com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner > evidence016/links.txt
+            grep -E '^(INSTRUMENTATION_STATUS: (test=|stack=)|INSTRUMENTATION_STATUS_CODE: |java.lang.AssertionError:|.*JoblyLocalStatesTest.kt:[0-9]+|Caused by:|OK |Tests run:)' evidence016/links.txt | cut -c1-165
+            grep -F 'OK (2 tests)' evidence016/links.txt

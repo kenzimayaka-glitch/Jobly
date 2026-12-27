@@ -69,7 +69,12 @@ class JoblyLocalStatesTest {
                 Desk.EXTENSION->ui.onNodeWithText("Share link").assertHasClickAction()
                 Desk.CREATE_PARTNER->ui.onNodeWithText("Create partner").assertIsNotEnabled()
                 Desk.NEW->ui.onNodeWithText("Save draft").assertIsNotEnabled()
-                Desk.PUBLISH->ui.onNodeWithText("View").assertIsNotEnabled()
+                Desk.PUBLISH->{
+                    ui.onNodeWithText("Find a payment").performScrollTo().performClick()
+                    ui.onNodeWithText("View").assertIsNotEnabled()
+                    ui.onNodeWithText("Back to form").performScrollTo().performClick()
+                    ui.onNodeWithText("Find a payment").assertExists()
+                }
                 Desk.LEARN,Desk.INTERVIEW,Desk.WRITER,Desk.HELPER,Desk.SHARE_JOB->{
                     ui.onNodeWithText("Ask J’IA").assertIsNotEnabled()
                     if(page==Desk.LEARN || page==Desk.INTERVIEW){
