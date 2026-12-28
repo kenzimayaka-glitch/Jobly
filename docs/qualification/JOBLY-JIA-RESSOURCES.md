@@ -110,3 +110,21 @@ P1 établit la seconde configuration avec la veste blanche et le bandeau jaune d
 | JL-01126728801a | blue-blazer | side-curly | gold-rim-glasses, gold-hoop-earrings, neck-patterned-gold-scarf, jia-gold-pin, tablet | JU-01126728801a |
 | JL-a703969cb9b0 | blue-blazer | side-curly | gold-rim-glasses, gold-hoop-earrings, neck-patterned-gold-scarf, jia-gold-pin, phone | JU-a703969cb9b0 |
 | JL-b5fcc331b735 | white-blazer-yellow-top | high-curly-puff | gold-rim-glasses, gold-hoop-earrings, yellow-tied-headband, jia-gold-pin, phone | JU-b5fcc331b735 |
+
+## Complément P0 et mesures du 28 décembre
+
+Le premier lot conserve la référence JU-89b43d215644 et les angles de face et ±15°. Les six lignes de fabrication ci-dessus restent ouvertes. Pour la remise technique, les durées suivantes sont des cibles proposées.
+
+* FACE et SURFACE. Six contrôles PNG RGBA 1080 × 1440, puis douze rendus sur les deux fonds. GLB autonome, avec verres et boucles distincts, sans altération de l’identité.
+* RIG et LIPS. Prévoir 12 s à 30 images/s pour le buste. Balayer chacune des 13 cibles pendant 2 s, soit 26 s, en plus de la séquence de gestes. Livrer les repères temporels et contrôler le retour au repos.
+* VOICE. Trois réponses de synthèse licite, de 6 à 10 s chacune, une par langue. Pour le banc uniquement, PCM horodaté ou WAV local selon le moteur disponible. Aucune collecte de voix personnelle. Vérifier arrêt et retrait du consentement.
+* REVIEW. Manifeste JSON privé, pièces et portée des droits, empreintes, mesures, versions et approbation indépendante. La revue ne nécessite pas une nouvelle série de prises de vue.
+
+[CI Jobly 52373749397](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52373749397) à `9fb217db380784283fc34f226854114ec73ad8d4`. Modèle temporaire du banc SHA-256 `98190853d294c194a6a8d31ab1ba4250bd161e50e46346d1d39fe77a5e3836e8`. Interpolation bornée à 45 ms, silences conservés, vérification des bilabiales et du retour au repos. Contrôle sur 1 001 échantillons synthétiques et huit silences. Écoute des changements d’exploration tactile, libellé de démarrage, regroupement des transformations et adaptation de résolution jusqu’à 432 × 303.
+
+| API | Fenêtre | Soumissions | Horodatages de surface distincts | Pixels modifiés | Trames de mâchoire |
+|---|---:|---:|---:|---:|---:|
+| 26 | 3 758 ms | 52 | 12 | 2 915 | 6 |
+| 35 | 3 659 ms | 32 | 11 | 3 009 | 6 |
+
+Il s’agit de relevés de surface échantillonnés en émulation logicielle. La cadence reste faible. Ces observations ne mesurent pas le débit d’un téléphone ou le décalage audiovisuel perçu. Mouvement visible démontré, revue visuelle et aptitude à la diffusion toujours négatives. Aucune des 79 associations homologuée. La fluidité, le contrôle vocal réel, TalkBack de bout en bout, la rotation multi-tenues et les pièces d’usage restent à qualifier.

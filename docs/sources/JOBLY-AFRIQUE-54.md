@@ -37,3 +37,19 @@ Pour les quatre ATS, la documentation technique consultée ne suffit pas à éta
 2. Rapprocher identifiant employeur et référence de poste, URL canonique, puis doublons intersources. Conserver la provenance. Écarter les recopies, réactualisations, viviers et annonces expirées à l’entrée. Une offre multi-pays sans affectation principale établie reste à part. Éviter de multiplier les postes à distance par 54.
 3. Compter les premières publications admissibles, distinctes et effectivement accessibles. Documenter séparément stock encore ouvert, offres avec voie de candidature vérifiée, rejets, doublons, retraits et pays sans mesure. Les captures et les appels API ne sont pas des offres.
 4. Calculer pour chaque pays mesuré le manque mensuel par `max(0, 300 - publications_distinctes)`. Ne jamais compenser un déficit par l’excédent d’un autre pays. Produire la preuve mensuelle avant de déclarer la cible atteinte.
+
+## Qualification complémentaire du 28 décembre 2026
+
+| Source | Observation | Décision pour Jobly |
+|---|---|---|
+| [Himalayas](https://himalayas.app/api) | [Conditions, clause 113](https://himalayas.app/terms). Usage dans sa propre application avec attribution et lien intacts. | Essai borné au télétravail, attribution visible et lien fourni inchangé avec son paramètre éventuel. Aucun transfert vers une autre plateforme, revente de flux, balisage JobPosting, IA, candidature automatique ou réutilisation après expiration. Vérifier de nouveau les termes avant extension. |
+| [Standard Bank Group](https://careers.smartrecruiters.com/StandardBankGroup) | La page renvoie vers l’employeur. [Liste des postes](https://developers.smartrecruiters.com/reference/v1listpostings) et [accès des diffuseurs](https://developers.smartrecruiters.com/docs/partners-job-board-api) distincts. | Exiger l’accès partenaire et la portée de republication. Aucun accès activé. |
+| [Mauritius Jobs](https://mauritiusjobs.govmu.org/jobsearch) | [Accord du demandeur](https://mauritiusjobs.govmu.org/jobseeker/agreement), §2.9, usage personnel non commercial. | Attendre une licence de diffusion. |
+| [IEFP Cabo Verde](https://iefp.gov.cv/inscricao-emprego) | La description indexée indique une inscription de demandeur. La page n’a pas pu être vérifiée directement. | Aucun flux d’offres ni droit démontré. |
+| [BAD, RSS](https://www.afdb.org/en/vacancies/news-and-events/rss) | Lecture directe du flux non établie. [Conditions](https://www.afdb.org/en/terms-and-conditions), §§10 et 11. | Autorisation commerciale requise. |
+| [Adzuna](https://developer.adzuna.com/docs/terms_of_service) | Accès authentifié, textes intégraux et usages dérivés soumis à conditions. | Aucune intégration sans licence applicable. |
+| [MinaJobs](https://www.minajobs.net/rss) | Le chemin proposé a renvoyé du HTML malgré la mention historique de syndication. | Valider un point XML actuel et les conditions d’attribution pays par pays avant activation. |
+
+Dans la découverte Supabase, suspendre les adaptateurs concernés par une restriction ou un doute de provenance. Voir [UNjobnet](https://www.unjobnet.org/terms), [DevNetJobs](https://www.testing.devnetjobs.org/termsofuse.aspx) et [ANPE Togo](https://www.anpetogo.org/p/mentions-legales), dont le domaine doit aussi être réconcilié. Pour les emplois gouvernementaux sud-africains, confirmer la portée des droits avant diffusion. Cette mesure ne certifie pas tous les autres circuits historiques. Aucun accord commercial sollicité, aucune clé achetée.
+
+[Décisions techniques, essais et limites](../qualification/JOBLY-CATALOGUE-PRODUCTION-20261228.md).

@@ -34,3 +34,12 @@ L’abaissement de la cible de rendu à 540 × 379 en cas de charge persistante 
 5. Les limites antérieures, dont J-075, le consentement Google réel et les conditions commerciales de l’hébergement, ne sont pas levées ici. Aucune modification des CGU approuvées. Après fermeture et qualification cumulative, prévoir un code supérieur à 15, le certificat historique, le contrôle de mise à niveau et un kit privé sur autorisation du pilote. Aucune opération sur le téléphone, aucun paiement, aucun SMS, aucune action de recrutement et aucune signature sur ce chantier.
 
 Les workflows éphémères de cette branche sont retirés après les essais. Les révisions de CI conservent les définitions exactes et les journaux. Les scripts de recette restent dans la branche. Les dates de conservation des artefacts GitHub s’appliquent.
+
+## Suite du 28 décembre • catalogue, Talent et J’IA
+
+Reprise à `fa72c472a5a637d68144a61e3a632314b3cee68d`. Révision cumulée [4035fb06](https://github.com/kenzimayaka-glitch/Jobly/tree/4035fb069c7432ced6526ed08f37e6c80c11d3f7) `4035fb069c7432ced6526ed08f37e6c80c11d3f7`. Le lot reprend les fichiers exacts du serveur qualifié et les correctifs Android testés par modification. Workflows temporaires retirés. Le serveur actif est distinct du client signé code 15. Aucune modification de l’entrée validée, aucune publication Android.
+
+* J-072 et J-073. [Déploiement, essais et limites du catalogue](JOBLY-CATALOGUE-PRODUCTION-20261228.md). Correction du filtre de marché et de la pagination, pilote distant avec confirmation de sortie et retour au résumé. Une preuve sur données réelles transférées au banc et une autre sur données synthétiques du panneau dédié. Aucun parcours de production connecté revendiqué.
+* [Mesure par pays](JOBLY-CDC-AFRIQUE-54.md) et [revue des droits](../sources/JOBLY-AFRIQUE-54.md). Les cinq pistes supplémentaires et l’activation à grande échelle restent conditionnées aux accès et droits. La cible glissante demeure à établir. Les preuves opérationnelles sont stockées dans l’observatoire privé du 28 décembre.
+* J-021. [Six ressources prioritaires et mesures complémentaires](JOBLY-JIA-RESSOURCES.md). Silences et fermeture bilabiale contrôlés. La cadence reste insuffisante pour conclure à la fluidité, l’apparence et la synchronisation audiovisuelle restent à homologuer. Aucun achat ni nouvelle collecte d’identité.
+* Conserver les autres lignes de reprise ci-dessus. Avant signature, qualifier le lot cumulé, les surfaces Talent encore ouvertes et les conditions de diffusion. Aucune réinstallation sur Honor.
