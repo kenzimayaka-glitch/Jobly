@@ -1,4 +1,4 @@
-name: Jobly • Validation paysage Public 0.1.11 (12)
+name: Jobly • Préqualification Public 0.1.12 (13) sans clé éditeur
 on:
   push:
     branches: [qa/jobly-auth-012-879e3]
@@ -54,7 +54,7 @@ jobs:
           cd "$RUNNER_TEMP"
           grep -Fx "sdkVersion:'24'" badging
           grep -Fx "targetSdkVersion:'36'" badging
-          grep -F "package: name='com.jobly.android' versionCode='12' versionName='0.1.11'" badging
+          grep -F "package: name='com.jobly.android' versionCode='13' versionName='0.1.12'" badging
           "$BT/aapt" dump resources Jobly-unsigned.apk > resources.txt
           for scene in search invitation interview acceptance contract congrats growth; do grep -Fq "career_scene_$scene" resources.txt; done
           echo "Seven authentication images in release"
