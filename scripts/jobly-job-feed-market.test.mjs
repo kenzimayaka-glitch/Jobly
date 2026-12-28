@@ -36,7 +36,7 @@ function fixture(country="Cameroun",rows=null,role="TALENT"){
       then(ok){ok({data:rows})}
     };
   }};
-  const deps={readRemoteCM:async()=>({sourcePlatform:"Himalayas",countryCode:"CM"}),getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
+  const deps={readRemoteCM:async(_db,_now,code)=>({sourcePlatform:"Himalayas",countryCode:code}),getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
     getActivePlanCode:async()=>"FREE",NextResponse:{json:(data,opt)=>({status:opt?.status??200,data})},
     cleanJobTitle:s=>s,cleanJobDescription:s=>s,cleanCompanyName:s=>s,extractCompanyNameFromDescription:()=>null,
     normalize:s=>String(s||"").toLowerCase().trim(),computeYearsExperience:()=>0,normalizeJobLanguage:s=>s,
@@ -106,5 +106,15 @@ test("separate CM remote card, only authorized local first page, never leaks int
   ["CM","RECRUITER","page=1"],["SN","TALENT","page=1"]]){
    const v=await fixture(country,null,role).read("remoteCard=cm1&"+query);
    assert.equal(v.status,200);assert(!("remoteCM" in v.data));
+ }
+});
+
+test("54 authorized local views, one projection, no client choice of another country",async()=>{
+ for(const {code} of AFRICA_COUNTRIES){
+  const {data}=await fixture(code).read("remoteCard=af1&country=ZZ");
+  assert.equal(data.remoteCM.countryCode,code);
+ }
+ for(const q of ["remoteCard=af1&scope=africa","remoteCard=af1&q=title","remoteCard=af1&page=2"]){
+  assert(!("remoteCM" in (await fixture("KE").read(q)).data));
  }
 });

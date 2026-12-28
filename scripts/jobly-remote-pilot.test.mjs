@@ -1,4 +1,4 @@
-import {readRemoteCM,refreshRemoteCM} from "../lib/joblyRemoteCM.ts";
+import {readRemoteCM,refreshRemoteCM,eligibleMarkets} from "../lib/joblyRemoteCM.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 const now=Date.UTC(2026,11,28,6);
@@ -40,4 +40,24 @@ test("unknown eligibility, withdrawn, mismatched, expired and quota backoff",asy
  const db=memory();
  assert.equal(await refreshRemoteCM(db,now,async()=>new Response("",{status:429,headers:{"Retry-After":"259200"}})),"THROTTLED");
  assert.equal(await refreshRemoteCM(db,now+172800000,send(job,job)),"QUOTA");
+});
+
+test("54 explicit eligibilities, one guid, no redistribution of allowed market array",async()=>{
+ const markets={"AO":"Angola","BF":"Burkina Faso","BI":"Burundi","BJ":"Benin","BW":"Botswana","CD":"Congo, The Democratic Republic of the","CF":"Central African Republic","CG":"Congo","CI":"Côte d'Ivoire","CM":"Cameroon","CV":"Cabo Verde","DJ":"Djibouti","DZ":"Algeria","EG":"Egypt","ER":"Eritrea","ET":"Ethiopia","GA":"Gabon","GH":"Ghana","GM":"Gambia","GN":"Guinea","GQ":"Equatorial Guinea","GW":"Guinea-Bissau","KE":"Kenya","KM":"Comoros","LR":"Liberia","LS":"Lesotho","LY":"Libya","MA":"Morocco","MG":"Madagascar","ML":"Mali","MR":"Mauritania","MU":"Mauritius","MW":"Malawi","MZ":"Mozambique","NA":"Namibia","NE":"Niger","NG":"Nigeria","RW":"Rwanda","SC":"Seychelles","SD":"Sudan","SL":"Sierra Leone","SN":"Senegal","SO":"Somalia","SS":"South Sudan","ST":"Sao Tome and Principe","SZ":"Eswatini","TD":"Chad","TG":"Togo","TN":"Tunisia","TZ":"Tanzania","UG":"Uganda","ZA":"South Africa","ZM":"Zambia","ZW":"Zimbabwe"};
+ const all=Object.values(markets);
+ assert.equal(eligibleMarkets(all).length,54);
+ assert.deepEqual(eligibleMarkets(["Worldwide","Africa","EU","Cameroun and others"]),[]);
+ const shared={...job,locationRestrictions:all};
+ const db=memory();assert.equal(await refreshRemoteCM(db,now,send(shared,shared)),"READY");
+ const seen=new Set();
+ for(const c of Object.keys(markets)){
+   const r=await readRemoteCM(db,now+1,c);
+   assert.equal(r.countryCode,c);assert.equal(r.sourceUrl,job.applicationLink);assert(!("eligibleCodes" in r));seen.add(r.id);
+ }
+ assert.equal(seen.size,1);
+ assert.equal(await readRemoteCM(db,now+1,"ZZ"),null);
+ const limited=memory();
+ assert.equal(await refreshRemoteCM(limited,now,send(shared,job)),"READY");
+ assert.equal(await readRemoteCM(limited,now+1,"SN"),null);
+ assert.equal((await readRemoteCM(limited,now+1,"CM")).countryCode,"CM");
 });
