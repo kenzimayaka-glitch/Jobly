@@ -26,18 +26,19 @@ def run():
             break
     if not args:return
     if "limit" in props:args["limit"]=3
-    if "posted_at_max_age_days" in props:args["posted_at_max_age_days"]=30
-    if "remote" in props:args["remote"]=False
+
+
     response=rpc("tools/call",dict(name="search_jobs",arguments=args))
     if response.get("isError"):print("PIPE_HOLD unsupported market",sorted(set(s.get("required",[]))-set(args))[:12]);return
     data=response.get("structuredContent")
     if not data:data=json.loads(response["content"][0]["text"])
     rows=data.get("rows",[])
     print("PIPE_SCHEMA",sorted(rows[0].keys())[:28] if rows and isinstance(rows[0],dict) else ["None"],"dropped",bool(data.get("filters_dropped")),"more",data.get("has_more") is True)
+    print("PIPE_CHECK",sum(x.get("remote")==False for x in rows),sum(bool(x.get("location")) for x in rows),sum(bool(x.get("date_posted")) for x in rows),[urlsplit(x.get("url","")).hostname for x in rows if urlsplit(x.get("url","")).hostname in {"jobs.lever.co","jobs.ashbyhq.com","jobs.smartrecruiters.com","jobs.unicef.org","boards.greenhouse.io","job-boards.greenhouse.io","careers.un.org","www.impactpool.org"}])
     print("PIPE_RESPONSE",",".join(k for k in data if k.replace("_","").isalnum())[:200])
     if not isinstance(rows,list) or len(rows)>3:raise ValueError()
     print("PIPE_CM",len(rows),"explicit",sum(x.get("country_code")=="CM" for x in rows),
-          "https",sum(urlsplit(x.get("source_url","")).scheme=="https" for x in rows))
+          "https",sum(urlsplit(x.get("url","")).scheme=="https" for x in rows))
 try:run()
 except urllib.error.HTTPError as e:print("PIPE_HOLD HTTP",e.code)
 except Exception as e:print("PIPE_HOLD",type(e).__name__)

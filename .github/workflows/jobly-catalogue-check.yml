@@ -1,4 +1,4 @@
-name: Jobly · règles de diffusion et capacité sans import
+name: Jobly · offre directe CM et structure du flux éditeur sans paramètre
 on:
   push:
     branches: [qa/jobly-cm-market-db685a45]
@@ -16,13 +16,4 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/qualification
       - run: python3 scripts/qualification/jobly-pipe-discovery.py
-      - run: |
-          python3 - <<'PY'
-          import urllib.request,urllib.robotparser,re
-          url="https://remowork.life/robots.txt"
-          s=urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"JoblyFeedReview/1.0 (+https://jobly-c0651.vercel.app)"}),timeout=12).read(512000).decode()
-          rules=urllib.robotparser.RobotFileParser();rules.parse(s.splitlines())
-          print("ROBOTS",rules.can_fetch("JoblyFeedReview","https://remowork.life/feeds/jobs?country=cameroon&exact=1"),rules.crawl_delay("JoblyFeedReview"))
-          for line in s.splitlines():
-              if re.match(r"(?i)^(disallow|allow|crawl-delay|request-rate|user-agent): [a-z0-9_/*.$?=&-]{1,70}$",line):print("DIRECTIVE",line)
-          PY
+      - run: python3 scripts/qualification/jobly-general-preview.py
