@@ -585,9 +585,9 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route),state=state,
         contentPadding=PaddingValues(horizontal=if(talent)alphaContentGutter() else 18.dp,vertical=8.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)){
-        item{
+        if(page!=Desk.JIA || notice.isNotBlank())item{
             if(notice.isNotBlank())DeskNotice(notice)
-            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            if(page!=Desk.JIA)androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(onClick={revision++}){
                     Text(if(talent)t.talentText("Actualiser","Refresh","تحديث") else t("Actualiser","Refresh"))
                 }
@@ -1457,9 +1457,16 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 if(page==Desk.JIA)CareerCoach(page,t,session,expired)
                 else DeskAdminChat(session,t,expired)
                 val messages=data.optJSONArray("messages")
-                Text(data.optJSONObject("conversation")?.field("title").orEmpty().ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
+                val title=data.optJSONObject("conversation")?.field("title").orEmpty()
+                if(page==Desk.JIA){
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                        Text(title.ifBlank{t.talentText("Historique","History","المحادثات السابقة")},style=MaterialTheme.typography.titleMedium,
+                            modifier=Modifier.weight(1f).semantics{heading()})
+                        TextButton(onClick=refresh){Text(t.talentText("Actualiser","Refresh","تحديث"))}
+                    }
+                }else Text(title.ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
                 if(messages==null)Text(missing)
-                else if(messages.length()==0)Text(t("Aucun échange.","No messages."))
+                else if(messages.length()==0)Text(t.talentText("Aucun échange.","No messages.","لا توجد رسائل بعد."))
                 else {
                     if(data.optBoolean("hasMore"))Text(t("Les messages les plus récents sont affichés.","Showing recent messages."))
                     for(i in 0 until messages.length()){
@@ -1985,7 +1992,14 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     var followUp by remember(page,session.owner){mutableStateOf(saved?.context.orEmpty())}
     var difficulty by remember(page,session.owner){mutableStateOf(saved?.difficulty?:"MEDIUM")}
     var credits by remember(page,session.owner){mutableStateOf(saved?.credits)}
-    if(page==Desk.JIA)key(session.owner){JiaPresence(session,t,busy,if(credits==null) "" else answer,expired)}
+    var focused by remember(page,session.owner){mutableStateOf("")}
+    if(page==Desk.JIA)key(session.owner){
+        CompositionLocalProvider(LocalJiaAttention provides focused.isNotEmpty()){
+            JiaPresence(session,t,busy,if(credits==null) "" else answer,expired)
+        }
+        Text(t.talentText("Quel est votre prochain objectif ?","What’s your next goal?","ما هدفك القادم؟"),
+            style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
+    }
     if(resumable){
         SideEffect{if(session.role=="talent")session.coachNotes[page]=JoblySession.CoachNote(values.toMap(),answer,followUp,difficulty,credits)}
         Text(t("Reprise possible dans cette session uniquement.","Available again during this session only."))
@@ -1994,7 +2008,11 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
 
     val scope=rememberCoroutineScope()
     fields.forEach{(key,label)->
-        OutlinedTextField(values[key].orEmpty(),{if(key=="role" && values[key]!=it){followUp="";answer="";credits=null}
+        if(page==Desk.JIA){
+            JiaQuestion(values[key].orEmpty(),{values[key]=it.take(6000);suggestion=""},
+                if(key=="goal")t.talentText("Objectif","Goal","الهدف") else t.talentText("Difficulté rencontrée","Current challenge","الصعوبة التي تواجهها"),
+                busy,"jia-"+key){if(it)focused=key else if(focused==key)focused=""}
+        }else OutlinedTextField(values[key].orEmpty(),{if(key=="role" && values[key]!=it){followUp="";answer="";credits=null}
             values[key]=it.take(if(resumable)4000 else 6000);suggestion=""},enabled=!busy,label={Text(label)},modifier=Modifier.fillMaxWidth())
     }
     if(page==Desk.INTERVIEW)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -2002,7 +2020,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
             FilterChip(difficulty==key,{difficulty=key},{Text(label)},enabled=!busy)
         }
     }
-    ConfirmAction(t,t("Demander à J’IA","Ask J’IA"),t("Les champs seront transmis à J’IA et des crédits pourront être décomptés.","Your input will be sent to J’IA and may use credits."),busy || badPosting || values[fields.first().first].isNullOrBlank() || (page==Desk.SHARE_JOB && values["jobDescription"].isNullOrBlank())){
+    JiaSend(t,t.talentText("Demander à J’IA","Ask J’IA","اسأل J’IA"),t.talentText("Les champs seront transmis à J’IA et des crédits pourront être décomptés.","Your input will be sent to J’IA and may use credits.","ستُرسل البيانات إلى J’IA وقد يُخصم من رصيدك."),busy || badPosting || values[fields.first().first].isNullOrBlank() || (page==Desk.SHARE_JOB && values["jobDescription"].isNullOrBlank()),coach=page==Desk.JIA){
         if(!busy){
             busy=true
             credits=null
@@ -2037,7 +2055,8 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     }
     if(busy)LinearProgressIndicator()
     if(answer.isNotBlank())SelectionContainer{
-        Text(answer+(credits?.let{"\n\n"+t("Crédits restants","Remaining credits")+" · "+it}.orEmpty()))
+        if(page==Desk.JIA)JiaReply(answer,t,credits==null,credits)
+        else Text(answer+(credits?.let{"\n\n"+t("Crédits restants","Remaining credits")+" · "+it}.orEmpty()))
     }
     if(page==Desk.INTERVIEW && !busy){
         if(followUp.isNotBlank()){

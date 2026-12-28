@@ -86,6 +86,111 @@ def clear_cheeks(hair,fc,fd,second):
     bpy.context.view_layer.update()
     assert np.allclose(faceBefore,verts(face),atol=1e-6)
     print('JU_FIT',int(second),changed,'faceUnchanged=true')
+def tailor_sleeves(jacket):
+    """Re-fit the original left and right chains in rest space, never the face.
+    Use the imported shoulder span for scale, carry *all* hand joint pivots
+    through the same transform as the closed, weighted hand surface.
+    """
+    import bmesh
+    neutral=verts(face)
+    world=rig.matrix_world.copy(); inv=world.inverted()
+    joint=lambda n:world@rig.data.bones[n].head_local
+    span=(joint("JIA_SHOULDER_L")-joint("JIA_SHOULDER_R")).length
+    edits={}
+    for side,sign in (("L",-1),("R",1)):
+        upper="JIA_SHOULDER_"+side;lower="JIA_ELBOW_"+side;wrist="JIA_LAB_HAND_"+side
+        shoulder=joint(upper);old=joint(wrist)
+        elbow=shoulder+Vector((.135*sign,-.125,-.765))*span
+        cuff=shoulder+Vector((-.182*sign,-.72,-.81))*span
+        hand=meshes["JIA_HAND_"+side+"_CONTINUOUS"]
+        points=verts(hand)
+        axis=Vector(points.mean(0))-old
+        assert axis.length>1e-4
+        axis.normalize()
+        # Existing fingers pointed laterally away from a crossed wrist. Place
+        # the palms forward, slightly towards each other and down, thumbs up.
+        direct=Vector((-.51*sign,-.79,-.35)).normalized()
+        across=axis.cross(Vector((0,0,1))).normalized()
+        up=Vector((0,0,1));up=(up-direct*direct.dot(up)).normalized()
+        dest=up*sign
+        basis=Matrix((axis,across,axis.cross(across))).transposed()
+        mapped=Matrix((direct,dest,direct.cross(dest))).transposed()
+        length=max((Vector(p)-old).dot(axis) for p in points)
+        assert length>span*.1
+        ratio=span*.405/length
+        mat=Matrix.Translation(cuff)@(mapped@basis.transposed()).to_4x4()@Matrix.Scale(ratio,4)@Matrix.Translation(-old)
+        edits[side]=(upper,lower,wrist,shoulder,elbow,cuff,mat)
+        fit(hand,mat)
+    bpy.ops.object.select_all(action="DESELECT");rig.select_set(True);bpy.context.view_layer.objects.active=rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    for side,(upper,lower,wrist,a,b,c,mat) in edits.items():
+        bones=rig.data.edit_bones
+        fingers=list(bones[wrist].children_recursive)
+        assert len(fingers)==15
+        old={bone.name:(bone.head.copy(),bone.tail.copy()) for bone in fingers}
+        for bone in fingers:bone.use_connect=False
+        bones[wrist].use_connect=False;bones[lower].use_connect=False
+        for name,h,t in [(upper,a,b),(lower,b,c),(wrist,c,c+Vector((-.05 if side=="R" else .05,-.08,-.03)))]:
+            bones[name].head=inv@h;bones[name].tail=inv@t
+        for name,(h,t) in old.items():
+            bones[name].head=inv@mat@world@h;bones[name].tail=inv@mat@world@t
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side,(upper,lower,wrist,a,b,c,mat) in edits.items():
+        for piece in ("Upper","Fore"):
+            bpy.data.objects.remove(meshes.pop("LAB_Arm"+side+"_"+piece),do_unlink=True)
+        # A single sleeve across the elbow. Continuous weights at shoulder and
+        # elbow. The end rings wrap inside the shoulder and distal cuff.
+        centres=[];rings=36;sides=32
+        for i in range(rings+1):
+            t=i/rings
+            u=(b-a).normalized();v=(c-b).normalized()
+            if t<.39:pt=a.lerp(b,(t-.10)*.77/.29)
+            elif t>.61:pt=b.lerp(c,.225+.775*(t-.61)/.39)
+            else:
+                q=(t-.39)/.22
+                pt=b.lerp(a,.23)*(1-q)**2+b*(2*q*(1-q))+b.lerp(c,.225)*q*q
+            centres.append(pt)
+        vs=[];fs=[];weights=[]
+        def smooth(v):
+            v=min(1.,max(0.,v));return v*v*(3-2*v)
+        for i,pt in enumerate(centres):
+            t=i/rings
+            axis=(centres[min(i+1,rings)]-centres[max(0,i-1)]).normalized()
+            if i==0:normal=axis.cross(Vector((0,1,0))).normalized()
+            normal=(normal-axis*axis.dot(normal)).normalized()
+            tangent=axis.cross(normal)
+            # Round shoulder cap, tailored taper, subtle tension at elbow and cuff.
+            r=span*(.178-.065*t+.007*math.exp(-((t-.95)/.023)**2))
+            if t<.13:r*=math.sqrt(max(.018,1-((t-.13)/.13)**2))
+            arm=smooth((t-.035)/.22);bend=smooth((t-.36)/.29)
+            for k in range(sides):
+                w=2*math.pi*k/sides
+                pleat=1+.028*math.sin(4*w+.6)*smooth(t*6)+.026*math.cos(64*t+2*math.cos(w))*math.exp(-((t-.52)/.14)**2)
+                vs.append(tuple(pt+(normal*math.cos(w)+tangent*(1.06*math.sin(w)))*r*pleat))
+                weights.append((1-arm,arm*(1-bend),arm*bend))
+                if i:
+                    j=i*sides+k;l=i*sides+(k+1)%sides
+                    fs.append((j-sides,l-sides,l,j))
+        fs.extend([tuple(reversed(range(sides))),tuple(range(rings*sides,(rings+1)*sides))])
+        me=bpy.data.meshes.new("Sleeve."+side);me.from_pydata(vs,[],fs);me.update()
+        bm=bmesh.new();bm.from_mesh(me);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+        assert all(e.is_manifold for e in bm.edges)
+        bm.to_mesh(me);bm.free()
+        o=bpy.data.objects.new("JU_SLEEVE_"+side,me);bpy.context.collection.objects.link(o)
+        o.parent=rig;o.matrix_parent_inverse=rig.matrix_world.inverted();o.matrix_world=Matrix.Identity(4)
+        o.data.materials.append(jacket)
+        for p in me.polygons:p.use_smooth=len(p.vertices)==4
+        for n,bone in enumerate(["JIA_LAB_ROOT",upper,lower]):
+            group=o.vertex_groups.new(name=bone)
+            for idx,wt in enumerate(weights):
+                if wt[n]>0:group.add([idx],wt[n],"REPLACE")
+        o.modifiers.new("Fitted sleeve","ARMATURE").object=rig
+        bpy.context.view_layer.update()
+        hv=verts(meshes["JIA_HAND_"+side+"_CONTINUOUS"])
+        assert np.min(np.linalg.norm(hv-np.asarray(c),axis=1))<.10*span
+        assert np.allclose(verts(face),neutral,atol=1e-5)
+        print("JU_SLEEVE",side,"loops",rings+1,"handChain",15,"lengthRatio",round((c-b).length/(b-a).length,3),"faceStable",True)
+
 def style(second):
     gold=material("Gold",(.82,.49,.082),.8,.26)
     navy=material("Sapphire",(.017,.063,.225))
@@ -95,6 +200,7 @@ def style(second):
     for name,o in meshes.items():
         if name in ("JIA_WARDROBE","LAB_Torso") or name.startswith("LAB_Arm"):
             for i in range(len(o.data.materials)):o.data.materials[i]=jacket
+    tailor_sleeves(jacket)
     # Use observed dark hair color only on the hair mesh, separately from the face.
     hm=material("JU_curls",(.031,.016,.012),0,.70)
     for i in range(len(meshes["JIA_HAIR"].data.materials)):meshes["JIA_HAIR"].data.materials[i]=hm
@@ -104,6 +210,11 @@ def style(second):
     for s in [-1,1]:
         center=fc+np.array([s*w*.527,0,-h*.251])
         loop("JU_hoop_"+str(s),center,(.068*w,.099*w),(.008*w,.008*w),gold,head,True)
+    # Preserve the imported frame geometry, use satin rather than a mirror
+    # finish on the temples under a diffuse-only environment.
+    brass=material("JU_satin_gold",(.88,.50,.115),.36,.32)
+    frames=meshes["JIA_ACCESSORIES"]
+    for j in range(len(frames.data.materials)):frames.data.materials[j]=brass
     # Follow the true garment cross-sections with an inset and two raised lapels.
     cloud=verts(jacket_body)
     def front(x,z):

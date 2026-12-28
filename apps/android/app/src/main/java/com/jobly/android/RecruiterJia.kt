@@ -54,12 +54,13 @@ import org.json.JSONObject
             if(error.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
             else TextButton(onClick={attempt++}){Text(t.talentText("Réessayer","Retry","إعادة المحاولة"))}
         }else{
-            JiaPresence(session,t,busy,answer,expired)
-            OutlinedTextField(question,{question=it.take(1200)},label={Text(t.talentText("Question de recrutement","Recruiting question","سؤال التوظيف"))},
-                enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("recruiter-question"))
-            ConfirmAction(t,t.talentText("Demander à J’IA","Ask J’IA","اسأل J’IA"),
+            var attentive by remember(owner){mutableStateOf(false)}
+            CompositionLocalProvider(LocalJiaAttention provides attentive){JiaPresence(session,t,busy,answer,expired)}
+            JiaQuestion(question,{question=it.take(1200)},t.talentText("Question de recrutement","Recruiting question","سؤال التوظيف"),
+                busy,"recruiter-question",recruiting=true){attentive=it}
+            JiaSend(t,t.talentText("Demander à J’IA","Ask J’IA","اسأل J’IA"),
                 t.talentText("Envoyer cette question à J’IA dans l’espace Recruteur ?","Send this question to J’IA in your recruiting space?","إرسال السؤال إلى J’IA في مساحة التوظيف؟"),
-                busy || question.isBlank()){
+                busy || question.isBlank(),recruiting=true){
                 if(!busy && current() && allowed && question.isNotBlank()){
                     busy=true;answer="";error=""
                     val prompt=question.trim()
@@ -74,7 +75,7 @@ import org.json.JSONObject
                 }
             }
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(answer.isNotBlank())Text(answer,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+            if(answer.isNotBlank())androidx.compose.foundation.text.selection.SelectionContainer{JiaReply(answer,t)}
         }
     }
 }

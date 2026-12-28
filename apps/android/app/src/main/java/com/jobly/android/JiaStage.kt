@@ -126,6 +126,18 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     var active=false
     var voice:JiaAudio?=null
     var thinking=false
+    var attending=false
+    var onPresented:()->Unit={}
+    private var firstModelBuffer=0L
+    private var fill:com.google.android.filament.IndirectLight?=null
+    var daylight=false
+        set(value){field=value;viewer?.let(::setBackdrop)}
+    private fun setBackdrop(model:ModelViewer){
+        model.renderer.clearOptions=com.google.android.filament.Renderer.ClearOptions().apply{
+            clear=true
+            clearColor=if(daylight)floatArrayOf(.79f,.875f,.977f,1f) else floatArrayOf(.13f,.23f,.36f,1f)
+        }
+    }
     private var gesture=0L
     private val mouth=FloatArray(4)
     private class Bone(val id:Int,val neutral:FloatArray,val live:FloatArray=FloatArray(16))
@@ -150,7 +162,19 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             applyBudget()
             val model=ModelViewer(this,uiHelper=helper)
             viewer=model
-            model.cameraFocalLength=36f
+            // Frame the whole upper body. Use the short axis on narrow panels.
+            model.cameraFocalLength=51f*minOf(1f,width.toFloat()/height)
+            setBackdrop(model)
+            val lights=model.engine.lightManager
+            val key=lights.getInstance(model.light)
+            lights.setDirection(key,.28f,-.31f,-.91f)
+            lights.setIntensity(key,88000f)
+            model.camera.setExposure(14f,1f/125f,100f)
+            fill=com.google.android.filament.IndirectLight.Builder()
+                .irradiance(1,floatArrayOf(1f,.98f,.96f)).intensity(24000f).build(model.engine)
+            model.scene.indirectLight=fill
+
+
             model.view.setShadowingEnabled(false)
 
             model.loadModelGlb(data)
@@ -197,12 +221,20 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     override fun onAttachedToWindow(){super.onAttachedToWindow();initializeIfSized();wake()}
     override fun onDetachedFromWindow(){
         pause();active=false;voice=null;sampledAudio=null;pending=null
+        viewer?.let{model->fill?.let{lamp->
+            model.scene.indirectLight=null
+            model.engine.destroyIndirectLight(lamp)
+        }}
+        fill=null;onPresented={};onError={}
         super.onDetachedFromWindow()
         checkedSurface=null;viewer=null;bones.clear();faces.clear()
     }
     override fun doFrame(nanos:Long){
         if(!active || !isAttachedToWindow || lastError)return
-        if(nanos-previous<32_000_000){choreographer.postFrameCallback(this);return}
+        // Leave headroom for UI work at rest. Speech still follows AudioTrack.
+        val rest=voice==null && !thinking && !attending && frames>32 &&
+            android.os.SystemClock.uptimeMillis()-gesture>1750
+        if(nanos-previous<(if(rest)48_000_000L else 32_000_000L)){choreographer.postFrameCallback(this);return}
         val model=viewer?:return
         try{
             reconcileViewport(model)
@@ -214,19 +246,22 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             val t=((time-gesture)/1650f).coerceIn(0f,1f)
             val lift=if(bodyMotion)sin(t*Math.PI).toFloat().let{it*it} else 0f
             val blink=if(bodyMotion)(1f-kotlin.math.abs((time%4250)-110)/110f).coerceAtLeast(0f) else 0f
+            val cue=if(bodyMotion)voice?.clockMs?:0f else 0f
+            val phrase=if(cue>0f)voice?.emphasis(cue)?:0f else 0f
+            val listen=if(bodyMotion && attending && !thinking && voice==null)1f else 0f
             val tm=model.engine.transformManager
             tm.openLocalTransformTransaction()
             try { for((name,b) in bones){
                 b.neutral.copyInto(b.live)
                 when(name){
                     "JIA_HEAD"->{
-                        Matrix.rotateM(b.live,0,3*wave+5*lift,0f,1f,0f)
-                        Matrix.rotateM(b.live,0,if(thinking)4*wave else 2*lift,1f,0f,0f)
+                        Matrix.rotateM(b.live,0,2.2f*wave+3*lift-1.5f*phrase,0f,1f,0f)
+                        Matrix.rotateM(b.live,0,if(thinking)2*wave else 2*lift+2*phrase+listen*(1.2f+wave),1f,0f,0f)
                     }
-                    "JIA_SHOULDER_R"->Matrix.rotateM(b.live,0,18*lift,-1f,0f,1f)
-                    "JIA_ELBOW_R"->Matrix.rotateM(b.live,0,-24*lift,1f,0f,0f)
-                    "JIA_INDEX_R"->Matrix.rotateM(b.live,0,-6*lift,1f,0f,0f)
-                    "JIA_SHOULDER_L"->Matrix.rotateM(b.live,0,1.4f*wave,1f,0f,0f)
+                    "JIA_SHOULDER_R"->Matrix.rotateM(b.live,0,7*lift+2*phrase,-1f,0f,1f)
+                    "JIA_ELBOW_R"->Matrix.rotateM(b.live,0,-11*lift-4*phrase,1f,0f,0f)
+                    "JIA_INDEX_R"->Matrix.rotateM(b.live,0,-5*lift-3*phrase,1f,0f,0f)
+                    "JIA_SHOULDER_L"->Matrix.rotateM(b.live,0,1.1f*wave-1.7f*phrase,1f,0f,0f)
                 }
                 tm.setTransform(b.id,b.live)
             }
@@ -255,8 +290,8 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             for(face in faces){
                 for(i in face.names.indices)face.weights[i]=when(face.names[i]){
                     "eyeBlinkLeft","eyeBlinkRight"->blink
-                    "mouthSmileLeft","mouthSmileRight"->.28f*lift
-                    "browInnerUp"->if(thinking).22f*wave.coerceAtLeast(0f) else .13f*lift
+                    "mouthSmileLeft","mouthSmileRight"->.23f*lift+.065f*listen+.05f*phrase
+                    "browInnerUp"->if(thinking).22f*wave.coerceAtLeast(0f) else .13f*lift+.08f*phrase+.055f*listen
                     "jawOpen"->mouth[0]
                     "mouthFunnel"->mouth[1]
                     "mouthPucker"->mouth[2]
@@ -267,11 +302,17 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             }
             model.animator?.updateBoneMatrices()
             model.render(nanos)
+            if(firstModelBuffer>=0 && model.progress>=1f && model.scene.entityCount>1 && presented>0){
+                if(firstModelBuffer==0L)firstModelBuffer=presented.toLong()
+                else if(presented>=firstModelBuffer+2){
+                    firstModelBuffer=-1;onPresented()
+                }
+            }
             if(judged>=0)firstLipSubmission=judged
             frames++
             if(BuildConfig.DEBUG && (frames==15 || frames%90==0))
                 android.util.Log.i("JiaQa","JIA_SCENE $frames progress=${model.progress} entities=${model.scene.entityCount} shown=$isShown available=$isAvailable")
-            if(motion || !isAvailable || model.progress<1f || --warm>0)choreographer.postFrameCallback(this)
+            if(motion || !isAvailable || model.progress<1f || (firstModelBuffer>=0 && frames<96) || --warm>0)choreographer.postFrameCallback(this)
         }catch(e:Exception){fail()}
     }
 }

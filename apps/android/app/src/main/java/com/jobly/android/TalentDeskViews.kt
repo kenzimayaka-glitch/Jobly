@@ -4,6 +4,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -202,11 +207,45 @@ internal fun DeskLanguage.talentName(dest:Desk):String {
                 colors=NavigationRailItemDefaults.colors(indicatorColor=AlphaDesign.Glacier,selectedIconColor=AlphaDesign.Sapphire,selectedTextColor=text),
                 icon={TalentDockIcon(tab.route,tab==page)})
         }
-    } else NavigationBar(containerColor=surface,tonalElevation=0.dp,windowInsets=WindowInsets(0,0,0,0)){
-        routes.take(5).forEach{tab->
-            NavigationBarItem(selected=page==tab,onClick={open(tab)},label={JoblyTabLabel(t.talentName(tab))},
-                colors=NavigationBarItemDefaults.colors(indicatorColor=AlphaDesign.Glacier,selectedIconColor=AlphaDesign.Sapphire,selectedTextColor=text),
-                icon={TalentDockIcon(tab.route,tab==page)})
+    } else Surface(color=surface){
+        // Size the five targets by their actual translated labels. Large type
+        // gets a scrollable strip rather than a split word or a smaller font.
+        val tabs=routes.take(5)
+        val labelStyle=MaterialTheme.typography.labelMedium.copy(fontSize=12.sp,letterSpacing=0.sp)
+        val measure=rememberTextMeasurer()
+        val density=LocalDensity.current
+        val widths=tabs.map{tab->
+            val w=measure.measure(t.talentName(tab),style=labelStyle,softWrap=false).size.width
+            maxOf(52.dp,with(density){w.toDp()}+10.dp)
+        }
+        val offset=rememberScrollState()
+        BoxWithConstraints(Modifier.fillMaxWidth().testTag("talent-dock")){
+            val total=widths.fold(0.dp){sum,w->sum+w}
+            val extra=maxOf(0.dp,maxWidth-total)/maxOf(1,tabs.size)
+            val space=with(density){maxWidth.toPx()}
+            val active=tabs.indexOf(page)
+            LaunchedEffect(active,space,widths){
+                if(active>=0 && total>maxWidth){
+                    val x=with(density){(widths.take(active).fold(0.dp){v,w->v+w}+widths[active]/2).toPx()}
+                    offset.scrollTo(maxOf(0,(x-space/2).toInt()))
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(offset).selectableGroup()){
+                tabs.forEachIndexed{index,tab->
+                    val picked=page==tab
+                    Column(Modifier.width(widths[index]+extra).heightIn(min=68.dp)
+                        .selectable(selected=picked,role=Role.Tab,onClick={open(tab)})
+                        .padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.Center){
+                        Surface(shape=RoundedCornerShape(20.dp),color=if(picked)AlphaDesign.Glacier else Color.Transparent,
+                            contentColor=if(picked)AlphaDesign.Sapphire else text){
+                            Box(Modifier.size(50.dp,38.dp),contentAlignment=Alignment.Center){TalentDockIcon(tab.route,picked)}
+                        }
+                        Text(t.talentName(tab),style=labelStyle,color=text,softWrap=false,maxLines=1,
+                            modifier=Modifier.testTag("dock-label-"+tab.route))
+                    }
+                }
+            }
         }
     }
 }

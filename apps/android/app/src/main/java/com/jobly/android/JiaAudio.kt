@@ -30,8 +30,25 @@ internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
         val blend=minOf(45f,b.first-a.first)
         val silence=a.second.all{it==0f}
         val progress=if(silence)0f else ((ms-(b.first-blend))/blend).coerceIn(0f,1f)
-        for(k in 0..3)out[k]=a.second[k]+progress*(b.second[k]-a.second[k])
+        val blendWeight=progress*progress*(3f-2f*progress)
+        for(k in 0..3)out[k]=a.second[k]+blendWeight*(b.second[k]-a.second[k])
         out[3]=minOf(out[0],out[3])
+    }
+    // Backward-looking envelope of the played voice, never microphone input.
+    // Head and shoulders only. Timed phonemes alone drive the lips.
+    fun emphasis(ms:Float):Float{
+        if(ms<=0f || !ms.isFinite() || ms>=durationMs)return 0f
+        val end=(ms*rate/1000f).toInt().coerceAtMost(pcm.size/2)
+        val begin=maxOf(0,end-rate/5)
+        var level=0f
+        var count=0
+        for(i in begin until end step 12){
+            val sample=(pcm[i*2].toInt() and 255) or (pcm[i*2+1].toInt() shl 8)
+            val v=sample/32768f
+            level+=v*v
+            count++
+        }
+        return (kotlin.math.sqrt(level/maxOf(1,count))*7f).coerceIn(0f,1f)
     }
     /** Difference between the cue used for the pose and AudioTrack's monotonic
      * presentation estimate. Never infer a speaker or screen latency from it. */

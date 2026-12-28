@@ -228,6 +228,10 @@ class JiaUltraTest {
                 android.util.Log.i("JiaQa","JU_VIEWPORT look=${s.lookId} actual=${actual.first}x${actual.second} target=${w}x$h")
                 check(actual.first==w && actual.second==h)
             }
+            ui.runOnIdle{
+                val flags=(root.layoutParams as android.view.WindowManager.LayoutParams).flags
+                check(BuildConfig.DEBUG && (flags and android.view.WindowManager.LayoutParams.FLAG_SECURE)==0)
+            }
             fun pixels():IntArray{
                 val frame=ui.runOnUiThread{checkNotNull(s.getBitmap(w,h))}
                 val values=IntArray(w*h)
@@ -344,7 +348,36 @@ class JiaUltraTest {
             return null
         }
 
+        fun assertIsolated(){
+            ui.runOnIdle{
+                val flags=(root.layoutParams as android.view.WindowManager.LayoutParams).flags
+                check(BuildConfig.DEBUG && (flags and android.view.WindowManager.LayoutParams.FLAG_SECURE)==0)
+                check(session.role=="talent" && !session.institutionOnly)
+            }
+        }
+        fun observe(v:JiaStage){
+            assertIsolated()
+            check(ui.runOnIdle{v.isShown && !v.lastError && find(root)===v})
+            val tag=v.lookId
+            val api=android.os.Build.VERSION.SDK_INT
+            ui.onNodeWithTag("jia-live").assertIsDisplayed()
+            val stamp=java.time.Instant.now()
+            // Only the unprotected, offline instrumentation window is eligible.
+            val itn=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            val picture=itn.uiAutomation.takeScreenshot()
+            if(picture==null){
+                android.util.Log.i("JiaQa","JU_WINDOW api=$api look=$tag unavailable")
+                check(api==26)
+                return
+            }
+            try{
+                val dest=java.io.File(context.filesDir,tag+".png")
+                dest.outputStream().use{check(picture.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
+                android.util.Log.i("JiaQa","JU_MAYAK look=$tag captured=$stamp api=$api px="+picture.width+"x"+picture.height)
+            }finally{picture.recycle()}
+        }
         val stage=ui.runOnIdle{checkNotNull(find(root))}
+        assertIsolated()
         ui.waitUntil(30000){stage.frames>14 || stage.lastError}
         assertFalse(stage.lastError)
         // Resource upload, GPU compilation and first swap can finish after initial submissions.
@@ -385,6 +418,15 @@ class JiaUltraTest {
         }
         android.util.Log.i("JiaQa","JIA_FRAME ms=$ms submissions=${stage.frames-frames} changed=$delta palette=${palette.size}")
         val rendered=ready && palette.size>24 && delta>20
+        val dock=ui.onNodeWithTag("talent-dock").fetchSemanticsNode().boundsInRoot
+        val button=ui.onNodeWithTag("jia-ask").assertIsDisplayed().assertIsNotEnabled().fetchSemanticsNode().boundsInRoot
+        val label=ui.onNodeWithTag("dock-label-"+Desk.FILES.route,useUnmergedTree=true)
+        val layouts=mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        label.assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult){it(layouts)}
+        android.util.Log.i("JiaQa","JU_WINDOW dock=${dock.top} button=${button.top}..${button.bottom} lines=${layouts.single().lineCount} overflow=${layouts.single().hasVisualOverflow}")
+        check(layouts.single().lineCount==1 && !layouts.single().hasVisualOverflow)
+        check(button.bottom<dock.top && button.height>=48*context.resources.displayMetrics.density)
+        observe(stage)
         ui.onNodeWithText("Objectif").performScrollTo().performTextInput("test")
         ui.onNodeWithText("Demander à J’IA").performScrollTo().performClick()
         ui.onNodeWithText("Confirmer").performClick()
@@ -407,6 +449,9 @@ class JiaUltraTest {
         ui.waitUntil(45000){ui.runOnUiThread{find(root)}?.let{it!==stage && it.lookId=="P1" && it.frames>=15}==true}
         val changed=ui.runOnIdle{checkNotNull(find(root))}
         check(!changed.lastError && owner==session.owner)
+        ui.onNodeWithTag("jia-live").performScrollTo()
+        ui.waitUntil(40000){changed.frames>=40 && changed.presented>=6}
+        observe(changed)
         check(changed.startingBudget==stage.currentBudget)
         android.util.Log.i("JiaQa","JU_BUDGET inherited=${changed.startingBudget}")
         ui.onNodeWithText("Écouter la réponse").assertExists()

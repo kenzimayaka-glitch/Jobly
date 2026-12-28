@@ -2,6 +2,10 @@ package com.jobly.android
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -110,19 +114,29 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
             val motion=LocalAlphaMotion.current && android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled() &&
                 !exploring
             val data=bytes
-            if(unavailable)Text(label("Animation indisponible","Animation unavailable","الحركة غير متاحة"))
-            else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth().semantics{
-                contentDescription=label("Chargement de la conseillère","Loading career coach","جارٍ تحميل المستشارة")
-            })
-            else AndroidView(factory={ctx->JiaStage(ctx,surfaceLimit).also{
-                it.lookId=asset.id;stage=it;it.onError={unavailable=true};it.load(data.duplicate())
-            }},modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp))
-                .testTag("jia-live").semantics{contentDescription=if(session.role=="recruiter")label("J’IA, conseillère recrutement","J’IA, recruiting adviser","J’IA، مستشارة التوظيف") else label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")},
-                update={surface->
-                    surface.active=active;surface.motion=motion;surface.voice=speech
-                    if(surface.thinking!=busy){surface.thinking=busy;surface.greet()}
-                    surface.wake()
-                })
+            val light=MaterialTheme.colorScheme.surface.luminance()>.5f
+            val attending=LocalJiaAttention.current
+            val spoken=if(session.role=="recruiter")label("J’IA, conseillère recrutement","J’IA, recruiting adviser","J’IA، مستشارة التوظيف") else label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")
+            val ready=remember{mutableStateOf(false)}
+            val height=(LocalConfiguration.current.screenHeightDp*.30f).coerceIn(164f,248f).dp
+            if(unavailable)Text(label("Animation indisponible","Animation unavailable","الحركة غير متاحة"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+            else Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp)),contentAlignment=Alignment.Center){
+                if(data!=null)AndroidView(factory={ctx->JiaStage(ctx,surfaceLimit).also{
+                    it.lookId=asset.id;stage=it;it.onError={unavailable=true}
+                    it.onPresented={ready.value=true};it.daylight=light;it.load(data.duplicate())
+                }},modifier=Modifier.fillMaxSize().testTag("jia-live").semantics{contentDescription=spoken},
+                    update={surface->
+                        surface.active=active;surface.motion=motion;surface.voice=speech
+                        if(surface.daylight!=light)surface.daylight=light
+                        surface.attending=attending
+                        if(surface.thinking!=busy){surface.thinking=busy;surface.greet()}
+                        surface.wake()
+                    })
+                if(!ready.value)Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment=Alignment.Center){
+                    Text(label("Préparation de J’IA…","Preparing J’IA…","جارٍ تحضير J’IA…"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+                }
+            }
         }
     }
     if(reply.isBlank() || busy)return
