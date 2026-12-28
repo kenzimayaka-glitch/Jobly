@@ -1,4 +1,4 @@
-name: Jobly • Reconnexion synthétique · 15
+name: Jobly • J’IA · entrées Talent et actifs intégrés · 15
 on:
   push:
     branches: [qa/jobly-liquid-014-a00b]
@@ -6,18 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  routes:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - run: |
-          mkdir -p "$RUNNER_TEMP/fixture"
-          npm install --prefix "$RUNNER_TEMP/fixture" typescript@5.8.3 --no-audit --no-fund --ignore-scripts
-          cp scripts/release/repeat15.test.mjs "$RUNNER_TEMP/fixture/"
-          node --test "$RUNNER_TEMP/fixture/repeat15.test.mjs"
   interface:
     strategy:
       fail-fast: false
@@ -63,5 +51,5 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/repeat15.sh
+          script: bash scripts/release/jia15.sh
 
