@@ -66,6 +66,12 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     private var measured=0
     private var applied=0
     private val helper=UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
+    internal fun lowBudgetForBench(){
+        check(BuildConfig.DEBUG && isAttachedToWindow && voice==null && active)
+        budget=432
+        limit.pixels=budget
+        applyBudget()
+    }
     internal fun viewportForBench():Pair<Int,Int>{
         check(BuildConfig.DEBUG)
         val v=checkNotNull(viewer).view.viewport

@@ -280,7 +280,11 @@ class JiaUltraTest {
         }
         fun swapAndExit():List<java.lang.ref.WeakReference<JiaStage>>{
             val one=mount("P0","load"){present.value=true}
-            if(!p1SurfaceOnly)onset(one,"voice") else ui.waitUntil(60000){one.currentBudget==432 && one.presented>=10}
+            if(!p1SurfaceOnly)onset(one,"voice") else {
+                // Exercise the precise inherited-size condition regardless of host load.
+                val before=ui.runOnIdle{one.lowBudgetForBench();one.presented}
+                ui.waitUntil(30000){one.currentBudget==432 && one.presented>=before+10}
+            }
             val two=mount("P1","change"){slot.value=18000000L}
             check(one.detachedForBench && two.startingBudget==one.currentBudget)
             onset(two,"en")
