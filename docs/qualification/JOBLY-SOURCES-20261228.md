@@ -37,13 +37,14 @@ Le vercel.json du tronc déclare à 05 h l’ingestion directe, 05 h 30 la réin
 
 scripts/jobly-harvest-plan.mjs prépare uniquement des réservations. Une politique documentée par source, assortie de pays autorisés, référence et date limite d’approbation, intervalle et quota journalier UTC, est obligatoire. Seules les sources HTTPS actives HTTP sans rendu ni observation seule sont candidates. La rotation privilégie les clés et pays les moins récemment servis. Au plus 20 couples par passage, une réservation par source. Une erreur temporise une heure puis deux, sous réserve d’un délai fournisseur plus long. À trois échecs la source attend revue. Alertes pour absence de résultat depuis 24 heures, source non autorisée ou inactive, bail à examiner et reprises épuisées.
 
-Avant toute exploitation, persister atomiquement la réservation sous verrou exclusif, avant l’appel, puis son résultat, y compris en échec. Transmettre **chaque couple séparément** pour éviter un produit cartésien de clés et de pays. Les quotas sont des passages, les limites de requêtes et de pagination du fournisseur restent à appliquer dans chaque adaptateur. La politique, le stockage durable, les validations des droits, les alertes opérationnelles et l’intégration du plan à une exécution autorisée ne sont pas remplacés par ce calcul local. Aucun workflow modifié.
+L’adaptateur scripts/jobly-harvest-ledger.mjs réserve un couple avant l’appel, puis enregistre son résultat même en échec. Il exige un dossier POSIX privé persistant et partagé par tous les rédacteurs autorisés, avec renommage atomique et verrou exclusif. Ne jamais initialiser automatiquement en CI éphémère. L’initialisation explicite refuse un fichier existant. En cas de verrou abandonné ou de bail en cours, rapprocher l’exécution précédente avant intervention. Le refus d’un résultat périmé et d’un recul d’horloge protège les compteurs. Transmettre **chaque couple séparément** pour éviter un produit cartésien de clés et de pays. Les quotas sont des passages, les limites de requêtes et de pagination du fournisseur restent à appliquer dans chaque adaptateur. La politique, le provisionnement du stockage durable, les validations des droits, les alertes opérationnelles et l’intégration du plan à une exécution autorisée restent à établir. Aucun workflow modifié.
 
-Contrôles hors réseau préparés pour GitHub Actions Jobly, avec Node 22.13+ et Deno. Les corps de test exécutés dans V8 donnent 16 assertions de recapture et 15 de planification. La qualification CI native appartient au pilote.
+Contrôles hors réseau préparés pour GitHub Actions Jobly, avec Node 22.13+ et Deno. Les corps de test exécutés dans V8 donnent 16 assertions de recapture et 15 de planification et 11 de registre de réservations sur un système de fichiers simulé. La qualification CI native appartient au pilote.
 
 ```sh
 node scripts/jobly-recapture.test.mjs
 node scripts/jobly-harvest-plan.test.mjs
+node scripts/jobly-harvest-ledger.test.mjs
 node --experimental-strip-types scripts/jobly-harvest-coverage.mjs
 deno check supabase/functions/job-harvest-ingest/harvest-core.ts
 ```
