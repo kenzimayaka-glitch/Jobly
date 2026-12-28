@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: |
           node -v
+          test -f scripts/android-identity-012.test.mjs
           npm install --prefix "$RUNNER_TEMP/ts" --ignore-scripts --no-audit typescript@5.8.2
           ln -s "$RUNNER_TEMP/ts/node_modules" node_modules
           node --test scripts/android-identity-012.test.mjs
