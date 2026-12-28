@@ -928,7 +928,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     if(page==Desk.CASES){ThreadMessages(r,t);AdminActions(session,t,page,r,busy,write);return}
     val title=entryTitle(page,r)
     if(session.role=="talent" && !session.institutionOnly){
-        if(title.isNotBlank())TalentFeature(title)
+        if(page!=Desk.JOBS && title.isNotBlank())TalentFeature(title)
     }else Text(title,style=MaterialTheme.typography.headlineSmall)
     when(page){
         Desk.EVENTS->{
@@ -1198,14 +1198,15 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
     val info=job
     if(info!=null){
-        if(row.field("title").isBlank() && info.field("title").isNotBlank())TalentFeature(info.field("title"))
-        info.field("displayCompanyName").ifBlank{info.field("companyName")}.takeIf{it.isNotBlank()}?.let{
-            Text(it,style=MaterialTheme.typography.titleMedium)
+        val end=listOfNotNull(joblyDeadline(info.field("deadline")),joblyDeadline(info.field("expirationAt"))).minOrNull()
+        val clockClosed=session.deadlineClosed(end,t)
+        val archived=info.optBoolean("platformExpired") || info.optBoolean("deadlineExpired") || info.field("offerStatus")=="EXPIRED"
+        val definite=archived || (end!=null && end>0L && (session.serverTime.bounds()?.earliest?:0L)>=end)
+        TalentOfferContent(info,row,t,source,definite,archived || clockClosed){
+            session.role=="talent" && !archived && session.serverTime.before(end)
         }
-        listOf(info.field("location"),info.field("contractType").ifBlank{info.field("contract")},info.field("salary"))
-            .filter{it.isNotBlank()}.joinToString(" · ").takeIf{it.isNotBlank()}?.let{
-                Text(it,style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        if(!definite && clockClosed)TextButton(onClick={reload++}){Text(t.talentText("Vérifier la date","Check date","التحقق من التاريخ"))}
+        if(!definite)TalentSectionLabel(t.talentText("Candidature","Application","طلب التوظيف"))
         if(source=="recruiter"){
             LaunchedEffect(info){
                 try{
@@ -1224,9 +1225,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     Text(t("Ce PDF sera envoyé au recruteur de cette offre.","This PDF will be sent to the recruiter for this job."))
                     Text(t("Une copie privée reste attachée à cette candidature même si vous remplacez votre CV.",
                         "A private copy stays with this application even if you replace your CV."))
-                    Button(enabled=!sending && status.field("file").isNotBlank() && issue.isBlank(),
+                    Button(enabled=!sending && !archived && !clockClosed && status.field("file").isNotBlank() && issue.isBlank(),
                         colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink),onClick={
-                        if(!sending){
+                        if(!sending && !archived && session.serverTime.before(end)){
                             sending=true
                             scope.launch{
                                 try{decision=session.internalOffer(id,"apply",status)}
@@ -1251,11 +1252,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 "STALE"->TextButton(onClick={reload++}){Text(t("Actualiser le dossier","Refresh application"))}
                 else->Text(t("Candidature directe indisponible pour cette offre.","Direct application not available for this job."))
             }
-        }else Text(t("Offre externe. Consultez les modalités de candidature de l’annonce.","External job. Check the application instructions in the listing."))
-        if(info.field("description").isNotBlank()){
-            TalentSectionLabel(t.talentText("Description de l’offre","Job description","وصف الوظيفة"))
-            SelectionContainer{Text(info.field("description"),style=MaterialTheme.typography.bodyLarge)}
-        }
+        }else if(!definite)Text(t.talentText("Offre externe. Consultez les modalités de candidature de l’annonce.","External job. Check the application instructions in the listing.","راجع طريقة التقديم في الإعلان الخارجي."))
     }else if(issue.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
     if(issue.isNotBlank()){
         DeskNotice(issue)
