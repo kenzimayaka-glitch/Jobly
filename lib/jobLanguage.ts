@@ -26,17 +26,34 @@ export function normalizeJobLanguage(value: unknown): JobLanguageCode | null {
 export function detectJobLanguage(text: string, hint?: unknown): JobLanguageCode {
   const hinted = normalizeJobLanguage(hint);
   if (hinted) return hinted;
-  const n = text.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, " ");
-  if (/[\\u0600-\\u06ff]/.test(text) || /arabic|arabe|العربية/.test(text.toLowerCase())) return "ar";
-  if (/kiswahili|swahili|nairobi|kampala|kigali/.test(n)) return "sw";
-  if (/portugues|portuguese|portugais|vaga|candidatura|recrutamento/.test(n)) return "pt";
-  if (/espanol|espanol|spanish|espagnol|vacante|candidatura|empleo/.test(n)) return "es";
-  if (/english|anglais|job title|responsibilities|qualifications|requirements|apply now/.test(n)) return "en";
+  // Language names, required skills and city names need not be the language of the posting.
+  const n = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const words = new Set<string>(n.match(/\p{L}+/gu) ?? []);
+  const markers: Record<JobLanguageCode,string> = {
+    fr: "recherche recherchee recrute emploi embauche technicien poste travail entreprise candidature envoyer postuler missions profil requis pour avec exigee les des une vous votre nous dans titulaire recrutement",
+    en: "job position engineer technician applicant applications responsibilities duties qualifications requirements apply hiring looking seeking working for with the your role required skills team our join must",
+    pt: "vaga vagas emprego trabalho conhecimentos para com uma recrutamento requisitos enviar curriculo nao estamos contratacao empresa",
+    es: "vacante vacantes empleo trabajo para con una estamos buscamos requisitos enviar puesto contratacion solicitud empresa ofrecemos",
+    sw: "kazi ajira tunatafuta waombaji nafasi kuomba mahitaji uzoefu ujuzi katika kuajiri",
+    ar: ""
+  };
+  const scores = (Object.keys(markers) as JobLanguageCode[]).map(code => ({
+    code,
+    score: code === "ar" ? [...words].filter(w => /\p{Script=Arabic}/u.test(w)).length :
+      markers[code].split(" ").filter(w => words.has(w)).length,
+  })).sort((a,b) => b.score - a.score);
+  if (scores[0].score > scores[1].score) return scores[0].code;
+  if ([...words].some(w => /\p{Script=Arabic}/u.test(w))) return "ar";
+  if (/\b(arabe|arabic)\b/.test(n)) return "ar";
+  if (/\b(kiswahili|swahili)\b/.test(n)) return "sw";
+  if (/\b(portugues|portuguese|portugais|vaga|vagas|recrutamento)\b/.test(n)) return "pt";
+  if (/\b(espanol|spanish|espagnol|vacante|empleo)\b/.test(n)) return "es";
+  if (/\b(english|job title|responsibilities|requirements|apply now)\b/.test(n)) return "en";
   return "fr";
 }
 
 export function detectLanguageRequirements(text: string): JobLanguageCode[] {
-  const n = text.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, " ");
+  const n = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const requirement = /(requis|requise|requis[e]?|exige|exigee|obligatoire|required|must|mandatory|fluent|courant|bilingue|professionnel|professional|maitrise|proficiency|nivel|nivel avanzado|obrigatorio|fluente|مطلوب|متقدم)/;
   const patterns: Array<[JobLanguageCode, RegExp]> = [
     ["en", /anglais|english/],

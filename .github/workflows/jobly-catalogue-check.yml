@@ -1,0 +1,43 @@
+name: Jobly · langue des annonces et prérequis distincts
+on:
+  push:
+    branches: [qa/jobly-cm-market-db685a45]
+    paths: ['.github/workflows/jobly-catalogue-check.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 0cc6d53fbccf50e38ad76e95b181d7540da8811e
+          sparse-checkout: |
+            lib/jobLanguage.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          path: reference-lang
+      - name: Diagnostic antérieur puis contrôles des deux circuits
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {detectJobLanguage as detect} from './reference-lang/lib/jobLanguage.ts';
+          for(const t of ['Douala','Technicien BTP • Yaoundé • 2026','Job title: nurse. Apply now — Garoua']) {
+            const code=detect(t,null)
+            if(code!=='ar') throw Error("baseline not reproduced")
+            console.log('REFERENCE',t,code)
+          }
+          JS
+          rm reference-lang/lib/jobLanguage.ts
+          node --experimental-strip-types --test scripts/jobly-language.test.mjs
+          pnpm install --frozen-lockfile --ignore-scripts --silent
+          pnpm exec tsc --noEmit --incremental false
