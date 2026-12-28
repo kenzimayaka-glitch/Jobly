@@ -1,0 +1,18 @@
+name: Jobly · contrat de consultation SS isolé
+on:
+  push:
+    branches: [qa/jobly-jia-ultra-26f2]
+    paths: ['.github/workflows/jobly-ss-display-check.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.run_attempt == 1 && github.repository == 'kenzimayaka-glitch/Jobly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/qualification
+      - run: python3 scripts/qualification/jobly_ss_feed.py --once
