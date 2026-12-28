@@ -66,6 +66,29 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     private var measured=0
     private var applied=0
     private val helper=UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
+    internal fun viewportForBench():Pair<Int,Int>{
+        check(BuildConfig.DEBUG)
+        val v=checkNotNull(viewer).view.viewport
+        return v.width to v.height
+    }
+    // UiHelper 1.68.5 sets the inherited buffer size before TextureView is
+    // available but its first resize callback can still carry the layout size.
+    // Resolve this once per new SurfaceTexture, including reduced motion.
+    private var checkedSurface:android.graphics.SurfaceTexture?=null
+    private fun reconcileViewport(model:ModelViewer){
+        val surface=surfaceTexture?:return
+        if(checkedSurface===surface || !helper.isReadyToRender)return
+        if(budget!=Int.MAX_VALUE && applied==budget){
+            val w=helper.desiredWidth
+            val h=helper.desiredHeight
+            val current=model.view.viewport
+            if(w>0 && h>0 && (current.width!=w || current.height!=h)){
+                if(BuildConfig.DEBUG)android.util.Log.i("JiaQa","JU_RESIZE look=$lookId old=${current.width}x${current.height} buffer=${w}x$h")
+                helper.setDesiredSize(w,h)
+            }
+        }
+        checkedSurface=surface
+    }
     private fun tuneSurface(delta:Long){
         if(width<=0 || height<=0 || !isAvailable)return
         val timestamp=surfaceTexture?.timestamp?:0L
@@ -169,13 +192,14 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     override fun onDetachedFromWindow(){
         pause();active=false;voice=null;sampledAudio=null;pending=null
         super.onDetachedFromWindow()
-        viewer=null;bones.clear();faces.clear()
+        checkedSurface=null;viewer=null;bones.clear();faces.clear()
     }
     override fun doFrame(nanos:Long){
         if(!active || !isAttachedToWindow || lastError)return
         if(nanos-previous<32_000_000){choreographer.postFrameCallback(this);return}
         val model=viewer?:return
         try{
+            reconcileViewport(model)
             tuneSurface(nanos-previous)
             previous=nanos
             val time=android.os.SystemClock.uptimeMillis()

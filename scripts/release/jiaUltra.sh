@@ -73,7 +73,7 @@ kind=current
   done
   adb shell settings put global animator_duration_scale 1
   if [[ "$mode" == p1SurfaceAfterChange ]]; then
-    test "$1" = 35
+    [[ "$1" == 35 || "$1" == 26 ]]
     run p1SurfaceAfterChange JiaUltraTest
   else
     run connected JiaUltraTest

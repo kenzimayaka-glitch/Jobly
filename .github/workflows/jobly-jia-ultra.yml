@@ -1,4 +1,4 @@
-name: Jobly · P1 après rotation, contrôle du tampon API 35
+name: Jobly · rotation P1, cohérence du viewport et articulation API 26 et 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -95,6 +95,19 @@ jobs:
           grep '^JU_' "$OUT/blender.log"
           cp "$OUT/P0.glb" "$RUNNER_TEMP/bench.glb"
           cp "$OUT/P1.glb" "$RUNNER_TEMP/P1.glb"
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.model.outcome == 'success'
+        with:
+          api-level: 26
+          arch: x86
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/release/jiaUltra.sh p1SurfaceAfterChange
+
+
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.model.outcome == 'success'
         with:

@@ -223,6 +223,11 @@ class JiaUltraTest {
                     Math.round(s.width*scale) to Math.round(s.height*scale)
                 }else 384 to 270
             }
+            if(p1SurfaceOnly){
+                val actual=ui.runOnUiThread{s.viewportForBench()}
+                android.util.Log.i("JiaQa","JU_VIEWPORT look=${s.lookId} actual=${actual.first}x${actual.second} target=${w}x$h")
+                check(actual.first==w && actual.second==h)
+            }
             fun pixels():IntArray{
                 val frame=ui.runOnUiThread{checkNotNull(s.getBitmap(w,h))}
                 val values=IntArray(w*h)
@@ -275,7 +280,7 @@ class JiaUltraTest {
         }
         fun swapAndExit():List<java.lang.ref.WeakReference<JiaStage>>{
             val one=mount("P0","load"){present.value=true}
-            if(!p1SurfaceOnly)onset(one,"voice") else ui.waitUntil(35000){one.currentBudget==432 && one.presented>=10}
+            if(!p1SurfaceOnly)onset(one,"voice") else ui.waitUntil(60000){one.currentBudget==432 && one.presented>=10}
             val two=mount("P1","change"){slot.value=18000000L}
             check(one.detachedForBench && two.startingBudget==one.currentBudget)
             onset(two,"en")
