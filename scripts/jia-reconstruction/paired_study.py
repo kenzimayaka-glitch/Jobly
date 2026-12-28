@@ -61,6 +61,31 @@ def loop(name,center,rad,tube,mat,bone,vertical=False):
 def fit(o,m):
     for v in o.data.vertices:v.co=o.matrix_world.inverted()@m@o.matrix_world@v.co
     o.data.update()
+def clear_cheeks(hair,fc,fd,second):
+    # Calibrate the silhouette independently of the identity mesh. Do not
+    # delete components or push the head towards the camera.
+    w,h=fd[0],fd[2]
+    src=hair.matrix_world;inv=src.inverted()
+    faceBefore=verts(face)
+    changed=0
+    for vert in hair.data.vertices:
+        pt=src@vert.co
+        y=(pt.y-fc[1])/w
+        z=(pt.z-fc[2])/h
+        x=(pt.x-fc[0])/w
+        q=max(0.,min(1.,(.55-z)/.32))
+        smooth=q*q*(3.-2.*q)
+        if not second:
+            pt.x+=w*x*(.12 if x<0 else .18)*smooth
+            pt.y+=w*(.13 if x<0 else .21)*smooth
+        else:
+            pt.y+=w*.14*smooth
+            pt.z+=h*.039*max(0.,min(1.,(.51-z)/.4))
+        vert.co=inv@pt;changed+=1
+    hair.data.update()
+    bpy.context.view_layer.update()
+    assert np.allclose(faceBefore,verts(face),atol=1e-6)
+    print('JU_FIT',int(second),changed,'faceUnchanged=true')
 def style(second):
     gold=material("Gold",(.82,.49,.082),.8,.26)
     navy=material("Sapphire",(.017,.063,.225))
@@ -137,6 +162,7 @@ def style(second):
         c=fc+np.array([0,.1*w,-.602*h])
         loop("JU_scarf",c,(.354*w,.367*w),(.052*w,.071*h),gold,base)
         loop("JU_trim",c+np.array([0,0,.036*h]),(.399*w,.411*w),(.009*w,.009*w),navy,base)
+    clear_cheeks(hair,fc,fd,second)
     bpy.context.view_layer.update()
 def export(p):
     bpy.ops.object.select_all(action="DESELECT")
@@ -207,6 +233,18 @@ def review(name,ref,p):
             file=out/(name+'_'+str(a)+'_'+state+'.png')
             scene.render.filepath=str(file);bpy.ops.render.render(write_still=True)
             renders[file.name]=sha(file)
+            # Same mesh, angle, studio and expression. Independent close view for diagnostics.
+            if state!='gesture':
+                original=c.matrix_world.copy();scale=cam.ortho_scale
+                cam.ortho_scale=max(fd[2]*1.65,fd[0]*2.0)
+                c.location=Vector(fc)+Vector((math.sin(math.radians(a)),-math.cos(math.radians(a)),0))*3*span
+                c.rotation_euler=(Vector(fc)-c.location).to_track_quat('-Z','Y').to_euler()
+                scene.render.resolution_x=576;scene.render.resolution_y=768
+                portrait=out/(name+'_'+str(a)+'_'+state+'_face.png')
+                scene.render.filepath=str(portrait);bpy.ops.render.render(write_still=True)
+                renders[portrait.name]=sha(portrait)
+                c.matrix_world=original;cam.ortho_scale=scale
+                bpy.context.view_layer.update()
     # A separate authored action for non-interactive review only. Never play
     # diagnostic keyframes on the Android model during a user conversation.
     pose();scene.render.fps=30

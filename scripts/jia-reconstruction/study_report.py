@@ -48,14 +48,24 @@ with mp.tasks.vision.FaceLandmarker.create_from_options(opt) as detector:
     for name in ['P0','P1']:
         src=next(item for item in catalog if item['reviewId']==review[name]['source'])
         ref=ratios(np.array(Image.open(src['paths'][0]).convert('RGB')))
-        errors=[]
+        errors=[];close=[];dark=[]
         for a in [-15,0,15]:
             for expr in ['neutral','smile']:
                 im=Image.open(out/(name+'_'+str(a)+'_'+expr+'_light.png')).convert('RGB')
                 # Fixed central upper bust crop. No manual annotation or substituted detection.
                 r=ratios(np.array(im.crop((210,0,870,760))))
+                portrait=Image.open(out/(name+'_'+str(a)+'_'+expr+'_face.png')).convert('RGBA')
+                background=Image.new('RGBA',portrait.size,'#f6f7ff');background.alpha_composite(portrait)
+                detail=ratios(np.array(background.convert('RGB')))
+                close.append(None if ref is None or detail is None else round(float(np.mean(abs(detail-ref))),4))
+                black=Image.open(out/(name+'_'+str(a)+'_'+expr+'_dark.png')).convert('RGB')
+                rd=ratios(np.array(black.crop((210,0,870,760))))
+                dark.append(None if ref is None or rd is None else round(float(np.mean(abs(rd-ref))),4))
                 if ref is not None and r is not None:errors.append(round(float(np.mean(abs(r-ref))),4))
                 else:errors.append(None)
+        print("JU_DETAIL",name,json.dumps(close),"dark",json.dumps(dark))
+        review[name]['portraitDiagnostic']=close
+        review[name]['dark']=dark
         review[name]['referenceDistances']=errors
         print("JU_COMPARISON",name,"reference",ref is not None,"detected",sum(e is not None for e in errors),"of 6",json.dumps(errors),"review=false")
 manifest=json.dumps(review,sort_keys=True,ensure_ascii=False)
