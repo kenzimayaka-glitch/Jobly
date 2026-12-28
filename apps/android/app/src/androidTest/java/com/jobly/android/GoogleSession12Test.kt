@@ -147,7 +147,7 @@ class GoogleSession12Test {
     }
     @Test fun onlyExpectedGoogleRedirectAndScopesAreAllowed()=runBlocking {
         val url=session.prepareGoogle(context,"",false)
-        val redirect=Uri.parse(url.getQueryParameter("redirect_to"))
+        val redirect=Uri.parse(checkNotNull(url.getQueryParameter("redirect_to")))
         val state=checkNotNull(redirect.getQueryParameter("state"))
         for(invalid in listOf(url.buildUpon().authority("invalid.example").build(),
             url.buildUpon().scheme("http").build(),
