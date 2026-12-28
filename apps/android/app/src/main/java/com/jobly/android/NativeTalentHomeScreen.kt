@@ -100,6 +100,7 @@ internal object NativeTalentHomeContract {
     val density=LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
     BoxWithConstraints(modifier.fillMaxSize()){
+    val narrowScreen=maxWidth<340.dp
     val wide=maxWidth>=720.dp && maxHeight>=420.dp
     val compact=maxWidth<380.dp || density.fontScale>=1.5f
     val stackPortrait=maxWidth<340.dp || density.fontScale>=1.35f
@@ -239,7 +240,7 @@ internal object NativeTalentHomeContract {
         val searchOptions=KeyboardOptions(imeAction=ImeAction.Search)
         val submitSearch:()->Unit={onSearch(query.trim())}
         val searchActions=KeyboardActions(onSearch={submitSearch()})
-        if(density.fontScale>=1.3f || maxWidth<340.dp)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        if(density.fontScale>=1.3f || narrowScreen)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             OutlinedTextField(query,{query=it.take(200)},Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),singleLine=true,keyboardOptions=searchOptions,keyboardActions=searchActions,label={Text(copy("Rechercher une offre","Search jobs"))})
             Button(onClick=submitSearch,colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(copy("Chercher","Search"))}
         }else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -277,7 +278,7 @@ internal object NativeTalentHomeContract {
         }
         Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),color=MaterialTheme.colorScheme.surface){
             Column{
-                if(density.fontScale>=1.35f || maxWidth<340.dp){
+                if(density.fontScale>=1.35f || narrowScreen){
                     stats.take(2).forEach{statTile(it,Modifier.fillMaxWidth())}
                 }else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)){
                     statTile(stats[0],Modifier.weight(1f).fillMaxHeight())

@@ -70,6 +70,10 @@ kind=current
     adb shell run-as "$pkg" sha256sum "files/$file" | cut -d' ' -f1 | grep -F "$(sha256sum "$RUNNER_TEMP/$file"|cut -d' ' -f1)"
   done
   adb shell settings put global animator_duration_scale 1
+  run scopedSearchAndNestedEmployer JobFeedMarketTest
+  run refuseUnknownMarketAndInconsistentEnvelope JobFeedMarketTest
+  run offerSectionsAndSource TalentOfferPresentationTest
+  run expiredSourceOnly TalentOfferPresentationTest
   run gallery JiaUltraTest
   run connected JiaUltraTest
   adb logcat -d -s JiaQa:I | grep 'JIA_' || true

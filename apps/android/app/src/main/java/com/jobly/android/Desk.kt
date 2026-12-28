@@ -101,12 +101,55 @@ internal enum class Desk(val route:String,val fr:String,val en:String,val api:St
     }
 }
 
-internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:String=""):JSONObject {
+/** Browsing is separate from subscribing to an alert. The server alone decides
+ * entitlement for a multi-country search. Never widen a denied or empty market. */
+internal fun jobFeedQuery(page:Int,term:String,scope:String,countries:List<String>):String {
+    require(page>0)
+    val codes=countries.map{it.trim().uppercase(java.util.Locale.ROOT)}.distinct()
+    val market=when(scope){
+        "local" -> ""
+        "africa" -> "&scope=africa"
+        "countries" -> {
+            require(codes.size>=2 && codes.all{it.matches(Regex("[A-Z]{2}"))})
+            "&scope=countries&targetCountryCodes="+java.net.URLEncoder.encode(codes.joinToString(","),"UTF-8")
+        }
+        else -> throw IllegalArgumentException("Unknown market")
+    }
+    val query=term.trim().takeIf{it.isNotEmpty()}?.let{
+        "&q="+java.net.URLEncoder.encode(it,"UTF-8")
+    }.orEmpty()
+    return "?page=$page&limit=20"+query+market
+}
+
+internal fun projectJobFeed(data:JSONObject,page:Int,scope:String,countries:List<String>) {
+    val market=data.optJSONObject("market")
+    if(market!=null){
+        check(market.field("scope")==scope)
+        if(scope=="countries")check(market.strings("targetCountryCodes").toSet()==
+            countries.map{it.trim().uppercase(java.util.Locale.ROOT)}.toSet())
+    }else check(scope=="local")
+    val rows=data.rows("jobs")
+    if(data.has("page"))check(data.getInt("page")==page)
+    if(data.has("count"))check(data.getInt("count")==rows.size)
+    if(data.has("totalAvailable")){
+        val total=data.getInt("totalAvailable")
+        check(total>=rows.size)
+        // A contradictory empty first page is a service error, not an empty market.
+        if(page==1 && total>0)check(rows.isNotEmpty())
+    }
+    for(row in rows){
+        val name=(row.optJSONObject("company")?.opt("name") as? String)?.trim().orEmpty()
+        if(name.isNotEmpty() && row.field("companyName").isBlank())row.put("companyName",name)
+    }
+}
+
+internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:String="",
+    jobScope:String="local",jobCountries:List<String> = emptyList()):JSONObject {
     require(tab in Desk.allowed(role) && page>0)
     require(!institutionOnly || tab==Desk.INSTITUTE || tab==Desk.INST_MOB)
     if(tab.api.isBlank())return JSONObject()
     val suffix=when{
-        tab==Desk.JOBS->"?page=$page&limit=20"+if(talentSearch.isBlank())"" else "&q="+java.net.URLEncoder.encode(talentSearch,"UTF-8")
+        tab==Desk.JOBS->jobFeedQuery(page,talentSearch,jobScope,jobCountries)
         tab==Desk.ACCOUNTS->"?nativePage=$page"
         tab==Desk.PEOPLE->"?nativePage=$page"+if(talentSearch.isBlank())"" else "&search="+java.net.URLEncoder.encode(talentSearch,"UTF-8")
         tab==Desk.PAY->"&page=$page"
@@ -117,6 +160,7 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
     }
     val data=try{call(tab.api+suffix)}catch(e:JoblyFailure){if(tab==Desk.STATUS && e.status==404)JSONObject().put("empty",true) else throw e}
     if(!data.optBoolean("available",true))throw JoblyFailure(503)
+    if(tab==Desk.JOBS)projectJobFeed(data,page,jobScope,jobCountries)
     if(tab in providerPages){
         val me=call(Desk.PROVIDER.api)
         if(tab !in providerTargets(me))return JSONObject().put("providerDenied",true)

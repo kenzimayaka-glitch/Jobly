@@ -1,0 +1,229 @@
+package com.jobly.android
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URI
+import javax.net.ssl.HttpsURLConnection
+
+private val breaks=Regex("(?i)<(?:br\\s*/?|/p|/div|/li|/h[1-6])>")
+private val tags=Regex("</?[A-Za-z][^<>]{0,2048}>")
+private val offerPrefix=Regex("(?i)^(?:offre d['’]emploi|avis de recrutement|recrutement)\\s*[:：–-]\\s*")
+private val invisible=Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u200B\\u202A-\\u202E\\u2066-\\u2069]")
+private val spaces=Regex("[\\p{Zs}\\t]+")
+private val urls=Regex("(?i)^https?://\\S+$")
+
+internal fun offerText(value:String):String {
+    val plain=value.replace(breaks,"\n").replace(tags," ").replace(invisible,"")
+    return plain.replace("&nbsp;"," ").replace("&#39;","’").replace("&#x27;","’").replace("&apos;","’")
+        .replace("&quot;","\"").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">")
+        .lineSequence().map{it.replace(spaces," ").trim()}.filter{it.isNotEmpty()}.joinToString("\n")
+}
+private fun JSONObject.offerString(name:String)=(opt(name) as? String)?.let(::offerText).orEmpty()
+private fun JSONObject.firstText(vararg names:String)=names.firstNotNullOfOrNull{key->
+    offerString(key).takeIf{it.isNotBlank()}
+}.orEmpty()
+
+internal fun offerHeadline(info:JSONObject,row:JSONObject):String {
+    return sequenceOf(info.offerString("displayTitle"),info.offerString("title"),row.offerString("title"))
+        .map{it.lineSequence().firstOrNull().orEmpty().trimStart('•','|','–','-',' ').replace(offerPrefix,"").trim()}
+        .firstOrNull{it.isNotBlank() && !urls.matches(it) && !it.startsWith("{") && !it.startsWith("[")}.orEmpty()
+}
+
+internal fun offerSource(raw:String):URI?=runCatching{
+    require(raw.length<=4096)
+    val uri=URI(raw.trim())
+    val host=checkNotNull(uri.host).lowercase()
+    require(uri.scheme.equals("https",true) && uri.rawUserInfo==null && uri.port in listOf(-1,443))
+    require(host.matches(Regex("([a-z0-9-]+\\.)+[a-z]{2,63}")) && !host.endsWith(".local"))
+    uri
+}.getOrNull()
+
+// Only a logo URL declared on the company record and served as a first-party image.
+// No provider lookup, no inferred domains, redirects or session credentials.
+private suspend fun offerLogo(raw:String)=withContext(Dispatchers.IO){
+    val origin=URI(BuildConfig.JOBLY_BASE_URL)
+    val uri=runCatching{origin.resolve(raw)}.getOrNull()?:return@withContext null
+    if(raw.isBlank() || uri.scheme!="https" || uri.host!=origin.host || uri.port!=origin.port ||
+        uri.rawUserInfo!=null || uri.rawQuery!=null || uri.rawFragment!=null ||
+        !uri.rawPath.orEmpty().matches(Regex("/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\.(png|webp|jpe?g)",RegexOption.IGNORE_CASE)) ||
+        uri.path.startsWith("/api/"))return@withContext null
+    try{
+        val c=uri.toURL().openConnection() as HttpsURLConnection
+        try{
+            c.instanceFollowRedirects=false
+            c.connectTimeout=3000
+            c.readTimeout=4000
+            c.useCaches=false
+            if(c.responseCode!=200 || c.contentType.orEmpty().substringBefore(";") !in setOf("image/png","image/webp","image/jpeg"))
+                return@withContext null
+            val bytes=ByteArray(524289)
+            var used=0
+            c.inputStream.use{stream->
+                while(used<bytes.size){
+                    val n=stream.read(bytes,used,bytes.size-used)
+                    if(n<=0)break
+                    used+=n
+                }
+            }
+            if(used<=0 || used==bytes.size)return@withContext null
+            val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+            BitmapFactory.decodeByteArray(bytes,0,used,bounds)
+            if(bounds.outWidth !in 1..2048 || bounds.outHeight !in 1..2048)return@withContext null
+            BitmapFactory.decodeByteArray(bytes,0,used,BitmapFactory.Options().apply{
+                inSampleSize=(maxOf(bounds.outWidth,bounds.outHeight)/160).coerceAtLeast(1)
+            })?.asImageBitmap()
+        } finally {c.disconnect()}
+    } catch(_:java.io.IOException){null}
+}
+
+internal fun offerParts(info:JSONObject,title:String):Map<String,List<String>> {
+    val source=info.optJSONObject("detailSections")
+    val canonical=info.optJSONObject("normalizedContent")
+    val seen=mutableSetOf(title.lowercase())
+    val output=linkedMapOf<String,List<String>>()
+    for(section in listOf("description","missions","profile","education","experience","skills","qualities","benefits","application")){
+        val aliases=if(section=="education")listOf("education","formation") else listOf(section)
+        val lines=aliases.flatMap{key->
+            val values=source?.optJSONArray(key)?:canonical?.optJSONArray(key)
+            if(values==null)listOfNotNull(source?.opt(key) as? String)
+            else (0 until values.length()).mapNotNull{values.opt(it) as? String}
+        }.flatMap{offerText(it).lines()}.map{it.removePrefix("•").trim()}.filter{it.isNotBlank() && seen.add(it.lowercase())}
+        if(lines.isNotEmpty())output[section]=lines
+    }
+    if("description" !in output){
+        val fallback=info.offerString("description").lines().filter{it.isNotBlank() && it.lowercase() !in seen && !urls.matches(it)}
+        if(fallback.isNotEmpty())return linkedMapOf("description" to fallback)+output
+    }
+    return output
+}
+
+private fun offerLabel(key:String,t:DeskLanguage)=when(key){
+    "description"->t.talentText("Le poste","About the role","عن الوظيفة")
+    "missions"->t.talentText("Missions","Responsibilities","المهام")
+    "profile"->t.talentText("Profil recherché","Candidate profile","الملف المطلوب")
+    "education"->t.talentText("Formation","Education","المؤهلات الدراسية")
+    "experience"->t.talentText("Expérience","Experience","الخبرة")
+    "skills"->t.talentText("Compétences","Skills","المهارات")
+    "qualities"->t.talentText("Qualités","Personal qualities","الصفات الشخصية")
+    "benefits"->t.talentText("Avantages","Benefits","المزايا")
+    else->t.talentText("Comment postuler","How to apply","كيفية التقديم")
+}
+
+internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
+    info.offerString("salary").takeIf{it.isNotBlank()}?.let{return it}
+    fun amount(key:String)=info.field(key).toBigDecimalOrNull()?.takeIf{it.signum()>0 && it.precision()<24 && it.scale() in -12..10}
+    val low=amount("salaryMin")
+    val high=amount("salaryMax")
+    val salary=when{
+        low!=null && high!=null && low<high->low.toPlainString()+" – "+high.toPlainString()
+        low!=null && high!=null && low.compareTo(high)==0->low.toPlainString()
+        low!=null && high==null->t.talentText("À partir de ","From ","من ")+low.toPlainString()
+        high!=null && low==null->t.talentText("Jusqu’à ","Up to ","حتى ")+high.toPlainString()
+        else->return ""
+    }
+    return (salary+" "+info.offerString("salaryCurrency")).trim()
+}
+
+@Composable private fun OfferFact(name:String,value:String){
+    if(value.isBlank())return
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants=true){},verticalArrangement=Arrangement.spacedBy(2.dp)){
+        Text(name,style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value,style=MaterialTheme.typography.bodyLarge,fontWeight=FontWeight.Medium)
+    }
+}
+
+@Composable internal fun TalentOfferContent(info:JSONObject,row:JSONObject,t:DeskLanguage,source:String,expired:Boolean,blocked:Boolean=expired,canVisit:()->Boolean){
+    val title=remember(info,row){offerHeadline(info,row)}
+    val org=info.optJSONObject("company")
+    val company=info.firstText("displayCompanyName","companyName").ifBlank{org?.offerString("name").orEmpty()}
+    val logo=org?.field("logoUrl").orEmpty()
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null,logo){
+        value=if(logo.isBlank())null else offerLogo(logo)
+    }
+    val target=remember(info){offerSource(info.field("sourceUrl"))?:offerSource(info.offerString("description"))}
+    val origin=info.firstText("sourcePlatform","source").takeUnless{it.lowercase() in setOf("recruiter","discovery") || urls.matches(it)}
+        .orEmpty().ifBlank{target?.host?:if(source=="recruiter")"Jobly" else ""}
+    val sections=remember(info,title){offerParts(info,title)}
+    val label=title.ifBlank{t.talentText("Offre d’emploi","Job opening","فرصة عمل")}
+    val summary=listOf(info.offerString("location"),info.firstText("contractType","contract"),info.offerString("remoteMode"))
+        .filter{it.isNotBlank()}.distinct().joinToString(" · ")
+    Column(Modifier.fillMaxWidth().testTag("talent-offer-content"),verticalArrangement=Arrangement.spacedBy(14.dp)){
+        if(company.isNotBlank() || bitmap!=null)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            bitmap?.let{Image(it,null,Modifier.size(48.dp),contentScale=ContentScale.Fit)}
+            if(company.isNotBlank())Text(company,style=MaterialTheme.typography.titleMedium)
+        }
+        TalentFeature(label,summary)
+        if(expired)Text(t.talentText("Offre expirée","Expired job","انتهت صلاحية العرض"),
+            color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+        OfferFact(t.talentText("Rémunération","Salary","الراتب"),offerSalary(info,t))
+        val published=info.firstText("publishedAt","sourcePublishedAt","createdAt")
+        if(published.isNotBlank())OfferFact(if(info.optBoolean("publicationDateEstimated"))t.talentText("Publication estimée","Estimated publication","تاريخ نشر تقديري")
+            else t.talentText("Publication","Published","تاريخ النشر"),deskLocalDate(published,t,showTime=false))
+        val deadline=info.field("deadline")
+        if(deadline.isNotBlank())OfferFact(t.talentText("Date limite de candidature","Application deadline","آخر موعد للتقديم"),deskLocalDate(deadline,t))
+        info.field("expirationAt").takeIf{it.isNotBlank() && it!=deadline}?.let{
+            OfferFact(t.talentText("Fin de visibilité sur Jobly","Listed on Jobly until","نهاية العرض على Jobly"),deskLocalDate(it,t))
+        }
+        info.field("minExperienceYears").toIntOrNull()?.takeIf{it>=0}?.let{
+            OfferFact(t.talentText("Expérience minimale (années)","Minimum experience (years)","الحد الأدنى للخبرة (سنوات)"),it.toString())
+        }
+        OfferFact(t.talentText("Source","Source","المصدر"),origin)
+        if(target!=null){
+            val handler=LocalUriHandler.current
+            var failed by remember(target){mutableStateOf(false)}
+            var consent by remember(target){mutableStateOf(false)}
+            OutlinedButton(enabled=!blocked,onClick={consent=true},modifier=Modifier.testTag("offer-source")){
+                Text(t.talentText("Consulter sur ","View on ","عرض على ")+target.host)
+            }
+            if(consent)AlertDialog(
+                onDismissRequest={consent=false},
+                title={Text(t.talentText("Ouvrir le site externe ?","Open external site?","فتح الموقع الخارجي؟"))},
+                text={Text(target.host+"\n"+t.talentText("Le site s’ouvre dans votre navigateur. Aucun dossier ne sera envoyé par Jobly.","Opens in your browser. Jobly will not send an application.","سيُفتح الرابط في متصفحك دون إرسال طلب من Jobly."))},
+                confirmButton={TextButton(enabled=!blocked,onClick={
+                    consent=false
+                    failed=runCatching{check(canVisit());handler.openUri(target.toASCIIString())}.isFailure
+                }){Text(t.talentText("Ouvrir","Open","فتح"))}},
+                dismissButton={TextButton(onClick={consent=false}){Text(t.talentText("Annuler","Cancel","إلغاء"))}}
+            )
+            if(failed)Text(t.talentText("Lien indisponible.","Link unavailable.","الرابط غير متاح."),color=MaterialTheme.colorScheme.error)
+        }
+        if(sections.isEmpty())Text(t.talentText("Le descriptif du poste n’est pas disponible sur Jobly.","No description is available on Jobly.","وصف الوظيفة غير متاح على Jobly."))
+        sections.entries.forEachIndexed{index,(key,lines)->
+            androidx.compose.runtime.key(key){
+                val headingLabel=offerLabel(key,t)
+                var expanded by remember(info){mutableStateOf(index==0 || key=="missions")}
+                HorizontalDivider(color=MaterialTheme.colorScheme.onSurface.copy(alpha=.15f))
+                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("offer-section-"+key)
+                    .clickable(role=Role.Button){expanded=!expanded}
+                    .semantics{
+                        heading()
+                        stateDescription=if(expanded)t.talentText("Développé","Expanded","مفتوح") else t.talentText("Réduit","Collapsed","مغلق")
+                    },verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    Text(headingLabel,style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
+                    Text(if(expanded)"−" else "+",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary,modifier=Modifier.clearAndSetSemantics{})
+                }
+                if(expanded)SelectionContainer{
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        lines.forEach{line->Text(if(lines.size>1 && key!="description")"• "+line else line,style=MaterialTheme.typography.bodyLarge)}
+                    }
+                }
+            }
+        }
+    }
+}
