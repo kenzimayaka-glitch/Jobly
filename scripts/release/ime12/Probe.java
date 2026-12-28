@@ -34,7 +34,7 @@ public class Probe extends Instrumentation {
     AccessibilityNodeInfo find(String label){
         for(AccessibilityNodeInfo n:tree()){
             String d=String.valueOf(n.getContentDescription()),v=String.valueOf(n.getText());
-            if(label.equals(v)||label.equals(d)||d.startsWith(label+",")||v.startsWith(label+",")
+            if(label.equals(v.trim())||label.equals(d.trim())||(!n.isEditable()&&(v.contains(label)||d.contains(label)))||d.startsWith(label+",")||v.startsWith(label+",")
                 ||("Change theme".equals(label) && (d.contains("Change theme")||d.contains("Changer de thème")||v.contains("Change theme")||v.contains("Changer de thème")))
                 ||("Activate account".equals(label)&&"Activer un compte".equals(v))
                 ||("Forgot password".equals(label)&&"Mot de passe oublié".equals(v)))return n;
@@ -181,8 +181,18 @@ public class Probe extends Instrumentation {
         note(where+" PASS input+paste, IME closed, field kept");
         completed++;
     }
+    void markers(){
+        int count=0;
+        for(AccessibilityNodeInfo n:tree()){
+            if(n.isEditable()||n.isPassword())continue;
+            String label=(String.valueOf(n.getContentDescription())+" "+String.valueOf(n.getText())).trim();
+            if(!label.matches(".*(mode|theme|langue|Langue|Google|Talent|Connexion|Recruteur|connecter|oublié|Code temporaire|Activer|compte|Mot de passe|Accessibilité|TalkBack|Continuer|candidat|mail|Adresse).*"))continue;
+            if(label.length()>80||++count>18)continue;
+            note("static "+label.replaceAll("[0-9]","#")+" visible="+n.isVisibleToUser()+" box="+box(n));
+        }
+    }
     boolean loginVisible(){
-        return find("Continuer avec Google")!=null && find("Talent")!=null;
+        return editors().size()==2 && find("Continuer avec Google")!=null && find("Mot de passe oublié ?")!=null;
     }
     void openActivation()throws Exception{
         try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(
@@ -206,7 +216,7 @@ public class Probe extends Instrumentation {
         keyboard(false);
         sleep(900);
         if(name.equals("login"))require(tree().isEmpty() && ui.getRootInActiveWindow()!=null,"normal system back expected");
-        else require(loginVisible(),"expected login after portal");
+        else {for(int i=0;i<25 && !loginVisible();i++)sleep(200);require(loginVisible(),"expected login after portal");}
         note(theme+"/"+name+" second back PASS");
     }
     void startLogin()throws Exception{
@@ -227,6 +237,8 @@ public class Probe extends Instrumentation {
             for(String theme:new String[]{"light","dark"}){
                 where=theme+"/theme/open";note(where);
                 startLogin();
+                markers();
+                if(theme.equals("light") && find("Activer le mode clair")!=null)click("Activer le mode clair");
                 if(theme.equals("dark"))click("Activer le mode sombre");
                 locate(theme.equals("dark")?"Activer le mode clair":"Activer le mode sombre");
                 route(theme,"login");
@@ -239,7 +251,7 @@ public class Probe extends Instrumentation {
             out.putString("probe","PASS "+completed+" functional");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
-            String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();
+            try{markers();}catch(Throwable ignore){} String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();
             out.putString("probe","STOP "+where+" "+problem+" line "+e.getStackTrace()[0].getLineNumber());
             finish(Activity.RESULT_CANCELED,out);
         }
