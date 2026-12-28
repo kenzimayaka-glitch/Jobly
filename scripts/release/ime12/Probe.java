@@ -264,10 +264,21 @@ public class Probe extends Instrumentation {
                 note("visible without scrolling "+label+" "+box(n));
             }
             require(editors().size()==2,"two inputs");
-            field(0,false);
-            field(1,true);
-            require(completed==2 && touched==2 && failures==0,"two functional fields");
-            out.putString("probe","PASS cold launch touch");
+            for(String theme:new String[]{"light","dark"}){
+                where=theme+"/theme/open";note(where);
+                if(theme.equals("dark"))startLogin();
+                checkEntry();markers();
+                if(theme.equals("light") && find("Activer le mode clair")!=null)click("Activer le mode clair");
+                if(theme.equals("dark"))click("Activer le mode sombre");
+                locate(theme.equals("dark")?"Activer le mode clair":"Activer le mode sombre");
+                route(theme,"login");
+                startLogin();
+                route(theme,"activation");
+                route(theme,"recovery");
+            }
+            require(completed==12 && failures==0 && touched==12,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
+            note("IME functional "+completed+" softKeyTouches "+touched+" protected layers not sampled");
+            out.putString("probe","PASS "+completed+" functional");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             try{markers();}catch(Throwable ignore){} String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();

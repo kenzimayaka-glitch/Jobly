@@ -9,6 +9,7 @@ public class Seed extends Activity {
     Button open=new Button(this);
     open.setText("Jobly");
     open.setOnClickListener(v->{
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("test","27"));
         Intent i=Intent.makeMainActivity(new ComponentName("com.jobly.android","com.jobly.android.JoblyDeskActivity"));
         startActivity(i);
         finish();

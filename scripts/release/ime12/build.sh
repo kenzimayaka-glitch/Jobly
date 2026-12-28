@@ -6,7 +6,7 @@ platform=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
 "$bt/apksigner" verify --print-certs Jobly.apk > certificate
 grep -q 'CN=Ephemeral' certificate
 "$bt/aapt" dump badging Jobly.apk > info
-grep -F "package: name='com.jobly.android' versionCode='12' versionName='0.1.11'" info
+grep -F "package: name='com.jobly.android' versionCode='13' versionName='0.1.12'" info
 "$bt/aapt" dump xmltree Jobly.apk AndroidManifest.xml > tree
 python3 - <<'PY'
 import re

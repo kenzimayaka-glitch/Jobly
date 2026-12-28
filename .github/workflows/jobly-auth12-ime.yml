@@ -1,4 +1,4 @@
-name: Jobly • Lancement sans clavier · essai non distribué
+name: Jobly • Code 13 · essai du démarrage puis clavier, presse-papiers et Retour
 on:
   push:
     branches: [qa/jobly-auth-012-879e3]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   ime:
-    if: github.run_attempt == 1 && github.event.before == '9179678d800708c901752fc76283850659558eb0' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
+    if: github.run_attempt == 1 && github.event.before == '552e6fb02daf4089add0bc3260edd0c87880129b' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
     runs-on: ubuntu-24.04
     timeout-minutes: 19
     strategy:
@@ -39,7 +39,7 @@ jobs:
           gradle --no-daemon :app:assembleNativeRc -PjoblyPublicDistribution=true
           APK=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
           test -s "$APK"
-          sha256sum "$APK"
+          echo '3bbebba7bd8d668a307871d000e7fef977fa18a0200615736e49a9c7ce854b81  '"$APK" | sha256sum -c -
           bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ephemeral -keystore "$RUNNER_TEMP/qa.p12" -storepass ephemeral
           "$bt/apksigner" sign --ks "$RUNNER_TEMP/qa.p12" --ks-pass pass:ephemeral --out "$RUNNER_TEMP/Jobly.apk" "$APK"
