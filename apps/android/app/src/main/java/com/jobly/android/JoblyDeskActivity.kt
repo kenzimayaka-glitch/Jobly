@@ -613,7 +613,10 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
         }
         if(page==Desk.JOBS && talent && number==1 && market.scope=="local" && talentSearch.isBlank() && query.isBlank() && filter.isBlank()){
-            current.optJSONObject("remoteCM")?.let{card->item(key="remote-cm"){RemoteCameroonCard(session,t,card)}}
+            current.optJSONObject("remoteCM")?.let{card->
+                val local=current.optJSONObject("market")?.field("countryCode").orEmpty()
+                if(remoteMarketMatches(local,card))item(key="remote-card"){RemoteOfferCard(session,t,card)}
+            }
         }
         if(page==Desk.JOBS)item{
             TalentRegionPicker(t,market,::changeMarket)

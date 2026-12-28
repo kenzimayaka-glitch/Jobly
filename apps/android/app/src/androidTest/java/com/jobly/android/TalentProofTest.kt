@@ -46,8 +46,9 @@ class TalentProofTest {
             requests.add(path)
             if(path.startsWith("/jobs")){
                 if(preview?.has("validUntil")==true){
-                    check(path.contains("remoteCard=cm1"))
-                    return JSONObject().put("jobs",org.json.JSONArray()).put("remoteCM",preview).put("totalAvailable",0)
+                    if(!path.contains("remoteCard=af1"))return JSONObject("""{"jobs":[],"page":1,"count":0,"totalAvailable":0}""")
+                    return JSONObject().put("jobs",org.json.JSONArray()).put("remoteCM",preview)
+                        .put("market",JSONObject().put("countryCode",preview.getString("countryCode")).put("scope","local")).put("totalAvailable",0)
                         .put("count",0).put("page",1).put("limit",20).put("hasMore",false)
                 }
                 val offer=preview?:JSONObject("""{"id":"fixture","source":"discovery","title":"Responsable achats","displayTitle":"Responsable achats","companyName":"Atelier témoin","displayCompanyName":"Atelier témoin","location":"Douala","matchPercent":91,"contractType":"CDI","salaryMin":300000,"salaryMax":420000,"salaryCurrency":"XAF","description":"Coordonner les achats de trois ateliers et le suivi des stocks.","detailSections":{"missions":["Contrôler les stocks","Consulter les fournisseurs"],"profile":["Rigueur et autonomie"],"formation":["Licence en logistique"],"experience":["Deux ans"],"skills":["Achats"]}}""")
@@ -174,6 +175,12 @@ class TalentProofTest {
     }
 
     @Test fun remoteCard(){
+        for(code in "AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RW SC SD SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW".split(" ")){
+            val record=JSONObject().put("countryCode",code)
+            check(remoteMarketMatches(code,record) && !remoteMarketMatches("ZZ",record))
+            check(!remoteMarketMatches(if(code=="CM")"SN" else "CM",record))
+        }
+        check(!remoteMarketMatches("ZZ",JSONObject().put("countryCode","ZZ")))
         val one=JSONObject("""{"title":"Analyste","companyName":"Exemple","countryCode":"CM","description":"Étude des comptes","sourcePlatform":"Himalayas","sourceUrl":"https://himalayas.app/companies/example-company/jobs/example-job?utm_source=api","applicationReady":false,"validUntil":"2026-12-29T00:00:00Z","deadline":"2026-12-30T00:00:00Z"}""")
         val fake=ReadOnly("talent",preview=one)
         val session=JoblySession(fake)
@@ -183,6 +190,8 @@ class TalentProofTest {
         ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
         ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
         ui.waitUntil(15000){ui.onAllNodesWithTag("cm-remote").fetchSemanticsNodes().isNotEmpty()}
+        val before=fake.requests.toList()
+        check(before.any{it.contains("remoteCard=af1")})
         ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed().performClick()
         ui.onNodeWithText("Annuler").performClick()
         ui.onNodeWithTag("cm-detail").performScrollTo().performClick()
@@ -190,7 +199,7 @@ class TalentProofTest {
         ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed()
         ui.onNodeWithTag("cm-detail").performScrollTo().performClick()
         ui.onNodeWithTag("talent-offer-content").assertDoesNotExist()
-        check(fake.requests.none{it.startsWith("/applications")})
+        check(fake.requests.toList()==before) // No new HTTP request, including any application or watch.
     }
 
     @Test fun choices(){

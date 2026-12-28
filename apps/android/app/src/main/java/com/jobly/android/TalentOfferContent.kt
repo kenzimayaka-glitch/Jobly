@@ -231,9 +231,13 @@ internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
             if(failed)Text(t.talentText("Lien indisponible.","Link unavailable.","الرابط غير متاح."),color=MaterialTheme.colorScheme.error)
         }
 
-@Composable internal fun RemoteCameroonCard(session:JoblySession,t:DeskLanguage,job:JSONObject){
-    if(session.role!="talent" || session.institutionOnly || job.field("countryCode")!="CM" ||
+private val remoteMarkets="AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RW SC SD SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW".split(" ").toSet()
+internal fun remoteMarketMatches(local:String,job:JSONObject)=local in remoteMarkets && local==job.field("countryCode")
+@Composable internal fun RemoteOfferCard(session:JoblySession,t:DeskLanguage,job:JSONObject){
+    if(session.role!="talent" || session.institutionOnly || job.field("countryCode") !in remoteMarkets ||
         job.field("sourcePlatform")!="Himalayas" || job.optBoolean("applicationReady",true))return
+    val language=if(t.arabic)"ar" else if(t.english)"en" else "fr"
+    val country=java.util.Locale("",job.field("countryCode")).getDisplayCountry(java.util.Locale(language))
     val href=job.field("sourceUrl")
     if(!Regex("""https://himalayas\.app/companies/[\w-]+/jobs/[\w-]+(?:\?utm_source=api)?""").matches(href))return
     val link=offerSource(href)?:return
@@ -243,7 +247,7 @@ internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
     androidx.activity.compose.BackHandler(enabled=show){show=false}
     OutlinedCard(Modifier.fillMaxWidth().testTag("cm-remote")){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(t.talentText("Télétravail depuis le Cameroun","Remote from Cameroon","عمل عن بُعد من الكاميرون"),
+            Text(t.talentText("Télétravail","Remote work","عمل عن بُعد")+" · "+country,
                 style=MaterialTheme.typography.labelLarge,modifier=Modifier.semantics{heading()})
             if(!show){
                 Text(offerHeadline(job,job),style=MaterialTheme.typography.titleLarge)

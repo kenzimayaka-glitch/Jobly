@@ -1,4 +1,4 @@
-name: Jobly · volet CM avec attribution, contrôle temporel et annulation
+name: Jobly · contrôle du marché authentifié et accès au poste distant
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
