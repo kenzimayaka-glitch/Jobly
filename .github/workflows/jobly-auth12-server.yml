@@ -1,0 +1,25 @@
+name: Jobly • Contrats d’identité 12
+on:
+  push:
+    branches: [qa/jobly-auth-012-879e3]
+    paths: ['.github/workflows/jobly-auth12-server.yml']
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          node -v
+          npm install --prefix "$RUNNER_TEMP/ts" --ignore-scripts --no-audit typescript@5.8.2
+          ln -s "$RUNNER_TEMP/ts/node_modules" node_modules
+          node --test scripts/android-identity-012.test.mjs
+          unlink node_modules
+      - run: |
+          npm install --global pnpm@10
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm typecheck
