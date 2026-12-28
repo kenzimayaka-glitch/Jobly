@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function PrivacyPage() {
   return (
     <main className="jobly-legal min-h-[100dvh] overflow-y-auto bg-white px-5 py-8 text-navy">
-      <article className="mx-auto w-full max-w-3xl">
+      <article className="[&_section_p]:!leading-[1.6] mx-auto w-full max-w-3xl">
         <Link href="/" aria-label="Retour à JOBLY" className="inline-block">
           <img src="/jobly-logo-official-transparent.png" alt="JOBLY" className="h-auto w-[120px] bg-white" />
         </Link>

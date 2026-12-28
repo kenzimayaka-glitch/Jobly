@@ -1,5 +1,6 @@
 "use client";
 
+import "./install.css";
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, Globe } from "lucide-react";
 import { useI18n } from "@/lib/i18n";

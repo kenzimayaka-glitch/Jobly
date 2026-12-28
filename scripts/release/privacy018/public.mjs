@@ -23,6 +23,21 @@ try{
        const link=page.locator(".jobly-apk");
        assert.equal(await link.getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk");
        assert.ok((await page.locator("main").innerText()).includes("0.1.8 (9)"));
+       const split=await page.evaluate(()=>{
+         const words=[];
+         for(const el of document.querySelectorAll("main h1,main h2,.jobly-apk")){
+           for(const t of el.childNodes){
+             if(t.nodeType!==Node.TEXT_NODE)continue;
+             for(const m of t.textContent.matchAll(/\S+/gu)){
+               const rect=document.createRange();
+               rect.setStart(t,m.index);rect.setEnd(t,m.index+m[0].length);
+               if(new Set([...rect.getClientRects()].map(r=>Math.round(r.top))).size>1)words.push(m[0]);
+             }
+           }
+         }
+         return words;
+       });
+       assert.deepEqual(split,[]);
        await link.focus();
        assert.ok(await link.evaluate(n=>document.activeElement===n));
      }else{

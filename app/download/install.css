@@ -1,0 +1,12 @@
+/* Keep whole words at 200% text size on a 320px screen. */
+@media(max-width: 480px){
+  main.jobly-install section{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
+  main.jobly-install h1{font-size:clamp(1.375rem,10vw,2rem);line-height:1.15}
+  main.jobly-install :is(.jobly-apk,h2){gap:8px}
+  main.jobly-install .jobly-apk{padding-inline:12px;text-align:center}
+  main.jobly-install h2{font-size:1.0625rem}
+  main.jobly-install svg{flex-shrink:0}
+}
+@media(max-width:360px){
+  main.jobly-install :is(.jobly-apk,h2){flex-direction:column;text-align:center}
+}
