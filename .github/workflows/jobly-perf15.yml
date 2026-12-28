@@ -4,10 +4,10 @@ on:
     branches: [qa/jobly-liquid-014-a00b]
     paths: ['.github/workflows/jobly-perf15.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   frames:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'eb0968c8736f166dddf33ad0b2b50bb3ef458ae7'
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'c9e5a22ccb1acb5fd7c1a9701b152fac3b0f5a8d'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -22,6 +22,16 @@ jobs:
           done
           echo '043141b789e5de1c0618105fba20487557d6d9a5fa6545c85af0f6d97e137725  958929810.apk' | sha256sum -c -
           echo '5e154d087355bbb8f96b5922df356278e957d145f48cf11ab3ac9826650a2abd  959830059.apk' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile
+          for apk in ('958929810.apk','959830059.apk'):
+              z=zipfile.ZipFile(apk)
+              dex=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
+              layers=[n for n in z.namelist() if n.startswith('assets/jia/outfits/') and n.endswith('.webp')]
+              print('JIA inventory',apk,len(layers),[sum('/'+outfit+'/' in n for n in layers) for outfit in ['blue','white','yellow']])
+              for label in ['/ai/companion','Parler à J’IA','/jia/conversations?ecosystem=TALENT','Bienvenue. Je suis J’IA.','jia/outfits/']:
+                  print('DEX',label,label.encode() in dex)
+          PY
           cat > "$RUNNER_TEMP/upgrade.sh" <<'UPGRADE'
           #!/bin/bash
           set -euo pipefail
