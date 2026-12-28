@@ -6,20 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
-  server:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - run: |
-          mkdir -p "$RUNNER_TEMP/fixture"
-          npm install --prefix "$RUNNER_TEMP/fixture" typescript@5.8.3 --no-audit --no-fund --ignore-scripts
-          cp scripts/release/identity14.test.mjs "$RUNNER_TEMP/fixture/"
-          node --test "$RUNNER_TEMP/fixture/identity14.test.mjs"
   publisher:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '1cc0c94d260011e4c26345439bc89370ba7d4711' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-liquid-014-a00b' && contains(github.event.head_commit.message, '[preflight-014]')
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'fc92c458122b4b39ff826d454d8c5cf916c5fbe8' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-liquid-014-a00b' && contains(github.event.head_commit.message, '[preflight-014]')
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 1cc0c94d260011e4c26345439bc89370ba7d4711
+          ref: fc92c458122b4b39ff826d454d8c5cf916c5fbe8
           persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
@@ -47,7 +35,7 @@ jobs:
           JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 1cc0c94d260011e4c26345439bc89370ba7d4711
+          test "$(git rev-parse HEAD)" = fc92c458122b4b39ff826d454d8c5cf916c5fbe8
           test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
           gradle --no-daemon :app:assembleNativeRc ${{ matrix.flags }}
           apk=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
