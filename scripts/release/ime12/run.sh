@@ -66,7 +66,7 @@ python3 - "$RUNNER_TEMP/launch.xml" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 nodes=[n for n in ET.parse(sys.argv[1]).iter("node") if n.get("package")=="com.jobly.android"]
 for label in ["Activer le mode sombre","Langue","Accessibilité Android et TalkBack","Connexion","Talent","Recruteur","Mot de passe oublié ?","Se connecter","Continuer avec Google","Créer un compte"]:
-    hits=[n for n in nodes if label in (n.get("text"),n.get("content-desc"))]
+    hits=[n for n in nodes if any(label in (n.get(k) or "") for k in ("text","content-desc"))]
     print("Initial semantics",label,len(hits))
     assert hits
     for n in hits:

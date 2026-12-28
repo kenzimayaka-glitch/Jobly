@@ -31,7 +31,7 @@
                 <data android:scheme="com.jobly.android" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity>
-        <activity android:name=".JoblyDeskActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".JoblyDeskActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"

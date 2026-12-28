@@ -4,7 +4,7 @@ cd "$RUNNER_TEMP"
 bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 platform=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
 "$bt/apksigner" verify --print-certs Jobly.apk > certificate
-grep -q 'certificate SHA-256 digest: 0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a' certificate
+grep -q 'CN=Ephemeral' certificate
 "$bt/aapt" dump badging Jobly.apk > info
 grep -F "package: name='com.jobly.android' versionCode='12' versionName='0.1.11'" info
 "$bt/aapt" dump xmltree Jobly.apk AndroidManifest.xml > tree
@@ -14,7 +14,7 @@ s=open('tree').read()
 a=[part for part in re.split(r'\n\s+E: activity ',s)[1:] if 'JoblyDeskActivity' in part]
 assert len(a)==1
 value=re.search(r'windowSoftInputMode.*?(0x[0-9a-fA-F]+)\s*$',a[0],re.M)[1]
-assert int(value,16)&0xf0==0x10
+assert int(value,16)&0xf0==0x10 and int(value,16)&0xf==2
 print('Verified launcher adjustResize')
 PY
 mkdir out

@@ -264,6 +264,9 @@ public class Probe extends Instrumentation {
                 note("visible without scrolling "+label+" "+box(n));
             }
             require(editors().size()==2,"two inputs");
+            field(0,false);
+            field(1,true);
+            require(completed==2 && touched==2 && failures==0,"two functional fields");
             out.putString("probe","PASS cold launch touch 26");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
