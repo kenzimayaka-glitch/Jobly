@@ -145,6 +145,21 @@ class GoogleSession12Test {
         assertFalse(JoblyGoogle.receive(context,u))
         assertEquals(1,fake.exchanges)
     }
+    @Test fun onlyExpectedGoogleRedirectAndScopesAreAllowed()=runBlocking {
+        val url=session.prepareGoogle(context,"",false)
+        val redirect=Uri.parse(url.getQueryParameter("redirect_to"))
+        val state=checkNotNull(redirect.getQueryParameter("state"))
+        for(invalid in listOf(url.buildUpon().authority("invalid.example").build(),
+            url.buildUpon().scheme("http").build(),
+            url.buildUpon().appendQueryParameter("provider","other").build(),
+            url.buildUpon().appendQueryParameter("scopes","email gmail.readonly").build(),
+            url.buildUpon().appendQueryParameter("redirect_to","com.jobly.android://oauth/callback").build())){
+            assertTrue(runCatching{JoblyGoogle.checkedUrl(invalid.toString(),state,fake.challenge)}.isFailure)
+        }
+        assertFalse(JoblyGoogle.receive(context,redirect.buildUpon().appendQueryParameter("state",state).build()))
+        assertFalse(JoblyGoogle.receive(context,Uri.parse("com.jobly.android://oauth/callback")))
+        assertEquals(0,fake.exchanges)
+    }
     @Test fun cancellationAndRoleMismatchFailClosed()=runBlocking {
         val u=start()
         session.cancelGoogle(context)

@@ -94,7 +94,7 @@ internal object JoblyGoogle {
             u.exact("redirect_to")==CALLBACK+"?state="+state && u.exact("code_challenge")==challenge &&
             u.exact("code_challenge_method").lowercase(java.util.Locale.ROOT)=="s256")
         require(u.queryParameterNames.all{it in setOf("provider","redirect_to","code_challenge","code_challenge_method","scopes","prompt")})
-        if("scopes" in u.queryParameterNames)require(u.exact("scopes").split(" ").all{it in setOf("openid","profile","email")})
+        if("scopes" in u.queryParameterNames)require(u.exact("scopes").replace('+',' ').split(" ").all{it in setOf("openid","profile","email")})
         return u
     }
     @Synchronized fun prepare(context:Context,state:String,verifier:String,scope:String,remember:Boolean) {
@@ -114,7 +114,7 @@ internal object JoblyGoogle {
             uri.encodedAuthority!="oauth" || uri.encodedPath!="/callback")return false
         val p=JoblyCredentials.read(context,JoblyCredentials.BROWSER)?:return false
         if(!valid(context,p)){cancel(context);return false}
-        if(!MessageDigest.isEqual(p.getString("state").toByteArray(),uri.exact("state").toByteArray()))return false
+        if(!MessageDigest.isEqual(p.getString("state").toByteArray(),(uri.getQueryParameters("state").singleOrNull()?:return false).toByteArray()))return false
         val code=uri.getQueryParameters("code").singleOrNull()
         if(uri.fragment==null && uri.queryParameterNames==setOf("state","code") &&
             code!=null && code.matches(Regex("[A-Za-z0-9._~-]{16,512}"))) p.put("code",code)
@@ -140,7 +140,7 @@ internal class JoblyGoogleCallback: Activity() {
         try {
             if(intent.action==Intent.ACTION_VIEW && uri!=null && runCatching{JoblyGoogle.receive(this,uri)}.getOrDefault(false)){
                 startActivity(Intent(this,JoblyDeskActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }
         } finally { finish() }
     }
