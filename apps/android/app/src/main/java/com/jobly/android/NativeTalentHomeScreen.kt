@@ -253,7 +253,7 @@ internal object NativeTalentHomeContract {
         data.welcomeBonus?.let{message->
             Card{Column(Modifier.padding(16.dp)){
                 Text(message)
-                TextButton(onClick={navigate("/talent/settings")}){Text(copy("Voir mes crédits","See my credits"))}
+                TextButton(onClick={navigate("/abonnement")}){Text(copy("Mon abonnement","Subscription"))}
                 TextButton(onClick=onDismissBonus){Text(copy("Fermer","Dismiss"))}
             }}
         }

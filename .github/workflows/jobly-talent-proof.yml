@@ -1,4 +1,4 @@
-name: Jobly · sélection et veille sans envoi
+name: Jobly · journal de carrière et bonus sur compte fictif
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]

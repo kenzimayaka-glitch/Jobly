@@ -597,6 +597,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         if(page==Desk.MATCH && current.optJSONObject("matching")?.optBoolean("unavailable")==true)item{
             DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
         }
+        if(talent && page==Desk.JOURNEY)item{CareerJournal(session,t,current,saving,write)}
         if(page==Desk.JOURNEY)item{Button(onClick={query="";filter="";notice="";creating=true}){Text(t("Nouvel objectif","New goal"))}}
         if(page==Desk.PEOPLE && current.has("pagination"))item{
             val term=talentInput.trim()

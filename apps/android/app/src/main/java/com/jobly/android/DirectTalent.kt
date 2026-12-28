@@ -96,6 +96,23 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
     val focus=LocalFocusManager.current
     var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true,portraitLoading=true))}
     var attempt by remember(session){mutableIntStateOf(0)}
+    val bonusScope=rememberCoroutineScope()
+    var dismissing by remember(session){mutableStateOf(false)}
+    LaunchedEffect(session,session.owner){
+        if(session.role=="talent" && !session.institutionOnly){
+            try{
+                val ticket=session.photoTicket()
+                val receipt=session.call("/talent/ai-bonus")
+                val granted=receipt.optInt("granted",-1)
+                val left=receipt.optInt("remaining",-1)
+                if(session.photoTicket()==ticket && receipt.opt("firstDashboardVisit")==true && granted>0 && left in 0..granted){
+                    model=model.copy(welcomeBonus=t.talentText("Crédits J’IA de bienvenue","J’IA welcome credits","رصيد ترحيبي من J’IA")+" · "+granted+
+                        "\n"+t.talentText("Solde du bonus","Bonus balance","الرصيد المتبقي")+" · "+left)
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if((e as? JoblyFailure)?.status==401)expired()}
+        }
+    }
     LaunchedEffect(session,attempt){
         suspend fun read(page:Desk):JSONObject?=try{session.readDesk(page)}
         catch(e:CancellationException){throw e}
@@ -156,7 +173,21 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             }
             else->routes.find{it.route==route}?.let(open)?:showAll()
         }
-    },onSearch=::browseJobs,onExplore={browseJobs("")},onDismissBonus={},onRetry={model=model.copy(loading=true);attempt++},
+    },onSearch=::browseJobs,onExplore={browseJobs("")},onDismissBonus={
+        if(!dismissing && model.welcomeBonus!=null){
+            dismissing=true
+            bonusScope.launch{
+                try{
+                    check(session.call("/talent/ai-bonus","POST",JSONObject()).opt("ok")==true)
+                    model=model.copy(welcomeBonus=null)
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){
+                    if((e as? JoblyFailure)?.status==401)expired()
+                    else model=model.copy(welcomeBonus=t.talentText("Fermeture non confirmée. Réessayez.","Dismissal not confirmed. Try again.","تعذر تأكيد الإغلاق. حاول مجددًا."))
+                }finally{dismissing=false}
+            }
+        }
+    },onRetry={model=model.copy(loading=true);attempt++},
     modifier=Modifier.safeDrawingPadding().imePadding().clipToBounds().testTag("native-talent-direct"),onClose=showAll,
     motion=android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled())
 }
