@@ -94,7 +94,7 @@ for(const [width,height] of widths){
        const colour=await page.locator('.jobly-offline a[href="/settings"]').last().evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
        assert.deepEqual(colour,["rgb(8, 27, 51)","rgb(255, 214, 10)"]);
      }
-     if(route==="download")assert.equal(await page.locator(".jobly-apk").getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk");
+     if(route==="download")assert.equal(await page.locator(".jobly-apk").getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk");
    });
  }
  if(local){

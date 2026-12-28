@@ -44,9 +44,9 @@ export default function DownloadPage() {
     <section>
       <a href="/"><img src="/jobly-logo-official-transparent.png" alt="Jobly" width="164" height="54"/></a>
       <h1>{c[0]}</h1>
-      <a className="jobly-apk" href="https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.7-8/Jobly-0.1.7-8-Public.apk"><ArrowDownToLine aria-hidden size={22}/>{c[1]}</a>
-      <p>{c[2]} · 0.1.7 (8) · 18,94 Mo</p>
-      <a href="https://github.com/kenzimayaka-glitch/Jobly/releases/tag/jobly-android-v0.1.7-8">{c[7]}</a>
+      <a className="jobly-apk" href="https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk"><ArrowDownToLine aria-hidden size={22}/>{c[1]}</a>
+      <p>{c[2]} · 0.1.8 (9) · ≈ 19 Mo</p>
+      <a href="https://github.com/kenzimayaka-glitch/Jobly/releases/tag/jobly-android-v0.1.8-9">{c[7]}</a>
       <hr/>
       <h2><Globe aria-hidden size={22}/>{c[3]}</h2>
       <div role="status">{installed ? c[5] : canInstall ? <button type="button" onClick={install}>{c[3]}</button> : c[4]}</div>
