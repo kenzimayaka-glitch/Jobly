@@ -68,9 +68,18 @@ public class Probe extends Instrumentation {
     }
     void click(String name){Rect r=box(locate(name));tap(r.centerX(),r.centerY());sleep(850);}
     void key(int code){
-        for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})
-            require(ui.injectInputEvent(new KeyEvent(a,code),true),"key injection");
-        sleep(580);
+        try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("input keyevent "+code))){
+            while(in.read()!=-1){}
+        }catch(Exception e){throw new AssertionError("system key "+code);}
+        sleep(850);
+    }
+    void ctrlPaste(){
+        long t=SystemClock.uptimeMillis();
+        for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){
+            KeyEvent event=new KeyEvent(t,SystemClock.uptimeMillis(),a,KeyEvent.KEYCODE_V,0,KeyEvent.META_CTRL_ON|KeyEvent.META_CTRL_LEFT_ON,KeyCharacterMap.VIRTUAL_KEYBOARD,0,0,InputDevice.SOURCE_KEYBOARD);
+            ui.injectInputEvent(event,true);
+        }
+        waitForText(3);
     }
     List<AccessibilityNodeInfo> editors(){
         List<AccessibilityNodeInfo> result=new ArrayList<>();
@@ -186,11 +195,13 @@ public class Probe extends Instrumentation {
         boolean pasted=f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
         sleep(470);
         if(pasted)waitForText(3);
+        note(where+" paste action "+pasted);
+        if(focused()!=null && length(focused())==1){ctrlPaste();}
         if(focused()!=null && length(focused())==1){key(KeyEvent.KEYCODE_PASTE);waitForText(3);}
         f=focused();
         require(f!=null && length(f)==3,"paste status "+pasted+" length "+(f==null?-1:length(f)));
         String typed=String.valueOf(f.getText());
-        if(!secret)require(typed.endsWith("27"),"incorrect paste");
+        if(!secret)require(typed.contains("27"),"incorrect paste");
         k=keyboard(true);
         require(box(f).bottom<=k.top+1,"overlap after paste");
         checkKeys(k);

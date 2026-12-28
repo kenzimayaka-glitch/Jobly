@@ -28,6 +28,27 @@ fi
 adb shell settings get secure default_input_method
 adb install --no-incremental "$RUNNER_TEMP/Jobly.apk"
 adb install --no-incremental "$RUNNER_TEMP/observer.apk"
+if [[ "$1" == 26 ]]; then
+  sleep 5
+  for i in 1 2; do
+    focus=$(adb shell dumpsys window windows | grep 'mCurrentFocus=' || true)
+    if [[ "$focus" != *"Application Error: com.android.statementservice}"* ]]; then break; fi
+    echo 'AVD only: dismiss OS statementservice crash dialog before opening the probe'
+    adb shell uiautomator dump /sdcard/system.xml >/dev/null
+    adb exec-out cat /sdcard/system.xml > "$RUNNER_TEMP/system.xml"
+    xy=$(python3 - "$RUNNER_TEMP/system.xml" <<'PY'
+import re,sys,xml.etree.ElementTree as E
+nodes=[n for n in E.parse(sys.argv[1]).iter("node") if n.get("package")=="android" and (n.get("resource-id")=="android:id/aerr_close" or n.get("text","").lower()=="close app")]
+assert len(nodes)==1
+a,b,c,d=map(int,re.findall(r"\d+",nodes[0].get("bounds")))
+print((a+c)//2,(b+d)//2)
+PY
+)
+    adb shell dumpsys window windows | grep 'mCurrentFocus=.*Application Error: com.android.statementservice}'
+    adb shell input tap $xy
+    sleep 3
+  done
+fi
 adb shell am start -W -n org.jobly.imeprobe/.Seed >/dev/null
 sleep 6
 adb shell am start -W -n com.jobly.android/.JoblyDeskActivity >/dev/null
