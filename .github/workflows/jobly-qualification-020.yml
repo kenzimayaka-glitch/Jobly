@@ -1,0 +1,106 @@
+name: Jobly • Qualification Public 0.1.10 (11)
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-qualification-020.yml']
+permissions:
+  contents: read
+jobs:
+  release-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    if: github.ref == 'refs/heads/qa/jobly-native-final-e575860'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+      - name: Build optimized native candidate with Navigation 3
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64" || { echo '::error::Jobly Firebase client configuration is missing'; exit 1; }
+          gradle --no-daemon :app:assembleNativeRc -PjoblyPublicDistribution=true
+          APK=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
+          test -s "$APK"
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging"
+          grep "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" "$RUNNER_TEMP/badging"
+          ! grep -q application-debuggable "$RUNNER_TEMP/badging" || exit 1
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/manifest"
+          if grep -E 'android[.]MainActivity|NativeQaEntryActivity|ExperiencePreviewActivity|jobly[.]test' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          if grep -E 'RECEIVE_SMS|READ_SMS|SEND_SMS|PaymentSmsReceiver|BIND_ACCESSIBILITY_SERVICE|REQUEST_INSTALL_PACKAGES|BIND_NOTIFICATION_LISTENER_SERVICE' "$RUNNER_TEMP/manifest"; then exit 1; fi
+          grep -q 'JoblyMessagingService' "$RUNNER_TEMP/manifest"
+          grep -q 'android.permission.POST_NOTIFICATIONS' "$RUNNER_TEMP/manifest"
+          grep -q 'firebase_messaging_installation_id_enabled' "$RUNNER_TEMP/manifest"
+          grep -q 'JOBLY_FCM_ENABLED = true;' app/build/generated/source/buildConfig/nativeRc/com/jobly/android/BuildConfig.java
+          "$BT/zipalign" -c -P 16 4 "$APK"
+          DESK_CLASS=$(find app/build -name Desk.class -path '*/nativeRc/*' -print -quit)
+          test -n "$DESK_CLASS"
+          CLASSES=${DESK_CLASS%/com/jobly/android/Desk.class}
+          KOTLIN=$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/" -name 'kotlin-stdlib-*.jar' ! -name '*sources*' | sort -V | tail -1)
+          test -s "$KOTLIN"
+          javac -proc:none -cp "$CLASSES:$KOTLIN" -d "$RUNNER_TEMP/desk" ../../scripts/android/DeskContract.java
+          java -cp "$RUNNER_TEMP/desk:$CLASSES:$KOTLIN" com.jobly.android.DeskContract ../../docs/design/JOBLY-117-QA-20261224.md
+          echo 'Confirmed nativeRc Firebase configuration, manifest, permissions, alignment and native launcher'
+          cp "$APK" "$RUNNER_TEMP/Jobly-unsigned.apk"
+          cd "$RUNNER_TEMP"
+          grep -Fx "sdkVersion:'24'" badging
+          grep -Fx "targetSdkVersion:'36'" badging
+          grep -F "package: name='com.jobly.android' versionCode='11' versionName='0.1.10'" badging
+          "$BT/aapt" dump resources Jobly-unsigned.apk > resources.txt
+          for scene in search invitation interview acceptance contract congrats growth; do grep -Fq "career_scene_$scene" resources.txt; done
+          echo "Seven authentication images in release"
+          sha256sum Jobly-unsigned.apk | tee SHA256SUMS
+          # Ephemeral emulator signature, never exported or used for distribution.
+          keytool -genkeypair -alias emulator -keyalg RSA -keysize 2048 -validity 2 -dname CN=Ephemeral -keystore qa.p12 -storepass ephemeral
+          "$BT/apksigner" sign --ks qa.p12 --ks-pass pass:ephemeral --out smoke.apk Jobly-unsigned.apk
+          "$BT/apksigner" verify smoke.apk
+          pin=0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a
+          base=https://github.com/kenzimayaka-glitch/Jobly/releases/download
+          curl -fsSL --retry 3 "$base/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk" -o official9.apk
+          echo '24e21db3a5d958f0031d95b59c0cdda8639444e56c0ffd80e20b4742d5eceda5  official9.apk' | sha256sum -c -
+          set -o pipefail
+          for version in 9; do
+            "$BT/apksigner" verify --print-certs "official$version.apk" > "$RUNNER_TEMP/cert"
+            grep -F "certificate SHA-256 digest: $pin" "$RUNNER_TEMP/cert" | cut -d: -f2 || { echo "Empreinte éditeur non confirmée pour $version"; exit 1; }
+            "$BT/aapt" dump badging "official$version.apk" > "$RUNNER_TEMP/meta"
+            grep -F "package: name='com.jobly.android' versionCode='$version'" "$RUNNER_TEMP/meta"
+          done
+          echo "Publisher certificate confirmed for previous builds only"
+          "$BT/aapt" dump permissions official9.apk > perm9
+          "$BT/aapt" dump permissions Jobly-unsigned.apk > perm11
+          diff -u perm9 perm11
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell am wait-for-broadcast-idle
+            adb shell input keyevent KEYCODE_HOME
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install --no-incremental -r "$RUNNER_TEMP/official9.apk"
+            adb shell dumpsys package com.jobly.android | grep 'versionCode=9 '
+            adb install --no-incremental -r "$RUNNER_TEMP/smoke.apk" > "$RUNNER_TEMP/rejection" 2>&1 && exit 1 || grep -F 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' "$RUNNER_TEMP/rejection"
+            adb uninstall com.jobly.android
+            bash scripts/release/jobly-rc-foreground.sh
+      - name: Relier les contrôles avant signature au candidat et au binaire testé
+        run: bash scripts/release/jobly-publisher-preflight.sh

@@ -122,3 +122,5 @@ if grep -Eq 'QA-ONLY|TEST-ONLY' "$RUNNER_TEMP/window.xml"; then
   exit 1
 fi
 echo 'Fresh start confirmed without either previous link'
+check_screen "$changed"
+echo 'Selected language confirmed after cold process start'
