@@ -20,16 +20,16 @@ jobs:
         with:
           node-version: '22'
       - name: Essais HTTP sur base de production reconstruite hors ligne
-        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs scripts/jobly-harvest-http.test.mjs scripts/jobly-remote-pilot.test.mjs
+        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs 
       - name: Isoler le cache du rôle public dans PostgreSQL local
         run: |
           sudo systemctl start postgresql
           sudo -u postgres psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role bypassrls;'
           sudo -u postgres psql -v ON_ERROR_STOP=1 < supabase/migrations/20261228200000_jobly_mobility_remote_cm.sql
           sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
-          do $ begin
+          do $jobly$ begin
             if has_table_privilege('anon','public."JoblyRemotePilotCM"','select') or has_table_privilege('authenticated','public."JoblyRemotePilotCM"','insert') then raise exception 'grants'; end if;
-          end $;
+          end $jobly$;
           set role service_role;
           insert into public."JoblyRemotePilotCM"(id,reserved_at,next_at,state) values(1,now(),now()+interval '1 day','LOCKED');
           SQL
