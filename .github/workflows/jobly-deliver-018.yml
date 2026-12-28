@@ -1,0 +1,40 @@
+name: Jobly • Livraison Android Public 0.1.8
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-deliver-018.yml']
+permissions:
+  contents: write
+jobs:
+  deliver:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.run_attempt == 1 && github.event.before == 'ce0018c399f9e762f92c3e2743f233d1046a5880'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Contrôler puis ouvrir le téléchargement du seul fichier signé validé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          sha=24e21db3a5d958f0031d95b59c0cdda8639444e56c0ffd80e20b4742d5eceda5
+          tag=jobly-android-v0.1.8-9
+          file=Jobly-0.1.8-9-Public.apk
+          source=e2f5db1a0f791ecd61bf8715e4f1cf0a74cfebd5
+          gh api "$repo/releases/500462234" > draft.json
+          jq -e --arg tag "$tag" --arg f "$file" --arg src "$source" --arg hash "sha256:$sha" '.draft and .tag_name==$tag and .target_commitish==$src and (.assets|length)==1 and .assets[0].id==956750135 and .assets[0].name==$f and .assets[0].digest==$hash' draft.json >/dev/null
+          gh api "$repo/releases/assets/956750135" -H 'Accept: application/octet-stream' > "$file"
+          echo "$sha  $file" | sha256sum -c -
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs "$file" > cert
+          grep -Fxq "Number of signers: 1" cert
+          grep -Fq 'certificate SHA-256 digest: 0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a' cert
+          "$bt/aapt" dump badging "$file" > info
+          grep -F "package: name='com.jobly.android' versionCode='9' versionName='0.1.8'" info
+          if grep -Eq 'application-debuggable|RECEIVE_SMS|SEND_SMS|READ_SMS' info; then exit 1; fi
+          gh api --method PATCH "$repo/releases/500462234" -F draft=false -F prerelease=false -f make_latest=true -f name='Jobly Android Public 0.1.8 (9)' -f body="Édition Android Public signée. Mise à jour depuis Public 0.1.7. Ne remplacez pas l’édition Marchand sur les terminaux de réception SMS. Réserves de service et d’hébergement documentées dans Statut.md. SHA-256 · $sha" > result.json
+          jq -e '.draft==false and .id==500462234' result.json >/dev/null
+          unset GH_TOKEN
+          curl -fsSL --retry 3 --retry-all-errors --proto '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o checked.apk
+          cmp checked.apk "$file"
+          sha256sum checked.apk
