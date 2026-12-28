@@ -1,3 +1,21 @@
+# Jobly Android Public 0.1.9 (10) · 28 décembre 2026
+
+**Candidat complet signé et qualifié sur émulateur, archivé en privé pour le pilote.** La version 0.1.8 (9) reste le téléchargement public. La promotion du code 10 sur la page de distribution n’a pas été effectuée. La version Marchand reste distincte.
+
+## Traçabilité de l’édition Public
+
+- Reprise à `99066cbf09d002e4abbc1377e367ccdb6a2bc995`. [Sources Android 33a61827](https://github.com/kenzimayaka-glitch/Jobly/commit/33a6182769a2c0247edf1271fe9889e9c277ca70) · correctif d’horloge inclus, version augmentée de 9 à 10. Les seuls écarts Android avec la version publiée sont les sept fichiers Kotlin du correctif et les deux champs de version Gradle. Les trois preuves ciblées des échéances sont conservées dans l’entrée précédente.
+- [Préqualification 52252744546](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52252744546) · SHA-256 avant signature `95005c4bcf6a7fdcb15c67440d72ee33aea87143eedb5b9ba1b66844595ad9ba`. Contrat des 117 destinations, 86 entrées de menu et 31 hors menu, rôle inconnu refusé. Configuration FCM vérifiée à la compilation, sept visuels, activité native, permissions identiques au code 9 et aucune permission SMS. L’émulateur rejette la clé d’essai pour la mise à jour de la version 9. Les 206 entrées applicatives sont identiques à celles du candidat.
+- [Signature et qualification 52253690587](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52253690587) · [Circuit épinglé](https://github.com/kenzimayaka-glitch/Jobly/commit/7e493730d5364bd3ea0d29bf2b08a25707976dd3). Reconstruction du candidat à empreinte identique, alignement, un signataire officiel, signatures v2 et v3, vérification v2 ciblée API 26 et conservation des 206 entrées applicatives. Bibliothèques natives inchangées dans la liste des fichiers pour arm64-v8a, armeabi-v7a, x86 et x86_64.
+- Fichier `Jobly-0.1.9-10-Public.apk` · 18940474 octets · paquet `com.jobly.android` · minSdk 24 · cible 36. SHA-256 du fichier signé `fb6cba2a4f44b72ad31d37b1dba305890fe6024a662e82bf1b6dcddd2eb5d590`. SHA-256 du certificat historique `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`.
+- Android 15 sur émulateur isolé · mise à jour depuis le code 9, lancement de JoblyDeskActivity, installation neuve, changement de langue, reprise dans le même processus, portrait et paysage, liens de test, pages de confidentialité et des CGU, retour système et démarrage à froid sans rejeu de lien. L’APK installé puis extrait est identique au signé. Le téléchargement authentifié de la copie privée est identique, le téléchargement anonyme a été refusé. Les deux workflows provisoires sont retirés.
+
+## Prochain créneau physique
+
+Le kit privé 0.1.9 (10) remplace le kit 9 pour le prochain essai. Quatre fichiers relus, syntaxe Node contrôlée et SHA-256 du script vérifié après archivage. Aucun déclencheur ajouté au dépôt privé. L’APK exact doit être préparé par le pilote habilité dans le répertoire temporaire du job réservé. Le script refuse une copie absente ou différente avant d’accéder à l’appareil. Le pilote central conserve la revue, l’attribution et le verrou du banc. Aucun essai ni commande ADB sur téléphone dans cette campagne. La vérification de la signature pour l’API 26 ne prouve pas le fonctionnement physique sur EMUI.
+
+Les conditions externes documentées pour le code 9 restent ouvertes, notamment J-075, la formule d’hébergement commercial, les comptes habilités et les essais fournisseurs. Aucun paiement, SMS ou envoi de notification réel, aucun changement de production, d’accès ni de clé. Les contrôles de cette campagne ne rejouent pas l’intégralité des parcours métier.
+
 # Jobly Android · Horloge des échéances · 28 décembre 2026
 
 **Correctif source à intégrer à la prochaine version Android.** L’[APK Public 0.1.8 (9)](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk) signé à partir de `e2f5db1a0f791ecd61bf8715e4f1cf0a74cfebd5` reste inchangé et ne contient pas le correctif. Reprise à `e579d87f826bc406e3b212c72559b25429e1d45b`, sans différence Android avec les sources du code 9 à cet instant. Aucune modification de la production, des migrations, des clés ou des comptes. Aucun essai physique, aucune commande ADB, aucune attestation, aucun SMS ni paiement dans cette campagne.
