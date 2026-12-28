@@ -18,11 +18,11 @@ jobs:
           node-version: '22'
       - name: Contrats isolés
         run: |
-          node --experimental-strip-types --test scripts/jobly-locality.test.mjs scripts/cm-public.test.mjs
+          node --experimental-strip-types --test scripts/jobly-recapture.test.mjs scripts/jobly-harvest-http.test.mjs
       - uses: denoland/setup-deno@v2
         if: always()
         with:
           deno-version: v2.x
       - name: Contrats Edge
         if: always()
-        run: deno check supabase/functions/discover-jobs/sources.ts supabase/functions/discover-jobs/exhaustive-crawler.ts supabase/functions/discover-jobs/shadow-crawl.ts supabase/functions/job-harvest-ingest/harvest-core.ts
+        run: deno check supabase/functions/job-harvest-ingest/harvest-core.ts

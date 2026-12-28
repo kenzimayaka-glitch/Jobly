@@ -1,14 +1,14 @@
 // The capture is a work item, not a heartbeat. A crawl must not "refresh"
 // the discovery clock or reopen a terminal decision just because it saw a URL.
 const fields = [
-  "sourceKey","sourceUrl","title","company","location","description","deadline","captureMode"
+  "sourceKey","sourceUrl","title","company","location","description","deadline","captureMode","contractType","remoteMode"
 ];
 const metadata = [
   "countryCode","opportunityType","applicationEmail","applicationPhone","applicationUrl",
   "publicationDateEstimated","publicationDateSource","displayModel","sourceType"
 ];
 const extra = [
-  "companyWebsite","website","logoUrl","applyUrl","email","phone","sourceName","source",
+  "countryCode","opportunityType","companyWebsite","website","logoUrl","applyUrl","email","phone","sourceName","source",
   "renderRequired","language","languageOriginal","remoteMode","minExperienceYears",
   "minimumExperienceYears","experienceYears","salaryMin","salaryMax","contractType",
   "salaryCurrency","skills","tags","languageRequirements"
@@ -30,13 +30,13 @@ export function recaptureDecision(old,next){
   // expiry. Failed rows retain their original retry budget and diagnostics.
   if(old.status!=="PROCESSED" && !(old.status==="PENDING" && old.attempts===0))return "review";
   if(!old.updatedAt || !old.discoveredAt || old.externalId!==next.externalId)return "review";
-  if(!old.applicationProfile?.publicationDateEstimated && next.applicationProfile.publicationDateEstimated)return "review";
+  if(!old.applicationProfile?.publicationDateEstimated && next.applicationProfile?.publicationDateEstimated)return "review";
   return "change";
 }
 
 export async function storeCapture(db,next){
   const table=()=>db.from("JobHarvestCapture");
-  const {data:old,error}=await table().select("id,sourceKey,sourceUrl,externalId,title,company,location,description,deadline,captureMode,applicationProfile,payload,publishedAt,discoveredAt,updatedAt,status,attempts")
+  const {data:old,error}=await table().select("id,sourceKey,sourceUrl,externalId,title,company,location,description,contractType,remoteMode,deadline,captureMode,applicationProfile,payload,publishedAt,discoveredAt,updatedAt,status,attempts")
     .eq("sourceKey",next.sourceKey).eq("sourceUrl",next.sourceUrl).maybeSingle();
   if(error)throw Error("CAPTURE_LOOKUP_FAILED");
   const decision=recaptureDecision(old,next);
@@ -49,7 +49,7 @@ export async function storeCapture(db,next){
   if(decision!=="change")return decision;
   const patch={...next,discoveredAt:old.discoveredAt,attempts:0,processedAt:null,lastError:null,
     payload:{...next.payload,discoveredAt:old.discoveredAt}};
-  if(next.applicationProfile.publicationDateEstimated){
+  if(next.applicationProfile?.publicationDateEstimated){
     // No new lease on recapture. Keep the oldest known effective timestamp.
     const earliest=[old.discoveredAt,old.publishedAt,next.publishedAt].filter(Boolean).map(instant).sort()[0];
     patch.publishedAt=earliest;
