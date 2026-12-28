@@ -17,7 +17,7 @@ const compiled=new Map();
 function build(path){
   if (!compiled.has(path)) {
     const input=readFileSync(path,"utf8");
-    const {outputText}=ts.transpileModule(input,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+    const {outputText}=ts.transpileModule(input,{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true,target:ts.ScriptTarget.ES2022}});
     compiled.set(path,compileFunction(outputText,["exports","require","fetch","process"]));
   }
   return compiled.get(path);
@@ -76,9 +76,12 @@ function fixture(){
   async function isolatedFetch(url,options){
     assert.equal(options.redirect,"error");
     const grant=JSON.parse(options.body);state.calls.push(grant);
-    if((url===issuer+"/auth/v1/token?grant_type=pkce"&&grant.auth_code==="test-code"&&grant.code_verifier==="v".repeat(43))||
-       (url===issuer+"/auth/v1/token?grant_type=refresh_token"&&grant.refresh_token===session.refresh_token))
+    if(url===issuer+"/auth/v1/token?grant_type=pkce"&&grant.auth_code==="test-code"&&grant.code_verifier==="v".repeat(43))
       return Response.json(session);
+    if(url===issuer+"/auth/v1/token?grant_type=refresh_token"&&grant.refresh_token===session.refresh_token){
+      session.refresh_token += "-rotated";
+      return Response.json(session);
+    }
     return Response.json({},{status:400});
   }
   const cache=new Map();
@@ -150,7 +153,13 @@ test("PKCE exchange checks verifier, provider token and Google proof, refresh ro
   assert.deepEqual(Object.keys(await granted.json()).sort(),["access_token","expires_in","refresh_token"]);
   assert.deepEqual(await (await f.post("android-google",{},token)).json(),{email,needsSetup:false});
   const refresh={action:"refresh",refresh_token:f.session.refresh_token};
-  assert.equal((await f.post("android-session",refresh)).status,200);
+  const rotated=await f.post("android-session",refresh);
+  assert.equal(rotated.status,200);
+  const next=await rotated.json();
+  assert.notEqual(next.refresh_token,refresh.refresh_token);
+  assert.equal(next.refresh_token,f.session.refresh_token);
+  assert.equal((await f.post("android-session",refresh)).status,401);
+  refresh.refresh_token=next.refresh_token;
   assert.equal((await f.post("android-session",{action:"logout"},token)).status,200);
   assert.equal(f.loggedOut,1);
   f.user.app_metadata.jobly_managed_v2=true;
@@ -190,9 +199,9 @@ test("Signup uses email OTP and requires consent before setting a new password",
 test("Recovery preserves a generic challenge and requires verified proof for a password reset",async()=>{
   const f=fixture();f.row.email=email.toUpperCase();
   const begin=address=>f.post("recovery",{action:"request",mode:"password",email:address});
-  const good=await begin(email),missing=await begin("otherxx_01@example.invalid");
+  const good=await begin(email),missing=await begin("missing_01@example.invalid");
   assert.equal(good.status,200);assert.equal(missing.status,200);
-  assert.deepEqual(await good.json(),await missing.json());assert.equal(f.sent,1);
+  assert.equal(good.proof.length,missing.proof.length);assert.deepEqual(await good.json(),await missing.json());assert.equal(f.sent,1);
   assert.equal((await f.post("recovery",{action:"verify",code:"010203"},"",missing.proof)).status,400);
   assert.equal((await f.post("recovery",{action:"verify",code:"000000"},"",good.proof)).status,400);
   const grant=await f.post("recovery",{action:"verify",code:"010203"},"",good.proof);
