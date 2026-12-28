@@ -1,4 +1,4 @@
-name: Jobly • Horloge des échéances natives
+name: Jobly • Source du temps de session
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
@@ -6,19 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  reference:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Horloges contrôlées, sans connexion, sans émulateur
-        run: |
-          set -eu
-          kotlinc apps/android/app/src/main/java/com/jobly/android/JoblyServerTime.kt scripts/release/clock019/ClockChecks.kt -include-runtime -d "$RUNNER_TEMP/clock.jar"
-          java -jar "$RUNNER_TEMP/clock.jar"
-  native:
+  transport:
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -32,6 +20,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
           gradle-version: '8.13'
-      - name: Vérifier la compilation native du périmètre Public
+      - name: Test ciblé sur la variante native sans téléphone, connexion ni fichier de signature
         run: |
-          gradle -p apps/android --no-daemon :app:compileNativeRcKotlin -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test
+          set -eu
+          mkdir -p apps/android/app/src/test/java/com/jobly/android
+          cp scripts/release/clock019/TransportClockTest.kt apps/android/app/src/test/java/com/jobly/android/
+          cat >> apps/android/app/build.gradle.kts <<'TEST'
+
+          dependencies {
+              testImplementation("junit:junit:4.13.2")
+              testImplementation("org.json:json:20240303")
+          }
+          TEST
+          gradle -p apps/android --no-daemon :app:testNativeRcUnitTest --tests com.jobly.android.TransportClockTest -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test
+          python3 - <<'PY'
+          import xml.etree.ElementTree as et
+          root=et.parse('apps/android/app/build/test-results/testNativeRcUnitTest/TEST-com.jobly.android.TransportClockTest.xml').getroot()
+          assert root.get("tests")=="1" and all(root.get(x)=="0" for x in ("errors","failures","skipped"))
+          print("PASS authenticatedHttpDateOnly, transport JoblyApi, HTTPS double")
+          PY
