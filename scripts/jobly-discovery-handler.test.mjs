@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFile} from "node:fs/promises";
+import {stripTypeScriptTypes} from "node:module";
+import {publicationDecision} from "../supabase/functions/discover-jobs/publication-decision.ts";
+import {extractSourceDeadline} from "../supabase/functions/discover-jobs/date-extraction.ts";
+const moduleText=(await readFile("supabase/functions/discover-jobs/index.ts","utf8")).replace(/^import .*;$/gm,"");
+const compile=stripTypeScriptTypes(moduleText);
+const now=Date.now(),day=86400000;
+const row={url:"https://example.test/1",title:"Recrutement d’un responsable logistique",company:"Exemple",
+  published:new Date(now-day).toISOString(),location:"Douala",
+  description:"Missions : Gérer les stocks du dépôt et préparer les expéditions.\nProfil : Rigueur et autonomie.\nExpérience : Trois ans en logistique.\nCompétences : Gestion des transports."};
+async function run(dry,old=null){
+ let handler,reads=0,http=0;const writes=[];
+ const db={from(table){
+   let patch;
+   return {select(){return this},eq(){return this},lt(){return this},
+     maybeSingle(){reads++;return {data:table==="Company"?{id:"c",website:"https://example.test",logoUrl:"fixture"}:old}},
+     insert(obj){writes.push({table,action:"insert",obj});return this},
+     update(obj){writes.push({table,action:"update",obj});return this}
+   };
+ }};
+ const deps={Deno:{env:{get:()=>undefined},serve:fn=>{handler=fn}},createClient:()=>db,
+  fetch:()=>{http++;throw Error("offline")},extractSourceDeadline,publicationDecision,
+  buildSourceRunPlan:()=>[{key:"fne",name:"Fixture",url:row.url,enabled:true}],resolveSourceUrl:s=>s,
+  fetchStructuredSource:async()=>[row,{...row,url:"https://example.test/2",location:""},
+      {...row,url:"https://example.test/3",deadline:new Date(now-day).toISOString()}]};
+ new Function(...Object.keys(deps),compile)(...Object.values(deps));
+ const response=await handler(new Request("https://example.test/discover",{method:"POST",
+   headers:{"x-jobly-country":"CM","x-jobly-dry-run":String(dry),"x-jobly-backfill":String(dry)},body:"{}"}));
+ const data=await response.json();
+ assert.equal(http,0);assert.equal(data.sourceStats[0].error,undefined);
+ assert.equal(data.discovered,3);assert(reads>=3);
+ return {writes,data};
+}
+test("projection cannot backfill or expire data and mirrors publication filters",async()=>{
+ const {data,writes}=await run(true);
+ assert.equal(writes.length,0);assert.equal(data.offers.length,1);
+ assert.equal(data.reviewReasons.LOCATION_REVIEW,1);
+ assert.equal(data.offers[0].country,"CM");
+ assert.equal(data.offers[0].normalizedContent.sections.missions.length,1);
+ assert.equal(data.publication,false);
+});
+test("actual handler on memory store, only admissible source-only discovery is saved",async()=>{
+ const {data,writes}=await run(false);
+ assert.equal(data.inserted,1);
+ const inserted=writes.filter(w=>w.action==="insert");
+ assert.equal(inserted.length,1);assert.equal(inserted[0].table,"Job");
+ assert.equal(inserted[0].obj.countryCode,"CM");
+ assert.equal(inserted[0].obj.applicationReady,false);
+ assert.equal(inserted[0].obj.sourcePublishedAt,row.published);
+ const replay=await run(true,{isActive:false,id:"old",createdAt:row.published});
+ assert.equal(replay.data.offers.length,0);assert.equal(replay.writes.length,0);
+});

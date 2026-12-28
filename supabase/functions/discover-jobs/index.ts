@@ -165,7 +165,7 @@ async function enrich(item:any,source:any){
   // Structured/API/RSS payloads are authoritative: do not replace them with
   // HTML scraped from the source page just because an optional field is empty.
   // This keeps Jobly based on the source's actual offer data.
-  if(item._structured && item.title && String(item.description||"").trim().length>=180) return item;
+  if(item._structured) return item;
   if(item.title&&item.company&&!needsSourceRefresh(item)) return item;
   try{
     const html=await fetchText(item.url);
@@ -233,11 +233,23 @@ Deno.serve(async(req)=>{
    discovered+=items.length;
    if(dryRun){
      for(const item of items){
+       const current=await supabase.from("Job")
+         .select("id,countryCode,location,sourcePublishedAt,deadline,createdAt,isActive")
+         .eq("sourceKey",source.key).eq("externalId",hash(item.url)).maybeSingle();
+       if(current.error)throw Error("DISCOVERY_LOOKUP_FAILED");
+       const verdict=publicationDecision(item,source.key,SOURCE_COUNTRY,new Date().toISOString(),current.data);
+       if(verdict.reason!==null){
+         reviewReasons[verdict.reason]=(reviewReasons[verdict.reason]||0)+1;
+         continue;
+       }
+       item.location=verdict.location||current.data?.location||"";
+       item.deadline=verdict.deadline;
+       item.published=verdict.sourcePublishedAt;
        const ai:any=null;
        const normalizedContent=normalizeAiResult(ai,item);
        const opportunityType=inferOpportunityType(item);
        if(opportunityType==="APPEL_OFFRES" || opportunityType==="CONCOURS" || opportunityType==="FORMATION" || opportunityType==="RECRUTEMENT_INSUFFISANT") continue;
-       dryRunOffers.push({country:SOURCE_COUNTRY,source:source.name,sourceKey:source.key,title:normalizedContent.title||item.title,company:normalizedContent.company||item.company||null,location:normalizedContent.location,opportunityType,qualityScore:normalizedContent.qualityScore,descriptionLength:String(item.description||"").length,url:item.url,normalizedContent});
+       dryRunOffers.push({country:verdict.countryCode,source:source.name,sourceKey:source.key,title:normalizedContent.title||item.title,company:normalizedContent.company||item.company||null,location:normalizedContent.location,opportunityType,qualityScore:normalizedContent.qualityScore,descriptionLength:String(item.description||"").length,url:item.url,normalizedContent});
      }
      sourceStats.push({source:source.name,found,inserted:0,updated:0,dryRun:true,...crawl.stats});
      continue;
@@ -278,8 +290,13 @@ Deno.serve(async(req)=>{
         const{error:e}=await supabase.from("Job").update({lastSeenAt:row.lastSeenAt,deadline:verdict.deadline,countryCode:verdict.countryCode}).eq("id",existing.data.id).eq("isActive",true);if(e)throw e;
       }
     }else{const{error:e}=await supabase.from("Job").insert(row);if(e)throw e;inserted++;si++}}
-   sourceStats.push({source:source.name,found,inserted:si,updated:su,...crawl.stats})}catch(e){error=e instanceof Error?e.message:String(e);sourceStats.push({source:source.name,found,inserted:si,updated:su,error})}}
- if(runBackfill){backfill=await backfillExistingOffers(supabase);}
- const{data:dead}=await supabase.from("Job").update({isActive:false,updatedAt:new Date().toISOString()}).eq("isActive",true).lt("deadline",new Date().toISOString()).select("id");expired+=dead?.length||0;
+   sourceStats.push({source:source.name,found,inserted:si,updated:su,...crawl.stats})}catch(e){error="DISCOVERY_SOURCE_ERROR";sourceStats.push({source:source.name,found,inserted:si,updated:su,error})}}
+ if(!dryRun){
+   if(runBackfill)backfill=await backfillExistingOffers(supabase);
+   const {data:dead,error:cleanupError}=await supabase.from("Job").update({isActive:false,updatedAt:new Date().toISOString()})
+     .eq("isActive",true).lt("deadline",new Date().toISOString()).select("id");
+   if(cleanupError)throw new Error("JOB_EXPIRATION_UPDATE_FAILED");
+   expired+=dead?.length||0;
+ }
  return new Response(JSON.stringify({ok:true,mode:dryRun?"DRY_RUN":"LIVE",publication:!dryRun,deployment:false,provider:"GEMINI_ASYNC_QUEUE",model:null,country:SOURCE_COUNTRY,sourceWindow:{offset:sourceOffset,maxSources,available:activeSources.length,groupCount},discovered,inserted,updated,expired,aiProcessed,aiFailed,aiQueued:dryRun?0:inserted+updated,backfill:dryRun?null:backfill,durationMs:Date.now()-started,sources:sourceStats,reviewReasons,offers:dryRun?dryRunOffers:undefined,lastUpdatedAt:new Date().toISOString()}),{headers:{"content-type":"application/json"}})
 });
