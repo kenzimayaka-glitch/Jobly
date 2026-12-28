@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Contrats isolés
+      - name: Contrats HTTP de découverte
         run: |
           node --experimental-strip-types --test scripts/jobly-discovery-handler.test.mjs
       - uses: denoland/setup-deno@v2

@@ -29,7 +29,7 @@ async function run(dry,old=null){
  const response=await handler(new Request("https://example.test/discover",{method:"POST",
    headers:{"x-jobly-country":"CM","x-jobly-dry-run":String(dry),"x-jobly-backfill":String(dry)},body:"{}"}));
  const data=await response.json();
- assert.equal(http,0);assert.equal(data.sourceStats[0].error,undefined);
+ assert.equal(http,0);assert.equal(data.sources[0].error,undefined);
  assert.equal(data.discovered,3);assert(reads>=3);
  return {writes,data};
 }
@@ -38,7 +38,7 @@ test("projection cannot backfill or expire data and mirrors publication filters"
  assert.equal(writes.length,0);assert.equal(data.offers.length,1);
  assert.equal(data.reviewReasons.LOCATION_REVIEW,1);
  assert.equal(data.offers[0].country,"CM");
- assert.equal(data.offers[0].normalizedContent.sections.missions.length,1);
+ assert.equal(data.offers[0].normalizedContent.missions.length,1);
  assert.equal(data.publication,false);
 });
 test("actual handler on memory store, only admissible source-only discovery is saved",async()=>{
