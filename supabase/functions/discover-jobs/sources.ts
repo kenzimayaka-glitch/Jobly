@@ -1,3 +1,4 @@
+import { vacancyLocality } from "../job-harvest-process/processor-logic.ts";
 import { boundedText, feedFormat, minaFeed, minaJob, permitsAudit, publicHeaders, robotsPolicy } from "./cm-public.ts";
 export type DiscoveryItem = {
   title:string; description:string; company:string; location:string; url:string;
@@ -139,7 +140,7 @@ async function fetchInfosConcoursEducation(): Promise<DiscoveryItem[]> {
       description,
       company: "",
       website: null,
-      location: inferCity(title + " " + description),
+      location: vacancyLocality(description, "CM"),
       url: link,
       deadline: null,
       published: typeof post?.date === "string" ? post.date : null,
