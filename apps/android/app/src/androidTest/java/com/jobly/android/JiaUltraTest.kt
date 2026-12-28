@@ -135,7 +135,9 @@ class JiaUltraTest {
         }
     }
     // Isolated off-network lab. No Activity screenshots or writes of any pixels.
-    @Test fun budgetAndOnset(){
+    @Test fun budgetAndOnset()=measurePair(false)
+    @Test fun p1SurfaceAfterChange()=measurePair(true)
+    private fun measurePair(p1SurfaceOnly:Boolean){
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val session=JoblySession(ReadOnly("talent"))
         runBlocking{session.login("fixture","local")}
@@ -215,10 +217,16 @@ class JiaUltraTest {
             android.util.Log.i("JiaQa","JU_RATE look=${s.lookId} ms=${android.os.SystemClock.elapsedRealtime()-at} submissions=${s.frames-start} timestamps=${s.presented-consumed}")
             val initial=ui.runOnIdle{s.isolateSpeechForBench=true;s.presented}
             ui.waitUntil(30000){s.presented>=initial+5}
+            val (w,h)=ui.runOnUiThread{
+                if(p1SurfaceOnly){
+                    val scale=minOf(1f,s.currentBudget.toFloat()/maxOf(s.width,s.height))
+                    Math.round(s.width*scale) to Math.round(s.height*scale)
+                }else 384 to 270
+            }
             fun pixels():IntArray{
-                val frame=ui.runOnUiThread{checkNotNull(s.getBitmap(384,270))}
-                val values=IntArray(384*270)
-                frame.getPixels(values,0,384,0,0,384,270);frame.recycle();return values
+                val frame=ui.runOnUiThread{checkNotNull(s.getBitmap(w,h))}
+                val values=IntArray(w*h)
+                frame.getPixels(values,0,w,0,0,w,h);frame.recycle();return values
             }
             fun changes(a:IntArray,b:IntArray):Int{
                 var n=0
@@ -252,8 +260,9 @@ class JiaUltraTest {
                 player.await()
             }
             ui.runOnIdle{s.voice=null;s.isolateSpeechForBench=false}
-            android.util.Log.i("JiaQa","JU_ONSET look=${s.lookId} pcmMs=$sound driveMs=${s.firstLipSubmission} sampleMs=$low..$high noise=$jitter delta=$maxDelta")
+            android.util.Log.i("JiaQa","JU_ONSET look=${s.lookId} pcmMs=$sound driveMs=${s.firstLipSubmission} sampleMs=$low..$high noise=$jitter delta=$maxDelta dimensions=${w}x$h")
             check(a.completed && s.firstLipSubmission>=0)
+            if(p1SurfaceOnly)check(low>=0 && high>=low){"No observed P1 surface change"}
         }
         ui.waitForIdle()
         fun closeStage(s:JiaStage){
@@ -266,7 +275,7 @@ class JiaUltraTest {
         }
         fun swapAndExit():List<java.lang.ref.WeakReference<JiaStage>>{
             val one=mount("P0","load"){present.value=true}
-            onset(one,"voice")
+            if(!p1SurfaceOnly)onset(one,"voice") else ui.waitUntil(35000){one.currentBudget==432 && one.presented>=10}
             val two=mount("P1","change"){slot.value=18000000L}
             check(one.detachedForBench && two.startingBudget==one.currentBudget)
             onset(two,"en")
@@ -274,6 +283,7 @@ class JiaUltraTest {
             return listOf(java.lang.ref.WeakReference(one),java.lang.ref.WeakReference(two))
         }
         val old=swapAndExit()
+        if(p1SurfaceOnly){session.close();return}
         fun inspect(tag:String){
             // Best effort diagnostic in the test process only, not an application GC.
             System.gc();Thread.sleep(800)

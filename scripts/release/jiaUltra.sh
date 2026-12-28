@@ -1,4 +1,6 @@
 set -euo pipefail
+mode=${1:-pair}
+[[ "$mode" == pair || "$mode" == p1SurfaceAfterChange ]]
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
 trap 'echo "Failure at $LINENO"' ERR
 sleep 10
@@ -70,9 +72,14 @@ kind=current
     adb shell run-as "$pkg" sha256sum "files/$file" | cut -d' ' -f1 | grep -F "$(sha256sum "$RUNNER_TEMP/$file"|cut -d' ' -f1)"
   done
   adb shell settings put global animator_duration_scale 1
-  run connected JiaUltraTest
-  run budgetAndOnset JiaUltraTest
-  run employer JiaUltraTest
+  if [[ "$mode" == p1SurfaceAfterChange ]]; then
+    test "$1" = 35
+    run p1SurfaceAfterChange JiaUltraTest
+  else
+    run connected JiaUltraTest
+    run budgetAndOnset JiaUltraTest
+    run employer JiaUltraTest
+  fi
   adb logcat -d -s JiaQa:I Filament:W | grep -E 'JU_|JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -100 || true
   adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb files/voice.json files/en.json files/ar.json
   adb shell settings put global animator_duration_scale 0

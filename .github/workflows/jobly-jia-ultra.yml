@@ -1,4 +1,4 @@
-name: Jobly · J’IA mobile, lecture en flux et instrumentation de la surface
+name: Jobly · P1 après rotation, contrôle du tampon API 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -93,22 +93,8 @@ jobs:
           node --input-type=module -e 'import {readFileSync} from "node:fs";import {createHash} from "node:crypto";import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const d=parseGlb(readFileSync(process.argv[1]));const errors=ultraStructuralErrors(d);const e=JSON.parse(readFileSync(process.argv[2]));console.log("JIA_RUNTIME_GATE "+JSON.stringify({structure:errors,visibleMotionQualified:e.visibleMotionQualified,privateDraftSha256:createHash("sha256").update(readFileSync(process.argv[1])).digest("hex"),releaseReady:false}));if(errors.length||!e.visibleMotionQualified)process.exitCode=1;' "$OUT/jia-runtime-unqualified.glb" "$OUT/runtime-evidence-private.json"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/paired_study.py -- "$OUT" > "$OUT/blender.log" 2>&1 || { grep -E '^(JU_|Traceback|  File |[[:alnum:]]+Error:|AssertionError)' "$OUT/blender.log" | tail -18; exit 1; }
           grep '^JU_' "$OUT/blender.log"
-          python scripts/jia-reconstruction/study_report.py "$OUT" "$RUNNER_TEMP/jia-tools/face_landmarker.task"
           cp "$OUT/P0.glb" "$RUNNER_TEMP/bench.glb"
           cp "$OUT/P1.glb" "$RUNNER_TEMP/P1.glb"
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        if: always() && steps.model.outcome == 'success'
-        with:
-          api-level: 26
-          arch: x86
-          profile: pixel_2
-          ram-size: 3072M
-          target: default
-          disable-animations: false
-          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/jiaUltra.sh
-
-
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.model.outcome == 'success'
         with:
@@ -119,7 +105,7 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/jiaUltra.sh
+          script: bash scripts/release/jiaUltra.sh p1SurfaceAfterChange
 
       - if: always()
         run: rm -f "$RUNNER_TEMP"/{bench.glb,P1.glb,voice.json,en.json,ar.json}
