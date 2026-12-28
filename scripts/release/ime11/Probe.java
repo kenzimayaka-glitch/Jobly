@@ -12,7 +12,7 @@ public class Probe extends Instrumentation {
     static final String PKG="com.jobly.android";
     UiAutomation ui;
     String where="begin";
-    int completed=0;
+    int completed=0, failures=0;
     public void onCreate(Bundle b){super.onCreate(b);start();}
     void note(String msg){
         Bundle b=new Bundle(); b.putString("probe",msg);sendStatus(0,b);
@@ -106,42 +106,7 @@ public class Probe extends Instrumentation {
         }
         throw new AssertionError(expected?"IME not visible":"IME still visible");
     }
-    // Standard system capture only. Secure layers stay masked. Never persist or transmit pixels.
-    boolean protectedLayer=false;
-    int renders=0;
-    void checkKeys(Rect r){
-        if(protectedLayer)return;
-        Bitmap image=ui.takeScreenshot();
-        require(image!=null,"IME rendering not observable");
-        try{
-            require(r.top>0 && r.bottom<=image.getHeight() && r.right<=image.getWidth(),"unexpected IME bounds "+r);
-            int detailed=0,maxLum=0,minLum=255;
-            // Reject flat fills in the middle of the keyboard. Exclude system and suggestion bars.
-            for(int row=0;row<3;row++)for(int col=0;col<4;col++){
-                int lo=255,hi=0,edges=0;
-                for(int y=r.top+r.height()*(22+row*18)/100;y<r.top+r.height()*(40+row*18)/100;y+=2){
-                    int prev=-1;
-                    for(int x=r.left+r.width()*(6+col*22)/100;x<r.left+r.width()*(28+col*22)/100;x++){
-                        int c=image.getPixel(x,y);
-                        int lum=(Color.red(c)+2*Color.green(c)+Color.blue(c))/4;
-                        lo=Math.min(lo,lum);hi=Math.max(hi,lum);
-                        if(prev>=0 && Math.abs(prev-lum)>45)edges++;
-                        prev=lum;
-                    }
-                }
-                maxLum=Math.max(maxLum,hi);minLum=Math.min(minLum,lo);if(hi-lo>=70 && edges>=12)detailed++;
-            }
-            note(where+" IME "+r.width()+"x"+r.height()+" key tiles "+detailed+"/12");
-            if(maxLum==0){
-                protectedLayer=true;
-                note("UNOBSERVABLE black system mask; stop pixel sampling");
-                return;
-            }
-            note(where+" luminance "+minLum+".."+maxLum);
-            require(detailed>=8,"unconfirmed key rendering");
-            renders++;
-        } finally{image.recycle();}
-    }
+    // FLAG_SECURE prevented visual inspection on both images. Only functional checks below.
     void waitForText(int count){
         for(int i=0;i<20;i++){
             AccessibilityNodeInfo n=focused();
@@ -186,7 +151,6 @@ public class Probe extends Instrumentation {
         Rect k=keyboard(true), area=box(f);
         note(where+" field "+area.top+".."+area.bottom+" IME top "+k.top);
         require(area.bottom<=k.top+1 && area.height()>=target.height()-4,"input overlapped or clipped");
-        checkKeys(k);
         // Touch an inner letter or number, never an action key.
         type(k);
         f=focused();
@@ -204,7 +168,6 @@ public class Probe extends Instrumentation {
         if(!secret)require(typed.contains("27"),"incorrect paste");
         k=keyboard(true);
         require(box(f).bottom<=k.top+1,"overlap after paste");
-        checkKeys(k);
         key(KeyEvent.KEYCODE_BACK);
         keyboard(false);sleep(650);
         List<AccessibilityNodeInfo> after=editors();
@@ -215,7 +178,15 @@ public class Probe extends Instrumentation {
         note(where+" PASS input+paste, IME closed, field kept");
         completed++;
     }
-    void route(String theme,String name,String action){
+    boolean loginVisible(){
+        return find("Change theme")!=null || find("Sign in with your username")!=null || find("Forgot password")!=null || find("Sign in")!=null || find("Activate account")!=null;
+    }
+    String summary(){
+        AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+        return " root="+(root==null?"none":root.getPackageName())+" editors="+editors().size()+" focused="+(focused()!=null)+" activation="+(find("Temporary code (6 digits)")!=null || find("Continue")!=null)+" recovery="+(find("Email address")!=null || find("Forgot identifier")!=null)+" login="+loginVisible();
+    }
+    void route(String theme,String name,String action)throws Exception{
+        try{
         where=theme+"/"+name+"/open";
         note(where);if(action!=null)click(action);
         field(0,false);
@@ -223,16 +194,27 @@ public class Probe extends Instrumentation {
         key(KeyEvent.KEYCODE_BACK);
         keyboard(false);
         sleep(800);
-        if(action!=null)require(find("Change theme")!=null,"second back did not return to login");
-        else require(tree().isEmpty(),"second back did not leave login");
+        for(int i=0;i<12 && (action==null?!tree().isEmpty():!loginVisible());i++)sleep(200);
+        note(where+" second back"+summary());
+        if(action!=null)require(loginVisible(),"second back did not return to login");
+        else require(tree().isEmpty() && ui.getRootInActiveWindow()!=null,"second back did not leave login");
         note(theme+"/"+name+" second back PASS");
+        }catch(AssertionError e){
+            failures++;
+            note(where+" FAILED "+e.getMessage()+summary());
+            if(!tree().isEmpty() && ime()==null && completed%2==0){
+                key(KeyEvent.KEYCODE_BACK);
+                note(where+" diagnostic additional back"+summary());
+            }
+            startLogin();
+        }
     }
     void startLogin()throws Exception{
         try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(
-            "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.jobly.android/.JoblyDeskActivity"))){
+            "am start -S -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.jobly.android/.JoblyDeskActivity"))){
             while(in.read()!=-1){}
         }
-        sleep(1400);
+        sleep(2600);
     }
     public void onStart(){
         Bundle out=new Bundle();
@@ -251,9 +233,9 @@ public class Probe extends Instrumentation {
                 route(theme,"recovery","Forgot password");
                 route(theme,"login",null);
             }
-            require(completed==12,"incomplete matrix");
-            note("IME functional "+completed+" softKeyTouches "+touched+" visual "+renders+" protected="+protectedLayer);
-            out.putString("probe","PASS "+completed+" functional, visual="+renders);
+            require(completed==12 && failures==0 && touched==12,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
+            note("IME functional "+completed+" softKeyTouches "+touched+" protected layers not sampled");
+            out.putString("probe","PASS "+completed+" functional");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();
