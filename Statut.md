@@ -1,3 +1,28 @@
+# Jobly Android · Horloge des échéances · 28 décembre 2026
+
+**Correctif source à intégrer à la prochaine version Android.** L’[APK Public 0.1.8 (9)](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk) signé à partir de `e2f5db1a0f791ecd61bf8715e4f1cf0a74cfebd5` reste inchangé et ne contient pas le correctif. Reprise à `e579d87f826bc406e3b212c72559b25429e1d45b`, sans différence Android avec les sources du code 9 à cet instant. Aucune modification de la production, des migrations, des clés ou des comptes. Aucun essai physique, aucune commande ADB, aucune attestation, aucun SMS ni paiement dans cette campagne.
+
+## Diagnostic
+
+Les diagnostics privés 52248127766 et 52248564773 concernent Kiosko. Le décalage signalé du Honor est l’entrée de la reproduction. Il ne constitue pas une preuve d’échec physique Jobly.
+
+Le manifeste `apps/android/app/src/publicRc/AndroidManifest.xml` écarte `MainActivity` et lance `JoblyDeskActivity`. Les contrôles de 120 s aux lignes 1200–1220 de l’ancienne activité ne s’exécutent donc pas dans cette édition. Dans le pont historique exclu de Public, les échéances du parcours, de la carte et du catalogue sont créées côté client par `Date.now()`, de même que l’instant initial du radar. Un décalage constant commun aux deux côtés du pont s’annule. Une valeur émise par un serveur à +90 s apparaîtrait en revanche à +174 s sur un appareil en retard de 84 s. Ce calcul ne couvre pas un changement brutal d’heure entre deux messages du pont ni les dates absolues des offres individuelles du radar historique. Le seuil n’a pas été élargi. Ne pas transposer les conclusions de Public à une éventuelle réactivation du pont historique.
+
+Le [diagnostic 52251110927](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52251110927) a compilé les prédicats Kotlin de la version 9 avec injection du temps. Sur J-042 (bon plan), J-051 (réponse à une offre) et J-061 (inscription externe), une avance de 84 s bloquait une échéance encore valide 30 s. Un retard de 84 s laissait le contrôle local ouvert 30 s après échéance. Aucune écriture réelle acceptée par le serveur n’est déduite de ce constat.
+
+Le libellé « OTP » du dernier diagnostic de 61 s était erroné. Le prédicat `expiresIn in 1..60` est celui de l’URL du CV original. Le script porte le libellé corrigé. L’inscription native transmet le code au serveur, qui vérifie l’OTP auprès du fournisseur. Le retour Gmail utilise déjà le temps écoulé. Ces contrôles et les durées de conservation locale restent indépendants.
+
+## Correctif et preuves
+
+[Sources Android 9bae96b9](https://github.com/kenzimayaka-glitch/Jobly/commit/9bae96b9baa16dda978dd49718f7427505df3adf) · L’application prend la date des réponses GET HTTPS 200 authentifiées de même origine et sans stockage, d’abord sur `/api/me`. Le repère reste en mémoire dans la session et avance avec `SystemClock.elapsedRealtime()`, veille comprise. La borne de fermeture inclut la précision à la seconde du champ Date et le temps réseau. Une action peut fermer légèrement plus tôt. Les réponses lentes de plus de 10 s, mises en cache, redirigées ou périmées ne servent pas à recaler l’horloge. Sans repère, les actions avec échéance restent indisponibles. Une échéance facultative absente est distincte d’une date invalide.
+
+J-042, J-051 et J-061 vérifient l’échéance à l’affichage, à la reprise et avant action. J-051 vérifie encore après relecture du dossier. J-062 contrôle le début futur de l’événement, y compris à la confirmation. J-096 calcule le report de sept jours à partir de la borne basse du temps serveur. Les contrôles de rôle, la validation serveur, le statut, l’identité et les durées de validité restent en place.
+
+- [52251617865](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52251617865) · Compilation Kotlin de la variante native Public réussie sur origine de test. 12 scénarios Kotlin sur 12, dont ±84 s, échéances 30/90/120 s, dérive de la date civile, veille, recul, réponse tardive, erreur de date, latence et changement de session.
+- [52251952446](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52251952446) · 1 test JVM réussi sur la variante native, avec le transport réel `JoblyApi` et une connexion HTTPS simulée. Une réponse GET 200 autorisée établit le repère. Les réponses 401 et 302, un corps illisible, une date manquante, une réponse publique ou déjà âgée, une requête sans jeton et un POST ne le font pas. Une réponse ancienne ne rouvre pas une échéance fermée. Aucun réseau métier ni fournisseur réel sollicité. Les tests restent dans `scripts/release/clock019`. Le diagnostic initial s’applique aux sources Android du code 9 uniquement. Le lanceur temporaire est retiré.
+
+**Prochaine livraison.** Conserver le code 9 publié. Pour distribuer ce changement, incrémenter la version et qualifier la mise à jour avec le circuit officiel. Ne pas attribuer de résultat physique à ce correctif tant qu’un binaire l’intégrant n’a pas été éprouvé dans un créneau réservé par le pilote central. Les réserves externes de l’entrée précédente demeurent.
+
 # Jobly · Android Public 0.1.8 (9) · 28 décembre 2026
 
 **[Télécharger le fichier signé pour la distribution Android](https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk)** · [Page d’installation](https://jobly-c0651.vercel.app/download)
