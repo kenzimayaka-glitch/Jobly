@@ -256,4 +256,59 @@ class Auth12Test {
         for(key in listOf("institution","partner"))assertEquals(key,nativeEntry(BuildConfig.JOBLY_BASE_URL+"/$key/login")?.scope)
         for(key in listOf("/pass","/auth/recovery","/auth/activation"))assertEquals(key,nativeEntry(BuildConfig.JOBLY_BASE_URL+key)?.page)
     }
+
+    @Test fun visualDenial(){
+        val gate=CompletableDeferred<Unit>()
+        val sent=CompletableDeferred<Unit>()
+        val session=JoblySession(object:JoblyTransport{
+            override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject{
+                check(path=="/auth/android-login" && bearer.isEmpty())
+                sent.complete(Unit)
+                gate.await()
+                throw JoblyFailure(401)
+            }
+        })
+        ui.setContent{
+            val ctx=LocalContext.current
+            val display=remember{IdentityAppearance(ctx).also{it.choose("fr");if(it.mode!="light")it.flip(true)}}
+            CompositionLocalProvider(LocalAppearance provides display){AlphaDesignTheme(display.mode){JoblyDesk(session,onExit={})}}
+        }
+        await("login-submit")
+        fill("desk-user","essai@example.org")
+        fill("desk-password","Synthetic1")
+        press("login-submit")
+        ui.waitUntil(5000){sent.isCompleted}
+        control("desk-password").assert(masked).assertIsNotEnabled()
+        picture("pending")
+        gate.complete(Unit)
+        await("login-error")
+        control("login-error").assertIsDisplayed()
+        control("desk-password").assert(masked).assertIsEnabled()
+        picture("failure-light")
+        control("auth-theme").performClick()
+        control("login-error").assertIsDisplayed()
+        picture("failure-dark")
+        fill("desk-password","Corrected2")
+        control("login-error").assertDoesNotExist()
+        control("login-submit").assertIsEnabled()
+    }
+    @Test fun landscapeLanguage(){
+        ui.setContent{
+            val ctx=LocalContext.current
+            val host=generateSequence<android.content.Context>(ctx){(it as? android.content.ContextWrapper)?.baseContext}.filterIsInstance<androidx.activity.ComponentActivity>().first()
+            SideEffect{host.enableEdgeToEdge()}
+            val display=remember{IdentityAppearance(ctx).also{it.choose("fr")}}
+            CompositionLocalProvider(LocalAppearance provides display){AlphaDesignTheme("dark"){JoblyDesk(onExit={})}}
+        }
+        await("login-submit")
+        for(key in listOf("en","ar")){
+            control("auth-language").performClick()
+            control("auth-language-"+key).performClick()
+            ui.waitForIdle()
+            picture("horizontal-"+key)
+            assertEquals(0,ui.onNodeWithTag("auth-sheet",true).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue().toInt())
+            control("native/join").assertIsDisplayed()
+            control("desk-user").assertIsDisplayed()
+        }
+    }
 }

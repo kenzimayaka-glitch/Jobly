@@ -43,9 +43,9 @@ capture(){
   grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.AssertionError|Auth12Test.kt:)' "$RUNNER_TEMP/proof" | cut -c1-160 || true
   grep -E '^OK \(1 tests?\)' "$RUNNER_TEMP/proof"
 }
-capture screens
+capture visualDenial
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 if [[ "$1" == 35 ]]; then adb shell wm user-rotation lock 1; fi
 sleep 4
-capture landscapeDevice
+capture landscapeLanguage
