@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 adb wait-for-device
-# This is the actual optimized APK with an ephemeral emulator signature.
+# This is the actual optimized APK with the official Jobly signature.
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
@@ -60,7 +60,7 @@ PY
   adb shell input tap "$x" "$y"
 }
 
-uid(){ adb shell dumpsys package "$pkg" | sed -nE 's/^[[:space:]]*userId=([0-9]+).*/\1/p' | head -1; }
+uid(){ adb shell pm list packages -U "$pkg" | tr -d '\r' | sed -nE 's/^package:com[.]jobly[.]android uid:([0-9]+).*$/\1/p'; }
 launch(){ adb shell am start -W -n "$pkg/.JoblyDeskActivity" >/dev/null; }
 before=$(uid)
 [[ "$before" =~ ^[0-9]+$ ]]
@@ -72,6 +72,7 @@ if grep -q 'Sign in with your username' "$RUNNER_TEMP/window.xml"; then
 fi
 tap_label 'English'
 check_screen 'Sign in with your username'
+sleep 1
 adb shell am force-stop "$pkg"
 apk="$RUNNER_TEMP/Jobly-0.1.11-12-Public.apk"
 adb install --no-incremental -r "$apk"
