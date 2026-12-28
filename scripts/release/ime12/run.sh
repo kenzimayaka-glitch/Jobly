@@ -51,8 +51,14 @@ PY
 fi
 adb shell am start -W -n org.jobly.imeprobe/.Seed >/dev/null
 sleep 6
-adb shell am start -W -n com.jobly.android/.JoblyDeskActivity >/dev/null
-sleep 4
+adb shell dumpsys window windows | grep 'mCurrentFocus=.*org.jobly.imeprobe/.Seed'
+adb shell input tap 540 880
+sleep 6
+adb shell dumpsys window windows | grep 'mCurrentFocus=.*com.jobly.android/.JoblyDeskActivity'
+adb shell dumpsys input_method | grep -E 'mInputShown=|mShowRequested=' | cut -c1-120
+adb shell dumpsys input_method | grep 'mInputShown=false' || { echo 'Keyboard initially open before instrumentation'; exit 22; }
+echo 'Touch launch before instrumentation: keyboard hidden'
+sleep 1
 adb shell pidof com.jobly.android || echo 'process missing'
 adb shell dumpsys window windows | grep -E 'mCurrentFocus=|mFocusedApp=' | cut -c1-140 || true
 adb logcat -b crash -d -v raw | grep -E '^(Process: com.jobly|[a-z.]+[A-Za-z]+(Error|Exception):|Caused by: )' | cut -d: -f1-2 | tail -12 || true

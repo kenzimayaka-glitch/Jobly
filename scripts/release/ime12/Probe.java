@@ -250,15 +250,9 @@ public class Probe extends Instrumentation {
             ui.setServiceInfo(s);
             sleep(700);
             where="cold-start-after-touch";
-            checkEntry();
-            locate("Activer le mode sombre");
-            require(loginVisible(),"first login form absent");
-            // Touch the static Jobly heading on this isolated AVD only. Do not touch a field.
-            Rect heading=box(locate("Connexion"));
-            tap(heading.centerX(),heading.centerY());
-            sleep(600);
-            keyboard(false);
-            startLogin();
+            note("after instrumentation keyboard="+ime()+" focus="+(focused()!=null));
+            setInTouchMode(true);
+            sleep(800);
             for(int i=0;i<30&&!loginVisible();i++)sleep(200);
             sleep(900);
             note("after touch keyboard="+ime()+" focus="+(focused()!=null));
