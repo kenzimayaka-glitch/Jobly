@@ -128,3 +128,8 @@ Le premier lot conserve la référence JU-89b43d215644 et les angles de face et 
 | 35 | 3 659 ms | 32 | 11 | 3 009 | 6 |
 
 Il s’agit de relevés de surface échantillonnés en émulation logicielle. La cadence reste faible. Ces observations ne mesurent pas le débit d’un téléphone ou le décalage audiovisuel perçu. Mouvement visible démontré, revue visuelle et aptitude à la diffusion toujours négatives. Aucune des 79 associations homologuée. La fluidité, le contrôle vocal réel, TalkBack de bout en bout, la rotation multi-tenues et les pièces d’usage restent à qualifier.
+
+
+## Fabrication du 28 décembre au soir
+
+[Études P0 et P1, six lots et mesures comparatives](JOBLY-JIA-P0-P1-20261228.md). Les références actuelles suffisent pour le travail du modèle. Le banc isolé obtient deux assemblages, gestes et 13 cibles par visage, rotation contrôlée sur passage de fenêtre, retour à la tenue initiale et interruption de la voix à révocation. Les trois fichiers de parole sont synthétiques. Les mesures de cadence, de mémoire et d’articulation ne permettent pas d’étendre la qualification aux autres associations. Conserver l’interdiction de diffusion. La correction du détail à l’échelle du buste, l’homologation du modèle 3D haute fidélité à ±15° et l’autorisation écrite de l’usage commercial des dérivés restent nécessaires.

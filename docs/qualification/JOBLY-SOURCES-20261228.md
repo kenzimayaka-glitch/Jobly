@@ -364,3 +364,12 @@ Cameroun en premier, puis autres clés. La colonne Vercel indique une correspond
 | xoooth | NG | discovered O | http | — | — | — |
 | zambia_jobs_today | ZM | retired | http sans URL | — | — | — |
 | zimbabwe_psc_erecruitment | ZW | active | http | oui | — | — |
+
+
+## Contrôles de diffusion du 28 décembre au soir
+
+[Flux du Sud-Soudan, ciblage Kenya à distance et restrictions de diffusion](../sources/JOBLY-AFRIQUE-54.md). Sondes isolées sur les seuls flux explicitement offerts. JubaJobs SS a fourni 13 lignes à vérifier sur 20. Le RSS RemoWork KE a fourni 100 clés de route distinctes. Sur l’échantillon public de cinq lignes du flux AjiraPlex KE, une seule précise la ville. Les quatre autres donnent seulement le pays. Ni la provenance employeur, ni la première publication, ni l’admissibilité à la republication intégrale ne sont déduites de ces nombres. Pas de promotion automatique dans le registre actif. Le service déployé reste inchangé.
+
+**Rectification de portée.** La lecture des règles de correspondance des robots a invalidé l’usage automatique des URL de flux comportant des paramètres chez RemoWork. Voir la [décision de collecte et la revue Cameroun](../sources/JOBLY-AFRIQUE-54.md). Les mesures antérieures ne valent pas droit de réutilisation. Aucune alimentation avec ces réponses.
+
+L’[extension déployée ultérieurement](JOBLY-CATALOGUE-PRODUCTION-20261228.md) concerne exclusivement les rubriques et le flux général sans paramètres. Elle ne transforme pas les contrôles précédents en alimentation du stock local.
