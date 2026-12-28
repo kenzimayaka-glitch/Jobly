@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { literalIdentityPattern } from "@/lib/identity-query";
 import { adminClient } from "@/lib/server-auth";
 import { enforceApiRateLimit } from "@/lib/server-security";
 import { assertPasswordNotPwned } from "@/lib/pwnedPasswords";
@@ -8,6 +9,8 @@ import { sealRecoveryProof, openRecoveryProof, reserveRecoveryAttempt, consumeRe
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Same authenticated challenge size for an unknown address and a known UUID.
+const UNKNOWN_ACCOUNT = "00000000-0000-0000-0000-000000000000";
 const COOKIE = "jobly_recovery_v2";
 const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/api/auth/recovery" };
 const generic = "Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.";
@@ -48,9 +51,9 @@ export async function POST(request: NextRequest) {
       const mode = body.mode === "identifier" ? "identifier" : "password";
       const limited = await enforceApiRateLimit(request, db, { scope: "recovery-request", identity: email, accountWindows: [{limit: 3, windowSeconds: 600}, {limit: 8, windowSeconds: 86400}], ipWindows: [{limit: 12, windowSeconds: 600}], requireIp: true });
       if (limited) return limited;
-      const {data: rows, error: lookupError} = await db.from("User").select("authUserId,username,email").eq("email", email).limit(2);
+      const {data: rows, error: lookupError} = await db.from("User").select("authUserId,username,email").ilike("email", literalIdentityPattern(email)).limit(2);
       if (lookupError) throw new Error("RECOVERY_LOOKUP_UNAVAILABLE");
-      const candidate = rows?.length === 1 ? rows[0] : null;
+      const candidate = rows?.length === 1 && normalizeRecoveryEmail(rows[0].email) === email ? rows[0] : null;
       let verified = false;
       if (candidate?.authUserId && (!identifier || String(candidate.username || "").toLowerCase() === identifier)) {
         const found = await db.auth.admin.getUserById(candidate.authUserId);
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
         const sent=await provider.auth.resetPasswordForEmail(email, { redirectTo: request.nextUrl.origin + "/auth/reset-password" });
         if(sent.error) console.warn("JOBLY_RECOVERY_DELIVERY_UNCONFIRMED");
       }
-      return withProof(reply({ message: generic }), { kind: "challenge", nonce: recoveryNonce(), email, mode, expiresAt: Date.now() + RECOVERY_CODE_TTL_SECONDS * 1000, userId: verified ? candidate?.authUserId : undefined }, RECOVERY_CODE_TTL_SECONDS);
+      return withProof(reply({ message: generic }), { kind: "challenge", nonce: recoveryNonce(), email, mode, expiresAt: Date.now() + RECOVERY_CODE_TTL_SECONDS * 1000, userId: verified ? candidate?.authUserId : UNKNOWN_ACCOUNT }, RECOVERY_CODE_TTL_SECONDS);
     }
     if (body.action === "verify") {
       const proof = openRecoveryProof(request.cookies.get(COOKIE)?.value, "challenge");
@@ -73,7 +76,7 @@ export async function POST(request: NextRequest) {
       const limited = await enforceApiRateLimit(request, db, { scope: "recovery-verify", identity: proof.email, accountWindows: [{limit: 5, windowSeconds: 600}, {limit: 10, windowSeconds: 86400}], ipWindows: [{limit: 30, windowSeconds: 600}], requireIp: true });
       if (limited) return limited;
       if (!(await reserveRecoveryAttempt(db, proof))) return clear(reply({message: invalid}, 429));
-      if (!proof.userId) return reply({message: invalid}, 400);
+      if (!proof.userId || proof.userId === UNKNOWN_ACCOUNT) return reply({message: invalid}, 400);
       const { data, error } = nativeLink ? await provider.auth.verifyOtp({token_hash:body.tokenHash,type:"recovery"}) : await provider.auth.verifyOtp({ email: proof.email, token: body.code, type: "recovery" });
       if (error || !data.session || data.user?.id !== proof.userId) {
         if(data.session) await provider.auth.signOut({scope:"local"});
