@@ -17,7 +17,12 @@ test("only explicit markets, limited non-personal excerpts, stable URLs, no prom
  const {cards}=parseFeed(xml(item()+item(href+"2")+item(href.replace("role","new"))),now);
  assert.equal(cards.length,1);assert.equal(cards[0].sourceUrl,href);
  assert(!routeKey(href.replace(".life",".life.evil.test")));assert(!routeKey(href+"/.."));
- for(const bad of [item(href,"World"),item(href,"Nigeria"),item(href,"Cameroon",pub,"Intern at Example"),
+ const ng=parseFeed(xml(item(href,"Nigeria")),now).cards;
+ assert.deepEqual(ng.map(x=>x.eligible),[["NG"]]);
+ const ngCache=ng.map(x=>({...x,expires_at:new Date(now+3600000).toISOString()}));
+ assert.equal(display(ngCache,"CM",now).length,0);
+ assert.equal(display(ngCache,"NG",now).length,1);
+ for(const bad of [item(href,"World"),item(href,"Cameroon",pub,"Intern at Example"),
     item(href,"Cameroon",pub,"Contact x@example.test"),item(href,"Cameroon",new Date(now+86400000).toISOString()),
     item(href,"Cameroon",new Date(now-31*86400000).toISOString())])
   assert.equal(parseFeed(xml(bad),now).cards.length,0);

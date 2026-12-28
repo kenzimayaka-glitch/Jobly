@@ -1,4 +1,4 @@
-name: Jobly · vérification des rubriques sans requête de recherche
+name: Jobly · attribution des rubriques par territoire et isolation CM contre NG
 on:
   push:
     branches: [qa/jobly-cm-market-db685a45]
