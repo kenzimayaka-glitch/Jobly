@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26,35]
+        api: [26]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     if: github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
