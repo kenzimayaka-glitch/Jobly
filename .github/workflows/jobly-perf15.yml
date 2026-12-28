@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   frames:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'c9e5a22ccb1acb5fd7c1a9701b152fac3b0f5a8d'
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '179616d23ea8d6a6c07657b82a3aa3856e6f6ccd'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -16,6 +16,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
           cd "$RUNNER_TEMP"
           for i in 958929810 959830059; do
             gh api "repos/$GITHUB_REPOSITORY/releases/assets/$i" -H 'Accept: application/octet-stream' > "$i.apk"
@@ -125,5 +127,6 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          ram-size: 3072M
           disable-animations: false
           script: bash "$RUNNER_TEMP/upgrade.sh"
