@@ -1,4 +1,4 @@
-name: Jobly • Qualification paysage Public 0.1.11 (12)
+name: Jobly • Validation paysage Public 0.1.11 (12)
 on:
   push:
     branches: [qa/jobly-auth-012-879e3]

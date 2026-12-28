@@ -58,6 +58,7 @@ internal val frost=Color(0xff101c34)
                 val large=LocalDensity.current.fontScale>1.18f
                 val wide=maxWidth>maxHeight && maxWidth>=560.dp && (LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE || !ime)
                 val available=maxHeight
+                val formWidth=(maxWidth*.61f).coerceAtMost(480.dp)
                 val compact=maxHeight<645.dp
                 val scroll=rememberScrollState()
                 val hero:@Composable (Modifier)->Unit={m->
@@ -77,7 +78,7 @@ internal val frost=Color(0xff101c34)
                 if(wide){
                     Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
                         hero(Modifier.weight(1f).fillMaxHeight())
-                        form(Modifier.width((maxWidth*.61f).coerceAtMost(480.dp)))
+                        form(Modifier.width(formWidth))
                     }
                 }else{
                     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,
