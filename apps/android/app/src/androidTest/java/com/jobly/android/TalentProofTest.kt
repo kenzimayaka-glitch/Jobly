@@ -190,7 +190,11 @@ class TalentProofTest {
         val session=JoblySession(fake)
         runBlocking{session.login("fixture","local")}
         val tick=session.serverTime.tick()
-        check(session.serverTime.observe(tick,tick,payload.getLong("observed"),null,"no-store",null))
+        // Simulate HTTP Date at its actual wire precision. Keep the expiry in the payload unchanged.
+        val httpDate=payload.getLong("observed")/1000L*1000L
+        check(!session.serverTime.observe(tick,tick,httpDate+1,null,"no-store",null))
+        check(session.serverTime.observe(tick,tick,httpDate,null,"no-store",null))
+        check(session.serverTime.before(java.time.Instant.parse(first.getString("validUntil")).toEpochMilli()))
         ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
         ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
         ui.waitUntil(15000){ui.onAllNodesWithTag("partner-open").fetchSemanticsNodes().isNotEmpty()}

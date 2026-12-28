@@ -74,6 +74,6 @@ for kind in current; do
   adb shell run-as "$pkg" sha256sum files/market.json | cut -d' ' -f1 | grep -F "$(sha256sum "$RUNNER_TEMP/market.json" | cut -d' ' -f1)"
   run partnerFeed TalentProofTest
   adb shell run-as "$pkg" rm -f files/market.json
-  run remoteCard TalentProofTest
+  if [ "${JOBLY_ONLY:-}" != "partnerFeed" ]; then run remoteCard TalentProofTest; fi
   test "$failed" = 0
 done

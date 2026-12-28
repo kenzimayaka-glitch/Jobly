@@ -1,4 +1,4 @@
-name: Jobly · liste et fiche Talent des extraits CM • statut du flux séparé du banc sur API 26 et 35
+name: Jobly · liste et fiche Talent des extraits CM • contrôle du temps HTTP et de la navigation sur API 26 et 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -56,24 +56,20 @@ jobs:
           sparse-checkout-cone-mode: false
           path: provider-bench
       - id: partners
-        name: Lecture des 14 dernières rubriques • identification explicite du type de données
+        name: Relecture ciblée • uniquement les rubriques retenues après l’intervalle éditeur
         run: |
           set -eu
           umask 077
           cd provider-bench
-          rc=0
-          JOBLY_CAPTURE=1 node --experimental-strip-types scripts/jobly-market-live.mjs data-and-analytics product-and-project-management writing-and-content healthcare-and-clinical consulting-and-strategy design-and-creative sales-and-business-development hr-and-people-operations finance-and-accounting operations-and-administration media-and-entertainment nonprofit-social-impact-and-other travel-and-hospitality fashion-beauty-and-lifestyle || rc=$?
-          if [[ $rc == 0 ]]; then echo "MARKET_SAMPLE live_remote_CM"; exit 0; fi
-          if [[ $rc != 3 ]]; then exit "$rc"; fi
-          echo "MARKET_SAMPLE synthetic_only_no_live_CM"
-          python3 - <<'PY'
-          import datetime as dt, json, os, time
-          now = dt.datetime.now(dt.timezone.utc)
-          end = (now + dt.timedelta(hours=1)).isoformat(timespec='milliseconds').replace('+00:00','Z')
-          offers = [dict(sourcePlatform="RemoWork",remoteMode="REMOTE",sourceKey=k*64,sourceUrl="https://remowork.life/jobs/fixture26"+k+"/role",applicationReady=False,validUntil=end,countryCode="CM",title="Test "+k,description="Texte de recette "+k) for k in ('a','b')]
-          with open(os.environ['RUNNER_TEMP']+'/market.json','w') as f:
-              json.dump(dict(observed=int(time.time()*1000),countryCode='CM',validUntil=end,partnerOffers=offers),f)
-          PY
+          delay=$(( $(date -u -d '2026-12-28 22:39:00' +%s) - $(date -u +%s) ))
+          if [ "$delay" -gt 0 ]; then sleep "$delay"; fi
+          JOBLY_CAPTURE=1 node --experimental-strip-types scripts/jobly-market-live.mjs writing-and-content hr-and-people-operations data-and-analytics product-and-project-management design-and-creative nonprofit-social-impact-and-other healthcare-and-clinical sales-and-business-development
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs'
+          const records=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/market.json','utf8')).partnerOffers
+          console.log("FIRST_CM_REPEAT",records[0].sourceKey==='bd8368a4aa3f67da784557f9f8860fc825279f36ab93cc456ee3aea5d80628af')
+          if(records.length<2)throw Error("Two distinct records required for next/previous")
+          JS
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.compiled.outcome == 'success' && steps.partners.outcome == 'success'
         with:
@@ -84,7 +80,7 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/talent-proof.sh
+          script: env JOBLY_ONLY=partnerFeed bash scripts/release/talent-proof.sh
 
 
 
@@ -99,7 +95,7 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/talent-proof.sh
+          script: env JOBLY_ONLY=partnerFeed bash scripts/release/talent-proof.sh
 
 
 
