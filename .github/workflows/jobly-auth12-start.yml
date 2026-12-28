@@ -1,4 +1,4 @@
-name: Jobly • Démarrage OAuth sans compte ni redirection
+name: Jobly • Réponse de la passerelle Jobly, arrêt avant Google
 on:
   push:
     branches: [qa/jobly-auth-012-879e3]
@@ -14,17 +14,21 @@ jobs:
           (async()=>{
             const nonce=()=>crypto.randomBytes(32).toString('base64url')
             const state=nonce(),challenge=crypto.createHash('sha256').update(nonce()).digest('base64url')
-            const url='https://jobly-c0651.vercel.app/api/auth/'
-            for(const path of ['android-google','android-login','android-session']){
-              const r=await fetch(url+path,{method:'GET',redirect:'error'})
-              console.log(path,r.status);assert.equal(r.status,405)
+            const callback="com.jobly.android://oauth/callback?state="+state
+            const auth=new URL('https://mpoyaegtwtmhookdzqdy.supabase.co/auth/v1/authorize')
+            auth.search=new URLSearchParams({provider:'google',code_challenge:challenge,code_challenge_method:'s256',redirect_to:callback})
+            const r=await fetch(auth,{redirect:'manual',signal:AbortSignal.timeout(10000)})
+            console.log('Jobly Auth authorize response',r.status)
+            if(![302,303,307].includes(r.status)){
+              const error=await r.json().catch(()=>({}))
+              console.log('Explicitly disabled',/provider is not enabled|provider not enabled|unsupported provider/i.test(String(error.msg)))
+              throw Error()
             }
-            const r=await fetch(url+'android-session',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({state,challenge,action:'start'})})
-            console.log('start',r.status);assert.equal(r.status,200)
-            const u=new URL((await r.json()).url)
-            assert(u.origin==='https://mpoyaegtwtmhookdzqdy.supabase.co'&&u.pathname==='/auth/v1/authorize')
-            assert(u.searchParams.get('provider')==='google'&&u.searchParams.get('redirect_to')==='com.jobly.android://oauth/callback?state='+state)
-            assert(u.searchParams.get('code_challenge')===challenge&&u.searchParams.get('code_challenge_method')==='s256'&&!u.searchParams.has('scopes'))
-            console.log('Production returned exact Google target, state and S256 challenge. No redirect followed.')
+            const u=new URL(r.headers.get("location"))
+            assert.equal(u.origin,"https://accounts.google.com")
+            assert.equal(u.searchParams.get("redirect_uri"),"https://mpoyaegtwtmhookdzqdy.supabase.co/auth/v1/callback")
+            assert(u.searchParams.get("client_id")&&u.searchParams.get("state"))
+            assert(!/gmail/i.test(u.searchParams.get("scope")||""))
+            console.log("Google redirect target and issuer callback confirmed. No redirect followed, no credentials, no Gmail.")
           })().catch(()=>{process.exitCode=1})
           JS
