@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   seal:
-    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'a2ab32011d14e62d11eac4cee1d9f96cc56d3c4d'
+    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'f23d460ed9aeddd08bfc401f994acc97dce0495c'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -19,7 +19,7 @@ jobs:
           set -eu
           node <<'JS'
           const c=require('node:crypto'),fs=require('node:fs'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
-          const run='52285017927', pub='MCowBQYDK2VuAyEAzw1VrJklguBhD806OnvBq/FAF3uSMsfrRJXhQeLxzGU=', repo='https://api.github.com/repos/kenzimayaka-glitch/Jobly/releases';
+          const run='52285475986', pub='MCowBQYDK2VuAyEAHp5w+C1sZqkA7JNUF4DTBEeMHC9awE3eY0rwj/JuYCU=', repo='https://api.github.com/repos/kenzimayaka-glitch/Jobly/releases';
           const tag='jobly-private-transfer-'+run;
           let stage='metadata';
           async function api(p,method='GET',body,download=false){
