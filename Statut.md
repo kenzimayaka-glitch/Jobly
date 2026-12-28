@@ -1,3 +1,9 @@
+# Jobly Android 0.1.12 (13) · Version signée · 28 décembre 2026
+
+[APK privé](https://github.com/kenzimayaka-glitch/Jobly/releases/download/untagged-3172ea3f4136f62a249f/Jobly-0.1.12-13-Public.apk) · [Remise, kit et réserves](docs/qualification/JOBLY-AUTH-013.md) · [Signature et mise à niveau 12 → 13](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52313534658). Source `552e6fb02daf4089add0bc3260edd0c87880129b`, 18998546 octets, SHA-256 `043141b789e5de1c0618105fba20487557d6d9a5fa6545c85af0f6d97e137725`. Le 13 remplace le 12. L’UID, la langue et le thème sont conservés. Clavier fermé au démarrage. Version destinée à la distribution après levée des conditions externes. Aucune installation physique du 13 par ce fil.
+
+## Historique antérieur à la signature du 13
+
 # Jobly Android · 0.1.12 (13) préqualifiée et 0.1.11 (12) signée sous réserve · 28 décembre 2026
 
 [Code 13](https://github.com/kenzimayaka-glitch/Jobly/tree/552e6fb02daf4089add0bc3260edd0c87880129b) · [Préqualification optimisée](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52309621086). Correctif de démarrage validé en laboratoire. Aucune signature éditeur du 13.
