@@ -185,6 +185,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             finally { busy = false }
         }
     }
+    val turn=formTurn(when(stage){"request"->if(mode=="password")20 else 21;"verify"->22;"reset"->23;else->null},motion)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
             val shortWindow=maxHeight<260.dp
@@ -193,8 +194,8 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             val showPhoto = maxHeight >= 320.dp
                 val compact = maxHeight < 560.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
             Column(Modifier.fillMaxSize()) {
-            if(showPhoto)NativeAuthHero(motion, compact = compact, language = language)
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(stageScroll).padding(horizontal = 16.dp),
+            if(showPhoto)NativeAuthHero(motion, compact = compact, language = language, turn=turn)
+            Column(Modifier.weight(1f).fillMaxWidth().liquidPanel(turn).verticalScroll(stageScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NativeIdentityLanguageControl(language,changeLanguage,!busy)
                 Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.testTag("recovery-stage-"+stage).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)

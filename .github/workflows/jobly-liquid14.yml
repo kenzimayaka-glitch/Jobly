@@ -1,0 +1,71 @@
+name: Jobly • Morphing du formulaire 13 → 14
+on:
+  push:
+    branches: [qa/jobly-liquid-014-a00b]
+    paths: ['.github/workflows/jobly-liquid14.yml']
+permissions:
+  contents: read
+jobs:
+  interface:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26,35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    if: github.ref == 'refs/heads/qa/jobly-liquid-014-a00b'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+      - name: Construire le banc isolé
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          git fetch --depth 1 origin a00b6254c39051711cb82faa8ebbf2f962eeaa94
+          git worktree add --detach "$RUNNER_TEMP/baseline" a00b6254c39051711cb82faa8ebbf2f962eeaa94
+          cp apps/android/app/src/androidTest/java/com/jobly/android/LiquidTest.kt "$RUNNER_TEMP/baseline/apps/android/app/src/androidTest/java/com/jobly/android/"
+          for kind in current baseline; do
+            p="$GITHUB_WORKSPACE"
+            if [[ "$kind" == baseline ]]; then p="$RUNNER_TEMP/baseline"; fi
+            gradle -p "$p/apps/android" --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest
+            cp "$p/apps/android/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$kind.apk"
+            cp "$p/apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$kind-test.apk"
+          done
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.api == 26 && 'x86' || 'x86_64' }}
+          profile: pixel_2
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/release/liquid14.sh
+
+      - name: Séquence sans son, horloge Compose 32 ms
+        if: always() && hashFiles('frLin00.jpg') != ''
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          frames=[Image.open(p) for p in sorted(glob.glob('frL*.jpg')) if p!='frL.jpg']
+          frames[0].save("Jobly.gif",save_all=True,append_images=frames[1:],duration=[650 if i%18==0 else 32 for i in range(len(frames))],loop=0)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('before.jpg') != ''
+        with:
+          name: Jobly-14-API${{ matrix.api }}
+          path: |
+            Jobly.gif
+            *.jpg
+            current/timing.txt
+          retention-days: 15
+
+# Jobly · cadrage fixe et aller-retour liquide des seuls formulaires natifs (14)

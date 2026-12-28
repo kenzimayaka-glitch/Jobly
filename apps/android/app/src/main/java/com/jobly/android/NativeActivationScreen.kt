@@ -217,6 +217,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
             finally { busy = false }
         }
     }
+    val turn=formTurn(when(stage){"code"->30;"setup"->31;"contact"->if(requested)33 else 32;else->null},motion)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
             val shortWindow=maxHeight<260.dp
@@ -225,8 +226,8 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                 val showPhoto = maxHeight >= 320.dp
                 val compact = maxHeight < 560.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
                 Column(Modifier.fillMaxSize()) {
-                    if(showPhoto)NativeAuthHero(motion, compact = compact, language = language)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
+                    if(showPhoto)NativeAuthHero(motion, compact = compact, language = language, turn=turn)
+                    Column(Modifier.weight(1f).fillMaxWidth().liquidPanel(turn).verticalScroll(scroll).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NativeIdentityLanguageControl(language,changeLanguage,!busy)
                         Text(when(stage) { "setup" -> t("Activez votre accès","Set up your access"); "contact" -> t("Confirmez votre e-mail","Confirm your email"); "done" -> t("Compte activé","Account activated"); else -> t("Première connexion","First sign-in") }, modifier=Modifier.testTag("activation-stage-"+stage).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)

@@ -159,7 +159,7 @@ private val arabicPhrases = listOf(
 }
 
 // Keep the displayed photo and its successor only. Prepare the next texture between transitions.
-private class SceneCache(private val resources: android.content.res.Resources) {
+internal class SceneCache(private val resources: android.content.res.Resources) {
     private val photos = android.util.LruCache<Int,android.graphics.Bitmap>(2)
     fun get(scene: Int): android.graphics.Bitmap {
         photos.get(scene)?.let { return it }
@@ -195,7 +195,7 @@ private class SceneCache(private val resources: android.content.res.Resources) {
     motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false,
     language: String = "fr", extend: Boolean = true,
     onLanguage: ((String) -> Unit)? = null, onToggleTheme: (() -> Unit)? = null,
-    onAccessibility: (() -> Unit)? = null
+    onAccessibility: (() -> Unit)? = null, turn: FormTurn? = null
 ) {
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -204,13 +204,16 @@ private class SceneCache(private val resources: android.content.res.Resources) {
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
-    var elapsed by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(resumed, motion) {
-        if (!resumed || !motion) return@LaunchedEffect
+    val flow = turn?.flow
+    val held = turn?.running == true
+    var elapsed by remember(flow) { mutableLongStateOf(flow?.elapsed ?: 0L) }
+    LaunchedEffect(resumed, motion, held) {
+        if (!resumed || !motion || held) return@LaunchedEffect
         while (true) {
-            elapsed = (SystemClock.elapsedRealtime() - authEpoch) % NativeAuthTimeline.CYCLE_MS
+            elapsed = SystemClock.elapsedRealtime() - authEpoch - (flow?.offset ?: 0L)
             val phase = elapsed % 2500L
             delay(when {
+                flow != null && flow.oldScene >= 0 && elapsed-flow.sceneStart < 800 -> 16L
                 phase < 300 -> 300L - phase + 16L
                 phase in 650L..2149L -> 2150L - phase
                 else -> 24L
@@ -219,7 +222,20 @@ private class SceneCache(private val resources: android.content.res.Resources) {
     }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
-    val cache = remember(resources) { SceneCache(resources) }
+    val cache = remember(resources,flow) { flow?.cache ?: SceneCache(resources) }
+    val prior = if(flow!=null) NativeAuthTimeline.frame(flow.elapsed,motion).scene else frame.scene
+    val changed = flow != null && prior != frame.scene
+    val outgoing = if(changed) prior else flow?.oldScene ?: -1
+    val since = if(changed) 0L else elapsed - (flow?.sceneStart ?: -1L)
+    val fading = outgoing >= 0 && since in 0L..799L
+    SideEffect {
+        if(flow != null) {
+            flow.cache = cache
+            flow.elapsed = elapsed
+            if(changed) flow.sceneStart = elapsed
+            flow.oldScene = if(fading) outgoing else -1
+        }
+    }
     LaunchedEffect(frame.scene, cache, resumed, motion) {
         if (resumed && motion) {
             delay(900L)
@@ -241,8 +257,15 @@ private class SceneCache(private val resources: android.content.res.Resources) {
             val image = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
             layout(image.width, constraints.maxHeight) { image.placeRelative(0, -top) }
         }.fillMaxSize().testTag("identity-photo")) {
-            Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0),
-                label = "careerScene", modifier = Modifier.fillMaxSize()) { scene -> CareerPhoto(scene, top, cache) }
+            if(flow == null) {
+                Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0),
+                    label = "careerScene", modifier = Modifier.fillMaxSize()) { scene -> CareerPhoto(scene, top, cache) }
+            } else {
+                // Same 800 ms tween on a pausable clock, including a switch halfway through a dissolve.
+                val mix = if(fading) androidx.compose.animation.core.FastOutSlowInEasing.transform(since/800f) else 1f
+                if(fading) Box(Modifier.fillMaxSize().graphicsLayer { alpha=1f-mix }) { CareerPhoto(outgoing,top,cache) }
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha=mix }) { CareerPhoto(frame.scene,top,cache) }
+            }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to shade.copy(alpha = .94f), .42f to shade.copy(alpha = .73f), 1f to shade.copy(alpha = 0f),
                 endY = top + with(density) { 92.dp.toPx() }
@@ -279,18 +302,17 @@ private class SceneCache(private val resources: android.content.res.Resources) {
     }
 }
 
-private val authEpoch = SystemClock.elapsedRealtime()
+internal val authEpoch = SystemClock.elapsedRealtime()
 internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()
 
 @Composable internal fun IdentityPanel(t:DeskLanguage,step:Int,enabled:Boolean,openDocument:(String)->Unit,content:@Composable ColumnScope.()->Unit) {
     val scroll=rememberScrollState()
     val motion=authMotion()
-    val reveal=remember { androidx.compose.animation.core.Animatable(if(motion)0f else 1f) }
+    val turn=formTurn(when(step){-1->10;1->11;2->12;else->null},motion)
     val focus=androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(step) {
         focus.clearFocus(force=true)
         scroll.scrollTo(0)
-        if(motion){reveal.snapTo(0f);reveal.animateTo(1f,tween(320))}
     }
     MaterialTheme(colorScheme=MaterialTheme.colorScheme){
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
@@ -303,11 +325,11 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
             Column(Modifier.widthIn(max=560.dp).fillMaxSize().then(footerScroll)){
                 Column(if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement=Arrangement.spacedBy((-16).dp)){
-                    NativeAuthHero(motion,compact=compact,extend=!short,language=if(t.arabic)"ar" else if(t.english)"en" else "fr")
+                    NativeAuthHero(motion,compact=compact,turn=turn,extend=!short,language=if(t.arabic)"ar" else if(t.english)"en" else "fr")
                     val formScroll = if (short) Modifier else Modifier.weight(1f).verticalScroll(scroll)
-                    Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
+                    Column(Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
-                        .then(formScroll).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        .liquidPanel(turn).then(formScroll).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
                         content()
                     }

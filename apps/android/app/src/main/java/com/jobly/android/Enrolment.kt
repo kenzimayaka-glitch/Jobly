@@ -192,7 +192,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         }
     }
     if(stage==0){
-        EntrySheet(lang,{language?.invoke(it)}){
+        EntrySheet(lang,{language?.invoke(it)},signup=true){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 Text(l("Créer un compte","Create account","إنشاء حساب"),Modifier.weight(1f).semantics{heading()},
                     style=MaterialTheme.typography.titleLarge)
