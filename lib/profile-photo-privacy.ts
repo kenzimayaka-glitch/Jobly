@@ -32,6 +32,15 @@ export async function ownerPhotoUrls(db:SupabaseClient,row:PhotoRow){
  if(!loc)return {url:null,heroUrl:null,visibility,hasPhoto:false,legacy:false};
  await requirePrivatePhotoBucket(db,loc.bucket);
  const r=await db.storage.from(loc.bucket).createSignedUrl(loc.path,60);
- const hero=loc.legacy?null:await db.storage.from(loc.bucket).createSignedUrl(loc.path+".hero.png",60);
- return {url:r.data?.signedUrl??null,heroUrl:hero?.data?.signedUrl??null,visibility,hasPhoto:!!r.data?.signedUrl,legacy:loc.legacy};
+ const url=r.error?null:r.data?.signedUrl??null;
+ // The optional derivative must never invalidate a successfully signed original.
+ // A missing original, owner mismatch or public bucket still fails closed.
+ let heroUrl:string|null=null;
+ if(url&&!loc.legacy){
+  try{
+   const hero=await db.storage.from(loc.bucket).createSignedUrl(loc.path+".hero.png",60);
+   if(!hero.error)heroUrl=hero.data?.signedUrl??null;
+  }catch{ /* The owner can still display the unmodified source. */ }
+ }
+ return {url,heroUrl,visibility,hasPhoto:!!url,legacy:loc.legacy};
 }
