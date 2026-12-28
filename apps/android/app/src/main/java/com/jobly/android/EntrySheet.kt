@@ -105,10 +105,13 @@ internal val frost=Color(0xff101c34)
 @Composable internal fun EntryTitle(label:String){
     Text(label,Modifier.fillMaxWidth().semantics{heading()},fontSize=23.sp,lineHeight=29.sp,fontWeight=FontWeight.Bold)
 }
-@Composable internal fun EntryButton(label:String,tag:String,enabled:Boolean,busy:Boolean,click:()->Unit){
+@Composable internal fun authCtaColors(accent:Color=authAccent(LocalAppearance.current?.profile!="recruiter")) =
+    ButtonDefaults.buttonColors(containerColor=accent,contentColor=frost,
+        disabledContainerColor=accent.copy(alpha=.65f),disabledContentColor=frost)
+
+@Composable internal fun EntryButton(label:String,tag:String,enabled:Boolean,busy:Boolean,accent:Color=AlphaDesign.Canary,click:()->Unit){
     Button(enabled=enabled,onClick=click,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag(tag),
-        shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=frost,
-        disabledContainerColor=AlphaDesign.Canary.copy(alpha=.65f),disabledContentColor=frost)){
+        shape=RoundedCornerShape(15.dp),colors=authCtaColors(accent)){
         if(busy)CircularProgressIndicator(Modifier.size(19.dp),color=frost,strokeWidth=2.dp) else Text(label,fontWeight=FontWeight.Bold)
     }
 }
@@ -212,6 +215,7 @@ internal val frost=Color(0xff101c34)
     }
     EntrySheet(lang,{language(it);issue=""}){
         val landscape=LocalEntryWide.current
+        val accent=authAccent(access.isNotEmpty() || profile!="recruiter")
         val title=when(access){"partner"->l("Connexion partenaire","Partner sign-in","دخول الشريك")
             "institution"->l("Connexion établissement","Institution sign-in","دخول المؤسسة")
             else->l("Connexion","Sign in","تسجيل الدخول")}
@@ -222,7 +226,7 @@ internal val frost=Color(0xff101c34)
                 val active=profile==key
                 Box(Modifier.weight(1f).heightIn(min=48.dp).testTag("role-"+key)
                     .selectable(active,enabled=!busy,role=Role.RadioButton,onClick={profile=key;appearance?.selectProfile(key)})
-                    .padding(4.dp).background(if(active)AlphaDesign.Canary else Color.Transparent,RoundedCornerShape(12.dp))
+                    .padding(4.dp).background(if(active)accent else Color.Transparent,RoundedCornerShape(12.dp))
                     .padding(vertical=9.dp),contentAlignment=Alignment.Center){
                     Text(if(key=="talent")l("Talent","Talent","موهبة") else l("Recruteur","Recruiter","مسؤول توظيف"),
                         color=if(active)frost else LocalContentColor.current,fontWeight=FontWeight.SemiBold,fontSize=14.sp,lineHeight=20.sp)
@@ -260,7 +264,7 @@ internal val frost=Color(0xff101c34)
             }
         }
         if(issue.isNotEmpty())Text(issue,Modifier.fillMaxWidth().testTag("login-error").semantics{liveRegion=LiveRegionMode.Polite;semanticError(issue)},color=MaterialTheme.colorScheme.error)
-        EntryButton(l("Se connecter","Sign in","تسجيل الدخول"),"login-submit",!busy&&login.isNotBlank()&&secret.isNotEmpty(),busy){submit(false)}
+        EntryButton(l("Se connecter","Sign in","تسجيل الدخول"),"login-submit",!busy&&login.isNotBlank()&&secret.isNotEmpty(),busy,accent){submit(false)}
         OutlinedButton(enabled=!busy,onClick={submit(true)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("google-signin"),
             colors=ButtonDefaults.outlinedButtonColors(containerColor=Color.White,contentColor=Color.Black),shape=RoundedCornerShape(15.dp)){
             GoogleBrandMark(Modifier.size(20.dp))

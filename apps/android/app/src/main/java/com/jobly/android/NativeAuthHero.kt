@@ -50,6 +50,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 
+internal fun authAccent(talent:Boolean) = if (talent) AlphaDesign.Canary else Color(0xFFB7D8FF)
+
 internal data class NativeAuthFrame(val scene: Int, val phrase: Int?, val alpha: Float)
 internal object NativeAuthTimeline {
     const val CYCLE_MS = 35000L
@@ -291,7 +293,7 @@ internal class SceneCache(private val resources: android.content.res.Resources) 
                 else -> if (talent) "Chers talents, " else "Chers recruteurs, "
             }
             Text(buildAnnotatedString {
-                withStyle(SpanStyle(color = if (talent) AlphaDesign.Canary else Color(0xFFB7D8FF),
+                withStyle(SpanStyle(color = authAccent(talent),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(lead) }
                 append(copy[index])
             }, modifier = Modifier.align(Alignment.BottomStart).clearAndSetSemantics { }

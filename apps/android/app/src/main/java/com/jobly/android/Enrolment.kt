@@ -235,7 +235,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             val valid=labels.keys.all{!fields[it].isNullOrBlank()} &&
                 fields["phone"].orEmpty().filterNot{it in " -()"}.matches(Regex("[+]?[0-9]{6,15}"))
             if(issue.isNotEmpty())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
-            EntryButton(l("Continuer","Continue","متابعة"),"join-continue",true,false){
+            EntryButton(l("Continuer","Continue","متابعة"),"join-continue",true,false,authAccent(profile!="recruiter")){
                 if(valid&&validEmail){
                     focus.clearFocus(force=true);keyboard?.hide()
                     agreement=TermsReceipt.accepted(t.english);stage=-1
@@ -263,7 +263,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                 }
                 TextButton(onClick={document="/legal/privacy"}){Text(l("Lire la politique de confidentialité","Read privacy policy","سياسة الخصوصية"))}
                 TextButton(onClick={stage=0;agreement=null;consent=false},enabled=!busy){Text(l("Modifier","Edit","تعديل"))}
-                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && agreement!=null && signupEmail(email)!=null,onClick={runTask{
+                Button(colors=authCtaColors(authAccent(profile!="recruiter")),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && agreement!=null && signupEmail(email)!=null,onClick={runTask{
                     checkNotNull(agreement)
                     referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
                     if(google==null){enrollment.start(email);stage=1}else stage=2
@@ -288,7 +288,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                 if (confirmation.isNotEmpty() && confirmation != password)
                     Text(t("Les mots de passe diffèrent.","Passwords do not match."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
-                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
+                Button(colors=authCtaColors(authAccent(profile!="recruiter")),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
                     checkNotNull(agreement)
                     try{enrollment.confirm(otp,password,referral,consent)}finally{otp=""}
                     password="";confirmation="";stage=2
@@ -316,7 +316,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     "Après JB-, utilisez de 2 à 37 caractères (A–Z, 0–9), avec des tirets simples entre les groupes. Exemple JB-ALICE.",
                     "Use 2 to 37 characters after JB- (A–Z, 0–9), with single hyphens between groups. Example JB-ALICE."
                 ))
-                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
+                Button(colors=authCtaColors(authAccent(profile!="recruiter")),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
                     val values=fields.toMap()
                     if(google!=null){
                         val body=JSONObject(values).put("email",email).put("privacyAccepted",true)
@@ -337,7 +337,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             4->{
                 Text(t("Profil enregistré. La vérification de votre compte reste à confirmer.",
                     "Profile saved. Account verification is still pending."))
-                Button(enabled=!busy,modifier=Modifier.testTag("native-signup-readback"),onClick={runTask{
+                Button(colors=authCtaColors(authAccent(profile!="recruiter")),enabled=!busy,modifier=Modifier.testTag("native-signup-readback"),onClick={runTask{
                     account=enrollment.verifyProfile()
                     stage=3
                 }}){Text(t("Vérifier mon profil","Check my profile"))}

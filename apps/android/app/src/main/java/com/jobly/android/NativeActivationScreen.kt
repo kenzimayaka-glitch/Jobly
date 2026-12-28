@@ -261,7 +261,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                                 if(stage=="code" || requested) ProofProgress(code)
                             }
                             if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                            Button(onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },
+                            Button(colors=authCtaColors(),onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("activation-submit-"+stage), enabled = !busy) {
                                 Text(if (busy) t("Veuillez patienter…","Please wait…") else when(stage) { "setup" -> t("Configurer mon compte","Set up my account"); "contact" -> if (requested) t("Confirmer","Confirm") else t("Recevoir le code","Receive code"); else -> t("Continuer","Continue") })
                             }

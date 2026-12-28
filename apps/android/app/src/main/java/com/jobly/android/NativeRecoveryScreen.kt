@@ -258,7 +258,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
         }
         if (message.isNotBlank()) Text(message, Modifier.testTag("recovery-message").semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         if (presentation.enabled && stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("recovery-submit-"+stage),
-            shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=frost)) {
+            shape=RoundedCornerShape(15.dp),colors=authCtaColors()) {
             Text(if (busy) t("Veuillez patienter…","Please wait…") else when (stage) { "verify" -> t("Vérifier","Verify"); "reset" -> t("Enregistrer","Save"); else -> t("Recevoir le code","Receive code") })
         }
     }

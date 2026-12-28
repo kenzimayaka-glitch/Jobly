@@ -1,4 +1,4 @@
-name: Jobly • Morphing du formulaire 13 → 14
+name: Jobly • Accents Talent et Recruteur · 15
 on:
   push:
     branches: [qa/jobly-liquid-014-a00b]
@@ -29,11 +29,7 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
-          git fetch --depth 1 origin a00b6254c39051711cb82faa8ebbf2f962eeaa94
-          git worktree add --detach "$RUNNER_TEMP/baseline" a00b6254c39051711cb82faa8ebbf2f962eeaa94
-          cp apps/android/app/src/androidTest/java/com/jobly/android/LiquidTest.kt "$RUNNER_TEMP/baseline/apps/android/app/src/androidTest/java/com/jobly/android/"
-          sed -i '/@Composable private fun timedDesk/,/^    }/c\    @Composable private fun timedDesk(content:@Composable ()->Unit){content()}' "$RUNNER_TEMP/baseline/apps/android/app/src/androidTest/java/com/jobly/android/LiquidTest.kt"
-          for kind in current baseline; do
+          for kind in current; do
             p="$GITHUB_WORKSPACE"
             if [[ "$kind" == baseline ]]; then p="$RUNNER_TEMP/baseline"; fi
             # Deny networking in the two ephemeral debug builds, independently of emulator radio state.
@@ -55,28 +51,13 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/release/liquid14.sh
+          script: bash scripts/release/accent15.sh
 
-      - name: Séquence sans son, horloge Compose 32 ms
-        if: always() && hashFiles('frLin00.jpg') != ''
-        run: |
-          python3 - <<'PY'
-          from PIL import Image
-          import glob
-          frames=[Image.open(p) for p in sorted(glob.glob('frL*.jpg')) if p!='frL.jpg']
-          frames[0].save("Jobly.gif",save_all=True,append_images=frames[1:],duration=[650 if i%18==0 else 32 for i in range(len(frames))],loop=0)
-          for name in ["recfr","recen","recar"]:
-              frames=[Image.open(p).resize((360,720)) for side in ("Launch","Back","Verify","Reset","Done","Exit") for p in sorted(glob.glob("current/"+name+side+"*.png"))]
-              if frames:frames[0].save(name+".gif",save_all=True,append_images=frames[1:],duration=[210 if i%4!=3 else 650 for i in range(len(frames))],loop=0)
-          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('before.jpg') != ''
+        if: always() && hashFiles('accents/*.png') != ''
         with:
-          name: Jobly-14-API${{ matrix.api }}
-          path: |
-            *.gif
-            *.jpg
-            current/timing.txt
+          name: Jobly-15-API${{ matrix.api }}
+          path: accents/*.png
           retention-days: 15
 
-# Jobly · tracer uniquement la surface liquide sans transformer le calque des contrôles
+# Jobly · appliquer les deux couleurs des accroches aux actions d’authentification selon le profil mémorisé (15)
