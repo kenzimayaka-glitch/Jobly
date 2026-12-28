@@ -59,7 +59,7 @@ kind=current
   run(){
     timeout 130 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
     echo "CASE $kind $1"
-    grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|JiaUltraTest.kt:|TalentHomeStatesTest.kt:|TalentMetricsTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
+    grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|TalentProofTest.kt:|JiaUltraTest.kt:|TalentHomeStatesTest.kt:|TalentMetricsTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
     grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
   }
   failed=${failed:-0}
@@ -71,6 +71,25 @@ kind=current
   done
   adb shell settings put global animator_duration_scale 1
   run connected JiaUltraTest
+  adb logcat -d -s JiaQa:I Filament:W | grep -E 'JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
+  adb shell run-as "$pkg" rm -f files/bench.glb files/voice.json
+  run offlineSubject TalentProofTest
+  for m in light night rtl; do run "$m" TalentProofTest; done
+  mkdir -p renders
+  adb exec-out run-as "$pkg" tar cf - files/proof > "$RUNNER_TEMP/home.tar"
+  tar xf "$RUNNER_TEMP/home.tar" --strip-components=2 -C renders
+  python3 - <<'PY'
+from PIL import Image
+from pathlib import Path
+import base64
+p=Path('renders')
+for name in ['en','ar','fr-absent']:
+    if not (p/(name+'.png')).exists():continue
+    path=p/(name+'.jpg')
+    Image.open(p/(name+'.png')).convert('RGB').resize((320,640)).save(path, quality=91)
+    b=base64.b64encode(path.read_bytes()).decode()
+    for i in range(0,len(b),2100):print("REVIEW-"+name,b[i:i+2100])
+PY
   adb logcat -d -s JiaQa:I Filament:W | grep -E 'JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
   adb shell run-as "$pkg" rm -f files/bench.glb files/voice.json
   adb shell settings put global animator_duration_scale 0

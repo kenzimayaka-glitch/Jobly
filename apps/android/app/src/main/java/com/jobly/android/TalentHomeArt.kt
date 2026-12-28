@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,7 @@ import kotlinx.coroutines.withContext
         }
     }
     Box(modifier) {
-        image?.let { Image(it,null,Modifier.matchParentSize(),contentScale=ContentScale.Crop,alignment=Alignment.TopStart) }
+        image?.let { Image(it,null,Modifier.matchParentSize().testTag("talent-scene-ready"),contentScale=ContentScale.Crop,alignment=Alignment.TopStart) }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
             0f to Color.Transparent,.35f to Color.Transparent,1f to AlphaDesign.DarkSurface)))
     }

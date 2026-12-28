@@ -67,7 +67,6 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             viewer=model
             model.cameraFocalLength=36f
             model.view.setShadowingEnabled(false)
-            model.view.setFrustumCullingEnabled(false)
             model.loadModelGlb(data)
 
             val asset=checkNotNull(model.asset)
@@ -76,6 +75,11 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             if(BuildConfig.DEBUG)android.util.Log.i("JiaQa","JIA_VIEW ${width}x$height center=${asset.boundingBox.center.toList()} extent=${asset.boundingBox.halfExtent.toList()}")
             val tm=model.engine.transformManager
             val rm=model.engine.renderableManager
+            // The deformation of a skinned bust can exceed a mesh's static bounds.
+            for(entity in asset.entities){
+                val instance=rm.getInstance(entity)
+                if(instance!=0)rm.setCulling(instance,false)
+            }
             for(n in listOf("JIA_HEAD","JIA_SHOULDER_L","JIA_SHOULDER_R","JIA_ELBOW_L","JIA_ELBOW_R","JIA_INDEX_L","JIA_INDEX_R")){
                 val id=tm.getInstance(asset.getFirstEntityByName(n))
                 check(id!=0)

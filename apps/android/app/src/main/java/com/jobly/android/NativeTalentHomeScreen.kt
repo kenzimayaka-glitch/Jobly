@@ -99,7 +99,9 @@ internal object NativeTalentHomeContract {
     LaunchedEffect(data.portrait,canMove){if(canMove&&data.portrait!=null&&reveal.value<1f)reveal.animateTo(1f,tween(950))else reveal.snapTo(1f)}
     val density=LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
-    BoxWithConstraints(modifier.fillMaxSize()){
+    Surface(modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,
+        contentColor=MaterialTheme.colorScheme.onBackground){
+    BoxWithConstraints(Modifier.fillMaxSize()){
     val narrowScreen=maxWidth<340.dp
     val wide=maxWidth>=720.dp && maxHeight>=420.dp
     val compact=maxWidth<380.dp || density.fontScale>=1.5f
@@ -161,7 +163,7 @@ internal object NativeTalentHomeContract {
                 val heroText: @Composable (Modifier)->Unit = { slot ->
                     CompositionLocalProvider(LocalLayoutDirection provides if(lang=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr){
                     Column(slot,verticalArrangement=Arrangement.spacedBy(8.dp)){
-                        Text(copy("Bonjour","Welcome")+if(data.firstName.isBlank()) " !" else ", "+data.firstName+" !",
+                        Text(copy("Bonjour","Welcome")+if(data.firstName.isBlank()) " !" else if(lang=="ar") "، \u2068"+data.firstName+"\u2069!" else ", "+data.firstName+if(lang=="en")"!" else " !",
                             Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium,color=Color.White)
                         Button(onClick=onExplore,modifier=Modifier.heightIn(min=48.dp).testTag("talent-explore"),
                             contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp),
@@ -358,6 +360,7 @@ internal object NativeTalentHomeContract {
     }
     }
     }
+    }
 }
 @Composable private fun TalentTabLabel(name:String,lang:String){
     val full=NativeTalentCopy.text(name,lang)
@@ -366,8 +369,8 @@ internal object NativeTalentHomeContract {
     val scale=LocalDensity.current.fontScale
     val fits=(if(width>=720) 88f else (width-24f)/5f-8f)>=84f*scale
     val visible=if(scale>=1.5f && !fits)when(name){
-        "Accueil"->when(lang){"fr"->"Début";"en"->"Home";else->full}
-        "Emplois"->when(lang){"fr","en"->"Jobs";else->full}
+        "Accueil"->when(lang){"fr"->"Début";"en"->"Home";"ar"->"بيت";else->full}
+        "Emplois"->when(lang){"fr","en"->"Jobs";"ar"->"عمل";else->full}
         "Candidatures"->when(lang){"fr"->"Suivi";"en"->"Track";"ar"->"تتبّع";"sw"->"Hali";else->"Estado"}
         "Carrière"->when(lang){"ar"->"مهنتي";"sw"->"Kazi";else->"Pro"}
         else->full

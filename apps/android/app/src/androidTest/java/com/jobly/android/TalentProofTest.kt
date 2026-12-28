@@ -64,7 +64,7 @@ class TalentProofTest {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,scale),
                     androidx.compose.ui.platform.LocalLayoutDirection provides if(lang=="ar")androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr){
                     AlphaDesignTheme(if(dark)"dark" else "light",motion=animate){
-                        NativeTalentHomeScreen(data.value,lang,{},{},{},motion=animate)
+                        NativeTalentHomeScreen(data.value,lang,{},{},{},modifier=Modifier.safeDrawingPadding().imePadding(),motion=animate)
                     }
                 }
             }
@@ -90,11 +90,32 @@ class TalentProofTest {
         }
         ui.runOnIdle{data.value=data.value.copy(portrait=null,cutout=false)}
         ui.waitForIdle()
+        ui.waitUntil(15000){ui.onAllNodesWithTag("talent-scene-ready",useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
         save(lang+"-absent")
     }
     @Test fun light()=portrait("fr",false,1f,true)
     @Test fun night()=portrait("en",true,1f,false)
     @Test fun rtl()=portrait("ar",true,2f,false)
+    @Test fun offlineSubject(){
+        val raw=ctx.assets.open("sample.png").use{android.graphics.BitmapFactory.decodeStream(it)!!}
+        val w=480
+        val h=w*raw.height/raw.width
+        val input=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas=android.graphics.Canvas(input)
+        canvas.drawColor(0xffe4e7ed.toInt())
+        canvas.drawBitmap(raw,null,android.graphics.Rect(0,0,w,h),android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val start=android.os.SystemClock.elapsedRealtime()
+        val mask=checkNotNull(runBlocking{localSubject(input)})
+        val duration=android.os.SystemClock.elapsedRealtime()-start
+        var kept=0;var transparent=0
+        for(y in 0 until h step 3)for(x in 0 until w step 3){
+            val pixel=mask.getPixel(x,y)
+            if(pixel ushr 24==255){kept++;check(pixel==input.getPixel(x,y))}
+            if(pixel ushr 24==0)transparent++
+        }
+        check(kept>1000 && transparent>1000)
+        android.util.Log.i("JiaQa","JIA_MASK ms=$duration kept=$kept transparent=$transparent")
+    }
     @Test fun offers(){
         val fake=ReadOnly("talent")
         val session=JoblySession(fake)
