@@ -101,7 +101,12 @@ class Auth12Test {
         val bmp=ui.onRoot().captureToImage().asAndroidBitmap()
         val copy=Bitmap.createScaledBitmap(bmp,360,360*bmp.height/bmp.width,true)
         val ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-        ctx.openFileOutput(name+".jpg",0).use{check(copy.compress(Bitmap.CompressFormat.JPEG,87,it))}
+        val out=java.io.ByteArrayOutputStream()
+        check(copy.compress(Bitmap.CompressFormat.JPEG,87,out))
+        val runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP).chunked(2200).forEach{
+            runner.sendStatus(2,android.os.Bundle().apply{putString("image","SCREEN-"+name+" "+it)})
+        }
     }
     @Test fun screens(){
         lateinit var prefs:IdentityAppearance

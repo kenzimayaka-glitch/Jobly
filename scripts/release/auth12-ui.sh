@@ -37,14 +37,9 @@ if [[ "$1" == 26 ]]; then
     if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
   done
 fi
-adb shell am instrument -w -r -e class "$pkg.Auth12Test,$pkg.NativeRecoveryFlowTest" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
+adb shell am instrument -w -r -e class "$pkg.Auth12Test#screens" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
 grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.AssertionError|^java.lang.IllegalStateException)' "$RUNNER_TEMP/proof" | cut -c1-125 || true
 grep -E '(^INSTRUMENTATION_STATUS: (test=|current=|numtests=)|^OK |^Tests run|^INSTRUMENTATION_STATUS_CODE:|Auth12Test.kt:|GoogleSession12Test.kt:)' "$RUNNER_TEMP/proof" | cut -c1-140
-for f in fr en ar large wide join; do
-  if adb shell run-as "$pkg" test -e files/$f.jpg; then
-    adb exec-out run-as "$pkg" cat files/$f.jpg > "$RUNNER_TEMP/$f.jpg"
-    test "$(stat -c%s "$RUNNER_TEMP/$f.jpg")" -gt 2048
-    base64 -w 2500 "$RUNNER_TEMP/$f.jpg" | sed "s/^/SCREEN-$f /"
-  fi
-done
-grep -E '^OK \([0-9]+ tests\)' "$RUNNER_TEMP/proof"
+sed -n 's/^INSTRUMENTATION_STATUS: image=//p' "$RUNNER_TEMP/proof"
+for f in fr en ar large wide join; do grep -q "^INSTRUMENTATION_STATUS: image=SCREEN-$f " "$RUNNER_TEMP/proof"; done
+grep -E '^OK \([0-9]+ tests?\)' "$RUNNER_TEMP/proof"

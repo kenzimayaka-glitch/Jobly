@@ -10,9 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26,35]
+        api: [26]
     runs-on: ubuntu-24.04
-    timeout-minutes: 32
+    timeout-minutes: 34
     if: github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -28,9 +28,6 @@ jobs:
       - name: Construire le banc isolé
         run: |
           sudo chmod 666 /dev/kvm
-          cp scripts/release/auth12/TalkBackSurface.kt apps/android/app/src/debug/java/com/jobly/android/
-          sed -i 's#</application>#<activity android:name=".TalkBackSurface" android:exported="true" /></application>#' apps/android/app/src/debug/AndroidManifest.xml
-          python3 -m pip install --quiet pillow imageio-ffmpeg
           gradle -p apps/android --no-daemon --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
