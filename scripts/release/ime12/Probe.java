@@ -249,7 +249,7 @@ public class Probe extends Instrumentation {
             s.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             ui.setServiceInfo(s);
             sleep(700);
-            where="cold-start-after-touch";
+            where="touch/login/open";
             note("after instrumentation keyboard="+ime()+" focus="+(focused()!=null));
             setInTouchMode(true);
             sleep(800);
@@ -267,7 +267,7 @@ public class Probe extends Instrumentation {
             field(0,false);
             field(1,true);
             require(completed==2 && touched==2 && failures==0,"two functional fields");
-            out.putString("probe","PASS cold launch touch 26");
+            out.putString("probe","PASS cold launch touch");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             try{markers();}catch(Throwable ignore){} String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();

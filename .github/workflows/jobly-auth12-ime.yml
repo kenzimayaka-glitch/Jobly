@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   ime:
-    if: github.run_attempt == 1 && github.event.before == 'ce03e6ee37a1db760e310e878c095bd62eda1ea8' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
+    if: github.run_attempt == 1 && github.event.before == '9179678d800708c901752fc76283850659558eb0' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
     runs-on: ubuntu-24.04
     timeout-minutes: 19
     strategy:
@@ -16,6 +16,8 @@ jobs:
         include:
           - api: 26
             arch: x86
+          - api: 35
+            arch: x86_64
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
