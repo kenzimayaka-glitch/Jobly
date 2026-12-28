@@ -119,6 +119,10 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             val profile=read(Desk.PROFILE)?:run{model=model.copy(portraitLoading=false,portraitFailed=true);return@launch}
             model=model.copy(completion=talentProfileCompletion(profile))
             val user=profile.optJSONObject("user")?:run{model=model.copy(portraitLoading=false,portraitFailed=true);return@launch}
+            if(user.optBoolean("profilePhotoLegacy")){
+                model=model.copy(portrait=null,cutout=false,portraitLoading=false,portraitFailed=false)
+                return@launch
+            }
             for(name in listOf("heroPhotoUrl","profilePhotoUrl")){
                 val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}
                 if(image!=null){
@@ -130,7 +134,7 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
                 }
             }
             model=model.copy(portrait=null,cutout=false,portraitLoading=false,portraitFailed=
-                listOf("heroPhotoUrl","profilePhotoUrl").any{user.field(it).isNotBlank()})
+                user.optBoolean("profilePhotoUnavailable") || listOf("heroPhotoUrl","profilePhotoUrl").any{user.field(it).isNotBlank()})
         }
     }
     fun browseJobs(query:String){

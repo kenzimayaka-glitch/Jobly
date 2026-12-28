@@ -196,6 +196,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
     val feed=remember(session.owner){JobFeedOptions()}
+    val marketState=remember(session.owner){mutableStateOf(TalentRegion())}
     val selectedField=LocalSelectedField.current
     if(selectedField!=null){
         BackHandler{selectedField.cancel()}
@@ -303,7 +304,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()){
                 Column(Modifier.fillMaxSize()){
                     if(page==home)DeskHome(session,t,routes,open)
-                    else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed){
+                    else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed,LocalTalentRegion provides marketState){
                         DeskContent(session,t,page,open){logout(true)}
                     }
                     }
@@ -431,11 +432,14 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
     val talent=session.role=="talent" && !session.institutionOnly
     var jobLinkVisible by remember(page){mutableStateOf(false)}
+    var pageTools by remember(page){mutableStateOf(false)}
     var revision by remember{mutableIntStateOf(0)}
     val sessionOwner=session.owner
     val saved=session.positions[page]
     var number by remember{mutableIntStateOf(saved?.first?:1)}
     val feed=LocalJobFeed.current
+    val marketState=LocalTalentRegion.current?:remember(sessionOwner){mutableStateOf(TalentRegion())}
+    val market=if(page==Desk.JOBS)marketState.value else TalentRegion()
     var talentSearch by remember{mutableStateOf(when(page){Desk.JOBS->feed.term;Desk.PEOPLE->session.appliedPeopleSearch;else->""})}
     var talentInput by remember{mutableStateOf(when(page){Desk.JOBS->feed.term;Desk.PEOPLE->session.appliedPeopleSearch;else->""})}
     var query by remember{mutableStateOf(saved?.second.orEmpty())}
@@ -484,11 +488,28 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             }
         }
     }
-    LaunchedEffect(session,page,revision,number){
+    fun changeMarket(next:TalentRegion){
+        if(page!=Desk.JOBS || market==next)return
+        marketState.value=next
+        number=1
+        query=""
+        filter=""
+        failure=null
+        rows=emptyList()
+        data=null
+        revision++
+    }
+    LaunchedEffect(session,page,revision,number,market){
         data=null
         failure=null
         try{
-            val reply=session.readDesk(page,number,talentSearch)
+            val reply=if(page==Desk.JOBS)session.readDesk(page,number,talentSearch,market.scope,market.countries)
+                else session.readDesk(page,number,talentSearch)
+            if(page==Desk.JOBS && number>1 && reply.optInt("totalAvailable",0)>0 &&
+                reply.optJSONArray("jobs")?.length()==0 && query.isBlank() && filter.isBlank()){
+                number=1
+                return@LaunchedEffect
+            }
             rows=records(page,reply)
             data=reply
         }catch(e:CancellationException){throw e}
@@ -509,6 +530,12 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     if((row!=null || creating)&&page!=Desk.NEW)BackHandler{if(!saving)close()}
     if(current==null){
         if(talent){
+            if(page==Desk.JOBS && failure!=null && market.scope!="local"){
+                TextButton(modifier=Modifier.padding(horizontal=alphaContentGutter()).testTag("market-return-local"),
+                    onClick={changeMarket(TalentRegion())}){
+                    Text(t.talentText("Revenir aux offres de mon pays","Return to jobs in my country","العودة إلى وظائف بلدي"))
+                }
+            }
             TalentReadState(page,t,failure,
                 cached=Desk.OFFLINE in Desk.allowed(session.role) && session.recent.keys.any{it in Desk.allowed(session.role)},
                 offline={open(Desk.OFFLINE)},retry={if(failure!=null){failure=null;revision++}})
@@ -584,6 +611,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
         }
         if(page==Desk.JOBS)item{
+            TalentRegionPicker(t,market,::changeMarket)
             if(!talent || jobLinkVisible)OfferLink(t){selected=it}
             OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,
                 label={Text(t.talentText("Poste ou entreprise sur toutes les pages","Job or company across all pages","الوظيفة أو الشركة في كل الصفحات"))})
@@ -607,6 +635,12 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(searchable){
             item{
+                if(page==Desk.JOBS && !pageTools && query.isBlank() && filter.isBlank()){
+                    TextButton(onClick={pageTools=true},modifier=Modifier.testTag("job-page-filter")){
+                        Text(t.talentText("Filtrer cette page","Filter this page","تصفية الصفحة"))
+                    }
+                    return@item
+                }
                 OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth().keepFieldVisible(),label={
                     Text(if(talent)t.talentText("Rechercher dans la liste","Search this list","البحث في القائمة") else t("Rechercher dans la liste","Search this list"))
                 },singleLine=true)
@@ -1073,7 +1107,9 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             listOf("INTERESTED" to t("Ce poste m’intéresse","Interested"),"NOT_RELEVANT" to t("Ce poste ne me convient pas","Not relevant"),"APPLIED" to t("J’ai déjà postulé","Already applied")).forEach{(value,label)->
                 OutlinedButton(enabled=!busy,onClick={write{
                     val payload=JSONObject().put("feedback",value).put("jobId",localId(r.getString("id"))).put("source","discovery")
-                    check(session.call("/opportunities","POST",payload).getBoolean("ok"))
+                    val accepted=session.call("/opportunities","POST",payload)
+                    check(accepted.getBoolean("ok") && accepted.field("jobId")==payload.getString("jobId")
+                        && accepted.field("feedback")==value)
                 }}){Text(label)}
             }
         }

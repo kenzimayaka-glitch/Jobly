@@ -51,4 +51,23 @@ class TalentOfferPresentationTest {
         ui.onNodeWithTag("offer-source").assertIsNotEnabled()
         ui.onNodeWithTag("desk-apply").assertDoesNotExist()
     }
+
+    @Test fun countryChoicesAreExplicitAndReversible(){
+        val selection=androidx.compose.runtime.mutableStateOf(TalentRegion())
+        ui.setContent{AlphaDesignTheme("dark",false){
+            Column{TalentRegionPicker(DeskLanguage(false),selection.value){selection.value=it}}
+        }}
+        ui.onNodeWithTag("market-africa").performClick()
+        ui.runOnIdle{assertEquals("africa",selection.value.scope)}
+        ui.onNodeWithTag("market-countries").performClick()
+        ui.onNodeWithTag("market-apply").assertIsNotEnabled()
+        for(code in listOf("CM","SN")){
+            ui.onNodeWithTag("market-search").performTextReplacement(code)
+            ui.onNodeWithTag("market-country-"+code).performScrollTo().performClick()
+        }
+        ui.onNodeWithTag("market-apply").assertIsEnabled().performClick()
+        ui.runOnIdle{assertEquals(TalentRegion("countries",listOf("CM","SN")),selection.value)}
+        ui.onNodeWithTag("market-local").performClick()
+        ui.runOnIdle{assertEquals(TalentRegion(),selection.value)}
+    }
 }
