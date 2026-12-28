@@ -79,4 +79,4 @@ jobs:
             current/timing.txt
           retention-days: 15
 
-# Jobly · calque de formulaire persistant et mesure de la reprise à la frontière de scène
+# Jobly · tracer uniquement la surface liquide sans transformer le calque des contrôles

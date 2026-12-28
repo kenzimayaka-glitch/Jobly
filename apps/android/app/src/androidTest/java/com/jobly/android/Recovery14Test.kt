@@ -44,6 +44,7 @@ class Recovery14Test {
 
     private fun exercise(lang:String,scale:Float) {
         check(!BuildConfig.JOBLY_PRODUCTION_ORIGIN && authMotion())
+        if(android.os.Build.VERSION.SDK_INT==26) InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         var page by mutableStateOf(false)
         var now=authEpoch+4990L
         val flow=FormFlow { now }
@@ -144,6 +145,8 @@ class Recovery14Test {
             now+=10L
             ui.mainClock.advanceTimeBy(96)
             repeat(9){now+=100L;ui.mainClock.advanceTimeBy(128)}
+            // At 5.8 s the dissolve ends. Let the original low-frequency caption ticker wake up.
+            ui.mainClock.advanceTimeBy(1648)
             assertEquals(5900L,flow.elapsed)
             frame("resumed"+lang)
         }finally{ui.mainClock.autoAdvance=true}

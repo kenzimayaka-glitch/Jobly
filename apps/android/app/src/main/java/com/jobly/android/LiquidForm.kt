@@ -12,8 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
@@ -74,7 +72,7 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
 @Composable internal fun Modifier.liquidPanel(turn: FormTurn): Modifier {
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val blue = AlphaDesign.BrandBlue
-    // Keep the same layer order at rest, so ending the turn cannot invalidate the overlapping hero.
+    // Keep the same draw node at rest. Transform only the path, never the text or the photo.
     return pointerInput(turn) {
         if(!turn.running) return@pointerInput
         awaitPointerEventScope {
@@ -114,11 +112,5 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
                 }
             }
         }
-    }.graphicsLayer {
-        // Reuse the controls' display list. A small compression settles as the front passes.
-        val p = if(turn.running) turn.progress.value else 1f
-        val swell = 4f * p * (1f-p)
-        scaleX = 1f - .018f * swell
-        translationY = 3.dp.toPx() * (1f-p)
     }
 }
