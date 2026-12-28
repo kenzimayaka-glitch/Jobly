@@ -264,3 +264,67 @@ internal fun remoteMarketMatches(local:String,job:JSONObject)=local in remoteMar
         }
     }
 }
+
+
+/** Feed excerpts are separate from local vacancies, scores and applications. */
+internal fun partnerLink(local:String,x:JSONObject):URI? {
+    if(!remoteMarketMatches(local,x) || x.field("sourcePlatform")!="RemoWork" ||
+        x.field("remoteMode")!="REMOTE" || x.optBoolean("applicationReady",true) ||
+        !x.field("sourceKey").matches(Regex("[0-9a-f]{64}")) ||
+        x.field("title").isBlank() || x.field("description").isBlank())return null
+    val href=x.field("sourceUrl")
+    if(!Regex("""https://remowork\.life/jobs/[A-Za-z0-9_-]{1,128}(?:/[A-Za-z0-9_%-]{1,360})?/?(?:\?[A-Za-z0-9_=&%-]{1,200})?""").matches(href) ||
+        Regex("""(?i)%(?![0-9a-f]{2})|%(?:2f|5c|0d|0a|2e|00|25)""").containsMatchIn(href))return null
+    return offerSource(href)
+}
+@Composable internal fun PartnerFeed(session:JoblySession,t:DeskLanguage,local:String,rows:org.json.JSONArray){
+    if(session.role!="talent" || session.institutionOnly || local !in remoteMarkets)return
+    val offers=remember(rows,local,session.owner){
+        (0 until minOf(rows.length(),100)).mapNotNull{i->
+            val record=rows.optJSONObject(i)?:return@mapNotNull null
+            val uri=partnerLink(local,record)?:return@mapNotNull null
+            val end=joblyDeadline(record.field("validUntil"))?:return@mapNotNull null
+            Triple(record,uri,end)
+        }.distinctBy{it.first.field("sourceKey")}
+    }
+    if(offers.isEmpty())return
+    var open by remember(rows,local,session.owner){mutableStateOf(false)}
+    var detail by remember(rows,local,session.owner){mutableStateOf(false)}
+    var pos by remember(rows,local,session.owner){mutableIntStateOf(0)}
+    val (record,link,end)=offers[pos]
+    if(session.deadlineClosed(end,t))return
+    androidx.activity.compose.BackHandler(enabled=open){if(detail)detail=false else open=false}
+    val country=java.util.Locale("",local).getDisplayCountry(java.util.Locale(if(t.arabic)"ar" else if(t.english)"en" else "fr"))
+    OutlinedCard(Modifier.fillMaxWidth().testTag("partner-feed")){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("RemoWork · "+country,style=MaterialTheme.typography.labelLarge,modifier=Modifier.semantics{heading()})
+            TextButton(onClick={open=!open;detail=false},modifier=Modifier.testTag("partner-open").semantics{
+                stateDescription=if(open)t.talentText("Développé","Expanded","مفتوح") else t.talentText("Réduit","Collapsed","مغلق")
+            }){
+                Text(if(open)t.talentText("Masquer les offres à distance","Hide remote listings","إخفاء الوظائف عن بُعد")
+                     else t.talentText("Explorer le télétravail","Explore remote work","استكشاف العمل عن بُعد")+" · "+offers.size)
+            }
+            if(open){
+                Text(offerText(record.field("title")),style=MaterialTheme.typography.titleLarge,
+                    modifier=Modifier.testTag("partner-title").semantics{liveRegion=LiveRegionMode.Polite})
+                if(detail){
+                    Text(offerText(record.field("description")),modifier=Modifier.testTag("partner-description"))
+                    SourceVisit(link,t,false){session.role=="talent" && !session.institutionOnly && session.serverTime.before(end)}
+                }
+                TextButton(onClick={detail=!detail},modifier=Modifier.testTag("partner-detail")){
+                    Text(if(detail)t.talentText("Réduire la fiche","Collapse details","طي التفاصيل")
+                        else t.talentText("Voir le poste","View role","عرض الوظيفة"))
+                }
+                if(offers.size>1){
+                    Text((pos+1).toString()+" / "+offers.size)
+                    Row(Modifier.fillMaxWidth()){
+                        TextButton(enabled=pos>0,onClick={detail=false;pos--},modifier=Modifier.weight(1f).testTag("partner-prev")){
+                            Text(t.talentText("Précédent","Previous","السابق"))}
+                        TextButton(enabled=pos<offers.lastIndex,onClick={detail=false;pos++},modifier=Modifier.weight(1f).testTag("partner-next")){
+                            Text(t.talentText("Suivant","Next","التالي"))}
+                    }
+                }
+            }
+        }
+    }
+}

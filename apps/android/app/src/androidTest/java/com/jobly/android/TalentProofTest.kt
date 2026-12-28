@@ -46,8 +46,11 @@ class TalentProofTest {
             requests.add(path)
             if(path.startsWith("/jobs")){
                 if(preview?.has("validUntil")==true){
-                    if(!path.contains("remoteCard=af1"))return JSONObject("""{"jobs":[],"page":1,"count":0,"totalAvailable":0}""")
-                    return JSONObject().put("jobs",org.json.JSONArray()).put("remoteCM",preview)
+                    if(!path.contains("remoteCard=af2"))return JSONObject("""{"jobs":[],"page":1,"count":0,"totalAvailable":0}""")
+                    return JSONObject().put("jobs",org.json.JSONArray()).apply{
+                        if(preview.has("partnerOffers"))put("partnerOffers",preview.getJSONArray("partnerOffers"))
+                        else put("remoteCM",preview)
+                    }
                         .put("market",JSONObject().put("countryCode",preview.getString("countryCode")).put("scope","local")).put("totalAvailable",0)
                         .put("count",0).put("page",1).put("limit",20).put("hasMore",false)
                 }
@@ -174,6 +177,41 @@ class TalentProofTest {
         check(session.role=="talent")
     }
 
+    @Test fun partnerFeed(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val payload=JSONObject(java.io.File(context.filesDir,"market.json").readText())
+        val offers=payload.getJSONArray("partnerOffers")
+        check(offers.length()>=1)
+        val first=offers.getJSONObject(0)
+        check(partnerLink("CM",first)!=null && partnerLink("KE",first)==null)
+        check(partnerLink("CM",JSONObject(first.toString()).put("sourceUrl","https://remowork.life.invalid/jobs/12345"))==null)
+        check(partnerLink("CM",JSONObject(first.toString()).put("applicationReady",true))==null)
+        val fake=ReadOnly("talent",preview=payload)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        val tick=session.serverTime.tick()
+        check(session.serverTime.observe(tick,tick,payload.getLong("observed"),null,"no-store",null))
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
+        ui.waitUntil(15000){ui.onAllNodesWithTag("partner-open").fetchSemanticsNodes().isNotEmpty()}
+        val before=fake.requests.toList()
+        check(before.any{it.contains("remoteCard=af2")})
+        ui.onNodeWithTag("partner-open").performScrollTo().performClick()
+        ui.onNodeWithTag("partner-title").performScrollTo().assertIsDisplayed().assertTextEquals(offerText(first.getString("title")))
+        ui.onNodeWithTag("partner-detail").performScrollTo().performClick()
+        ui.onNodeWithTag("partner-description").performScrollTo().assertIsDisplayed().assertTextEquals(offerText(first.getString("description")))
+        ui.onNodeWithTag("offer-source").performScrollTo().performClick()
+        ui.onNodeWithText("Annuler").performClick()
+        if(offers.length()>1){
+            ui.onNodeWithTag("partner-next").performScrollTo().performClick()
+            ui.onNodeWithTag("partner-description").assertDoesNotExist()
+            ui.onNodeWithTag("partner-title").assertTextEquals(offerText(offers.getJSONObject(1).getString("title")))
+            ui.onNodeWithTag("partner-prev").performScrollTo().performClick()
+            ui.onNodeWithTag("partner-title").assertTextEquals(offerText(first.getString("title")))
+        }
+        ui.onNodeWithTag("partner-open").performScrollTo().performClick()
+        check(fake.requests.toList()==before)
+    }
     @Test fun remoteCard(){
         for(code in "AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RW SC SD SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW".split(" ")){
             val record=JSONObject().put("countryCode",code)
@@ -191,7 +229,7 @@ class TalentProofTest {
         ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
         ui.waitUntil(15000){ui.onAllNodesWithTag("cm-remote").fetchSemanticsNodes().isNotEmpty()}
         val before=fake.requests.toList()
-        check(before.any{it.contains("remoteCard=af1")})
+        check(before.any{it.contains("remoteCard=af2")})
         ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed().performClick()
         ui.onNodeWithText("Annuler").performClick()
         ui.onNodeWithTag("cm-detail").performScrollTo().performClick()

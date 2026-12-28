@@ -622,6 +622,11 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
         }
         if(page==Desk.JOBS && talent && number==1 && market.scope=="local" && talentSearch.isBlank() && query.isBlank() && filter.isBlank()){
+            val partnerRows=current.optJSONArray("partnerOffers")
+            if(partnerRows!=null && partnerRows.length() in 1..100){
+                val country=current.optJSONObject("market")?.field("countryCode").orEmpty()
+                item(key="partner-feed-"+country){PartnerFeed(session,t,country,partnerRows)}
+            }
             current.optJSONObject("remoteCM")?.let{card->
                 val local=current.optJSONObject("market")?.field("countryCode").orEmpty()
                 if(remoteMarketMatches(local,card))item(key="remote-card"){RemoteOfferCard(session,t,card)}
