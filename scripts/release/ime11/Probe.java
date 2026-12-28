@@ -1,0 +1,203 @@
+package org.jobly.imeprobe;
+
+import android.app.*;
+import android.os.*;
+import android.graphics.*;
+import android.view.*;
+import android.view.accessibility.*;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import java.util.*;
+
+public class Probe extends Instrumentation {
+    static final String PKG="com.jobly.android";
+    UiAutomation ui;
+    String where="begin";
+    int completed=0;
+    public void onCreate(Bundle b){super.onCreate(b);start();}
+    void note(String msg){
+        Bundle b=new Bundle(); b.putString("probe",msg);sendStatus(0,b);
+    }
+    void require(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+    void sleep(long n){SystemClock.sleep(n);}
+    Rect box(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
+    void walk(AccessibilityNodeInfo n,List<AccessibilityNodeInfo> nodes){
+        if(n==null)return;
+        nodes.add(n);
+        for(int i=0;i<n.getChildCount();i++)walk(n.getChild(i),nodes);
+    }
+    List<AccessibilityNodeInfo> tree(){
+        List<AccessibilityNodeInfo> nodes=new ArrayList<>();
+        AccessibilityNodeInfo n=ui.getRootInActiveWindow();
+        if(n!=null && PKG.contentEquals(String.valueOf(n.getPackageName())))walk(n,nodes);
+        return nodes;
+    }
+    AccessibilityNodeInfo find(String label){
+        for(AccessibilityNodeInfo n:tree()){
+            if(label.equals(String.valueOf(n.getText()))||label.equals(String.valueOf(n.getContentDescription())))return n;
+        }
+        return null;
+    }
+    AccessibilityNodeInfo locate(String label){
+        for(int i=0;i<9;i++){
+            AccessibilityNodeInfo target=find(label);
+            if(target!=null && target.isVisibleToUser() && box(target).height()>24)return target;
+            if(i>0){
+                AccessibilityNodeInfo largest=null;
+                for(AccessibilityNodeInfo n:tree())if(n.isScrollable() && !n.isEditable() && (largest==null || box(n).height()>box(largest).height()))largest=n;
+                if(largest!=null)largest.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            }
+            sleep(550);
+        }
+        throw new AssertionError("missing control "+label);
+    }
+    void tap(int x,int y){
+        long now=SystemClock.uptimeMillis();
+        for(int a:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent e=MotionEvent.obtain(now,SystemClock.uptimeMillis(),a,x,y,0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            require(ui.injectInputEvent(e,true),"touch injection");e.recycle();sleep(85);
+        }
+    }
+    void click(String name){Rect r=box(locate(name));tap(r.centerX(),r.centerY());sleep(850);}
+    void key(int code){
+        for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})
+            require(ui.injectInputEvent(new KeyEvent(a,code),true),"key injection");
+        sleep(580);
+    }
+    List<AccessibilityNodeInfo> editors(){
+        List<AccessibilityNodeInfo> result=new ArrayList<>();
+        for(AccessibilityNodeInfo n:tree())if(n.isEditable() && n.isVisibleToUser())result.add(n);
+        result.sort((x,y)->Integer.compare(box(x).top,box(y).top));
+        return result;
+    }
+    AccessibilityNodeInfo focused(){
+        for(AccessibilityNodeInfo n:editors())if(n.isFocused())return n;
+        return null;
+    }
+    Rect ime(){
+        for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD){
+            Rect r=new Rect();w.getBoundsInScreen(r);
+            if(r.height()>100 && r.width()>100)return r;
+        }
+        return null;
+    }
+    Rect keyboard(boolean expected){
+        for(int i=0;i<35;i++){
+            Rect r=ime();
+            if((r!=null)==expected)return r;
+            sleep(130);
+        }
+        throw new AssertionError(expected?"IME not visible":"IME still visible");
+    }
+    // Standard system capture only. Secure layers stay masked. Never persist or transmit pixels.
+    void checkKeys(Rect r){
+        Bitmap image=ui.takeScreenshot();
+        require(image!=null,"IME rendering not observable");
+        try{
+            require(r.top>0 && r.bottom<=image.getHeight() && r.right<=image.getWidth(),"unexpected IME bounds "+r);
+            int detailed=0;
+            // Reject flat fills in the middle of the keyboard. Exclude system and suggestion bars.
+            for(int row=0;row<3;row++)for(int col=0;col<4;col++){
+                int lo=255,hi=0,edges=0;
+                for(int y=r.top+r.height()*(22+row*18)/100;y<r.top+r.height()*(40+row*18)/100;y+=2){
+                    int prev=-1;
+                    for(int x=r.left+r.width()*(6+col*22)/100;x<r.left+r.width()*(28+col*22)/100;x++){
+                        int c=image.getPixel(x,y);
+                        int lum=(Color.red(c)+2*Color.green(c)+Color.blue(c))/4;
+                        lo=Math.min(lo,lum);hi=Math.max(hi,lum);
+                        if(prev>=0 && Math.abs(prev-lum)>45)edges++;
+                        prev=lum;
+                    }
+                }
+                if(hi-lo>=70 && edges>=12)detailed++;
+            }
+            note(where+" IME "+r.width()+"x"+r.height()+" key tiles "+detailed+"/12");
+            require(detailed>=8,"unconfirmed key rendering");
+        } finally{image.recycle();}
+    }
+    int length(AccessibilityNodeInfo field){return field.getText()==null?0:field.getText().length();}
+    void field(int index,boolean secret){
+        where=where.substring(0,where.lastIndexOf('/'))+"/"+index;
+        List<AccessibilityNodeInfo> before=editors();
+        require(before.size()==2,"expected two inputs, got "+before.size());
+        Rect target=box(before.get(index));
+        tap(target.centerX(),target.centerY());
+        keyboard(true);sleep(900);
+        AccessibilityNodeInfo f=focused();
+        require(f!=null && f.isPassword()==secret,"input focus or masking");
+        Rect k=keyboard(true), area=box(f);
+        note(where+" field "+area.top+".."+area.bottom+" IME top "+k.top);
+        require(area.bottom<=k.top+1 && area.height()>=target.height()-4,"input overlapped or clipped");
+        checkKeys(k);
+        // Touch an inner letter or number, never an action key.
+        tap(k.left+k.width()*44/100,k.top+k.height()*43/100);
+        sleep(350);
+        f=focused();
+        require(f!=null && length(f)==1,"keyboard did not enter a character");
+        keyboard(true);
+        boolean pasted=f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        sleep(470);
+        if(!pasted && focused()!=null && length(focused())==1)key(KeyEvent.KEYCODE_PASTE);
+        f=focused();
+        require(f!=null && length(f)==3,"paste did not append two characters");
+        String typed=String.valueOf(f.getText());
+        if(!secret)require(typed.endsWith("27"),"incorrect paste");
+        k=keyboard(true);
+        require(box(f).bottom<=k.top+1,"overlap after paste");
+        checkKeys(k);
+        key(KeyEvent.KEYCODE_BACK);
+        keyboard(false);sleep(650);
+        List<AccessibilityNodeInfo> after=editors();
+        require(after.size()==2,"first back left form");
+        AccessibilityNodeInfo selected=after.get(index);
+        require(selected.isPassword()==secret && length(selected)==3,"input lost on first back");
+        if(!secret)require(typed.equals(String.valueOf(selected.getText())),"value changed on first back");
+        note(where+" PASS touch+paste, IME closed, field kept");
+        completed++;
+    }
+    void route(String theme,String name,String action){
+        where=theme+"/"+name+"/open";
+        if(action!=null)click(action);
+        field(0,false);
+        field(1,!name.equals("recovery"));
+        key(KeyEvent.KEYCODE_BACK);
+        keyboard(false);
+        sleep(800);
+        if(action!=null)require(find("Change theme")!=null,"second back did not return to login");
+        else require(tree().isEmpty(),"second back did not leave login");
+        note(theme+"/"+name+" second back PASS");
+    }
+    void startLogin()throws Exception{
+        try(java.io.InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(
+            "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.jobly.android/.JoblyDeskActivity"))){
+            while(in.read()!=-1){}
+        }
+        sleep(1400);
+    }
+    public void onStart(){
+        Bundle out=new Bundle();
+        try{
+            ui=getUiAutomation();
+            AccessibilityServiceInfo s=ui.getServiceInfo();
+            s.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            ui.setServiceInfo(s);
+            sleep(700);
+            for(String theme:new String[]{"light","dark"}){
+                where=theme+"/theme/open";
+                if(theme.equals("dark"))startLogin();
+                click("Change theme");
+                if(Build.VERSION.SDK_INT>=30)require(theme.equalsIgnoreCase(String.valueOf(locate("Change theme").getStateDescription())),"theme not selected");
+                route(theme,"activation","Activate account");
+                route(theme,"recovery","Forgot password");
+                route(theme,"login",null);
+            }
+            require(completed==12,"incomplete matrix");
+            out.putString("probe","PASS "+completed);
+            finish(Activity.RESULT_OK,out);
+        }catch(Throwable e){
+            String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();
+            out.putString("probe","STOP "+where+" "+problem+" line "+e.getStackTrace()[0].getLineNumber());
+            finish(Activity.RESULT_CANCELED,out);
+        }
+    }
+}
