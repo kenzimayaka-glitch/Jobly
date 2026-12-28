@@ -1,13 +1,13 @@
 name: Jobly • 0.1.12 (13) • Réserver le canal privé de remise
 on:
   push:
-    branches: [qa/jobly-auth-013-879e3]
+    branches: [qa/jobly-auth-012-879e3]
     paths: ['.github/workflows/jobly-publisher-013.yml']
 permissions:
   contents: write
 jobs:
   publisher:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '3dee0287ce6372fd564048d4cc3833e527ce89b5' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-013-879e3' && contains(github.event.head_commit.message, '[archive-013]')
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '8c819b1d6818fe478ccea3837b681267cfb60c56' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3' && contains(github.event.head_commit.message, '[archive-013]')
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
