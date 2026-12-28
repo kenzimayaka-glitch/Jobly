@@ -1,4 +1,4 @@
-name: Jobly · contrat de consultation KE distant isolé
+name: Jobly · contrat de consultation KE distant RSS
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]

@@ -10,7 +10,7 @@ def read(path,limit):
     req=urllib.request.Request(ORIGIN+path,headers={"User-Agent":AGENT+"/1.0 (+https://jobly-c0651.vercel.app)", "Accept":"application/rss+xml, application/xml" if path==PATH else "text/plain"})
     with urllib.request.build_opener(Direct).open(req,timeout=12) as res:
         if res.status!=200 or res.url!=ORIGIN+path:raise ValueError("transport")
-        if path==PATH and res.headers.get_content_type()!='application/json':raise ValueError('type')
+        if path==PATH and res.headers.get_content_type() not in ('application/rss+xml','application/xml','text/xml'):raise ValueError('type')
         data=res.read(limit+1)
         if len(data)>limit:raise ValueError("size")
         return data.decode("utf-8")
@@ -48,4 +48,4 @@ if __name__=="__main__":
     if sys.argv[1:]==['--once']:
         try:print("JU_KE",probe())
         except urllib.error.HTTPError as e:print("JU_KE HTTP_HOLD",e.code)
-        except (OSError,ET.ParseError,ValueError,TypeError) as e:print("JU_KE HOLD",type(e).__name__)
+        except (OSError,ET.ParseError,ValueError,TypeError) as e:print("JU_KE HOLD",type(e).__name__,str(e) if str(e) in ("size","type","transport") else "")
