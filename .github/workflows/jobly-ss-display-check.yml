@@ -1,4 +1,4 @@
-name: Jobly · contrat de consultation KE format des identifiants
+name: Jobly · recevabilité des flux partenaires CM et marchés sans stock
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -9,10 +9,10 @@ jobs:
   source:
     if: github.run_attempt == 1 && github.repository == 'kenzimayaka-glitch/Jobly'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout: scripts/qualification
-      - run: python3 scripts/qualification/jobly_ke_remote.py --once
+      - run: python3 scripts/qualification/jobly_cm_remote.py --once
