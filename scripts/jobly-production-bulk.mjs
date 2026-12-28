@@ -78,7 +78,7 @@ for (const path of ["/legal/privacy","/legal/terms"]) {
     assert.equal(r.status,200);
     const html=await r.text();
     const source=readFileSync("apps/android/app/src/main/java/com/jobly/android/NativePublicPages.kt","utf8");
-    const version="11 septembre 2026";
+    const version=path==="/legal/privacy"?"28 décembre 2026":"11 septembre 2026";
     assert.ok(html.includes(version));
     const begin=source.indexOf('"'+path+'" to NativePublicDocument(');
     assert.ok(begin>=0 && source.slice(begin,begin+240).includes(version));

@@ -15,7 +15,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Read after fresh authentication only. No token, profile, link or PDF is cached. */
-internal class DeskOffline(context:Context,owner:String,role:String){
+internal class DeskOffline(context:Context,owner:String,role:String, private val now:()->Long = System::currentTimeMillis){
     private val aad="jobly-offline-v1:$role:$owner".toByteArray()
     private val suffix=MessageDigest.getInstance("SHA-256").digest(aad).joinToString(""){"%02x".format(it)}
     private val alias="jobly.offline.$suffix"
@@ -37,8 +37,9 @@ internal class DeskOffline(context:Context,owner:String,role:String){
     }
     // Queue only acknowledgements. Never replay an application, a message or a payment.
     private val acknowledgements=linkedMapOf<String,Long>()
-    private fun prune(){
-        acknowledgements.entries.removeAll{System.currentTimeMillis()-it.value !in 0L..604800000L}
+    private fun valid(time:Long, instant:Long) = time > 0 && time <= instant && instant-time < WINDOW_MS
+    private fun prune(instant:Long = now()){
+        acknowledgements.entries.removeAll{!valid(it.value,instant)}
     }
     fun pending():List<String> = synchronized(lock){prune();acknowledgements.keys.toList()}
     fun queue(id:String,add:Boolean,lists:Map<Desk,Pair<Long,List<String>>>)=synchronized(lock){
@@ -48,7 +49,7 @@ internal class DeskOffline(context:Context,owner:String,role:String){
         val before=acknowledgements[id]
         if(add){
             check(before!=null || acknowledgements.size<25)
-            if(before==null)acknowledgements[id]=System.currentTimeMillis()
+            if(before==null)acknowledgements[id]=now()
         }else acknowledgements.remove(id)
         try{save(lists)}catch(e:Exception){
             if(before==null)acknowledgements.remove(id) else acknowledgements[id]=before
@@ -58,12 +59,17 @@ internal class DeskOffline(context:Context,owner:String,role:String){
     @Volatile private var closed=false
     fun save(values:Map<Desk,Pair<Long,List<String>>>)=synchronized(lock){
         if(closed)return@synchronized
-        prune()
+        val instant=now()
+        prune(instant)
         val body=JSONObject().put("queuedReads",JSONObject(acknowledgements))
         for((page,entry) in values){
-            if(page !in permitted)continue
+            if(page !in permitted || !valid(entry.first,instant))continue
             val labels=entry.second.take(50).map{it.take(200)}
             body.put(page.name,JSONObject().put("time",entry.first).put("titles",JSONArray(labels)))
+        }
+        if(body.length()==1 && acknowledgements.isEmpty()){
+            file.delete()
+            return@synchronized
         }
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE,key())
@@ -90,10 +96,12 @@ internal class DeskOffline(context:Context,owner:String,role:String){
             val raw=cipher.doFinal(input,12,input.size-12)
             val body=try{JSONObject(String(raw,Charsets.UTF_8))}finally{raw.fill(0)}
             val result=mutableMapOf<Desk,Pair<Long,List<String>>>()
+            val instant=now()
+            var needsCleanup=false
             for(page in permitted){
                 val entry=body.optJSONObject(page.name)?:continue
                 val time=entry.getLong("time")
-                if(System.currentTimeMillis()-time !in 0L..604800000L)continue
+                if(!valid(time,instant)){needsCleanup=true;continue}
                 val array=entry.getJSONArray("titles")
                 require(array.length()<=50)
                 result[page]=time to List(array.length()){array.getString(it).take(200)}
@@ -104,8 +112,12 @@ internal class DeskOffline(context:Context,owner:String,role:String){
                     require(java.util.UUID.fromString(id).toString()==id)
                     acknowledgements[id]=queue.getLong(id)
                 }
-                prune()
+                prune(instant)
+                if(queue.length()!=acknowledgements.size)needsCleanup=true
             }
+            // Compact only after authenticated decryption and complete validation.
+            // An interrupted write leaves the original atomic file for the next read.
+            if(needsCleanup)try{save(result)}catch(_:java.io.IOException){}
             result
         }catch(_:Exception){acknowledgements.clear();emptyMap()}
     }
@@ -141,7 +153,7 @@ internal class DeskOffline(context:Context,owner:String,role:String){
             draftRevision=record?.getString("revision")
             draftLoaded=true
             if(record==null || !record.has("text"))return@synchronized null
-            if(System.currentTimeMillis()-record.getLong("time") !in 0L..604800000L){
+            if(!valid(record.getLong("time"),now())){
                 draftFile.delete()
                 draftRevision=null
                 return@synchronized null
@@ -154,7 +166,7 @@ internal class DeskOffline(context:Context,owner:String,role:String){
             if(operation<=lastOperation)return@synchronized
             check(readRecord()?.getString("revision")==draftRevision){"Another editor changed this draft"}
             val revision=java.util.UUID.randomUUID().toString()
-            val body=JSONObject().put("revision",revision).put("time",System.currentTimeMillis())
+            val body=JSONObject().put("revision",revision).put("time",now())
             if(value!=null)body.put("text",value)
             val cipher=Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE,key())
@@ -181,5 +193,5 @@ internal class DeskOffline(context:Context,owner:String,role:String){
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
         if(store.containsAlias(alias))store.deleteEntry(alias)
     }
-    private companion object{val lock=Any()}
+    private companion object{val lock=Any();const val WINDOW_MS=604800000L}
 }

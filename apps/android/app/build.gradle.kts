@@ -72,8 +72,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 9
+        versionName = "0.1.8"
         manifestPlaceholders["joblyHost"] = joblyHost
         manifestPlaceholders["nativeQaEnabled"] = (joblyHost=="jobly.test" || (providers.gradleProperty("joblyNativeQa").orNull=="true" && !productionOrigin)).toString()
         buildConfigField("boolean", "JOBLY_FCM_ENABLED", joblyPushEnabled.toString())
