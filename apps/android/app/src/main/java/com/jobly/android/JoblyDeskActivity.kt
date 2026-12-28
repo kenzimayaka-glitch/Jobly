@@ -938,23 +938,17 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         }
         Desk.DEALS->{
             val expires=r.field("expiresAt")
-            val deadline=runCatching{java.time.Instant.parse(expires)}.getOrNull()
-            var closed by remember(r){mutableStateOf(deadline!=null && !java.time.Instant.now().isBefore(deadline))}
-            LaunchedEffect(deadline){
-                if(deadline!=null){
-                    kotlinx.coroutines.delay(java.time.Duration.between(java.time.Instant.now(),deadline).toMillis().coerceAtLeast(0))
-                    closed=true
-                }
-            }
+            val deadline=joblyDeadline(expires)
+            val closed=session.deadlineClosed(deadline,t)
             NamedValue(t("Lieu","Location"),r.field("location").ifBlank{listOf(r.field("city"),r.field("country")).filter{it.isNotBlank()}.joinToString(", ")})
             NamedValue(t("Expiration","Expiry"),deskLocalDate(expires,t))
             val target=runCatching{java.net.URI(r.field("sourceUrl"))}.getOrNull()
             val handler=androidx.compose.ui.platform.LocalUriHandler.current
             var failed by remember(r){mutableStateOf(false)}
-            if(closed)DeskNotice(t("Ce bon plan a expiré.","This deal has expired."))
+            if(closed){if(session.serverTime.bounds()!=null)DeskNotice(t("Ce bon plan a expiré.","This deal has expired."))}
             else if(target!=null && target.scheme.equals("https",true) && !target.host.isNullOrBlank() && target.rawUserInfo==null && (expires.isBlank() || deadline!=null)){
                 OutlinedButton(onClick={failed=runCatching{
-                    check(deadline==null || java.time.Instant.now().isBefore(deadline))
+                    check(session.serverTime.before(deadline))
                     handler.openUri(target.toASCIIString())
                 }.isFailure}){Text(t("Consulter sur ","View on ")+target.host)}
                 if(failed)DeskNotice(t("Lien indisponible.","Link unavailable."))
@@ -2048,9 +2042,9 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                     val maximum=offer.field("salaryMax").toDoubleOrNull()?:Double.MAX_VALUE
                     val validAmount=amount!=null && amount.isFinite() && amount>0.0 && amount in minimum..maximum
                     val validDate=date.isBlank() || runCatching{java.time.LocalDate.parse(date)}.isSuccess
-                    val due=runCatching{java.time.Instant.parse(offer.getString("responseDeadline"))}.getOrNull()
-                    val overdue=due!=null && !java.time.Instant.now().isBefore(due)
-                    if(overdue)Text(t("Délai de réponse dépassé.","Response deadline passed."))
+                    val due=joblyDeadline(offer.field("responseDeadline"))
+                    val overdue=session.deadlineClosed(due,t)
+                    if(overdue && session.serverTime.bounds()!=null)Text(t("Délai de réponse dépassé.","Response deadline passed."))
                     OutlinedTextField(salary,{salary=it.take(14)},Modifier.fillMaxWidth().keepFieldVisible(),enabled=!loading && !overdue,
                         singleLine=true,isError=salary.isNotBlank()&&!validAmount,
                         label={Text(t("Contre-proposition","Counteroffer")+" · "+offer.field("salaryCurrency"))})
@@ -2071,7 +2065,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                                         val id=localId(r.getString("id"))
                                         val offerId=localId(offer.getString("id"))
                                         check(session.role=="talent" && w.getJSONObject("application").field("id")==id)
-                                        check(due==null || java.time.Instant.now().isBefore(due))
+                                        check(session.serverTime.before(due))
                                         val body=JSONObject().put("action",action).put("channel","JOBLY")
                                         if(action=="COUNTER")body.put("salary",requireNotNull(amount))
                                         if(date.isNotBlank())body.put("serviceDate",date)
@@ -2081,6 +2075,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
                                         check(live.getJSONObject("application").field("id")==id)
                                         val original=live.getJSONObject("offer")
                                         check(listOf("id","status","salaryProposed","salaryCurrency","responseDeadline","updatedAt").all{original.field(it)==offer.field(it)})
+                                        check(session.serverTime.before(due))
                                         session.call("/recruitment360/offers/"+offerId+"/respond","POST",body)
                                         val fresh=session.call(endpoint).getJSONObject("workspace")
                                         check(fresh.getJSONObject("application").field("id")==id && fresh.getJSONObject("offer").field("id")==offerId)

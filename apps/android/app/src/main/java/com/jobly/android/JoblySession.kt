@@ -63,6 +63,8 @@ internal interface JoblyTransport {
     suspend fun downloadOriginal(link:java.net.URI):ByteArray=error("No private CV transport")
     suspend fun upload(bytes:ByteArray,bearer:String):JSONObject=error("No upload transport")
     suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject
+    suspend fun authenticated(path:String,method:String,body:JSONObject?,bearer:String,time:JoblyServerTime):JSONObject =
+        request(path,method,body,bearer)
 }
 
 /** No redirect is followed by the transport. Only a validated Google consent URL can be handed to the system. */
@@ -72,14 +74,19 @@ internal object JoblyApi:JoblyTransport {
     override suspend fun loadPhoto(link:java.net.URI)=fetchDeskPhoto(link)
     override suspend fun recruiterPdf(job:String,reference:String,owner:String,bearer:String)=fetchRecruiterPdf(job,reference,owner,bearer)
     override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String)=send(path,method,body,bearer,null)
+    override suspend fun authenticated(path:String,method:String,body:JSONObject?,bearer:String,time:JoblyServerTime):JSONObject {
+        require(bearer.isNotBlank())
+        return send(path,method,body,bearer,null,time=time)
+    }
     override suspend fun upload(bytes:ByteArray,bearer:String)=send("/talent/cv/original","POST",null,bearer,bytes)
     override suspend fun extractCv(bytes:ByteArray,bearer:String)=send("/talent/cv/import","POST",null,bearer,bytes)
     override suspend fun exportCv(payload:JSONObject,bearer:String)=fetchDeskPdf(null,payload,bearer)
     override suspend fun downloadOriginal(link:java.net.URI)=fetchDeskPdf(link,null,"")
-    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?,photo:ByteArray?=null,kyc:PartnerKycUpload?=null)=withContext(Dispatchers.IO) {
+    private suspend fun send(path:String,method:String,body:JSONObject?,bearer:String,pdf:ByteArray?,photo:ByteArray?=null,kyc:PartnerKycUpload?=null,time:JoblyServerTime?=null)=withContext(Dispatchers.IO) {
         require(path.startsWith("/") && !path.contains("..") && !path.contains("//") && !path.contains('\\'))
         val target=URL(BuildConfig.JOBLY_BASE_URL+"/api"+path)
         require(target.protocol=="https" && target.userInfo==null)
+        val sent=time?.tick()
         val c=target.openConnection() as HttpsURLConnection
         try{
             c.instanceFollowRedirects=false
@@ -127,6 +134,7 @@ internal object JoblyApi:JoblyTransport {
                 c.outputStream.use{it.write(data)}
             }
             val status=c.responseCode
+            val received=time?.tick()
             if(path=="/talent/gmail/connect" && method=="GET" && status in setOf(302,303,307)){
                 val consent=checkedGmailConsent(c.getHeaderField("Location").orEmpty())
                 return@withContext JSONObject().put("consent",consent)
@@ -145,12 +153,19 @@ internal object JoblyApi:JoblyTransport {
                 JSONObject(out.toString())
             }
             if(status>=400 && value.field("state") !in setOf("CV_REQUIRED","CLOSED","EXISTING","STALE","QUOTA","CLASSIC"))throw JoblyFailure(status)
+            if(status==200 && method=="GET" && bearer.isNotBlank() && time!=null &&
+                sent!=null && received!=null && c.url.toExternalForm()==target.toExternalForm()){
+                time.observe(sent,received,c.date,c.getHeaderField("Age"),
+                    c.getHeaderField("Cache-Control"),c.getHeaderField("X-Vercel-Cache"))
+            }
             value
         }finally{c.disconnect()}
     }
 }
 
 internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
+    internal var serverTime=JoblyServerTime { android.os.SystemClock.elapsedRealtime() }
+        private set
     var pendingOffer:JSONObject?=null
     var pendingTalent:String?=null
     // Persist only unsent text. Never restore publication or CV consent.
@@ -257,7 +272,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         login(username,password,scope)
         termsReceipt=accepted
     }
-    fun close(){termsReceipt=null;eventDraft=null;recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();appliedPeopleSearch="";institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){serverTime=JoblyServerTime { android.os.SystemClock.elapsedRealtime() };termsReceipt=null;eventDraft=null;recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();appliedPeopleSearch="";institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
     suspend fun login(username:String,password:String,scope:String=""){
         close()
         require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
@@ -266,7 +281,8 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         val access=reply.getString("access_token")
         require(access.isNotBlank() && access.none { it.isWhitespace() })
         check(generation==ticket)
-        val response=transport.request("/me","GET",null,access)
+        val loginTime=JoblyServerTime { android.os.SystemClock.elapsedRealtime() }
+        val response=transport.authenticated("/me","GET",null,access,loginTime)
         val me=response.getJSONObject("user")
         val next=me.field("role").lowercase(java.util.Locale.ROOT)
         if(next !in setOf("talent","recruiter","admin","partner"))throw JoblyFailure(403)
@@ -285,6 +301,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         check(generation==ticket)
         institutionOnly=scope=="institution"
         canBootstrap=response.optJSONObject("capabilities")?.optBoolean("canBootstrap")==true
+        serverTime=loginTime
         owner=uid
         name=me.field("firstName").ifBlank{me.field("displayName")}
         role=next
@@ -328,7 +345,7 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
     suspend fun call(path:String,method:String="GET",body:JSONObject?=null):JSONObject {
         check(bearer.isNotEmpty())
         val ticket=generation
-        val value=transport.request(path,method,body,bearer)
+        val value=transport.authenticated(path,method,body,bearer,serverTime)
         check(generation==ticket)
         return value
     }

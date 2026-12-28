@@ -16,7 +16,7 @@ import org.json.JSONObject
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
-internal fun selectionRequest(id:String,decision:String,reason:String,now:Long=System.currentTimeMillis()):JSONObject{
+internal fun selectionRequest(id:String,decision:String,reason:String,now:Long?=null):JSONObject{
     val payload=JSONObject().put("applicationId",localId(id))
     if(decision=="score")return payload.put("action","score")
     require(decision in setOf("SHORTLISTED","RESERVE","DEFERRED","REJECTED"))
@@ -28,7 +28,7 @@ internal fun selectionRequest(id:String,decision:String,reason:String,now:Long=S
     if(decision=="DEFERRED"){
         val iso=java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",java.util.Locale.US)
         iso.timeZone=java.util.TimeZone.getTimeZone("UTC")
-        payload.put("deferUntil",iso.format(java.util.Date(now+604800000L)))
+        payload.put("deferUntil",iso.format(java.util.Date(requireNotNull(now)+604800000L)))
     }
     return payload
 }
@@ -60,8 +60,9 @@ internal fun selectionRequest(id:String,decision:String,reason:String,now:Long=S
             if(reason.trim().length<5)continue
         }
         ConfirmAction(t,label,t("Candidature","Application")+" "+row.field("id")+" · "+label+if(decision=="REJECTED")" · "+reason else "",busy){
-            val payload=selectionRequest(row.field("id"),decision,reason)
             write{
+                val stamp=if(decision=="DEFERRED")checkNotNull(session.serverTime.bounds()).earliest else 0L
+                val payload=selectionRequest(row.field("id"),decision,reason,stamp)
                 val result=session.call(Desk.PROCESS.api,"POST",payload)
                 check(!result.isNull(if(decision=="score")"assessment" else "shortlist"))
             }

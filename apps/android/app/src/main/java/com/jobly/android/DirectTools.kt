@@ -423,7 +423,8 @@ internal fun eventTime(value:String):Long?{
         label={Text(t("Places (vide si illimité)","Seats (blank if unlimited)"))})
     val start=eventTime(form["startAt"].orEmpty())
     val end=eventTime(form["endAt"].orEmpty())
-    val valid=start!=null&&end!=null&&start>System.currentTimeMillis()&&end-start in 1L..7776000000L
+    val passed=session.deadlineClosed(start,t)
+    val valid=start!=null&&end!=null&&!passed&&end-start in 1L..7776000000L
     if(!valid)Text(t("Dates futures en UTC, durée maximale de 90 jours.","Use future UTC dates, up to 90 days."))
     Row{Checkbox(rights,{rights=it},enabled=!busy);Text(t("Je détiens les droits sur le contenu.","I own the content rights."))}
     Row{Checkbox(safety,{safety=it},enabled=!busy);Text(t("J’accepte les règles de publication.","I accept the publication rules."))}
@@ -434,10 +435,11 @@ internal fun eventTime(value:String):Long?{
         body.put("country","CM").put("mode","PHYSICAL").put("domain",domain).put("registrationMode",if(internalRegistration)"INTERNAL" else "NONE").put("rightsAccepted",rights).put("safetyAccepted",safety)
         if(internalRegistration && seats!=null)body.put("registrationCapacity",seats)
         confirm(t("Créer cet événement au Cameroun avec publication immédiate si gratuite ?","Create this event in Cameroon and publish now if free?")){
-            check(!uncertain && owner==session.owner)
+            check(!uncertain && owner==session.owner && start!=null && session.serverTime.before(start))
             val sending=snapshot(retained,true)
             if(retained)session.storeEventDraft(sending)
             session.eventDraft=sending
+            check(session.serverTime.before(start))
             uncertain=true
             val response=session.call("/events","POST",body)
             check(response.field("eventId").isNotBlank()&&response.field("status") in setOf("PUBLISHED","PENDING_PAYMENT"))

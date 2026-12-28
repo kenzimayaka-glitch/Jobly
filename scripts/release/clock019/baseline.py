@@ -44,7 +44,7 @@ fun main(){
     val TTL=600000L
     check(!(GMAIL))
     check(!(EXPIRES))
-    println("ELAPSED Gmail rejects after sleep. 61s OTP rejected. No device or API used.")
+    println("ELAPSED Gmail rejects after sleep. 61s original CV URL rejected. No device or API used.")
 }""".replace("DEAL",extract(desk,"java.time.Instant.now().isBefore(deadline)"))
    .replace("OFFER",extract(desk,"java.time.Instant.now().isBefore(due)"))
    .replace("EVENT",extract(event,"Instant.now().isBefore(cutoff)"))

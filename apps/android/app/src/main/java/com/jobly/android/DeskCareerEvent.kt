@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.net.URI
-import java.time.Instant
 import org.json.JSONObject
 
 @Composable
@@ -51,18 +50,18 @@ internal fun DeskEventRegistration(event: JSONObject, t: DeskLanguage, session:J
         it.scheme.equals("https", true) && !it.host.isNullOrBlank() && it.rawUserInfo == null
     }
     val cutoff = listOf("registrationDeadline", "endAt").mapNotNull {
-        runCatching { Instant.parse(event.getString(it)) }.getOrNull()
+        joblyDeadline(event.field(it))
     }.minOrNull()
     when {
         mode == "INTERNAL" -> DeskEventBooking(event,t,session,expired)
         mode == "NONE" -> Text(t("Sans inscription.", "No registration required."))
-        cutoff != null && !Instant.now().isBefore(cutoff) -> Text(t("Inscriptions closes.", "Registration closed."))
+        session.deadlineClosed(cutoff,t) -> if(session.serverTime.bounds()!=null) Text(t("Inscriptions closes.", "Registration closed."))
         mode == "EXTERNAL" && url != null -> {
             Text(t("Le site de l’organisateur gère les places et les annulations.",
                 "The organizer’s website handles availability and cancellations."))
             OutlinedButton(onClick = {
                 failed = runCatching {
-                    check(cutoff == null || Instant.now().isBefore(cutoff))
+                    check(session.serverTime.before(cutoff))
                     handler.openUri(url.toASCIIString())
                 }.isFailure
             }) { Text(t("S’inscrire sur ", "Register at ") + url.host) }

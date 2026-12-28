@@ -1,4 +1,4 @@
-name: Jobly • Diagnostic horloge Public 9
+name: Jobly • Horloge des échéances natives
 on:
   push:
     branches: [qa/jobly-native-final-e575860]
@@ -6,18 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
-  proof:
+  reference:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Contrôler la révision puis injecter les horloges dans les prédicats Kotlin
+      - name: Horloges contrôlées, sans connexion, sans émulateur
         run: |
           set -eu
-          git fetch --no-tags --depth=1 origin e2f5db1a0f791ecd61bf8715e4f1cf0a74cfebd5
-          git diff --exit-code --quiet e2f5db1a0f791ecd61bf8715e4f1cf0a74cfebd5 HEAD -- apps/android
-          python3 scripts/release/clock019/baseline.py > "$RUNNER_TEMP/Before.kt"
-          kotlinc "$RUNNER_TEMP/Before.kt" -include-runtime -d "$RUNNER_TEMP/time.jar"
-          java -jar "$RUNNER_TEMP/time.jar"
+          kotlinc apps/android/app/src/main/java/com/jobly/android/JoblyServerTime.kt scripts/release/clock019/ClockChecks.kt -include-runtime -d "$RUNNER_TEMP/clock.jar"
+          java -jar "$RUNNER_TEMP/clock.jar"
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+      - name: Vérifier la compilation native du périmètre Public
+        run: |
+          gradle -p apps/android --no-daemon :app:compileNativeRcKotlin -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test
