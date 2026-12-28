@@ -57,21 +57,22 @@ kind=current
     if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
   fi
   run(){
-    timeout 130 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
+    timeout 280 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
     echo "CASE $kind $1"
     grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|JiaUltraTest.kt:|TalentHomeStatesTest.kt:|TalentMetricsTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
     grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
   }
   failed=${failed:-0}
   sleep 2
-  for file in bench.glb voice.json; do
+  for file in bench.glb P1.glb voice.json en.json ar.json; do
     adb shell run-as "$pkg" mkdir -p files
     adb shell -T run-as "$pkg" sh -c "'cat > files/$file'" < "$RUNNER_TEMP/$file"
     adb shell run-as "$pkg" sha256sum "files/$file" | cut -d' ' -f1 | grep -F "$(sha256sum "$RUNNER_TEMP/$file"|cut -d' ' -f1)"
   done
   adb shell settings put global animator_duration_scale 1
   run connected JiaUltraTest
-  adb logcat -d -s JiaQa:I Filament:W | grep -E 'JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
-  adb shell run-as "$pkg" rm -f files/bench.glb files/voice.json
+  run employer JiaUltraTest
+  adb logcat -d -s JiaQa:I Filament:W | grep -E 'JU_|JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
+  adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb files/voice.json files/en.json files/ar.json
   adb shell settings put global animator_duration_scale 0
   test "$failed" = 0

@@ -1,0 +1,195 @@
+"""Two study assemblies. Inputs, renders, RIFF audio and models stay in the private job directory."""
+import sys,pathlib,bpy,math,json,hashlib
+from mathutils import Vector,Matrix
+import numpy as np
+out=pathlib.Path(sys.argv[-1]).resolve()
+root=pathlib.Path.cwd().resolve()
+if root==out or root in out.parents or not out.is_dir():raise ValueError("Private workspace required")
+catalog=json.loads((root/"assets/jia/ultra/appearance-catalog.json").read_text())["references"]
+def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def choose(ref):
+    rec=next(r for r in catalog if r['reviewId']==ref)
+    raw=(root/rec['paths'][0]).read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==rec['sha']
+    return rec
+def load(path):
+    global rig,meshes,face,neck
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    rig,=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+    meshes={o.name:o for o in bpy.context.scene.objects if o.type=="MESH"}
+    face=meshes["JIA_FACE_LOCKED"];neck=meshes["JIA_NECK"]
+    assert len(rig.data.bones)==38
+def verts(o):
+    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    v=np.empty(len(e.data.vertices)*3,np.float32);e.data.vertices.foreach_get("co",v)
+    m=np.array(e.matrix_world)
+    return v.reshape((-1,3))@m[:3,:3].T+m[:3,3]
+def bounds(v):
+    return (v.max(0)+v.min(0))/2,np.ptp(v,axis=0)
+def material(name,rgb,metal=0,rough=.57):
+    m=bpy.data.materials.new(name);m.use_nodes=True
+    p=m.node_tree.nodes.get("Principled BSDF")
+    p.inputs['Base Color'].default_value=(*rgb,1)
+    p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
+    return m
+def bind(o,name,bone,mat):
+    o.name=name;o.data.name=name
+    o.data.materials.clear();o.data.materials.append(mat)
+    for p in o.data.polygons:p.use_smooth=True
+    group=o.vertex_groups.new(name=bone);group.add(list(range(len(o.data.vertices))),1.,'REPLACE')
+    o.modifiers.new("JIA fit","ARMATURE").object=rig
+    return o
+def loop(name,center,rad,tube,mat,bone,vertical=False):
+    # Elliptic swept section, no changes to face UVs, blend shapes or weights.
+    pts=[];polys=[];n=48;k=10
+    for i in range(n):
+        t=2*math.pi*i/n
+        for j in range(k):
+            a=2*math.pi*j/k
+            x=(rad[0]+tube[0]*math.cos(a))*math.cos(t)
+            y=(rad[1]+tube[0]*math.cos(a))*math.sin(t)
+            z=tube[1]*math.sin(a)
+            pts.append(tuple(center+np.array([x,z,y] if vertical else [x,y,z])))
+            l=(i+1)%n;h=(j+1)%k
+            q=(i*k+j,l*k+j,l*k+h,i*k+h)
+            polys.append(q[::-1] if vertical else q)
+    me=bpy.data.meshes.new(name);me.from_pydata(pts,[],polys);me.update()
+    o=bpy.data.objects.new(name,me);bpy.context.collection.objects.link(o)
+    return bind(o,name,bone,mat)
+def fit(o,m):
+    for v in o.data.vertices:v.co=o.matrix_world.inverted()@m@o.matrix_world@v.co
+    o.data.update()
+def style(second):
+    gold=material("Gold",(.82,.49,.082),.8,.26)
+    navy=material("Sapphire",(.017,.063,.225))
+    pearl=material("Ivory",(.855,.85,.79))
+    sun=material("Canary",(.97,.614,.021))
+    jacket=pearl if second else navy
+    for name,o in meshes.items():
+        if name=="JIA_WARDROBE" or name.startswith("LAB_Arm"):
+            for i in range(len(o.data.materials)):o.data.materials[i]=jacket
+    jacket_body=meshes['JIA_WARDROBE']
+    fc,fd=bounds(verts(face));tc,td=bounds(verts(jacket_body))
+    w=fd[0];h=fd[2];head="JIA_HEAD";base="JIA_LAB_ROOT"
+    for s in [-1,1]:
+        center=fc+np.array([s*w*.527,0,-h*.251])
+        loop("JU_hoop_"+str(s),center,(.068*w,.099*w),(.008*w,.008*w),gold,head,True)
+    # Follow the true garment cross-sections with an inset and two raised lapels.
+    cloud=verts(jacket_body)
+    def front(x,z):
+        d=((cloud[:,0]-x)/td[0])**2+((cloud[:,2]-z)/td[2])**2
+        near=np.argsort(d)[:max(4,len(d)//32)]
+        return float(cloud[near,1].min()-.009*w)
+    for s in [0,-1,1]:
+        vs=[];ps=[]
+        for i in range(18):
+            q=i/17;z=tc[2]+td[2]*(.42-q*.73)
+            for j in range(5):
+                u=j/4
+                x=tc[0]+td[0]*((2*u-1)*(.16-.14*q) if s==0 else s*(.16-.14*q+u*(.052+.064*math.sin(q*math.pi))))
+                vs.append((x,front(x,z)-w*.019*math.sin(u*math.pi),z))
+                if i and j:
+                    a=i*5+j;idx=(a-6,a-1,a,a-5);ps.append(idx if s>=0 else idx[::-1])
+        me=bpy.data.meshes.new("Inset");me.from_pydata(vs,[],ps);me.update()
+        o=bpy.data.objects.new("Inset",me);bpy.context.collection.objects.link(o)
+        bind(o,"JU_lapel_"+str(s),base,(sun if second else pearl) if s==0 else jacket)
+    x=tc[0]+td[0]*.206;z=tc[2]+td[2]*.245
+    loop("JU_pin",np.array([x,front(x,z)-w*.027,z]),(.041*w,.041*w),(.009*w,.009*w),gold,base,True)
+    hair=meshes['JIA_HAIR']
+    if second:
+        # Preserve the existing curls. Raise the outer sections, keep the cap fitted.
+        hc,hd=bounds(verts(hair))
+        src=hair.matrix_world;inv=src.inverted()
+        for v in hair.data.vertices:
+            p=src@v.co;rel=(p.z-hc[2])/hd[2]
+            if rel<.10 and (p.y>fc[1] or abs(p.x-fc[0])>.45*w):
+                p.z=fc[2]+h*(.565+.46*(-rel))
+                p.x=fc[0]+.71*(p.x-fc[0]);p.y=fc[1]+.56*(p.y-fc[1])
+                v.co=inv@p
+        hair.data.update()
+        loop("JU_headband",fc+np.array([0,.04*w,.349*h]),(.552*w,.507*w),(.035*w,.071*h),sun,head)
+        for s in [-1,1]:
+            loop("JU_knot_"+str(s),fc+np.array([(-.305+s*.074)*w,-.39*w,.413*h]),(.075*w,.037*w),(.016*w,.025*w),sun,head,True)
+    else:
+        c=fc+np.array([0,.1*w,-.602*h])
+        loop("JU_scarf",c,(.354*w,.367*w),(.052*w,.071*h),gold,base)
+        loop("JU_trim",c+np.array([0,0,.036*h]),(.399*w,.411*w),(.009*w,.009*w),navy,base)
+    bpy.context.view_layer.update()
+def export(p):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in bpy.context.scene.objects:
+        if o.type in ("MESH","ARMATURE"):o.select_set(True)
+    bpy.context.view_layer.objects.active=rig
+    bpy.ops.export_scene.gltf(filepath=str(p),export_format="GLB",use_selection=True,export_texcoords=True,export_animations=False)
+def pose(angles={},values={}):
+    for b in rig.pose.bones:
+        if b.name.startswith("JIA_"):
+            b.rotation_mode='XYZ';b.rotation_euler=(math.radians(angles.get(b.name,0)),0,0)
+    for o in [face,neck]:
+        for k in list(o.data.shape_keys.key_blocks)[1:]:k.value=values.get(k.name,0)
+    bpy.context.view_layer.update()
+def review(name,ref,p):
+    load(p)
+    neutral=verts(face);fc,fd=bounds(neutral)
+    keys=[k.name for k in list(face.data.shape_keys.key_blocks)[1:]]
+    assert len(keys)==13
+    # Measure actual skin positions and shape keys after reimport.
+    sweeps={}
+    for key in keys:
+        seq=[]
+        for weight in [0,.5,1,.5,0]:
+            pose(values={key:weight});seq.append(float(np.linalg.norm(verts(face)-neutral,axis=1).max()))
+        assert seq[-1]<1e-5 and seq[2]>1e-7,key
+        sweeps[key]=seq
+    hands=[meshes["JIA_HAND_"+s+"_CONTINUOUS"] for s in ("L","R")]
+    rest=[verts(x) for x in hands];peaks=[0.,0.]
+    def gesture(t):
+        return {k:mag*math.sin(math.pi*max(0.,min(1.,(t-start)/duration)))**2 for k,mag,start,duration in [
+          ('JIA_HEAD',5,1,2),('JIA_SHOULDER_R',-16,3,2.5),('JIA_ELBOW_R',-23,3,2.5),
+          ('JIA_ELBOW_L',-26,5.5,2.5),('JIA_INDEX_L',-9,5.5,2.5),('JIA_SHOULDER_L',-13,5.5,2.5),
+          ('JIA_INDEX_R',-8,8,2.5)]}
+    timeline=[]
+    for f in range(360):
+        t=f/30;g=gesture(t)
+        g["JIA_ELBOW_R"]-=26*math.sin(math.pi*max(0.,min(1.,(t-8)/2.5)))**2
+        pose(g);timeline.append(g)
+        if f%6==0 or f==359:
+            motions=[float(np.max(np.linalg.norm(verts(o)-r,axis=1))) for o,r in zip(hands,rest)]
+            peaks=list(map(max,peaks,motions))
+    assert min(peaks)>.001 and max(motions)<1e-5
+    (out/(name+"-rig.json")).write_text(json.dumps(timeline))
+    pose()
+    cloud=np.concatenate([verts(o) for o in meshes.values()]);center,dim=bounds(cloud)
+    span=max(dim)
+    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=4
+    scene.cycles.use_denoising=False
+    for layer in scene.view_layers:layer.cycles.use_denoising=False
+    scene.render.resolution_percentage=100;scene.render.film_transparent=True
+    scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
+    scene.world=bpy.data.worlds.new("Studio");scene.world.use_nodes=True
+    scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.55
+    def aim(o):o.rotation_euler=(Vector(center)-o.location).to_track_quat('-Z','Y').to_euler()
+    cam=bpy.data.cameras.new("Camera");c=bpy.data.objects.new("Camera",cam);scene.collection.objects.link(c);scene.camera=c
+    cam.type='ORTHO';cam.ortho_scale=max(dim[2],math.hypot(dim[0],dim[1])*4/3)*1.12
+    for label,d,power in [('key',(-1,-2,2),55),('fill',(2,-1,1),24)]:
+        l=bpy.data.lights.new(label,"AREA");l.energy=power*span*span;l.size=span
+        o=bpy.data.objects.new(label,l);scene.collection.objects.link(o);o.location=Vector(center)+Vector(d)*span;aim(o)
+    renders={}
+    for a in [-15,0,15]:
+        c.location=Vector(center)+Vector((math.sin(math.radians(a)),-math.cos(math.radians(a)),0))*3*span;aim(c)
+        for state in ('neutral','smile','gesture'):
+            if state=='gesture' and a:continue
+            pose(timeline[127] if state=='gesture' else {},{"mouthSmileLeft":.85,"mouthSmileRight":.85} if state=='smile' else {})
+            scene.render.resolution_x=1080;scene.render.resolution_y=1440
+            file=out/(name+'_'+str(a)+'_'+state+'.png')
+            scene.render.filepath=str(file);bpy.ops.render.render(write_still=True)
+            renders[file.name]=sha(file)
+    return dict(source=ref,glb=sha(p),bytes=p.stat().st_size,frames=len(timeline),peaks=peaks,rest=max(motions),morphs=len(sweeps),renders=renders,rig=sha(out/(name+"-rig.json")),independentReview=False,releaseReady=False)
+reports={}
+for name,ref in [('P0','JU-89b43d215644'),('P1','JU-5afb67a573fb')]:
+    choose(ref);load(out/'jia-runtime-unqualified.glb')
+    p=out/(name+'.glb');style(name=='P1');export(p)
+    reports[name]=review(name,ref,p)
+    print("JU_ASSEMBLY",name, json.dumps({k:v for k,v in reports[name].items() if k!='renders'}),flush=True)
+(out/"review.json").write_text(json.dumps(reports,sort_keys=True))

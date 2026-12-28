@@ -303,7 +303,13 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()){
                 Column(Modifier.fillMaxSize()){
-                    if(page==home)DeskHome(session,t,routes,open)
+                    if(page==home && home==Desk.EMPLOYER && session.role=="recruiter" && !session.institutionOnly){
+                        key(session.owner){
+                            var adviser by remember{mutableStateOf(false)}
+                            if(adviser)RecruiterJia(session,t,{adviser=false}){logout(true)}
+                            else DeskHome(session,t,routes,open,showAdviser={adviser=true})
+                        }
+                    }else if(page==home)DeskHome(session,t,routes,open)
                     else CompositionLocalProvider(LocalJobPosting provides pendingPosting,LocalJobFeed provides feed,LocalTalentRegion provides marketState){
                         DeskContent(session,t,page,open){logout(true)}
                     }
@@ -315,7 +321,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
     }
 }
 
-@Composable internal fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit){
+@Composable internal fun DeskHome(session:JoblySession,t:DeskLanguage,routes:List<Desk>,open:(Desk)->Unit,showAdviser:(()->Unit)?=null){
     LazyColumn(Modifier.testTag("ready"+routes.first().route),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             Text(session.name.ifBlank{"Jobly"},style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics{heading()})
@@ -331,6 +337,9 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 Box(Modifier.width(22.dp).height(4.dp).background(AlphaDesign.Canary))
             }
             Spacer(Modifier.height(14.dp))
+            if(showAdviser!=null)OutlinedButton(onClick=showAdviser,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp).testTag("recruiter-jia")){
+                Text(t.talentText("J’IA · Conseillère recrutement","J’IA · Recruiting adviser","J’IA · مستشارة التوظيف"))
+            }
             if(session.role=="admin")AdminCounts(session,t) else RoleIndicators(session,t,open)
             Spacer(Modifier.height(18.dp))
             Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}

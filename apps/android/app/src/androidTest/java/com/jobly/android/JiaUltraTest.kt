@@ -24,14 +24,21 @@ class JiaUltraTest {
     private class ReadOnly(val role:String):JoblyTransport {
         val hold=kotlinx.coroutines.CompletableDeferred<Unit>()
         var offline=false
+        var denied=false
         val requests=java.util.concurrent.CopyOnWriteArrayList<String>()
         override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
             if(path=="/auth/username/login")return JSONObject().put("access_token","test")
             check(bearer=="test")
+            if(path=="/jia/brain"){
+                check(role=="recruiter" && !denied && method=="POST" && body?.optString("ecosystem")=="RECRUITER" &&
+                    body.optString("message")=="test" && !body.has("action"))
+                requests.add(path)
+                return JSONObject().put("ok",true).put("message","Préparez votre entretien.")
+            }
             if(path=="/ai/CAREER_COMPANION"){
                 check(method=="POST" && body?.getString("goal")=="test")
                 requests.add(path)
-                return JSONObject().put("ok",true).put("operation","CAREER_COMPANION").put("output","Bonjour, préparons votre prochaine candidature.").put("remaining","5")
+                return JSONObject().put("ok",true).put("operation","CAREER_COMPANION").put("output","Bonjour, préparons votre prochaine candidature. Nous pouvons commencer par votre profil, puis vérifier vos compétences.").put("remaining","5")
             }
             if(path=="/jia/timed-voice"){
                 check(method=="POST" && body?.getString("lang")=="fr")
@@ -41,6 +48,8 @@ class JiaUltraTest {
             check(method=="GET")
             requests.add(path)
             if(path.startsWith("/jia/conversations")){
+                check(path=="/jia/conversations?ecosystem="+role.uppercase())
+                if(denied)throw JoblyFailure(403)
                 hold.await()
                 if(offline)throw java.net.UnknownHostException()
             }
@@ -65,6 +74,37 @@ class JiaUltraTest {
             }
         }
     }
+    @Test fun employer(){
+        val fake=ReadOnly("recruiter")
+        fake.hold.complete(Unit)
+        fake.denied=true
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        check(session.role=="recruiter")
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val raw=java.io.File(context.filesDir,"P1.glb")
+        val digest=java.security.MessageDigest.getInstance("SHA-256").digest(raw.readBytes()).joinToString(""){"%02x".format(it)}
+        val lab=listOf(JiaAsset("P1",digest){raw.readBytes()})
+        ui.setContent{CompositionLocalProvider(LocalJiaBench provides lab){
+            AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}
+        }}
+        ui.onNodeWithTag("recruiter-jia").performScrollTo().performClick()
+        ui.waitUntil(15000){ui.onAllNodesWithText("Réessayer").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("recruiter-question").assertDoesNotExist()
+        ui.onNodeWithTag("jia-live").assertDoesNotExist()
+        fake.denied=false
+        ui.onNodeWithText("Réessayer").performClick()
+        ui.waitUntil(25000){ui.onAllNodesWithTag("jia-live").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("jia-live").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("recruiter-question").performScrollTo().performTextInput("test")
+        ui.onNodeWithText("Demander à J’IA").performScrollTo().performClick()
+        ui.onNodeWithText("Confirmer").performClick()
+        ui.waitUntil(10000){ui.onAllNodesWithText("Préparez votre entretien.").fetchSemanticsNodes().isNotEmpty()}
+        check(fake.requests.count{it=="/jia/brain"}==1 && fake.requests.none{it.contains("TALENT") || it.startsWith("/ai/")})
+        ui.onNodeWithText("Retour au recrutement").performScrollTo().performClick()
+        ui.onNodeWithTag("recruiter-jia").assertExists()
+        check(session.role=="recruiter")
+    }
     @Test fun connected(){
         val synthetic=JiaAudio(ByteArray(16000),8000,listOf(
             0f to FloatArray(4),300f to floatArrayOf(.8f,0f,0f,0f),
@@ -81,13 +121,17 @@ class JiaUltraTest {
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val file=java.io.File(context.filesDir,"bench.glb")
         val digest=java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString(""){"%02x".format(it)}
-        val assets=listOf(JiaAsset("lab",digest){file.readBytes()})
+        val next=java.io.File(context.filesDir,"P1.glb")
+        val other=java.security.MessageDigest.getInstance("SHA-256").digest(next.readBytes()).joinToString(""){"%02x".format(it)}
+        check(other!=digest)
+        val clock=mutableStateOf(17999999L)
+        val assets=listOf(JiaAsset("P0",digest){file.readBytes()},JiaAsset("P1",other){next.readBytes()})
         val fake=ReadOnly("talent")
         fake.hold.complete(Unit)
         val session=JoblySession(fake)
         runBlocking{session.login("fixture","local")}
         lateinit var root:android.view.View
-        ui.setContent{root=androidx.compose.ui.platform.LocalView.current.rootView;CompositionLocalProvider(LocalJiaBench provides assets){
+        ui.setContent{root=androidx.compose.ui.platform.LocalView.current.rootView;CompositionLocalProvider(LocalJiaBench provides assets, LocalJiaBenchTime provides clock.value){
             AlphaDesignTheme("dark",motion=true){JoblyDesk(session){}}
         }}
         ui.onNodeWithContentDescription("J’IA").assertIsDisplayed().performClick()
@@ -148,16 +192,48 @@ class JiaUltraTest {
         ui.onNodeWithText("Écouter la réponse").performScrollTo().performClick()
         ui.onNodeWithText("Confirmer").performClick()
         ui.waitUntil(15000){stage.jawFrames>0}
-        ui.waitUntil(15000){stage.voice==null}
+        val owner=session.owner
+        val initialVoice=ui.runOnIdle{checkNotNull(stage.voice)}
+        ui.runOnIdle{check(stage.lookId=="P0");clock.value=18000000L}
+        Thread.sleep(200)
+        ui.runOnIdle{if(stage.voice!=null)check(find(root)===stage)}
+        ui.waitUntil(20000){stage.voice==null}
+        fun report(audio:JiaAudio,s:JiaStage,lang:String){
+            android.util.Log.i("JiaQa","JU_SYNC lang=$lang duration=${audio.durationMs} last=${s.lastSpeechMs} samples=${s.speechSamples} gap=${s.largestSpeechGap} buffers=${s.speechSurfaceSamples} completed=${audio.completed}")
+            check(audio.completed && s.lastSpeechMs>audio.durationMs/2 && s.speechSamples>2 && s.speechSurfaceSamples>0)
+        }
+        report(initialVoice,stage,"fr")
+        ui.waitUntil(45000){ui.runOnUiThread{find(root)}?.let{it!==stage && it.lookId=="P1" && it.frames>=15}==true}
+        val changed=ui.runOnIdle{checkNotNull(find(root))}
+        check(!changed.lastError && owner==session.owner)
+        ui.onNodeWithText("Écouter la réponse").assertExists()
+        android.util.Log.i("JiaQa","JU_SLOT P0_P1 deferred session=true reply=true")
+        for(language in listOf("en","ar")){
+            val payload=JSONObject(java.io.File(context.filesDir,language+".json").readText())
+            val a=JiaAudio.decode(payload,language)
+            val prior=changed.jawFrames
+            ui.runOnIdle{changed.voice=a;changed.wake()}
+            runBlocking{a.play()}
+            ui.runOnIdle{changed.voice=null}
+            report(a,changed,language)
+            check(changed.jawFrames>prior)
+        }
+        ui.runOnIdle{clock.value=36000000L}
+        ui.waitUntil(45000){ui.runOnUiThread{find(root)}?.let{it!==stage && it.lookId=="P0" && it.frames>=15}==true}
+        check(owner==session.owner)
+        android.util.Log.i("JiaQa","JU_SLOT P1_P0 session=true")
         check(fake.requests.count{it=="/jia/timed-voice"}==1)
         check(fake.requests.count{it=="/ai/CAREER_COMPANION"}==1 && session.role=="talent")
         android.util.Log.i("JiaQa","JIA_SPEECH frames=${stage.jawFrames}")
-        ui.runOnIdle{stage.motion=false;stage.wake()}
-        ui.waitUntil(25000){stage.frames>=frames+13}
+        val back=ui.runOnIdle{checkNotNull(find(root))}
+        val startReduced=back.frames
+        ui.runOnIdle{back.motion=false;back.wake()}
+        ui.waitUntil(25000){back.frames>=startReduced+12}
         Thread.sleep(2800)
-        val stopped=stage.frames
+        val stopped=back.frames
         Thread.sleep(500)
-        assertEquals(stopped,stage.frames)
+        assertEquals(stopped,back.frames)
+        android.util.Log.i("JiaQa","JU_REDUCED stopped=true")
         assertTrue("No visible articulated model",rendered)
     }
 }

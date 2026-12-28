@@ -21,10 +21,11 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 
 internal data class JiaAsset(val id:String,val sha:String,val bytes:()->ByteArray)
+internal val LocalJiaBenchTime=staticCompositionLocalOf<Long?>{null}
 internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()}
 
 @Composable internal fun JiaPresence(session:JoblySession,t:DeskLanguage,busy:Boolean,reply:String,expired:()->Unit){
-    if(session.role!="talent" || session.institutionOnly)return
+    if((session.role!="talent" && session.role!="recruiter") || session.institutionOnly)return
     val context=LocalContext.current
     val lang=if(t.arabic)"ar" else if(t.english)"en" else "fr"
     fun label(fr:String,en:String,ar:String)=if(t.arabic)ar else if(t.english)en else fr
@@ -64,15 +65,16 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
         onDispose{lifecycle?.removeObserver(observer);stop();stage?.pause()}
     }
     if(gallery.isNotEmpty()){
-        var index by remember{mutableIntStateOf(lookAtSlot(gallery.size,System.currentTimeMillis()))}
-        LaunchedEffect(active,gallery,playing){
+        val benchTime=if(BuildConfig.DEBUG)LocalJiaBenchTime.current else null
+        var index by remember(gallery){mutableIntStateOf(lookAtSlot(gallery.size,benchTime?:System.currentTimeMillis()))}
+        LaunchedEffect(active,gallery,playing,benchTime){
             while(active && playing==null){
-                val now=System.currentTimeMillis()
+                val now=benchTime?:System.currentTimeMillis()
                 index=lookAtSlot(gallery.size,now)
                 delay(minOf(60000L,18000000L-now%18000000L))
             }
         }
-        key(index){
+        key(index,gallery[index].sha,session.owner){
             val asset=gallery[index]
             var unavailable by remember{mutableStateOf(false)}
             val bytes by produceState<ByteBuffer?>(null,asset){
@@ -92,9 +94,9 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
                 contentDescription=label("Chargement de la conseillère","Loading career coach","جارٍ تحميل المستشارة")
             })
             else AndroidView(factory={ctx->JiaStage(ctx).also{
-                stage=it;it.onError={unavailable=true};it.load(data.duplicate())
+                it.lookId=asset.id;stage=it;it.onError={unavailable=true};it.load(data.duplicate())
             }},modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp))
-                .testTag("jia-live").semantics{contentDescription=label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")},
+                .testTag("jia-live").semantics{contentDescription=if(session.role=="recruiter")label("J’IA, conseillère recrutement","J’IA, recruiting adviser","J’IA، مستشارة التوظيف") else label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")},
                 update={surface->
                     surface.active=active;surface.motion=motion;surface.voice=speech
                     if(surface.thinking!=busy){surface.thinking=busy;surface.greet()}

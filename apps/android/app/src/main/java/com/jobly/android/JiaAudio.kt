@@ -15,7 +15,8 @@ import kotlinx.coroutines.currentCoroutineContext
 /** The existing Jobly timed voice contract. Never infer lips from the letters of a reply. */
 internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
                         private val events:List<Pair<Float,FloatArray>>) {
-    private var track:AudioTrack?=null
+    var completed=false;private set
+    @Volatile private var track:AudioTrack?=null
     val clockMs:Float get()=(track?.playbackHeadPosition?:0)*1000f/rate
     val durationMs=500f*pcm.size/rate
     fun sample(ms:Float,out:FloatArray) {
@@ -48,6 +49,7 @@ internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
                 check(android.os.SystemClock.elapsedRealtime()<deadline)
                 delay(16)
             }
+            completed=true
         }finally{
             track=null
             runCatching{player.stop()}

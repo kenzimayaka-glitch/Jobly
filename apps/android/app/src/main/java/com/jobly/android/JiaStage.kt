@@ -32,6 +32,13 @@ internal fun lookAtSlot(size:Int,ms:Long):Int {
 }
 
 internal class JiaStage(context:Context):TextureView(context),Choreographer.FrameCallback {
+    var lookId=""
+    var speechSamples=0;private set
+    var largestSpeechGap=0;private set
+    var lastSpeechMs=-1;private set
+    var speechSurfaceSamples=0;private set
+    private var sampledAudio:JiaAudio?=null
+    private var lastSpeechBuffer=0
     private var viewer:ModelViewer?=null
     private val choreographer=Choreographer.getInstance()
     private var previous=0L
@@ -101,6 +108,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             viewer=model
             model.cameraFocalLength=36f
             model.view.setShadowingEnabled(false)
+
             model.loadModelGlb(data)
 
             val asset=checkNotNull(model.asset)
@@ -174,7 +182,21 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             }
             } finally { tm.commitLocalTransformTransaction() }
             val speech=voice
-            if(speech!=null && motion)speech.sample(speech.clockMs,mouth) else mouth.fill(0f)
+            if(speech!=null && motion){
+                val cursor=speech.clockMs
+                speech.sample(cursor,mouth)
+                if(BuildConfig.DEBUG){
+                    if(sampledAudio!==speech){
+                        sampledAudio=speech;lastSpeechMs=-1;largestSpeechGap=0
+                        speechSurfaceSamples=0;speechSamples=0;lastSpeechBuffer=presented
+                    }
+                    if(cursor>0f && cursor<speech.durationMs && cursor.toInt()>lastSpeechMs){
+                        if(lastSpeechMs>=0)largestSpeechGap=maxOf(largestSpeechGap,cursor.toInt()-lastSpeechMs)
+                        lastSpeechMs=cursor.toInt();speechSamples++
+                        if(presented!=lastSpeechBuffer){speechSurfaceSamples++;lastSpeechBuffer=presented}
+                    }
+                }
+            }else{sampledAudio=null;mouth.fill(0f)}
             if(mouth[0]>0)jawFrames++
             for(face in faces){
                 for(i in face.names.indices)face.weights[i]=when(face.names[i]){
