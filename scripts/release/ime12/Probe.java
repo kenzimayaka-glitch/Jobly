@@ -201,16 +201,31 @@ public class Probe extends Instrumentation {
         }
         sleep(2300);
     }
+    void checkEntry(){
+        for(int i=0;i<25&&editors().size()!=2;i++)sleep(200);
+        sleep(500);
+        Rect k=ime();
+        note(where+" at entry soft keyboard="+k+" focused="+(focused()!=null));
+        if(k!=null){
+            require(editors().size()==2,"expected entry fields before dismiss");
+            key(KeyEvent.KEYCODE_BACK);
+            keyboard(false);
+            sleep(700);
+            require(editors().size()==2,"first back left cold entry");
+            note(where+" initial keyboard dismissed, form kept");
+        }
+    }
     void route(String theme,String name)throws Exception{
         where=theme+"/"+name+"/open";
         note(where);
         if(name.equals("activation"))openActivation();
+        if(name.equals("recovery"))checkEntry();
         if(name.equals("recovery"))click("Mot de passe oublié ?");
         for(int i=0;i<35 && editors().size()!=2;i++)sleep(200);
         if(!name.equals("login"))require(!loginVisible(),"portal not displayed");
         if(name.equals("recovery"))require(find("Identifiant oublié")!=null,"recovery not ready");
         if(name.equals("activation"))require(find("Continuer")!=null || find("Code temporaire (6 chiffres)")!=null,"activation not ready");
-        field(0,false);
+        checkEntry();field(0,false);
         field(1,!name.equals("recovery"));
         key(KeyEvent.KEYCODE_BACK);
         keyboard(false);
@@ -237,7 +252,7 @@ public class Probe extends Instrumentation {
             for(String theme:new String[]{"light","dark"}){
                 where=theme+"/theme/open";note(where);
                 startLogin();
-                markers();
+                checkEntry();markers();
                 if(theme.equals("light") && find("Activer le mode clair")!=null)click("Activer le mode clair");
                 if(theme.equals("dark"))click("Activer le mode sombre");
                 locate(theme.equals("dark")?"Activer le mode clair":"Activer le mode sombre");
