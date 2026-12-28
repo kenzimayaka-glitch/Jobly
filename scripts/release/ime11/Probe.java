@@ -122,7 +122,7 @@ public class Probe extends Instrumentation {
         require(before.size()==2,"expected two inputs, got "+before.size());
         Rect target=box(before.get(index));
         tap(target.centerX(),target.centerY());
-        keyboard(true);sleep(900);
+        keyboard(true);sleep(900);note(where+" IME active");
         AccessibilityNodeInfo f=focused();
         require(f!=null && f.isPassword()==secret,"input focus or masking");
         Rect k=keyboard(true), area=box(f);
@@ -157,7 +157,7 @@ public class Probe extends Instrumentation {
     }
     void route(String theme,String name,String action){
         where=theme+"/"+name+"/open";
-        if(action!=null)click(action);
+        note(where);if(action!=null)click(action);
         field(0,false);
         field(1,!name.equals("recovery"));
         key(KeyEvent.KEYCODE_BACK);
@@ -183,7 +183,7 @@ public class Probe extends Instrumentation {
             ui.setServiceInfo(s);
             sleep(700);
             for(String theme:new String[]{"light","dark"}){
-                where=theme+"/theme/open";
+                where=theme+"/theme/open";note(where);
                 if(theme.equals("dark"))startLogin();
                 click("Change theme");
                 if(Build.VERSION.SDK_INT>=30)require(theme.equalsIgnoreCase(String.valueOf(locate("Change theme").getStateDescription())),"theme not selected");
