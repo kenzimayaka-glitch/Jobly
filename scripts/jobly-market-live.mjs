@@ -20,20 +20,28 @@ for(const part of [0,1,2,3]){
  if(!windowMarkets(part,observed).some(x=>codes.includes(x)&&x!=="ALL") && !(codes.includes("ALL")&&part===0))continue;
  const result=await collectMarkets(fake,part,async(url,opts)=>{
   if(url.endsWith("robots.txt")){
-   if(!rules)rules=await fetch(url,opts);
-   return rules.clone();
+   if(!rules){
+    const res=await fetch(url,opts);
+    const chunks=[];let size=0;
+    if(res.body)for await(const chunk of res.body){
+     size+=chunk.byteLength;if(size>512000)throw Error('robots size');chunks.push(chunk);
+    }
+    const bytes=Buffer.concat(chunks);
+    rules={bytes,status:res.status};
+   }
+   return new Response(rules.bytes.slice(0),{status:rules.status});
   }
   await new Promise(done=>setTimeout(done,1000));
   return fetch(url,opts);
  });
  console.log("SOURCE_STATUS",result.status);
  const index=codes.indexOf("ALL");if(index>=0)codes.splice(index,1);
- if(result.status==="ROBOTS_HOLD"||blocked)break;
+ if(result.status==="ROBOTS_HOLD"||blocked)throw Error("Stop on provider hold");
 }
 const partnerOffers=display(records,"CM",observed+50000);
 console.log("SCOPE union",seen.size,"CM",partnerOffers.length,"countries",new Set(records.flatMap(x=>x.eligible)).size);
 if(process.env.JOBLY_CAPTURE==="1"){
- if(!partnerOffers.length)throw Error("No eligible CM record");
+ if(!partnerOffers.length){console.log("NO_ELIGIBLE_CM");process.exit(3)}
  writeFileSync(process.env.RUNNER_TEMP+"/market.json",JSON.stringify({partnerOffers,observed,countryCode:"CM",validUntil:partnerOffers[0].validUntil}),{mode:0o600});
  console.log("FIRST_CM",partnerOffers[0].sourceKey);
 }
