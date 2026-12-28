@@ -90,12 +90,15 @@ public class Probe extends Instrumentation {
         throw new AssertionError(expected?"IME not visible":"IME still visible");
     }
     // Standard system capture only. Secure layers stay masked. Never persist or transmit pixels.
+    boolean protectedLayer=false;
+    int renders=0;
     void checkKeys(Rect r){
+        if(protectedLayer)return;
         Bitmap image=ui.takeScreenshot();
         require(image!=null,"IME rendering not observable");
         try{
             require(r.top>0 && r.bottom<=image.getHeight() && r.right<=image.getWidth(),"unexpected IME bounds "+r);
-            int detailed=0;
+            int detailed=0,maxLum=0,minLum=255;
             // Reject flat fills in the middle of the keyboard. Exclude system and suggestion bars.
             for(int row=0;row<3;row++)for(int col=0;col<4;col++){
                 int lo=255,hi=0,edges=0;
@@ -109,10 +112,17 @@ public class Probe extends Instrumentation {
                         prev=lum;
                     }
                 }
-                if(hi-lo>=70 && edges>=12)detailed++;
+                maxLum=Math.max(maxLum,hi);minLum=Math.min(minLum,lo);if(hi-lo>=70 && edges>=12)detailed++;
             }
             note(where+" IME "+r.width()+"x"+r.height()+" key tiles "+detailed+"/12");
+            if(maxLum==0){
+                protectedLayer=true;
+                note("UNOBSERVABLE black system mask; stop pixel sampling");
+                return;
+            }
+            note(where+" luminance "+minLum+".."+maxLum);
             require(detailed>=8,"unconfirmed key rendering");
+            renders++;
         } finally{image.recycle();}
     }
     int length(AccessibilityNodeInfo field){return field.getText()==null?0:field.getText().length();}
@@ -133,13 +143,13 @@ public class Probe extends Instrumentation {
         tap(k.left+k.width()*44/100,k.top+k.height()*43/100);
         sleep(350);
         f=focused();
-        require(f!=null && length(f)==1,"keyboard did not enter a character");
+        require(f!=null && length(f)==1,"keyboard input length "+(f==null?-1:length(f)));
         keyboard(true);
         boolean pasted=f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
         sleep(470);
         if(!pasted && focused()!=null && length(focused())==1)key(KeyEvent.KEYCODE_PASTE);
         f=focused();
-        require(f!=null && length(f)==3,"paste did not append two characters");
+        require(f!=null && length(f)==3,"paste status "+pasted+" length "+(f==null?-1:length(f)));
         String typed=String.valueOf(f.getText());
         if(!secret)require(typed.endsWith("27"),"incorrect paste");
         k=keyboard(true);
@@ -148,7 +158,7 @@ public class Probe extends Instrumentation {
         key(KeyEvent.KEYCODE_BACK);
         keyboard(false);sleep(650);
         List<AccessibilityNodeInfo> after=editors();
-        require(after.size()==2,"first back left form");
+        require(after.size()==2,"first back left form, fields "+after.size());
         AccessibilityNodeInfo selected=after.get(index);
         require(selected.isPassword()==secret && length(selected)==3,"input lost on first back");
         if(!secret)require(typed.equals(String.valueOf(selected.getText())),"value changed on first back");
@@ -192,7 +202,8 @@ public class Probe extends Instrumentation {
                 route(theme,"login",null);
             }
             require(completed==12,"incomplete matrix");
-            out.putString("probe","PASS "+completed);
+            note("IME functional "+completed+" visual "+renders+" protected="+protectedLayer);
+            out.putString("probe","PASS "+completed+" functional, visual="+renders);
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();

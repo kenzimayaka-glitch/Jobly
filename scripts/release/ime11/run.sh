@@ -15,10 +15,15 @@ if [[ "$1" == 35 ]]; then
   adb shell svc wifi disable
   adb shell svc data disable
 else
-  adb shell settings put global airplane_mode_on 1
-  adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
-  sleep 5
-  test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+  adb emu gsm data off
+  adb shell svc wifi disable || echo 'Waiting for offline state'
+  adb shell svc data disable || echo 'Waiting for offline state'
+  for turn in {1..25}; do
+    adb shell dumpsys connectivity > "$RUNNER_TEMP/net"
+    if grep -Ei "Active default network: (none|null|-1)" "$RUNNER_TEMP/net"; then break; fi
+    sleep 1
+  done
+  grep -Ei "Active default network: (none|null|-1)" "$RUNNER_TEMP/net"
 fi
 adb shell settings get secure default_input_method
 adb install --no-incremental "$RUNNER_TEMP/Jobly.apk"
