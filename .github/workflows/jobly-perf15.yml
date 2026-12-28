@@ -1,0 +1,119 @@
+name: Jobly • comparaison du coût de l’aller-retour 13 et 15
+on:
+  push:
+    branches: [qa/jobly-liquid-014-a00b]
+    paths: ['.github/workflows/jobly-perf15.yml']
+permissions:
+  contents: read
+jobs:
+  frames:
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'eb0968c8736f166dddf33ad0b2b50bb3ef458ae7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Contrôler les deux binaires déjà signés sans recompilation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for i in 958929810 959830059; do
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$i" -H 'Accept: application/octet-stream' > "$i.apk"
+          done
+          echo '043141b789e5de1c0618105fba20487557d6d9a5fa6545c85af0f6d97e137725  958929810.apk' | sha256sum -c -
+          echo '5e154d087355bbb8f96b5922df356278e957d145f48cf11ab3ac9826650a2abd  959830059.apk' | sha256sum -c -
+          cat > "$RUNNER_TEMP/upgrade.sh" <<'UPGRADE'
+          #!/bin/bash
+          set -euo pipefail
+          adb wait-for-device
+          # This is the actual optimized APK with the official Jobly signature.
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          
+          trap 'adb shell wm user-rotation free >/dev/null || true; adb shell rm -f /sdcard/window.xml || true; rm -f "$RUNNER_TEMP/window.xml"' EXIT
+          adb shell wm user-rotation lock 0
+          pkg=com.jobly.android
+          check_screen(){
+            echo "Checking native screen: $1"
+            adb shell wm dismiss-keyguard
+            adb shell cmd statusbar collapse
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            for n in {1..15}; do
+              adb shell rm -f /sdcard/window.xml
+              adb shell uiautomator dump /sdcard/window.xml >/dev/null || continue
+              adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/window.xml" || continue
+              grep -Fq "package=\"$pkg\"" "$RUNNER_TEMP/window.xml" || { sleep 1; continue; }
+              if grep -q 'android.webkit.WebView' "$RUNNER_TEMP/window.xml"; then echo "::error::WebView found in native release"; exit 1; fi
+              if grep -Eq "$1" "$RUNNER_TEMP/window.xml" &&
+                 { [[ -z "${2:-}" ]] || grep -Fq "hierarchy rotation=\"$2\"" "$RUNNER_TEMP/window.xml"; }; then
+                echo "Native hierarchy confirmed${2:+, rotation $2}"
+                return 0
+              fi
+              sleep 1
+            done
+            echo '::error::Failed to confirm expected Jobly text on active screen'
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            grep -oE '(package|class)="[^"]+"' "$RUNNER_TEMP/window.xml" | sort -u | head -30 || true
+            adb shell dumpsys activity activities | grep 'mResumedActivity' || true
+            adb logcat -b crash -d | tail -35
+            exit 1
+          }
+          # Derive the touch location from the current native semantics tree, never
+          # from screen proportions. Only a visible node in this package is eligible.
+          tap_label(){
+            local xy
+            xy=$(python3 - "$RUNNER_TEMP/window.xml" "$pkg" "$@" <<'PY'
+          import re,sys,xml.etree.ElementTree as ET
+          tree,pkg,*labels=sys.argv[1:]
+          points=set()
+          for node in ET.parse(tree).iter("node"):
+              if node.get("package")!=pkg or node.get("enabled")!="true":
+                  continue
+              if not any(node.get(k) in labels for k in ("text","content-desc")):
+                  continue
+              x1,y1,x2,y2=map(int,re.findall(r"-?\d+",node.get("bounds")))
+              if x2>x1 and y2>y1:
+                  points.add(((x1+x2)//2,(y1+y2)//2))
+          if len(points)!=1:
+              raise SystemExit("Expected exactly one visible native control: "+str(labels))
+          print(*points.pop())
+          PY
+            )
+            local x y
+            read -r x y <<< "$xy"
+            adb shell input tap "$x" "$y"
+          }
+          
+          uid(){ adb shell pm list packages -U "$pkg" | tr -d '\r' | sed -nE 's/^package:com[.]jobly[.]android uid:([0-9]+).*$/\1/p'; }
+          launch(){ adb shell am start -W -n "$pkg/.JoblyDeskActivity" >/dev/null; }
+          [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]]
+          adb shell settings put global animator_duration_scale 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          for i in 958929810 959830059; do
+            adb install --no-incremental -r "$RUNNER_TEMP/$i.apk"
+            launch
+            check_screen "Continuer avec Google"
+            sleep 2
+            adb shell dumpsys gfxinfo "$pkg" reset >/dev/null
+            for round in 1 2; do
+              tap_label 'Créer un compte'
+              check_screen 'Prénom'
+              adb shell input keyevent KEYCODE_BACK
+              check_screen "Continuer avec Google"
+            done
+            adb shell dumpsys gfxinfo "$pkg" framestats > "$RUNNER_TEMP/$i.gfx"
+            echo "ASSET $i"
+            grep -E 'Total frames rendered|Janky frames:|[0-9]+th percentile:' "$RUNNER_TEMP/$i.gfx" | head -6
+            grep -Eq 'Total frames rendered: [1-9]' "$RUNNER_TEMP/$i.gfx"
+            adb shell am force-stop "$pkg"
+          done
+          UPGRADE
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: bash "$RUNNER_TEMP/upgrade.sh"
