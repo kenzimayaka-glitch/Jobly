@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -74,7 +77,7 @@ private val englishPhrases = listOf(
     "enjoy your success. You earned it.", "welcome your new team members.",
     "keep learning and growing.", "help your team grow."
 )
-@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false, language: String = "fr") {
+@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false, language: String = "fr", extend:Boolean=true) {
     val english = language == "en"
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -96,13 +99,20 @@ private val englishPhrases = listOf(
     val locale = if (language == deviceLocale.language) deviceLocale else java.util.Locale.forLanguageTag(language)
     val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
-    val heroHeight = if (compact) 84.dp else 224.dp
+    val heroHeight = if (compact) 92.dp else 224.dp
+    val top=if(extend)WindowInsets.safeDrawing.getTop(androidx.compose.ui.platform.LocalDensity.current) else 0
+    JoblyBarContrast(extend,MaterialTheme.colorScheme.surface.luminance()<0.5f)
     Box(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
-        Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
-            Box(Modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
+        // Only the photo extends above the safe area. Logo, date and actions keep their insets.
+        Crossfade(modifier=Modifier.layout { measurable,constraints ->
+            val full=constraints.maxHeight+top
+            val image=measurable.measure(constraints.copy(minHeight=full,maxHeight=full))
+            layout(image.width,constraints.maxHeight){image.placeRelative(0,-top)}
+        }.testTag("identity-photo"),targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
+            Box(Modifier.fillMaxSize().background(AlphaDesign.DarkSurface)) {
                 Image(painterResource(approvedScenes[scene]), contentDescription = null,
                     contentScale = ContentScale.Crop, alpha = 0.95f, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99081B33), Color(0x10081B33), Color(0xEE041331), Color(0xFF06142C)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xD9081B33), Color(0x10081B33), Color(0xEE041331), Color(0xFF06142C)))))
             }
         }
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -141,7 +151,7 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
     MaterialTheme(colorScheme=MaterialTheme.colorScheme){
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
         .safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
-        val compact = maxHeight < 590.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+        val compact = maxHeight < 680.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
         // Preserve the entire entry area in landscape, split screen and with the keyboard.
         val short = maxHeight < 440.dp
         val footerScroll = if (short) Modifier.verticalScroll(scroll) else Modifier
@@ -149,11 +159,11 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
             Column(Modifier.widthIn(max=560.dp).fillMaxSize().then(footerScroll)){
                 Column(if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement=Arrangement.spacedBy((-16).dp)){
-                    NativeAuthHero(motion,compact=compact,language=if(t.english)"en" else "fr")
+                    NativeAuthHero(motion,compact=compact,extend=!short,language=if(t.english)"en" else "fr")
                     val formScroll = if (short) Modifier else Modifier.weight(1f).verticalScroll(scroll)
                     Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
                         .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)
-                        .then(formScroll).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                        .then(formScroll).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp,4.dp).background(AlphaDesign.Canary,RoundedCornerShape(8.dp)))
                         content()
                     }

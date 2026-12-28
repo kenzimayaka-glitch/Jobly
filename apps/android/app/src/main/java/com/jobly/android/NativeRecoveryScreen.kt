@@ -117,6 +117,8 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     var confirmation by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var recovered by remember { mutableStateOf("") }
+    RemaskWhenPaused { visible=false }
+    var isProblem by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -128,9 +130,10 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     BackHandler { if (!busy) onClose() }
     fun submit(action: String) {
         if (busy || !presentation.enabled) return
+        visible=false
+        isProblem=true
         focusManager.clearFocus(force = true)
         keyboard?.hide()
-        visible = false
         val payload = JSONObject().put("action", action)
         when (action) {
             "request" -> {
@@ -162,7 +165,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                     if (action == "reset" && result.status in listOf(401, 409)) { stage = "request"; password = ""; confirmation = "" }
                 } else when (action) {
                     "request" -> if (body.optString("message").isNotBlank()) {
-                        code = ""; useLink=false; stage = "verify"; message = t("Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.","If the details match an account, a recovery email will be sent.")
+                        code = ""; useLink=false; stage = "verify"; isProblem=false; message = t("Si les informations correspondent à un compte, vous recevrez un e-mail de récupération.","If the details match an account, a recovery email will be sent.")
                     } else message = t("Demande non confirmée.","Request not confirmed.")
                     "verify" -> {
                         if (mode == "identifier" && body.optString("identifier").isNotBlank()) {
@@ -172,6 +175,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                     }
                     "reset" -> if (body.optBoolean("changed")) {
                         password = ""; confirmation = ""; visible=false; stage = "done"; gateway.clear()
+                        isProblem=!body.optBoolean("revocationConfirmed")
                         message = if (body.optBoolean("revocationConfirmed")) t("Mot de passe réinitialisé. Reconnectez-vous.","Password reset. Sign in again.")
                             else t("Mot de passe modifié. La révocation complète des anciennes sessions n’a pas été confirmée ; contactez l’assistance.","Password changed. Full session revocation was not confirmed; contact support.")
                     } else message = t("Modification non confirmée.","Change not confirmed.")
@@ -226,7 +230,10 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                         }
                         if(allowLink && useLink)
                             OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation(), keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done), keyboardActions=finishInput)
-                        else OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(10) }, Modifier.fillMaxWidth().testTag("recovery-code"), enabled = !busy, label = { Text(t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done), keyboardActions = finishInput)
+                        else IdentitySecret(code,{code=it.filter{ch->ch in '0'..'9'}.take(10)},
+                            Modifier.fillMaxWidth(),!busy,t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
+                            DeskLanguage(language=="en"),"recovery-code",code=true,
+                            options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),actions=finishInput)
                         if(!useLink || !allowLink) ProofProgress(code)
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
                     }
@@ -238,7 +245,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                     }
                     "done" -> if (recovered.isNotBlank()) Text(t("Votre identifiant : ","Your identifier: ") + recovered)
                 }
-                if (message.isNotBlank()) Text(message, Modifier.testTag("recovery-message").semantics { liveRegion = LiveRegionMode.Polite })
+                if (message.isNotBlank()) Text(message, Modifier.testTag("recovery-message").semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 if (presentation.enabled && stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("recovery-submit-"+stage)) {
                     Text(if (busy) t("Veuillez patienter…","Please wait…") else when (stage) { "verify" -> t("Vérifier","Verify"); "reset" -> t("Enregistrer","Save"); else -> t("Recevoir le code","Receive code") })
                 }

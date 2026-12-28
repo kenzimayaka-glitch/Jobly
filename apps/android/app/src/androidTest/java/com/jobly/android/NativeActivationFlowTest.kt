@@ -1,4 +1,7 @@
 package com.jobly.android
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasText
@@ -54,6 +57,10 @@ class NativeActivationFlowTest {
         compose.setContent { AlphaDesignTheme("light") { NativeActivationScreen(gateway, false, {}, {}) } }
         compose.onNode(hasText("Identifiant") and hasSetTextAction()).performScrollTo().performTextInput("JB-TEST")
         compose.onNodeWithText("Code temporaire (6 chiffres)").performScrollTo().performTextInput("123456")
+        val masked=SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+        compose.onNodeWithTag("activation-code-code").assert(masked)
+        compose.onNodeWithTag("activation-code-code-visibility").performScrollTo().performClick()
+        compose.onNodeWithTag("activation-code-code").assertTextContains("123456")
         compose.onNodeWithText("Continuer").performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("activation-stage-setup")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Activez votre accès").assertExists()
@@ -67,7 +74,11 @@ class NativeActivationFlowTest {
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("activation-code-contact")).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Code reçu par e-mail (6 à 10 chiffres)").assertExists()
         compose.onNodeWithTag("activation-code-contact").performScrollTo().performClick().performTextReplacement("12345678")
+        compose.onNodeWithTag("activation-code-contact").assert(masked)
+        compose.onNodeWithTag("activation-code-contact-visibility").performScrollTo().performClick()
         compose.onNodeWithTag("activation-code-contact").assertTextContains("12345678")
+        compose.onNodeWithTag("activation-code-contact-visibility").performScrollTo().performClick()
+        compose.onNodeWithTag("activation-code-contact").assert(masked)
         compose.onNodeWithText("Confirmer", substring = false).assertIsEnabled()
         compose.onNodeWithTag("activation-submit-contact").performScrollTo().assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)

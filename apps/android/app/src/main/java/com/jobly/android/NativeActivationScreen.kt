@@ -146,6 +146,8 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     var confirmation by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var requested by remember { mutableStateOf(false) }
+    RemaskWhenPaused { visible=false }
+    var isProblem by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -157,6 +159,8 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
     BackHandler { if (!busy) onClose() }
     fun submit(action: ActivationAction) {
         if (busy || !presentation.enabled) return
+        visible=false
+        isProblem=true
         val id = NativeActivationContract.canonical(identifier)
         if (id == null) { message = t("Vérifiez votre identifiant JOBLY.","Check your JOBLY identifier."); return }
         val payload = JSONObject().put("identifier", id)
@@ -198,14 +202,14 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                         val returned = NativeActivationContract.canonical(body.optString("identifier"))
                         if (body.optBoolean("configured") && body.optBoolean("emailVerificationRequired") && returned != null) {
                             identifier = returned; password = ""; confirmation = ""; code = ""; visible = false; requested = false; stage = "contact"
-                            message = t("Confirmez votre adresse e-mail pour ouvrir votre accès.","Confirm your email to open your account.")
+                            isProblem=false; message = t("Confirmez votre adresse e-mail pour ouvrir votre accès.","Confirm your email to open your account.")
                         } else message = t("Activation non confirmée.","Activation not confirmed.")
                     }
                     ActivationAction.REQUEST_EMAIL -> if (body.optString("message").isNotBlank()) {
-                        requested = true; code = ""; message = t("Si votre accès est configuré, un code sera envoyé à l’adresse associée.","If your access is configured, a code will be sent to the associated email.")
+                        requested = true; code = ""; isProblem=false; message = t("Si votre accès est configuré, un code sera envoyé à l’adresse associée.","If your access is configured, a code will be sent to the associated email.")
                     } else message = t("Demande non confirmée.","Request not confirmed.")
                     ActivationAction.VERIFY_EMAIL -> if (body.optBoolean("activated")) {
-                        code = ""; stage = "done"; gateway.clear(); message = t("Compte activé. Reconnectez-vous.","Account activated. Sign in again.")
+                        code = ""; stage = "done"; gateway.clear(); isProblem=false; message = t("Compte activé. Reconnectez-vous.","Account activated. Sign in again.")
                     } else message = t("Activation non confirmée.","Activation not confirmed.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -244,16 +248,18 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                             } else {
                                 OutlinedTextField(identifier, { identifier = it.take(40); if (stage == "contact") { requested = false; code = "" } }, Modifier.fillMaxWidth(),
                                     enabled = !busy, label = { Text(t("Identifiant","Identifier")) }, singleLine = true)
-                                if (stage == "code" || requested) OutlinedTextField(code, { code = it.filter { ch -> ch in '0'..'9' }.take(if (stage == "code") 6 else 10) }, Modifier.fillMaxWidth().testTag("activation-code-"+stage),
-                                    enabled = !busy, label = { Text(if (stage == "code") t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)")) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                    keyboardActions = KeyboardActions(onDone = {
-                                        if (stage == "code") submit(ActivationAction.VERIFY_TEMP)
-                                        else if (stage == "contact" && requested) submit(ActivationAction.VERIFY_EMAIL)
-                                    }), singleLine = true)
+                                if (stage == "code" || requested) IdentitySecret(code,
+                                    {code=it.filter{ch->ch in '0'..'9'}.take(if(stage=="code")6 else 10)},
+                                    Modifier.fillMaxWidth(),!busy,if(stage=="code")t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
+                                    DeskLanguage(language=="en"),"activation-code-"+stage,code=true,
+                                    options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),
+                                    actions=KeyboardActions(onDone={
+                                        if(stage=="code")submit(ActivationAction.VERIFY_TEMP)
+                                        else if(stage=="contact" && requested)submit(ActivationAction.VERIFY_EMAIL)
+                                    }))
                                 if(stage=="code" || requested) ProofProgress(code)
                             }
-                            if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            if (message.isNotBlank()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                             Button(onClick = { submit(when(stage) { "setup" -> ActivationAction.SETUP; "contact" -> if (requested) ActivationAction.VERIFY_EMAIL else ActivationAction.REQUEST_EMAIL; else -> ActivationAction.VERIFY_TEMP }) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("activation-submit-"+stage), enabled = !busy) {
                                 Text(if (busy) t("Veuillez patienter…","Please wait…") else when(stage) { "setup" -> t("Configurer mon compte","Set up my account"); "contact" -> if (requested) t("Confirmer","Confirm") else t("Recevoir le code","Receive code"); else -> t("Continuer","Continue") })

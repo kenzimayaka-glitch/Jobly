@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -215,20 +214,27 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             1->{
                 Text(email)
-                OutlinedTextField(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-proof"),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next),label={Text(t("Code ou lien de confirmation","Code or confirmation link"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true)
+                IdentitySecret(otp,{otp=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible(),!busy,
+                    t("Code ou lien de confirmation","Code or confirmation link"),t,"native-signup-proof",code=true,
+                    options=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next))
                 ProofProgress(otp)
                 Text(t("Saisissez les 6 à 10 chiffres reçus par e-mail ou collez le lien de confirmation.",
                     "Enter the 6–10 digits from the email or paste the confirmation link."),style=MaterialTheme.typography.bodySmall)
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Mot de passe","Password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next),isError=password.isNotEmpty() && !NativeRecoveryContract.password(password))
-                OutlinedTextField(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Confirmer le mot de passe","Confirm password"))},visualTransformation=PasswordVisualTransformation(),enabled=!busy,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),keyboardActions=finishInput,isError=confirmation.isNotEmpty() && confirmation!=password)
+                IdentitySecret(password,{password=it},Modifier.fillMaxWidth().keepFieldVisible(),!busy,
+                    t("Mot de passe","Password"),t,"signup-password",invalid=password.isNotEmpty() && !NativeRecoveryContract.password(password),
+                    options=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Next))
+                IdentitySecret(confirmation,{confirmation=it},Modifier.fillMaxWidth().keepFieldVisible(),!busy,
+                    t("Confirmer le mot de passe","Confirm password"),t,"signup-confirm",invalid=confirmation.isNotEmpty() && confirmation!=password,
+                    options=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),actions=finishInput)
                 if (password.isNotEmpty() && !NativeRecoveryContract.password(password))
                     Text(t("Utilisez de 8 à 64 caractères, dans la limite de 72 octets.","Use 8 to 64 characters, up to 72 bytes."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 if (confirmation.isNotEmpty() && confirmation != password)
                     Text(t("Les mots de passe diffèrent.","Passwords do not match."),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
                 val validProof=NativeRecoveryContract.code(otp) || proofFromLink(otp,false)!=null
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && password==confirmation && password.isNotBlank() && NativeRecoveryContract.password(password) && validProof,onClick={runTask{
-                    try{checkNotNull(agreement);enrollment.confirm(otp,password,referral,consent);stage=2}
-                    finally{password="";confirmation="";otp=""}
+                    checkNotNull(agreement)
+                    try{enrollment.confirm(otp,password,referral,consent)}finally{otp=""}
+                    password="";confirmation="";stage=2
                 }}){Text(t("Vérifier mon adresse","Verify email"))}
                 TextButton(enabled=!busy,onClick={stage=0;otp="";password="";confirmation="";agreement=null;consent=false;enrollment.clear()}){Text(t("Changer d’adresse ou renvoyer","Change email or resend"))}
             }
