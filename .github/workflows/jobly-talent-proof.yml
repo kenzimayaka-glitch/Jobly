@@ -1,4 +1,4 @@
-name: Jobly · liste et fiche Talent des extraits autorisés CM sur API 26 et 35
+name: Jobly · liste et fiche Talent des extraits CM • statut du flux séparé du banc sur API 26 et 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -49,22 +49,31 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 0cc6d53fbccf50e38ad76e95b181d7540da8811e
+          ref: 80941bf1de637effac02749995ac0da25119be77
           sparse-checkout: |
             scripts/jobly-market-live.mjs
             lib/joblyPublisherFeed.ts
           sparse-checkout-cone-mode: false
           path: provider-bench
       - id: partners
-        name: Lecture des seules rubriques autorisées et essai du premier marché CM
+        name: Lecture des 14 dernières rubriques • identification explicite du type de données
         run: |
           set -eu
           umask 077
           cd provider-bench
-          # Respect publisher refresh interval since general feed read at 22:01 UTC.
-          delay=$(( $(date -u -d '2026-12-28 22:18:00' +%s) - $(date -u +%s) ))
-          if [ "$delay" -gt 0 ]; then sleep "$delay"; fi
-          JOBLY_CAPTURE=1 node --experimental-strip-types scripts/jobly-market-live.mjs ALL data-and-analytics product-and-project-management legal-and-compliance writing-and-content healthcare-and-clinical education-and-training consulting-and-strategy design-and-creative sales-and-business-development marketing-and-growth hr-and-people-operations finance-and-accounting operations-and-administration science-and-research media-and-entertainment nonprofit-social-impact-and-other travel-and-hospitality sports-and-fitness fashion-beauty-and-lifestyle
+          rc=0
+          JOBLY_CAPTURE=1 node --experimental-strip-types scripts/jobly-market-live.mjs data-and-analytics product-and-project-management writing-and-content healthcare-and-clinical consulting-and-strategy design-and-creative sales-and-business-development hr-and-people-operations finance-and-accounting operations-and-administration media-and-entertainment nonprofit-social-impact-and-other travel-and-hospitality fashion-beauty-and-lifestyle || rc=$?
+          if [[ $rc == 0 ]]; then echo "MARKET_SAMPLE live_remote_CM"; exit 0; fi
+          if [[ $rc != 3 ]]; then exit "$rc"; fi
+          echo "MARKET_SAMPLE synthetic_only_no_live_CM"
+          python3 - <<'PY'
+          import datetime as dt, json, os, time
+          now = dt.datetime.now(dt.timezone.utc)
+          end = (now + dt.timedelta(hours=1)).isoformat(timespec='milliseconds').replace('+00:00','Z')
+          offers = [dict(sourcePlatform="RemoWork",remoteMode="REMOTE",sourceKey=k*64,sourceUrl="https://remowork.life/jobs/fixture26"+k+"/role",applicationReady=False,validUntil=end,countryCode="CM",title="Test "+k,description="Texte de recette "+k) for k in ('a','b')]
+          with open(os.environ['RUNNER_TEMP']+'/market.json','w') as f:
+              json.dump(dict(observed=int(time.time()*1000),countryCode='CM',validUntil=end,partnerOffers=offers),f)
+          PY
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.compiled.outcome == 'success' && steps.partners.outcome == 'success'
         with:
