@@ -56,6 +56,7 @@ internal val frost=Color(0xff101c34)
             BoxWithConstraints(Modifier.fillMaxSize().background(page).safeDrawingPadding().imePadding()){
                 val large=LocalDensity.current.fontScale>1.18f
                 val wide=maxWidth>maxHeight && maxWidth>=560.dp
+                val available=maxHeight
                 val compact=maxHeight<645.dp
                 val scroll=rememberScrollState()
                 val hero:@Composable (Modifier)->Unit={m->
@@ -64,7 +65,7 @@ internal val frost=Color(0xff101c34)
                 }
                 val form:@Composable (Modifier)->Unit={m->
                     Column(m.clip(RoundedCornerShape(topStart=24.dp,topEnd=24.dp)).background(page)
-                        .verticalScroll(scroll).padding(horizontal=18.dp,vertical=8.dp).testTag("auth-sheet"),
+                        .testTag("auth-sheet").verticalScroll(scroll).padding(horizontal=18.dp,vertical=8.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
                         verticalArrangement=Arrangement.spacedBy(if(compact)2.dp else 4.dp)){
                         content()
@@ -80,7 +81,7 @@ internal val frost=Color(0xff101c34)
                         verticalArrangement=Arrangement.spacedBy((-16).dp)){
                         val room=if(ime)0.dp else if(large)104.dp else 134.dp
                         hero(Modifier.fillMaxWidth().weight(1f))
-                        form(Modifier.widthIn(max=520.dp).fillMaxWidth().heightIn(max=(maxHeight-room).coerceAtLeast(48.dp)))
+                        form(Modifier.widthIn(max=520.dp).fillMaxWidth().heightIn(max=(available-room).coerceAtLeast(48.dp)))
                     }
                 }
             }
