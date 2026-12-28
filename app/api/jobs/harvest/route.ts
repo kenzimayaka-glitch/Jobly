@@ -1,3 +1,4 @@
+import { refreshRemoteCM } from "../../../../lib/joblyRemoteCM";
 import { storeCapture } from "@/supabase/functions/job-harvest-ingest/recapture.mjs";
 import { resolveEffectivePublicationDate } from "@/supabase/functions/_shared/job-freshness";
 import { NextRequest, NextResponse } from "next/server";
@@ -441,6 +442,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (mode === "collect") {
+      if (request.method==="GET" && authorization.kind==="cron" && !sourceKey && process.env.VERCEL_ENV==="production") {
+        // The CM pilot is isolated from the regular harvest. No data returned to this endpoint.
+        await refreshRemoteCM(supabase,now.getTime()).catch(()=>"HOLD");
+      }
       const result = await collectStage(supabase, sourceKey, now);
       return NextResponse.json({ ok: true, mode, ...result, collectedAt: now.toISOString() });
     }

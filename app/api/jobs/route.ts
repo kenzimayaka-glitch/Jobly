@@ -1,3 +1,4 @@
+import { readRemoteCM } from "../../../lib/joblyRemoteCM";
 import { getAfricaCountry, resolveAfricaCountryCode } from "../../../lib/countries/africa";
 import { resolveApplicationContact } from "../../../lib/applicationEngine";
 import { cleanCompanyName, cleanJobDescription, cleanJobTitle, extractCompanyNameFromDescription } from "../../../lib/jobContent";
@@ -87,7 +88,7 @@ export async function GET(request:NextRequest){
    supabase.from("Skill").select("name,level").eq("userId",user.id),
    supabase.from("Education").select("degree,field").eq("userId",user.id),
    supabase.from("RecruiterJob").select("*").eq("status","published").eq("applicationReady",true).gte("createdAt", new Date(freshnessNow.getTime()-62*86400000).toISOString()).order("createdAt",{ascending:false}),
-   supabase.from("User").select("country,preferredLanguages,englishLevel").eq("id",user.id).maybeSingle()
+   supabase.from("User").select("country,preferredLanguages,englishLevel,role").eq("id",user.id).maybeSingle()
   ]);
   if(profileRes.error)throw new Error(profileRes.error.message);if(userRes.error)throw new Error(userRes.error.message);if(experiencesRes.error)throw new Error(experiencesRes.error.message);if(skillsRes.error)throw new Error(skillsRes.error.message);if(educationRes.error)throw new Error(educationRes.error.message);if(recruiterJobsRes.error)throw new Error(recruiterJobsRes.error.message);
   const profile:Profile=profileRes.data||{targetRoles:[],targetCities:[],contractPreferences:[],remotePreference:"INDIFFERENT",preferredSectors:[]};
@@ -216,6 +217,11 @@ export async function GET(request:NextRequest){
       applicationReady:expired?false:Boolean(job.applicationReady),
     };
   });const matchingCount=visibleRanked.reduce((count,job)=>count+(job.matchPercent>=50?1:0),0);
-  return NextResponse.json({totalAvailable,matchingCount,count:results.length,page,limit,hasMore:start+limit<totalAvailable,yearsExperience,preferredLanguages,jobs:results,market:{scope,countryCode:activeCountryCode,countryName:activeCountryCode?(getAfricaCountry(activeCountryCode)?.name||"Pays sélectionné"):null,userCountryCode,targetCountryCodes:scope==="countries"?targetCountryCodes:[]},matchingPolicy:{matchingThreshold:50,ordering:"match_then_publication",externalRequiresApplicationReady:false,directApplicationRequiredForApplyAction:true,sourceOnlyOffersAllowed:true}});
+  // Opt-in only from the attributed native surface. Do not alter catalogue totals or scores.
+  const pilot=searchParams.get("remoteCard")==="cm1" && page===1 && scope==="local" &&
+    activeCountryCode==="CM" && !search && !filterContract && !filterCity && !filterRemote &&
+    String((userRes.data as any)?.role||"").toUpperCase()==="TALENT";
+  const remoteCM=pilot?await readRemoteCM(supabase,Date.now()).catch(()=>null):null;
+  return NextResponse.json({...(remoteCM?{remoteCM}:{}),totalAvailable,matchingCount,count:results.length,page,limit,hasMore:start+limit<totalAvailable,yearsExperience,preferredLanguages,jobs:results,market:{scope,countryCode:activeCountryCode,countryName:activeCountryCode?(getAfricaCountry(activeCountryCode)?.name||"Pays sélectionné"):null,userCountryCode,targetCountryCodes:scope==="countries"?targetCountryCodes:[]},matchingPolicy:{matchingThreshold:50,ordering:"match_then_publication",externalRequiresApplicationReady:false,directApplicationRequiredForApplyAction:true,sourceOnlyOffersAllowed:true}});
  }catch(error){return NextResponse.json({message:"Impossible de charger les offres."},{status:500});}
 }
