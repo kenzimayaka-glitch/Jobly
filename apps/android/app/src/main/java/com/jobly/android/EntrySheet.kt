@@ -67,7 +67,7 @@ internal val frost=Color(0xff101c34)
                 val form:@Composable (Modifier)->Unit={m->
                     CompositionLocalProvider(LocalEntryWide provides (wide && !large)){
                     Column(m.clip(RoundedCornerShape(topStart=24.dp,topEnd=24.dp)).background(page)
-                        .testTag("auth-sheet").verticalScroll(scroll).padding(horizontal=18.dp,vertical=if(wide)2.dp else 8.dp),
+                        .testTag("auth-sheet").verticalScroll(scroll).padding(horizontal=if(wide)12.dp else 18.dp,vertical=if(wide)2.dp else 8.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
                         verticalArrangement=Arrangement.spacedBy(if(wide)0.dp else if(compact)2.dp else 4.dp)){
                         content()
@@ -77,7 +77,7 @@ internal val frost=Color(0xff101c34)
                 if(wide){
                     Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
                         hero(Modifier.weight(1f).fillMaxHeight())
-                        form(Modifier.widthIn(max=480.dp).fillMaxWidth(.61f))
+                        form(Modifier.width((maxWidth*.61f).coerceAtMost(480.dp)))
                     }
                 }else{
                     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,
