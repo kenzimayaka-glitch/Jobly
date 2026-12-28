@@ -32,7 +32,8 @@ def run():
     if response.get("isError"):print("PIPE_HOLD unsupported market",sorted(set(s.get("required",[]))-set(args))[:12]);return
     data=response.get("structuredContent")
     if not data:data=json.loads(response["content"][0]["text"])
-    rows=data.get("jobs",data.get("data",data.get("results",[])))
+    rows=data.get("rows",[])
+    print("PIPE_SCHEMA",sorted(rows[0].keys())[:28] if rows and isinstance(rows[0],dict) else ["None"],"dropped",bool(data.get("filters_dropped")),"more",data.get("has_more") is True)
     print("PIPE_RESPONSE",",".join(k for k in data if k.replace("_","").isalnum())[:200])
     if not isinstance(rows,list) or len(rows)>3:raise ValueError()
     print("PIPE_CM",len(rows),"explicit",sum(x.get("country_code")=="CM" for x in rows),

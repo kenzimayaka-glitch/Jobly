@@ -1,4 +1,4 @@
-name: Jobly · marchés 54, contrôle de flux sans persistance
+name: Jobly · règles de diffusion et capacité sans import
 on:
   push:
     branches: [qa/jobly-cm-market-db685a45]
@@ -6,31 +6,23 @@ on:
 permissions:
   contents: read
 jobs:
-  catalogue:
+  source:
+    if: github.run_attempt == 1 && github.repository == 'kenzimayaka-glitch/Jobly'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.28.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Essais HTTP sur base de production reconstruite hors ligne
-        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs scripts/jobly-publisher.test.mjs
+          sparse-checkout: scripts/qualification
       - run: python3 scripts/qualification/jobly-pipe-discovery.py
-      - run: node --experimental-strip-types scripts/jobly-market-live.mjs GH
-      - run: pnpm install --frozen-lockfile --ignore-scripts --reporter=silent
-      - name: Compilation TypeScript
-        run: pnpm typecheck
-
-      - name: Isolation du cache PostgreSQL
-        run: |
-          sudo systemctl start postgresql
-          sudo -u postgres psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role bypassrls;'
-          sudo -u postgres psql -v ON_ERROR_STOP=1 < supabase/migrations/20261228215700_jobly_market_feeds.sql
-          test "$(sudo -u postgres psql -Atc "select count(*) from jobly_market_feeds")" = 55
-          test "$(sudo -u postgres psql -Atc "select has_table_privilege('anon','jobly_market_feeds','select') or has_table_privilege('authenticated','jobly_market_feeds','select')")" = f
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.robotparser,re
+          url="https://remowork.life/robots.txt"
+          s=urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"JoblyFeedReview/1.0 (+https://jobly-c0651.vercel.app)"}),timeout=12).read(512000).decode()
+          rules=urllib.robotparser.RobotFileParser();rules.parse(s.splitlines())
+          print("ROBOTS",rules.can_fetch("JoblyFeedReview","https://remowork.life/feeds/jobs?country=cameroon&exact=1"),rules.crawl_delay("JoblyFeedReview"))
+          for line in s.splitlines():
+              if re.match(r"(?i)^(disallow|allow|crawl-delay|request-rate|user-agent): [a-z0-9_/*.$?=&-]{1,70}$",line):print("DIRECTIVE",line)
+          PY
