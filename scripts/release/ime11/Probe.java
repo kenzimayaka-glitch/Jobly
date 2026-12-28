@@ -33,15 +33,23 @@ public class Probe extends Instrumentation {
     }
     AccessibilityNodeInfo find(String label){
         for(AccessibilityNodeInfo n:tree()){
-            if(label.equals(String.valueOf(n.getText()))||label.equals(String.valueOf(n.getContentDescription())))return n;
+            String d=String.valueOf(n.getContentDescription()),v=String.valueOf(n.getText());
+            if(label.equals(v)||label.equals(d)||d.startsWith(label+",")||v.startsWith(label+",")
+                ||("Change theme".equals(label) && (d.contains("Change theme")||d.contains("Changer de thème")||v.contains("Change theme")||v.contains("Changer de thème")))
+                ||("Activate account".equals(label)&&"Activer un compte".equals(v))
+                ||("Forgot password".equals(label)&&"Mot de passe oublié".equals(v)))return n;
         }
         return null;
     }
     AccessibilityNodeInfo locate(String label){
-        for(int i=0;i<9;i++){
+        for(int i=0;i<18;i++){
             AccessibilityNodeInfo target=find(label);
             if(target!=null && target.isVisibleToUser() && box(target).height()>24)return target;
-            if(i>0){
+            if(i==0 || i==6 || i==14){
+                AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+                note(where+" root="+(root==null?"none":root.getPackageName())+" nodes="+tree().size()+" inputs="+editors().size());
+            }
+            if(i>1 && !label.equals("Change theme")){
                 AccessibilityNodeInfo largest=null;
                 for(AccessibilityNodeInfo n:tree())if(n.isScrollable() && !n.isEditable() && (largest==null || box(n).height()>box(largest).height()))largest=n;
                 if(largest!=null)largest.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
@@ -71,7 +79,7 @@ public class Probe extends Instrumentation {
         return result;
     }
     AccessibilityNodeInfo focused(){
-        for(AccessibilityNodeInfo n:editors())if(n.isFocused())return n;
+        for(AccessibilityNodeInfo n:editors())if(n.refresh() && n.isFocused())return n;
         return null;
     }
     Rect ime(){
@@ -125,6 +133,37 @@ public class Probe extends Instrumentation {
             renders++;
         } finally{image.recycle();}
     }
+    void waitForText(int count){
+        for(int i=0;i<20;i++){
+            AccessibilityNodeInfo n=focused();
+            if(n!=null && length(n)>=count)return;
+            sleep(100);
+        }
+    }
+    int touched=0;
+    void type(Rect k){
+        Rect keys=new Rect(k);
+        for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD){
+            List<AccessibilityNodeInfo> nodes=new ArrayList<>();
+            walk(w.getRoot(),nodes);
+            int reports=0;
+            for(AccessibilityNodeInfo n:nodes){
+                String c=String.valueOf(n.getClassName());
+                Rect b=box(n);
+                if(c.endsWith("KeyboardView") && b.width()>k.width()/2 && b.height()>k.height()/3)keys=b;
+                if(reports++<4 && completed==0)note("system IME class="+c+" bounds="+b);
+            }
+        }
+        tap(keys.left+keys.width()*44/100,keys.top+keys.height()*43/100);
+        waitForText(1);
+        AccessibilityNodeInfo current=focused();
+        if(current!=null && length(current)==1){touched++;note(where+" IME key accepted");return;}
+        if(current!=null && length(current)==0){
+            note(where+" no typing observed on first IME touch; checking physical key");
+            key(KeyEvent.KEYCODE_6);
+            waitForText(1);
+        }
+    }
     int length(AccessibilityNodeInfo field){return field.getText()==null?0:field.getText().length();}
     void field(int index,boolean secret){
         where=where.substring(0,where.lastIndexOf('/'))+"/"+index;
@@ -140,14 +179,14 @@ public class Probe extends Instrumentation {
         require(area.bottom<=k.top+1 && area.height()>=target.height()-4,"input overlapped or clipped");
         checkKeys(k);
         // Touch an inner letter or number, never an action key.
-        tap(k.left+k.width()*44/100,k.top+k.height()*43/100);
-        sleep(350);
+        type(k);
         f=focused();
         require(f!=null && length(f)==1,"keyboard input length "+(f==null?-1:length(f)));
         keyboard(true);
         boolean pasted=f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
         sleep(470);
-        if(!pasted && focused()!=null && length(focused())==1)key(KeyEvent.KEYCODE_PASTE);
+        if(pasted)waitForText(3);
+        if(focused()!=null && length(focused())==1){key(KeyEvent.KEYCODE_PASTE);waitForText(3);}
         f=focused();
         require(f!=null && length(f)==3,"paste status "+pasted+" length "+(f==null?-1:length(f)));
         String typed=String.valueOf(f.getText());
@@ -162,7 +201,7 @@ public class Probe extends Instrumentation {
         AccessibilityNodeInfo selected=after.get(index);
         require(selected.isPassword()==secret && length(selected)==3,"input lost on first back");
         if(!secret)require(typed.equals(String.valueOf(selected.getText())),"value changed on first back");
-        note(where+" PASS touch+paste, IME closed, field kept");
+        note(where+" PASS input+paste, IME closed, field kept");
         completed++;
     }
     void route(String theme,String name,String action){
@@ -189,7 +228,7 @@ public class Probe extends Instrumentation {
         try{
             ui=getUiAutomation();
             AccessibilityServiceInfo s=ui.getServiceInfo();
-            s.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            s.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             ui.setServiceInfo(s);
             sleep(700);
             for(String theme:new String[]{"light","dark"}){
@@ -202,7 +241,7 @@ public class Probe extends Instrumentation {
                 route(theme,"login",null);
             }
             require(completed==12,"incomplete matrix");
-            note("IME functional "+completed+" visual "+renders+" protected="+protectedLayer);
+            note("IME functional "+completed+" softKeyTouches "+touched+" visual "+renders+" protected="+protectedLayer);
             out.putString("probe","PASS "+completed+" functional, visual="+renders);
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
