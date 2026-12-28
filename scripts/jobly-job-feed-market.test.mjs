@@ -11,7 +11,7 @@ import {AFRICA_COUNTRIES} from "../lib/countries/africa.ts";
 const code=source("lib/countries/africa.ts")+"\n"+source("lib/talentMarketEntitlements.ts")+"\n"+
   source("supabase/functions/_shared/job-freshness.ts")+"\n"+
   source("app/api/jobs/route.ts");
-function fixture(country="Cameroun",rows=null){
+function fixture(country="Cameroun",rows=null,role="TALENT"){
   const day=n=>new Date(Date.now()+n*86400000).toISOString();
   const createdAt=day(-3);
   const sample={title:"Analyste",description:"Contrôle qualité",countryCode:"SN",isActive:true,opportunityType:"EMPLOI",
@@ -20,7 +20,7 @@ function fixture(country="Cameroun",rows=null){
   const company=jobs.map(j=>({id:j.companyId,name:"QA "+j.companyId}));
   jobs.push({...sample,id:"old",sourcePublishedAt:day(-80)},{...sample,id:"future",sourcePublishedAt:day(1)},
     {...sample,id:"closed",deadline:day(-1)},{...sample,id:"inactive",isActive:false});
-  const tables={Job:rows?rows.map(entry=>({...sample,...entry})):jobs,Company:company,User:[{id:"u",authUserId:"a",country}],
+  const tables={Job:rows?rows.map(entry=>({...sample,...entry})):jobs,Company:company,User:[{id:"u",authUserId:"a",country,role}],
     Experience:[],Education:[],Profile:[],Skill:[],RecruiterJob:[]};
   const batches=[];
   const db={from(name){
@@ -36,7 +36,7 @@ function fixture(country="Cameroun",rows=null){
       then(ok){ok({data:rows})}
     };
   }};
-  const deps={getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
+  const deps={readRemoteCM:async(_db,_now,code)=>({sourcePlatform:"Himalayas",countryCode:code}),getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
     getActivePlanCode:async()=>"FREE",NextResponse:{json:(data,opt)=>({status:opt?.status??200,data})},
     cleanJobTitle:s=>s,cleanJobDescription:s=>s,cleanCompanyName:s=>s,extractCompanyNameFromDescription:()=>null,
     normalize:s=>String(s||"").toLowerCase().trim(),computeYearsExperience:()=>0,normalizeJobLanguage:s=>s,
@@ -95,4 +95,26 @@ test("synthetic monthly scale, no global truncation or fractional cursor",async(
   const local=await feed.read("scope=local&page=1.9&limit=15.5");
   assert.equal(local.data.page,1);assert.equal(local.data.count,15);
   assert.equal(local.data.totalAvailable,300);
+});
+
+test("separate CM remote card, only authorized local first page, never leaks into ranking",async()=>{
+ const res=await fixture().read("remoteCard=cm1");
+ assert.equal(res.data.remoteCM.sourcePlatform,"Himalayas");
+ assert.equal(res.data.totalAvailable,0);assert.equal(res.data.jobs.length,0);
+ for(const [country,role,query] of [
+  ["CM","TALENT","q=test"],["CM","TALENT","page=2"],["CM","TALENT","scope=africa"],
+  ["CM","RECRUITER","page=1"],["SN","TALENT","page=1"]]){
+   const v=await fixture(country,null,role).read("remoteCard=cm1&"+query);
+   assert.equal(v.status,200);assert(!("remoteCM" in v.data));
+ }
+});
+
+test("54 authorized local views, one projection, no client choice of another country",async()=>{
+ for(const {code} of AFRICA_COUNTRIES){
+  const {data}=await fixture(code).read("remoteCard=af1&country=ZZ");
+  assert.equal(data.remoteCM.countryCode,code);
+ }
+ for(const q of ["remoteCard=af1&scope=africa","remoteCard=af1&q=title","remoteCard=af1&page=2"]){
+  assert(!("remoteCM" in (await fixture("KE").read(q)).data));
+ }
 });
