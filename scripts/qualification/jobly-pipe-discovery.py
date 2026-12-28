@@ -24,11 +24,12 @@ def run():
             geo="CM" if "code" in k else "Cameroon"
             args[k]=[geo] if props[k].get("type")=="array" else geo
             break
-    if not args or set(s.get("required",[]))-set(args):print("PIPE_HOLD unsupported filters");return
+    if not args:return
     if "limit" in props:args["limit"]=3
     if "posted_at_max_age_days" in props:args["posted_at_max_age_days"]=30
+    if "remote" in props:args["remote"]=False
     response=rpc("tools/call",dict(name="search_jobs",arguments=args))
-    if response.get("isError"):print("PIPE_HOLD unsupported market");return
+    if response.get("isError"):print("PIPE_HOLD unsupported market",sorted(set(s.get("required",[]))-set(args))[:12]);return
     data=response.get("structuredContent")
     if not data:data=json.loads(response["content"][0]["text"])
     rows=data.get("jobs",data.get("data",data.get("results",[])))

@@ -36,7 +36,7 @@ function fixture(country="Cameroun",rows=null,role="TALENT"){
       then(ok){ok({data:rows})}
     };
   }};
-  const deps={readRemoteCM:async(_db,_now,code)=>({sourcePlatform:"Himalayas",countryCode:code}),getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
+  const deps={readMarkets:async(_db,code)=>[{countryCode:code}],readRemoteCM:async(_db,_now,code)=>({sourcePlatform:"Himalayas",countryCode:code}),getAuthUser:async()=>({id:"a"}),adminClient:()=>db,enforceApiRateLimit:async()=>null,
     getActivePlanCode:async()=>"FREE",NextResponse:{json:(data,opt)=>({status:opt?.status??200,data})},
     cleanJobTitle:s=>s,cleanJobDescription:s=>s,cleanCompanyName:s=>s,extractCompanyNameFromDescription:()=>null,
     normalize:s=>String(s||"").toLowerCase().trim(),computeYearsExperience:()=>0,normalizeJobLanguage:s=>s,
@@ -117,4 +117,16 @@ test("54 authorized local views, one projection, no client choice of another cou
  for(const q of ["remoteCard=af1&scope=africa","remoteCard=af1&q=title","remoteCard=af1&page=2"]){
   assert(!("remoteCM" in (await fixture("KE").read(q)).data));
  }
+});
+test("syndicated excerpts isolated by role, first page, local country, version",async()=>{
+ for(const {code} of AFRICA_COUNTRIES){
+  const {data}=await fixture(code).read("remoteCard=af2&country=ZZ");
+  assert.equal(data.partnerOffers[0].countryCode,code);
+  assert.equal(data.remoteCM.countryCode,code);
+  assert(!data.jobs.some(j=>j.sourcePlatform==="RemoWork"));
+ }
+ for(const q of ["remoteCard=af1","remoteCard=af2&scope=africa","remoteCard=af2&q=title","remoteCard=af2&page=2"]){
+   assert(!("partnerOffers" in (await fixture("CM").read(q)).data));
+ }
+ assert(!("partnerOffers" in (await fixture("CM",null,"RECRUITER").read("remoteCard=af2")).data));
 });
