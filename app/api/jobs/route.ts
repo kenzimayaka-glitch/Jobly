@@ -1,3 +1,4 @@
+import { getAfricaCountry, resolveAfricaCountryCode } from "../../../lib/countries/africa";
 import { resolveApplicationContact } from "../../../lib/applicationEngine";
 import { cleanCompanyName, cleanJobDescription, cleanJobTitle, extractCompanyNameFromDescription } from "../../../lib/jobContent";
 import { NextRequest, NextResponse } from "next/server";
@@ -75,8 +76,9 @@ export async function GET(request:NextRequest){
     const decision=evaluateTalentMarketAction({plan,action:"PREPARE_MULTI_COUNTRY",scope:"COUNTRIES",targetCountryCodes});
     if(!decision.allowed)return NextResponse.json({message:decision.reason,code:"TALENT_MARKET_ENTITLEMENT_REQUIRED",market:{scope,targetCountryCodes,action:"PREPARE_MULTI_COUNTRY",requiredPlan:"START"}},{status:403});
   }
-  const requestedSize=Number(searchParams.get("limit")||DEFAULT_FEED_SIZE);const limit=Math.min(Math.max(Number.isFinite(requestedSize)?requestedSize:DEFAULT_FEED_SIZE,1),MAX_FEED_SIZE);
-  const page=Math.max(Number(searchParams.get("page")||1)||1,1);
+  const requestedSize=Number(searchParams.get("limit")||DEFAULT_FEED_SIZE);const limit=Math.min(Math.max(Number.isFinite(requestedSize)?Math.trunc(requestedSize):DEFAULT_FEED_SIZE,1),MAX_FEED_SIZE);
+  const requestedPage=Number(searchParams.get("page"));
+  const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1;
   const freshnessNow=new Date();
   const freshnessNowIso=freshnessNow.toISOString();
   const [profileRes,experiencesRes,skillsRes,educationRes,recruiterJobsRes,userRes]=await Promise.all([
@@ -90,10 +92,13 @@ export async function GET(request:NextRequest){
   if(profileRes.error)throw new Error(profileRes.error.message);if(userRes.error)throw new Error(userRes.error.message);if(experiencesRes.error)throw new Error(experiencesRes.error.message);if(skillsRes.error)throw new Error(skillsRes.error.message);if(educationRes.error)throw new Error(educationRes.error.message);if(recruiterJobsRes.error)throw new Error(recruiterJobsRes.error.message);
   const profile:Profile=profileRes.data||{targetRoles:[],targetCities:[],contractPreferences:[],remotePreference:"INDIFFERENT",preferredSectors:[]};
   const preferredLanguages=Array.from(new Set([...(Array.isArray((userRes.data as any)?.preferredLanguages)?(userRes.data as any).preferredLanguages:[]), ...((userRes.data as any)?.englishLevel ? ["en"] : [])].map((x)=>normalizeJobLanguage(x)).filter((x):x is NonNullable<ReturnType<typeof normalizeJobLanguage>>=>Boolean(x))));
-  const countryAliases:Record<string,string>={CAMEROUN:"CM",CAMEROON:"CM",SENEGAL:"SN",GABON:"GA",CONGO:"CG", "REPUBLIQUE DU CONGO":"CG","CENTRAFRIQUE":"CF","REPUBLIQUE CENTRAFRICAINE":"CF","TCHAD":"TD","GUINEE EQUATORIALE":"GQ","COTE D IVOIRE":"CI","COTE D'IVOIRE":"CI","BENIN":"BJ","BURKINA FASO":"BF","GUINEE":"GN","MALI":"ML","NIGER":"NE","TOGO":"TG","NIGERIA":"NG","GHANA":"GH","RWANDA":"RW","AFRIQUE DU SUD":"ZA","SOUTH AFRICA":"ZA","ZAMBIE":"ZM","ZAMBIA":"ZM","OUGANDA":"UG","UGANDA":"UG","LIBERIA":"LR","SOUDAN DU SUD":"SS","SOUTH SUDAN":"SS","ESWATINI":"SZ"};
-  const normalizeCountryCode=(value:unknown)=>{const raw=String(value||"").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(/^[A-Z]{2}$/.test(raw))return raw;return countryAliases[raw]||null;};
+  // Use the same labels and aliases as the 54-market selector. Preserve explicit
+  // non-registry ISO codes on existing accounts without widening their local feed.
+  const normalizeCountryCode=(value:unknown)=>{
+    const raw=String(value??"").trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(raw)?raw:resolveAfricaCountryCode(raw);
+  };
   const userCountryCode=normalizeCountryCode((userRes.data as any)?.country);
-  const countryNames:Record<string,string>={CM:"Cameroun",SN:"Sénégal",GA:"Gabon",CG:"Congo",CF:"République centrafricaine",TD:"Tchad",GQ:"Guinée équatoriale",BJ:"Bénin",BF:"Burkina Faso",CI:"Côte d’Ivoire",GN:"Guinée",GW:"Guinée-Bissau",ML:"Mali",NE:"Niger",TG:"Togo",NG:"Nigeria",GH:"Ghana",RW:"Rwanda",ZA:"Afrique du Sud",ZM:"Zambie",UG:"Ouganda",LR:"Liberia",SS:"Soudan du Sud",SZ:"Eswatini"};
   const activeCountryCode=scope==="africa"||scope==="countries"?null:userCountryCode;
   // Query the selected market before pagination. A global 600-row cap hid valid
   // local offers whenever other countries occupied the newest rows.
@@ -129,13 +134,14 @@ export async function GET(request:NextRequest){
   let unified:Unified[]=[...discovery.filter(j=>j.opportunityType==="EMPLOI" || !j.opportunityType).map(j=>({source:"discovery" as const,sourceId:j.id,countryCode:(j as any).countryCode||null,normalizedContent:j.normalizedContent||null,title:j.title,description:j.description,location:j.location,contractType:j.contractType,remoteMode:j.remoteMode,minExperienceYears:j.minExperienceYears,companyName:null,companyId:j.companyId,createdAt:j.createdAt,publishedAt:j.sourcePublishedAt,firstHarvestAt:firstHarvestByJob.get(j.id)||null,deadline:j.deadline,sourceUrl:j.sourceUrl,sourcePlatform:j.source||null,applicationReady:j.applicationReady,applicationProfile:j.applicationProfile,visualUrl:j.visualUrl,visualSource:j.visualSource,applicationCheckedAt:j.applicationCheckedAt,sector:j.aiSector||null,languageRequirements:Array.isArray((j as any).languageRequirements)?((j as any).languageRequirements as unknown[]).filter((x):x is string=>typeof x==="string"):[],tags:[...(Array.isArray(j.aiSkills)?(j.aiSkills as unknown[]).filter((x):x is string=>typeof x==="string"):[]),...(Array.isArray((j as any).tags)?((j as any).tags as unknown[]).filter((x):x is string=>typeof x==="string"):[])],language:j.language||null})),...recruiter.map(j=>({source:"recruiter" as const,sourceId:j.id,countryCode:(j as any).countryCode||null,normalizedContent:null,title:j.title,description:j.description,location:j.location,contractType:j.contract,remoteMode:j.remoteMode,minExperienceYears:j.minExperienceYears,companyName:j.companyName,companyId:null,createdAt:j.createdAt,publishedAt:j.createdAt,firstHarvestAt:null,deadline:null,sourceUrl:j.sourceUrl,sourcePlatform:j.sourcePlatform||"JOBLY",applicationReady:j.applicationReady,applicationProfile:j.applicationProfile,visualUrl:j.visualUrl,visualSource:j.visualSource,applicationCheckedAt:j.applicationCheckedAt,sector:j.sector||null,tags:j.tags||[],language:j.language||null,languageRequirements:Array.isArray(j.languageRequirements)?j.languageRequirements:[]}))];
    // Market rule: "Afrique" is an international view, not a local view.
   // Never surface the user's home-country offers in the Africa feed, including Top matches.
-  // Some legacy/recruiter rows may not carry countryCode, so also use the normalized location.
-  const localCountryName = userCountryCode ? normalize(countryNames[userCountryCode] || "") : "";
   const isLocalCountryOffer = (job: Unified) => {
     if (!userCountryCode) return false;
-    if (job.countryCode && normalizeCountryCode(job.countryCode) === userCountryCode) return true;
-    const location = normalize(job.location);
-    return Boolean(localCountryName && location.includes(localCountryName));
+    const explicit=normalizeCountryCode(job.countryCode);
+    if (explicit) return explicit===userCountryCode;
+    // A country name within a larger name is not evidence (Niger / Nigeria,
+    // Congo / RD Congo). Match a full geographic component on legacy rows.
+    return String(job.location??"").split(/[,;|·•/()\\]|\s+[-–—]\s+/)
+      .some(component=>component.trim().length>2 && resolveAfricaCountryCode(component)===userCountryCode);
   };
   unified=unified.filter(j=>scope==="africa" ? !isLocalCountryOffer(j) : scope==="countries" ? targetCountryCodes.includes(normalizeCountryCode(j.countryCode)||"") : Boolean(activeCountryCode) ? normalizeCountryCode(j.countryCode)===activeCountryCode : true);
   unified=unified.map(job=>{const description=cleanJobDescription(job.description,job.title);const title=cleanJobTitle(job.title);const companyName=cleanCompanyName(job.companyName)||extractCompanyNameFromDescription(description);return {...job,title,description,companyName};});
@@ -210,6 +216,6 @@ export async function GET(request:NextRequest){
       applicationReady:expired?false:Boolean(job.applicationReady),
     };
   });const matchingCount=visibleRanked.reduce((count,job)=>count+(job.matchPercent>=50?1:0),0);
-  return NextResponse.json({totalAvailable,matchingCount,count:results.length,page,limit,hasMore:start+limit<totalAvailable,yearsExperience,preferredLanguages,jobs:results,market:{scope,countryCode:activeCountryCode,countryName:activeCountryCode?(countryNames[activeCountryCode]||"Pays sélectionné"):null,userCountryCode,targetCountryCodes:scope==="countries"?targetCountryCodes:[]},matchingPolicy:{matchingThreshold:50,ordering:"match_then_publication",externalRequiresApplicationReady:false,directApplicationRequiredForApplyAction:true,sourceOnlyOffersAllowed:true}});
- }catch(error){return NextResponse.json({message:error instanceof Error?error.message:"Impossible de charger les offres."},{status:500});}
+  return NextResponse.json({totalAvailable,matchingCount,count:results.length,page,limit,hasMore:start+limit<totalAvailable,yearsExperience,preferredLanguages,jobs:results,market:{scope,countryCode:activeCountryCode,countryName:activeCountryCode?(getAfricaCountry(activeCountryCode)?.name||"Pays sélectionné"):null,userCountryCode,targetCountryCodes:scope==="countries"?targetCountryCodes:[]},matchingPolicy:{matchingThreshold:50,ordering:"match_then_publication",externalRequiresApplicationReady:false,directApplicationRequiredForApplyAction:true,sourceOnlyOffersAllowed:true}});
+ }catch(error){return NextResponse.json({message:"Impossible de charger les offres."},{status:500});}
 }

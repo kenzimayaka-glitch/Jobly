@@ -7,10 +7,11 @@ import assert from "node:assert/strict";
 function source(file) {
   return stripTypeScriptTypes(readFileSync(file,"utf8").replace(/^import .*$/gm,"").replace(/^export /gm,""));
 }
-const code=source("lib/talentMarketEntitlements.ts")+"\n"+
+import {AFRICA_COUNTRIES} from "../lib/countries/africa.ts";
+const code=source("lib/countries/africa.ts")+"\n"+source("lib/talentMarketEntitlements.ts")+"\n"+
   source("supabase/functions/_shared/job-freshness.ts")+"\n"+
   source("app/api/jobs/route.ts");
-function fixture(){
+function fixture(country="Cameroun",rows=null){
   const day=n=>new Date(Date.now()+n*86400000).toISOString();
   const createdAt=day(-3);
   const sample={title:"Analyste",description:"Contrôle qualité",countryCode:"SN",isActive:true,opportunityType:"EMPLOI",
@@ -19,7 +20,7 @@ function fixture(){
   const company=jobs.map(j=>({id:j.companyId,name:"QA "+j.companyId}));
   jobs.push({...sample,id:"old",sourcePublishedAt:day(-80)},{...sample,id:"future",sourcePublishedAt:day(1)},
     {...sample,id:"closed",deadline:day(-1)},{...sample,id:"inactive",isActive:false});
-  const tables={Job:jobs,Company:company,User:[{id:"u",authUserId:"a",country:"Cameroun"}],
+  const tables={Job:rows?rows.map(entry=>({...sample,...entry})):jobs,Company:company,User:[{id:"u",authUserId:"a",country}],
     Experience:[],Education:[],Profile:[],Skill:[],RecruiterJob:[]};
   const batches=[];
   const db={from(name){
@@ -60,4 +61,38 @@ test("FREE local empty, Africa read preserves actual freshness and weak matches"
   assert.equal(one.data.jobs[0].company.name,"QA c81");
   const denied=await read("scope=countries&targetCountryCodes=CM%2CSN");
   assert.equal(denied.status,403);assert.equal(denied.data.code,"TALENT_MARKET_ENTITLEMENT_REQUIRED");
+});
+
+test("54 canonical local markets with real names and aliases",async()=>{
+  const rows=AFRICA_COUNTRIES.map(c=>({id:c.code,countryCode:c.code,location:c.name}));
+  assert.equal(rows.length,54);
+  for(const c of AFRICA_COUNTRIES){
+    for(const label of [c.code,c.name,...c.aliases]){
+      const res=await fixture(label,rows).read("scope=local");
+      assert.equal(res.status,200);
+      assert.equal(res.data.market.countryName,c.name);
+      assert.deepEqual(res.data.jobs.map(j=>j.id),[c.code],label);
+    }
+  }
+});
+test("do not suppress similarly named foreign markets, with or without ISO",async()=>{
+  for(const [home,foreign] of [["NE","NG"],["GN","GQ"],["GN","GW"],["CG","CD"],["SD","SS"]]){
+    const label=code=>AFRICA_COUNTRIES.find(c=>c.code===code).name;
+    const rows=[{id:"a",countryCode:foreign,location:label(foreign)},
+      {id:"b",countryCode:null,location:"Ville, "+label(foreign)},
+      {id:"c",countryCode:home,location:label(home)},
+      {id:"d",countryCode:null,location:"Ville, "+label(home)}];
+    const res=await fixture(home,rows).read("scope=africa");
+    assert.deepEqual(res.data.jobs.map(j=>j.id),["a","b"],home);
+  }
+});
+test("synthetic monthly scale, no global truncation or fractional cursor",async()=>{
+  const rows=AFRICA_COUNTRIES.flatMap(c=>Array.from({length:300},(_,i)=>({countryCode:c.code,location:c.name,id:c.code+"-"+i})));
+  const feed=fixture("CM",rows);
+  const end=await feed.read("scope=africa&page=795&limit=20");
+  assert.equal(end.data.totalAvailable,15900);
+  assert.equal(end.data.count,20);assert.equal(end.data.hasMore,false);
+  const local=await feed.read("scope=local&page=1.9&limit=15.5");
+  assert.equal(local.data.page,1);assert.equal(local.data.count,15);
+  assert.equal(local.data.totalAvailable,300);
 });
