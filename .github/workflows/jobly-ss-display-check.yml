@@ -1,4 +1,4 @@
-name: Jobly · recevabilité des flux partenaires CM et marchés sans stock
+name: Jobly · contrôles des dix régions CM et des échéances locales hors ligne
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -9,10 +9,15 @@ jobs:
   source:
     if: github.run_attempt == 1 && github.repository == 'kenzimayaka-glitch/Jobly'
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          sparse-checkout: scripts/qualification
-      - run: python3 scripts/qualification/jobly_cm_remote.py --once
+          sparse-checkout: |
+            scripts
+            supabase/functions/discover-jobs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --experimental-strip-types --test scripts/jobly-cm-reconciliation.test.mjs

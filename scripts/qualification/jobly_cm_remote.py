@@ -42,6 +42,7 @@ def run():
     except urllib.error.HTTPError as e:
         if e.code!=404:raise
         rules=""
+    if "/*?" in rules:print("JOBLY_HOLD QUERY_RULE");return
     rs=urllib.robotparser.RobotFileParser()
     rs.parse(rules.splitlines())
     delay=max(3,rs.crawl_delay(client.AGENT) or 0)

@@ -36,6 +36,7 @@ def probe():
         robots=""
     rp=urllib.robotparser.RobotFileParser()
     rp.parse(robots.splitlines())
+    if "/*?" in robots:return "QUERY_HOLD"
     if not rp.can_fetch(AGENT,ORIGIN+PATH) or '<html' in robots.lower():return 'ROBOTS_HOLD'
     delay=max(2,rp.crawl_delay(AGENT) or 0)
     if delay>15 or rp.request_rate(AGENT):return 'RATE_HOLD'
