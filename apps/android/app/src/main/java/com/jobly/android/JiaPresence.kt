@@ -36,6 +36,16 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
     }
     val view=LocalView.current
     val lifecycle=view.findViewTreeLifecycleOwner()?.lifecycle
+    val accessibility=remember(context){
+        context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+    }
+    var exploring by remember(accessibility){mutableStateOf(accessibility.isTouchExplorationEnabled)}
+    DisposableEffect(accessibility){
+        val listener=android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener{exploring=it}
+        accessibility.addTouchExplorationStateChangeListener(listener)
+        exploring=accessibility.isTouchExplorationEnabled
+        onDispose{accessibility.removeTouchExplorationStateChangeListener(listener)}
+    }
     val scope=rememberCoroutineScope()
     var stage by remember{mutableStateOf<JiaStage?>(null)}
     var playing by remember{mutableStateOf<Job?>(null)}
@@ -75,10 +85,12 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
                 }}catch(e:CancellationException){throw e}catch(_:Exception){unavailable=true}
             }
             val motion=LocalAlphaMotion.current && android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled() &&
-                !(context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).isTouchExplorationEnabled
+                !exploring
             val data=bytes
             if(unavailable)Text(label("Animation indisponible","Animation unavailable","الحركة غير متاحة"))
-            else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth().semantics{
+                contentDescription=label("Chargement de la conseillère","Loading career coach","جارٍ تحميل المستشارة")
+            })
             else AndroidView(factory={ctx->JiaStage(ctx).also{
                 stage=it;it.onError={unavailable=true};it.load(data.duplicate())
             }},modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp))

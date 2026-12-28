@@ -45,7 +45,9 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
     private var slow=0
     private var budgetWidth=0
     private var budgetHeight=0
-    private var limited=false
+    private var budget=Int.MAX_VALUE
+    private var measured=0
+    private var applied=0
     private val helper=UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
     private fun tuneSurface(delta:Long){
         if(width<=0 || height<=0 || !isAvailable)return
@@ -53,14 +55,19 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
         if(timestamp>0 && timestamp!=lastBuffer){presented++;lastBuffer=timestamp}
         if(!motion || voice!=null || frames<6)return
         if(delta in 60_000_000L..1_000_000_000L)slow++ else slow=(slow-1).coerceAtLeast(0)
-        // Adjust once after sustained pressure. Keep the view and its hit area intact.
-        if(!limited && slow>=6 && maxOf(width,height)>540)limited=true
-        if(!limited || (budgetWidth==width && budgetHeight==height))return
-        val ratio=minOf(1f,540f/maxOf(width,height))
+        // Two bounded steps, keeping the Compose viewport and pointer geometry stable.
+        // Do not resize on speech or on a single long frame (e.g. resume).
+        measured++
+        if(slow>=5 && measured>=10 && budget>432 && maxOf(width,height)>432){
+            budget=if(budget>540 && maxOf(width,height)>540)540 else 432
+            measured=0;slow=0
+        }
+        if(budget==Int.MAX_VALUE || (budgetWidth==width && budgetHeight==height && applied==budget))return
+        val ratio=minOf(1f,budget.toFloat()/maxOf(width,height))
         val w=(width*ratio).roundToInt().coerceAtLeast(1)
         val h=(height*ratio).roundToInt().coerceAtLeast(1)
         helper.setDesiredSize(w,h)
-        budgetWidth=width;budgetHeight=height;sizedAt=frames
+        budgetWidth=width;budgetHeight=height;applied=budget;sizedAt=frames
         if(BuildConfig.DEBUG)android.util.Log.i("JiaQa","JIA_BUDGET ${w}x$h at=$sizedAt")
     }
     var lastError=false;private set
@@ -134,7 +141,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
         }
     }
     fun greet(){gesture=android.os.SystemClock.uptimeMillis();wake()}
-    fun pause(){choreographer.removeFrameCallback(this);slow=0;previous=0L}
+    fun pause(){choreographer.removeFrameCallback(this);slow=0;measured=0;previous=0L}
     override fun onAttachedToWindow(){super.onAttachedToWindow();initializeIfSized();wake()}
     override fun onDetachedFromWindow(){pause();super.onDetachedFromWindow();viewer=null}
     override fun doFrame(nanos:Long){
@@ -150,7 +157,8 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             val lift=if(motion)sin(t*Math.PI).toFloat().let{it*it} else 0f
             val blink=if(motion)(1f-kotlin.math.abs((time%4250)-110)/110f).coerceAtLeast(0f) else 0f
             val tm=model.engine.transformManager
-            for((name,b) in bones){
+            tm.openLocalTransformTransaction()
+            try { for((name,b) in bones){
                 b.neutral.copyInto(b.live)
                 when(name){
                     "JIA_HEAD"->{
@@ -164,6 +172,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
                 }
                 tm.setTransform(b.id,b.live)
             }
+            } finally { tm.commitLocalTransformTransaction() }
             val speech=voice
             if(speech!=null && motion)speech.sample(speech.clockMs,mouth) else mouth.fill(0f)
             if(mouth[0]>0)jawFrames++

@@ -24,7 +24,11 @@ internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
         val i=events.binarySearchBy(ms){it.first}.let{if(it>=0)it else -it-2}
         if(i<0 || i>=events.lastIndex)return
         val a=events[i];val b=events[i+1]
-        val progress=(ms-a.first)/(b.first-a.first)
+        // Do not start moving in the middle of a silent interval. Preserve the
+        // provider's exact target at each cue. Bound coarticulation to 45 ms.
+        val blend=minOf(45f,b.first-a.first)
+        val silence=a.second.all{it==0f}
+        val progress=if(silence)0f else ((ms-(b.first-blend))/blend).coerceIn(0f,1f)
         for(k in 0..3)out[k]=a.second[k]+progress*(b.second[k]-a.second[k])
         out[3]=minOf(out[0],out[3])
     }

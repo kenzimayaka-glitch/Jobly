@@ -66,6 +66,18 @@ class JiaUltraTest {
         }
     }
     @Test fun connected(){
+        val synthetic=JiaAudio(ByteArray(16000),8000,listOf(
+            0f to FloatArray(4),300f to floatArrayOf(.8f,0f,0f,0f),
+            500f to floatArrayOf(1f,0f,0f,1f),700f to FloatArray(4),1000f to FloatArray(4)))
+        val out=FloatArray(4)
+        for(ms in listOf(-1f,0f,150f,299f,700f,950f,1000f,Float.NaN)){
+            synthetic.sample(ms,out);check(out.all{it==0f})
+        }
+        synthetic.sample(300f,out);check(out[0]==.8f)
+        synthetic.sample(455f,out);check(out[0]==.8f)
+        synthetic.sample(500f,out);check(out[0]==1f && out[3]==out[0])
+        for(ms in 0..1000){synthetic.sample(ms.toFloat(),out);check(out[3]<=out[0] && out.all{it in 0f..1f})}
+        android.util.Log.i("JiaQa","JIA_TIMING synthetic=1001 silence=8 bilabial=1")
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val file=java.io.File(context.filesDir,"bench.glb")
         val digest=java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString(""){"%02x".format(it)}
