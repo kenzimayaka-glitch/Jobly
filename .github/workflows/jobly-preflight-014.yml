@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   publisher:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'fc92c458122b4b39ff826d454d8c5cf916c5fbe8' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-liquid-014-a00b' && contains(github.event.head_commit.message, '[preflight-014]')
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '81033b8cea00256006010e083ad6d4407f9f5878' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-liquid-014-a00b' && contains(github.event.head_commit.message, '[preflight-014]')
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: fc92c458122b4b39ff826d454d8c5cf916c5fbe8
+          ref: 81033b8cea00256006010e083ad6d4407f9f5878
           persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
@@ -35,7 +35,7 @@ jobs:
           JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = fc92c458122b4b39ff826d454d8c5cf916c5fbe8
+          test "$(git rev-parse HEAD)" = 81033b8cea00256006010e083ad6d4407f9f5878
           test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
           gradle --no-daemon :app:assembleNativeRc ${{ matrix.flags }}
           apk=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
