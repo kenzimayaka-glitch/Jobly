@@ -1,0 +1,17 @@
+name: Jobly · CM et droits de lecture, contrôles locaux
+on:
+  push:
+    branches: [qa/jobly-cm-market-db685a45]
+    paths: ['.github/workflows/jobly-catalogue-check.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Tester une requête publique JobsPipe plafonnée au Cameroun
+        run: python3 scripts/qualification/jobly-pipe-discovery.py
