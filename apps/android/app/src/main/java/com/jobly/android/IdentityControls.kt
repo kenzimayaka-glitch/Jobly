@@ -29,8 +29,25 @@ internal class IdentityAppearance(context:Context) {
     private val prefs=context.applicationContext.getSharedPreferences("jobly_display",Context.MODE_PRIVATE)
     var mode by mutableStateOf(prefs.getString("theme","system")?:"system")
         private set
-    val initialEnglish get()=prefs.getBoolean("en",java.util.Locale.getDefault().language=="en")
-    fun language(en:Boolean){prefs.edit().putBoolean("en",en).apply()}
+    var locale by mutableStateOf(prefs.getString("lang",if(prefs.getBoolean("en",false))"en" else "fr")?:"fr")
+        private set
+    val initialEnglish get()=locale=="en"
+    var profile by mutableStateOf(prefs.getString("profile","talent")?:"talent")
+        private set
+    fun selectProfile(key:String){
+        require(key in setOf("talent","recruiter"))
+        profile=key;prefs.edit().putString("profile",key).apply()
+    }
+    fun choose(key:String){
+        require(key in setOf("fr","en","ar"))
+        locale=key
+        prefs.edit().putString("lang",key).putBoolean("en",key=="en").apply()
+    }
+    fun language(en:Boolean){choose(if(en)"en" else "fr")}
+    fun flip(dark:Boolean){
+        mode=if(dark)"light" else "dark"
+        prefs.edit().putString("theme",mode).apply()
+    }
     fun next(){
         mode=when(mode){"system"->"light";"light"->"dark";else->"system"}
         prefs.edit().putString("theme",mode).apply()
@@ -64,14 +81,14 @@ internal val LocalAppearance=staticCompositionLocalOf<IdentityAppearance?>{null}
         onDispose{owner.lifecycle.removeObserver(observer)}
     }
     val visible=enabled && shown
-    val description=when {
+    val description=if(t.arabic) (if(visible)"إخفاء" else "إظهار")+(if(code)" الرمز" else " كلمة المرور") else when {
         code && visible->t("Masquer le code","Hide code")
         code->t("Afficher le code","Show code")
         visible->t("Masquer le mot de passe","Hide password")
         else->t("Afficher le mot de passe","Show password")
     }
     OutlinedTextField(value,{if(it.isEmpty())shown=false;change(it)},modifier.testTag(tag),enabled=enabled,
-        label={Text(label)},singleLine=true,isError=invalid,keyboardOptions=options,keyboardActions=actions,
+        shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),label={Text(label)},singleLine=true,isError=invalid,keyboardOptions=options,keyboardActions=actions,
         visualTransformation=if(visible)VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon={
             IconButton(onClick={shown=!shown},enabled=enabled,modifier=Modifier.size(48.dp)

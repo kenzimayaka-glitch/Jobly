@@ -26,6 +26,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${joblyHost}" android:path="/jobs" />
                 <data android:pathPrefix="/jobs/" />
+                <data android:path="/auth/activation" />
+                <data android:path="/auth/recovery" />
+                <data android:path="/partner/login" />
+                <data android:path="/institution/login" />
+                <data android:path="/pass" />
+                <data android:path="/download" />
+                <data android:path="/decouvrir-jobly" />
                 <data android:path="/join" />
                 <data android:pathPrefix="/offre/" />
                 <data android:pathPrefix="/cv/share/" />

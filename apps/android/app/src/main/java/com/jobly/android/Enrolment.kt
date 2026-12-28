@@ -72,7 +72,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
     private var email=""
     private var token=""
     private var generation=0
-    private data class Receipt(val userId:String,val username:String)
+    private data class Receipt(val userId:String,val username:String,val company:String,val phone:String)
     private var receipt:Receipt?=null
     val awaitingReadback get()=receipt!=null
     fun clear(){generation++;email="";token="";receipt=null}
@@ -122,7 +122,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         check(ticket==generation && ack.opt("ok")==true)
         val id=(ack.opt("userId") as? String)?.trim().orEmpty()
         check(id.isNotEmpty() && signupIdentifier(ack.field("username"))==name)
-        receipt=Receipt(id,name)
+        receipt=Receipt(id,name,fields["companyName"].orEmpty().trim(),fields["phone"].orEmpty().trim())
         return verifyProfile()
     }
     /** Acknowledged writes are never replayed while checking the identity. */
@@ -132,24 +132,32 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
         val identity=transport.request("/auth/identity-status","GET",null,token)
         check(ticket==generation && identity.opt("userId")==pending.userId &&
             identity.opt("hasUsername")==true && identity.opt("needsSetup")==false)
+        if(pending.company.isNotBlank()){
+            val result=transport.request("/recruiter/profile","PUT",JSONObject().put("companyName",pending.company).put("phone",pending.phone),token)
+            check(ticket==generation && result.getJSONObject("profile").field("companyName")==pending.company)
+        }
         clear()
         return pending.username
     }
 }
 
-@Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialReferral:String="",close:()->Unit){
+@Composable internal fun JoinJobly(t:DeskLanguage,transport:JoblyTransport=JoblyApi,initialReferral:String="",profile:String="talent",
+    language:((String)->Unit)?=null,google:JoblySession?=null,onGoogleReady:suspend (TermsReceipt)->Unit={},close:()->Unit){
     val enrollment=remember(transport){Enrolment(transport)}
     val scope=rememberCoroutineScope()
     val focus=androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard=androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val finishInput=KeyboardActions(onDone={focus.clearFocus(force=true);keyboard?.hide()})
-    var email by remember{mutableStateOf("")}
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val lang=if(t.arabic)"ar" else if(t.english)"en" else "fr"
+    fun l(fr:String,en:String,ar:String)=authLabel(lang,fr,en,ar)
+    var email by remember{mutableStateOf(google?.googleEmail.orEmpty())}
     var referral by remember{mutableStateOf(initialReferral)}
     var otp by remember{mutableStateOf("")}
     var password by remember{mutableStateOf("")}
     var confirmation by remember{mutableStateOf("")}
     var consent by remember{mutableStateOf(false)}
-    var agreement by remember(enrollment,email,t.english){mutableStateOf<TermsReceipt?>(null)}
+    var agreement by remember(enrollment,email,lang){mutableStateOf<TermsReceipt?>(null)}
     var stage by remember{mutableIntStateOf(0)}
     var busy by remember{mutableStateOf(false)}
     var issue by remember{mutableStateOf("")}
@@ -183,34 +191,69 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }}finally{busy=false}
         }
     }
+    if(stage==0){
+        EntrySheet(lang,{language?.invoke(it)}){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text(l("Créer un compte","Create account","إنشاء حساب"),Modifier.weight(1f).semantics{heading()},
+                    style=MaterialTheme.typography.titleLarge)
+                Text(if(profile=="recruiter")l("Recruteur","Recruiter","مسؤول توظيف") else l("Talent","Talent","موهبة"),
+                    style=MaterialTheme.typography.labelMedium)
+            }
+            val labels=linkedMapOf("lastName" to l("Nom","Last name","اسم العائلة"),
+                "firstName" to l("Prénom","First name","الاسم الأول"),"phone" to l("Contact","Phone number","رقم الهاتف"))
+            for((key,label) in labels){
+                OutlinedTextField(fields[key].orEmpty(),{if(it.length<=100){fields[key]=it;issue=""}},
+                    Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-"+key),
+                    singleLine=true,label={Text(label)},shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    keyboardOptions=KeyboardOptions(keyboardType=if(key=="phone")KeyboardType.Phone else KeyboardType.Text,
+                        imeAction=ImeAction.Next))
+            }
+            val validEmail=signupEmail(email)!=null
+            OutlinedTextField(email,{email=it;issue="";consent=false},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
+                readOnly=google!=null,label={Text(l("Adresse mail","Email address","البريد الإلكتروني"))},singleLine=true,
+                shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Done),keyboardActions=finishInput,
+                isError=email.isNotBlank() && !validEmail)
+            TextButton(onClick={document="/legal/terms"},modifier=Modifier.fillMaxWidth().testTag("terms-document")){
+                Text(l("En continuant, j’accepte les conditions générales d’utilisation","By continuing, I accept the terms of use",
+                    "بالمتابعة، أوافق على شروط الاستخدام (بالفرنسية)"),textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline)
+            }
+            val valid=labels.keys.all{!fields[it].isNullOrBlank()} &&
+                fields["phone"].orEmpty().filterNot{it in " -()"}.matches(Regex("[+]?[0-9]{6,15}"))
+            if(issue.isNotEmpty())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
+            EntryButton(l("Continuer","Continue","متابعة"),"join-continue",true,false){
+                if(valid&&validEmail){
+                    focus.clearFocus(force=true);keyboard?.hide()
+                    agreement=TermsReceipt.accepted(t.english);stage=-1
+                }else issue=l("Vérifiez le nom, le prénom, le numéro et l’adresse mail.","Check your name, phone and email.","تحقق من الاسم والهاتف والبريد الإلكتروني.")
+            }
+        }
+        return
+    }
     IdentityPanel(t,stage,enabled=!busy,openDocument={ document=it }){
         TextButton(enabled=!busy,onClick=close,modifier=Modifier.testTag("native-signup-close")){Text(t("Retour à la connexion","Back to sign in"))}
-        Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");3->t("Compte créé","Account created");4->t("Vérification du profil","Profile check");else->t("Créer un compte","Create account")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
-        if(stage<3)Text(t("Étape ${stage+1} sur 3","Step ${stage+1} of 3"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
-        if(stage<3)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
+        Text(when(stage){1->t("Vérifiez votre e-mail","Verify your email");2->t("Votre profil","Your profile");3->t("Compte créé","Account created");4->t("Vérification du profil","Profile check");else->l("Confidentialité","Privacy","الخصوصية")},Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+        if(stage in 1..2)Text(t("Étape ${stage+1} sur 3","Step ${stage+1} of 3"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+        if(stage in 1..2)LinearProgressIndicator(progress={(stage+1)/3f},modifier=Modifier.fillMaxWidth())
         if(issue.isNotBlank())Text(issue,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.error)
         if(busy)LinearProgressIndicator()
         when(stage){
-            0->{
-                val validEmail=signupEmail(email)!=null
-                OutlinedTextField(email,{email=it;issue="";consent=false},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
-                    label={Text(t("E-mail","Email"))},singleLine=true,enabled=!busy,
-                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next),
-                    isError=email.isNotBlank() && !validEmail,
-                    supportingText={if(email.isNotBlank() && !validEmail)Text(t("Vérifiez votre adresse e-mail.","Check your email address."))})
-                OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-referral"),singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),keyboardActions=finishInput,label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
+            -1->{
+                Text(email)
+                if(google==null) OutlinedTextField(referral,{referral=it.trim().take(512)},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-referral"),singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),keyboardActions=finishInput,label={Text(t("Lien ou code de parrainage facultatif","Optional referral link or code"))},enabled=!busy)
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("native-signup-consent")
                     .toggleable(value=consent,enabled=!busy,role=Role.Checkbox,onValueChange={consent=it}),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Checkbox(consent,null,enabled=!busy)
                     Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))
                 }
-                TermsChoice(t,!busy,agreement,{document="/legal/terms"}){agreement=it}
-                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && agreement!=null && validEmail,onClick={runTask{
+                TextButton(onClick={document="/legal/privacy"}){Text(l("Lire la politique de confidentialité","Read privacy policy","سياسة الخصوصية"))}
+                TextButton(onClick={stage=0;agreement=null;consent=false},enabled=!busy){Text(l("Modifier","Edit","تعديل"))}
+                Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && consent && agreement!=null && signupEmail(email)!=null,onClick={runTask{
                     checkNotNull(agreement)
                     referralFrom(referral,BuildConfig.JOBLY_BASE_URL)
-                    enrollment.start(email);stage=1
-                }}){Text(t("Recevoir mon code","Send my code"))}
+                    if(google==null){enrollment.start(email);stage=1}else stage=2
+                }}){Text(if(google==null)l("Recevoir mon code","Send my code","إرسال الرمز") else l("Continuer","Continue","متابعة"))}
             }
             1->{
                 Text(email)
@@ -240,7 +283,8 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             2->{
                 NativeOtpSuccess(authMotion(),Modifier.align(Alignment.CenterHorizontally).testTag("signup-success"))
-                val labels=mapOf("firstName" to t("Prénom","First name"),"lastName" to t("Nom","Last name"),"phone" to t("Téléphone","Phone"),"country" to t("Code pays","Country code"),"username" to t("Identifiant JB-…","JB-… username"))
+                val labels=linkedMapOf("country" to l("Code pays","Country code","رمز البلد"),"username" to l("Identifiant JB-…","JB-… username","معرّف JB-…"))
+                if(profile=="recruiter")labels["companyName"]=l("Entreprise","Company","الشركة")
                 val username=fields["username"].orEmpty()
                 val validName=signupIdentifier(username)!=null
                 labels.forEach{(key,label)->
@@ -259,9 +303,16 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     "Use 2 to 37 characters after JB- (A–Z, 0–9), with single hyphens between groups. Example JB-ALICE."
                 ))
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!busy && validName && labels.keys.all{!fields[it].isNullOrBlank()},onClick={runTask{
-                    val profile=fields.toMap()
+                    val values=fields.toMap()
+                    if(google!=null){
+                        val body=JSONObject(values).put("email",email).put("privacyAccepted",true)
+                        google.completeGoogle(context,body)
+                        if(profile=="recruiter")google.call("/recruiter/profile","PUT",JSONObject().put("companyName",values["companyName"]).put("phone",values["phone"]))
+                        fields.clear();onGoogleReady(checkNotNull(agreement))
+                        return@runTask
+                    }
                     try{
-                        account=enrollment.submitProfile(profile)
+                        account=enrollment.submitProfile(values)
                         fields.clear()
                         stage=3
                     }finally{

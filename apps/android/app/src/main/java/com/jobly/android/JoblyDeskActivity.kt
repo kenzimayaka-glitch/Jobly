@@ -30,7 +30,9 @@ import org.json.JSONObject
 internal class JoblyDeskActivity: ComponentActivity(){
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT,android.graphics.Color.TRANSPARENT))
+        if(android.os.Build.VERSION.SDK_INT>=29)window.isNavigationBarContrastEnforced=false
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val selectedField=if(savedInstanceState==null)SelectedField.read(this) else null
         if(intent.action==android.content.Intent.ACTION_PROCESS_TEXT && selectedField==null){
@@ -65,7 +67,7 @@ internal class JoblyDeskActivity: ComponentActivity(){
     }
 }
 
-internal class DeskLanguage(val english:Boolean){
+internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
     operator fun invoke(fr:String,en:String)=if(english)en else fr
     fun name(tab:Desk)=invoke(tab.fr,tab.en)
     fun error(e:Exception)=when((e as? JoblyFailure)?.status){
@@ -81,13 +83,15 @@ internal class DeskLanguage(val english:Boolean){
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun JoblyDesk(session:JoblySession=remember{JoblySession()},entry:NativeEntry?=null,onExit:()->Unit){
     val appearance=LocalAppearance.current
-    var en by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(appearance?.initialEnglish?:(java.util.Locale.getDefault().language=="en"))}
-    fun language(next:Boolean){en=next;appearance?.language(next)}
+    var lang by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(appearance?.locale?:"fr")}
+    val en=lang=="en"
+    fun chooseLanguage(next:String){lang=next;appearance?.choose(next)}
+    fun language(next:Boolean){chooseLanguage(if(next)"en" else "fr")}
     JoblyBarContrast(false,alphaDark(appearance?.mode?:"system"))
-    val t=remember(en){DeskLanguage(en)}
+    val t=remember(lang){DeskLanguage(en,lang=="ar")}
     var launch by remember{mutableStateOf(entry)}
     var portal by remember{mutableStateOf(entry?.page.orEmpty())}
-    var access by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf("")}
+    var access by androidx.compose.runtime.saveable.rememberSaveable{mutableStateOf(entry?.scope.orEmpty())}
     var shared by remember{mutableStateOf(!entry?.share.isNullOrBlank())}
     var role by remember{mutableStateOf(session.role)}
     var error by remember{mutableStateOf("")}
@@ -108,7 +112,7 @@ internal class DeskLanguage(val english:Boolean){
             BackHandler{done()}
             val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
             if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done,t=t) else when(portal){
-                "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),close=done)
+                "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),profile=appearance?.profile?:"talent",language=::chooseLanguage,close=done)
                 "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{language(it=="en")})
                 "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{language(it=="en")})
                 "/pass"->{
@@ -125,80 +129,12 @@ internal class DeskLanguage(val english:Boolean){
             }
         }else if(shared)SharedDocument(t,initialLink=launch?.share.orEmpty()){shared=false;launch=null}
         else if(role.isBlank()){
-            var login by remember{mutableStateOf("")}
-            var accepted by remember(session,access,en,login){mutableStateOf<TermsReceipt?>(null)}
-            var secret by remember{mutableStateOf("")}
-            val focus=androidx.compose.ui.platform.LocalFocusManager.current
-            var legal by remember{mutableStateOf("")}
-            BackHandler(enabled=legal.isNotEmpty()){legal=""}
-            if(legal.isNotEmpty())NativePublicPage(legal,{legal=""},Modifier.fillMaxSize(),t.english)
-            else IdentityPanel(t,-1,enabled=!busy,openDocument={secret="";legal=it}){
-
-                FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                    TextButton(enabled=!busy,onClick=onExit){Text(t("Retour","Back"))}
-                    ThemeChoice(t,!busy)
-                    TextButton(enabled=!busy,onClick={language(!en);error=""},modifier=Modifier.testTag("identity-language")){Text(t("English","Français"))}
-                }
-
-                Text(t("Connexion par identifiant","Sign in with your username"),modifier=Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge)
-                OutlinedTextField(login,{login=it.take(40);error=""},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-user"),enabled=!busy,label={Text(t("Identifiant","Username"))},singleLine=true)
-                IdentitySecret(secret,{secret=it;error=""},Modifier.fillMaxWidth().keepFieldVisible(),
-                    !busy,t("Mot de passe","Password"),t,"desk-password")
-
-
-                TermsChoice(t,!busy,accepted,{secret="";legal="/legal/terms"}){choice->
-                    accepted=choice
-                    if(choice==null)secret=""
-                }
-                if(error.isNotBlank())Text(error,Modifier.testTag("login-error").semantics{liveRegion=LiveRegionMode.Polite;semanticError(error)},color=MaterialTheme.colorScheme.error)
-                Button(onClick={
-                    val agreement=accepted
-                    if(!busy && agreement!=null){
-                        focus.clearFocus(force=true)
-                        busy=true
-                        val pass=secret
-                        error=""
-                        scope.launch{
-                            try{
-                                session.loginWithTerms(login,pass,access,agreement)
-                                secret=""
-                                session.restoreLists(context)
-                                launch?.applyTo(session)
-                                role=session.role
-                                access=""
-                            }
-                            catch(e:CancellationException){throw e}
-                            catch(e:Exception){session.close();accepted=null;error=t.error(e)}
-                            finally{busy=false}
-                        }
-                    }
-                },colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink,
-                    disabledContainerColor=AlphaDesign.Canary.copy(alpha=0.55f),disabledContentColor=AlphaDesign.Ink),enabled=!busy && accepted!=null && login.isNotBlank() && secret.isNotEmpty(),modifier=Modifier.testTag("login-submit").fillMaxWidth().heightIn(min=48.dp)){
-                    Text(if(busy)t("Connexion…","Signing in…") else t("Se connecter","Sign in"))
-                }
-                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                    TextButton(enabled=!busy,onClick={secret="";portal="/join"},modifier=Modifier.testTag("native/join")){Text(t("Créer un compte","Sign up"))}
-                    TextButton(enabled=!busy,onClick={secret="";portal="/auth/recovery"},modifier=Modifier.testTag("native/auth/recovery")){Text(t("Mot de passe oublié","Forgot password"))}
-                }
-                Text(t("Cette session se ferme quand vous quittez cet espace.","This session ends when you leave this workspace."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                var selector by remember{mutableStateOf(false)}
-                val spaces=mapOf("talent" to "Talent","recruiter" to t("Recruteur","Recruiter"),"partner" to t("Partenaire","Partner"),"institution" to t("Établissement","Institution"))
-                OutlinedButton(enabled=!busy,onClick={selector=true},modifier=Modifier.testTag("native/ecosystem")){
-                    Text(spaces[access]?:t("Choisir un espace","Choose workspace"))
-                }
-                if(selector)AlertDialog(onDismissRequest={selector=false},title={Text(t("Choisir un espace","Choose workspace"))},
-                    text={Column(Modifier.verticalScroll(rememberScrollState())){
-                        (spaces+("" to t("Selon mon compte","Use my account role"))).forEach{(key,label)->
-                            TextButton(onClick={secret="";access=key;selector=false;error=""}){Text(label)}
-                        }
-                    }},confirmButton={TextButton(onClick={selector=false}){Text(t("Fermer","Close"))}})
-
-                TextButton(enabled=!busy,onClick={shared=true}){Text(t("Ouvrir un lien partagé","Open a shared link"))}
-                listOf(
-                    "/auth/activation" to t("Activer un compte","Activate account"),"/pass" to t("Vérifier un pass","Check a pass"),
-                    "/decouvrir-jobly" to t("Découvrir Jobly","Explore Jobly"),"/download" to t("Téléchargement","Download")).forEach{(path,label)->
-                    TextButton(enabled=!busy,onClick={secret="";portal=path},modifier=Modifier.testTag("native"+path)){Text(label)}
-                }
+            EntryLogin(session,t,lang,::chooseLanguage,access,error,{portal=it;error=""}){
+                session.restoreLists(context)
+                launch?.applyTo(session)
+                role=session.role
+                access=""
+                error=""
             }
         }else if(LocalSelectedField.current!=null && (session.role!="talent" || session.institutionOnly)){
             val request=LocalSelectedField.current
@@ -210,8 +146,7 @@ internal class DeskLanguage(val english:Boolean){
             JoblyPush.clearLocal(context)
             scope.launch {
                 if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
-                session.forgetLists()
-                session.close()
+                try{session.forgetLists()}finally{session.logout(context)}
                 launch=null
                 role=""
                 error=if(expired)t("Session expirée.","Session expired.") else ""
@@ -229,6 +164,7 @@ internal val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
 private val LocalJobPosting = compositionLocalOf { "" }
 
 @Composable private fun DeskWorkspace(session:JoblySession,t:DeskLanguage,language:()->Unit,startJobs:Boolean,startAlerts:Boolean=false,posting:String="",startGmail:Boolean=false,logout:(Boolean)->Unit){
+    val settingsContext=androidx.compose.ui.platform.LocalContext.current
     if(session.institutionOnly){
         var selected by remember{mutableStateOf(Desk.INSTITUTE)}
         var leave by remember{mutableStateOf(false)}
@@ -241,6 +177,8 @@ private val LocalJobPosting = compositionLocalOf { "" }
             Row{
                 TextButton(onClick=back){Text(t("Retour","Back"))}
                 TextButton(onClick=language){Text(t("English","Français"))}
+                ThemeChoice(t,true)
+                TextButton(onClick={androidAccessibility(settingsContext)}){Text("TalkBack")}
             }
             Text(t.name(selected),Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.headlineSmall)
             val stack=if(selected==Desk.INSTITUTE) listOf(selected) else listOf(Desk.INSTITUTE,selected)
@@ -314,6 +252,8 @@ private val LocalJobPosting = compositionLocalOf { "" }
                             routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
                             HorizontalDivider()
                             DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
+                            DropdownMenuItem(text={Text("TalkBack · Android")},onClick={menu=false;androidAccessibility(settingsContext)})
+                            ThemeChoice(t,true)
                             DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})
                         }
                     }
