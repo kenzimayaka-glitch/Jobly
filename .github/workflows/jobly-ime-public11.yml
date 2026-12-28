@@ -4,9 +4,10 @@ on:
     branches: [qa/jobly-native-final-e575860]
     paths: ['.github/workflows/jobly-ime-public11.yml','scripts/release/ime11/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   ime:
+    if: github.run_attempt == 1 && github.event.before == '0e5450707fda0e179cfe4c954409a41dde401aa2' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-native-final-e575860'
     runs-on: ubuntu-24.04
     timeout-minutes: 19
     strategy:
