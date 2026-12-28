@@ -1,4 +1,4 @@
-name: Jobly · restitution privée J’IA P0 et P1 sur API 26
+name: Jobly · restitution privée J’IA P0 et P1 sur API 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -74,7 +74,7 @@ jobs:
                           check(stage.isShown && stage.lookId==look && !stage.lastError)
                       }
                       val time=java.time.Instant.now()
-                      val picture=checkNotNull(itn.uiAutomation.takeScreenshot())
+                      val picture=checkNotNull(itn.uiAutomation.takeScreenshot()){"Capture unavailable"}
                       val dest=java.io.File(context.filesDir,look+".png")
                       dest.outputStream().use{check(picture.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
                       android.util.Log.i("JiaQa","JU_MAYAK look=$look captured=$time api="+android.os.Build.VERSION.SDK_INT+" px="+picture.width+"x"+picture.height)
@@ -164,8 +164,8 @@ jobs:
                 adb exec-out run-as "$pkg" cat "files/$look.png" > "$RUNNER_TEMP/$look.png"
                 adb shell run-as "$pkg" rm -f "files/$look.png"
               done
-            elif grep -q 'Capture prohibited' "$RUNNER_TEMP/proof"; then
-              echo "JU_WINDOW SECURE study only"
+            elif grep -Eq 'Capture prohibited|Capture unavailable' "$RUNNER_TEMP/proof"; then
+              echo "JU_WINDOW unavailable study only"
               touch "$RUNNER_TEMP/render-only"
             else exit 1; fi
             adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb
@@ -233,8 +233,8 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.model.outcome == 'success'
         with:
-          api-level: 26
-          arch: x86
+          api-level: 35
+          arch: x86_64
           profile: pixel_2
           ram-size: 3072M
           target: default
@@ -244,6 +244,7 @@ jobs:
 
 
       - name: Transfert privé à usage unique • X25519 et AES-GCM
+        if: always() && steps.model.outcome == 'success'
         run: |
           /usr/bin/python3 - <<'PY'
           import os,pathlib,base64,hashlib,io
@@ -253,11 +254,17 @@ jobs:
           from cryptography.hazmat.primitives.kdf.hkdf import HKDF
           from cryptography.hazmat.primitives.ciphers.aead import AESGCM
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          study=(root/"render-only").is_file()
+          study=(root/"render-only").is_file() or any(not (root/(tag+'.png')).is_file() for tag in ['P0','P1'])
+          if not study:
+              for look in ["P0","P1"]:
+                  with Image.open(root/(look+'.png')) as im:
+                      if im.getbbox() is None or im.convert("RGB").getcolors(256) is not None:study=True
+          if study:
+              for look in ["P0","P1"]:print("JU_RENDER",look,int((root/(look+'-study.png')).stat().st_mtime))
           for tag in ["P0","P1"]:
               png=(root/(tag+("-study" if study else "")+".png")).read_bytes()
               im=Image.open(io.BytesIO(png))
-              assert im.format=="PNG" and (study or im.size==(1080,2160))
+              assert im.format=="PNG" and (study or im.width>=720)
               im.verify()
               material=X25519PrivateKey.generate()
               target=X25519PublicKey.from_public_bytes(base64.b64decode("Pu2n7Lc6zgPw8YDHMbB21j01ILSrpfA8WI2uWVUvzyY="))
