@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   seal:
-    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '2eed877ca27c2d7a6760f65999b3184fbd2b7285'
+    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == 'a2ab32011d14e62d11eac4cee1d9f96cc56d3c4d'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -77,7 +77,7 @@ jobs:
             const tmp=await api('','POST',{tag_name:tag,name:tag,draft:true,prerelease:true,target_commitish:process.env.GITHUB_SHA,body});
             assert(tmp.id!==500581669&&tmp.draft&&tmp.tag_name===tag);
             console.log('TEMPORARY_PRIVATE_RECEIPT_READY');
-            await new Promise(r=>setTimeout(r,100000));
+            await new Promise(r=>setTimeout(r,75000));
             stage='delete temporary receipt';
             const check=await api('/'+tmp.id);
             assert(check.draft&&check.tag_name===tag&&check.assets.length===0&&check.body===body);
