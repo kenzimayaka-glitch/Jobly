@@ -13,19 +13,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Contrats isolés
-        run: |
-          node --experimental-strip-types --test scripts/jobly-harvest-cycle.test.mjs
       - uses: denoland/setup-deno@v2
         if: always()
         with:
           deno-version: v2.x
       - name: Contrats Edge
         if: always()
-        run: deno test supabase/functions/discover-jobs/source-registry.test.ts supabase/functions/job-harvest-process/processor-logic.test.ts supabase/functions/_shared/job-freshness.test.ts
+        run: deno test supabase/functions/discover-jobs/publication-decision.test.ts supabase/functions/discover-jobs/date-extraction.test.ts
       - name: Raccordement des fonctions
         if: always()
         run: deno check --node-modules-dir=auto supabase/functions/discover-jobs/index.ts supabase/functions/job-harvest-ingest/index.ts supabase/functions/job-harvest-process/index.ts

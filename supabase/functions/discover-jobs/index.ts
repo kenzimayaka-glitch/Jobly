@@ -1,3 +1,5 @@
+import {extractSourceDeadline} from "./date-extraction.ts";
+import {publicationDecision} from "./publication-decision.ts";
 import { fetchStructuredSource } from "./sources.ts";
 import { buildSourceRunPlan } from "./source-engine.ts";
 import { resolveSourceUrl } from "./country-url-resolver.ts";
@@ -7,6 +9,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const NORMALIZED_VERSION = "jobly-offer-v1";
 
 type NormalizedOffer = {
+  displayModel:string;
+  sections: Record<string,string[]>;
+  presentation:{layout:"STRUCTURED";sourceKey:string;sourceLabel:string;sourceDisplayModel:string;sections:unknown[]};
+  aiProcessing:{status:"PENDING"|"COMPLETE";provider:string};
   version: string; title: string | null; company: string | null; location: string[];
   region: string | null; sector: string | null; contractType: string | null; remoteMode: string | null;
   salary: { min: number | null; max: number | null; currency: string | null };
@@ -62,6 +68,7 @@ function fallbackNormalized(item:any):NormalizedOffer {
     experience:Array.from(new Set([...cleanArray(sections.experience),...extractExperience(raw)])).slice(0,10),education:cleanArray(sections.formation),skills:cleanArray(sections.skills),qualities:cleanArray(sections.qualities),
     missions:cleanArray(sections.missions),benefits:cleanArray(sections.benefits),description:cleanArray(sections.description),application:Array.from(new Set([...cleanArray(sections.application),...extractApplication(raw)])).slice(0,12),
     deadline:item.deadline||null,source:{name:String(item.source||""),url:String(item.url||"")},qualityScore:null,flags:[],
+    sections:Object.fromEntries(Object.entries(sections).map(([key,values])=>[key,cleanArray(values)])),
     displayModel:`jobly-source-${String(item.sourceKey||"unknown")}-adaptive-v1`,
     presentation:{layout:"STRUCTURED",sourceKey:String(item.sourceKey||""),sourceLabel:String(item.source||item.sourceKey||"Source"),sourceDisplayModel:`jobly-source-${String(item.sourceKey||"unknown")}-adaptive-v1`,sections:[]},
     aiProcessing:{status:"PENDING",provider:"GEMINI"}};
@@ -166,7 +173,7 @@ async function enrich(item:any,source:any){
     if(json)return{...item,title:clean(json.title)||item.title,description:cleanDescription(json.description)||item.description,company:clean(json.hiringOrganization?.name)||item.company,website:clean(json.hiringOrganization?.url||json.hiringOrganization?.sameAs)||item.website||null,location:clean(json.jobLocation?.address?.addressLocality||json.jobLocation?.name)||item.location,deadline:json.validThrough||item.deadline,published:json.datePosted||item.published};
     const title=clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"")).replace(/\s*[-|].*$/," ");
     const sourceDescription=cleanDescription(html).slice(0,10000);
-    return{...item,title:title||item.title||"Offre d'emploi",description:sourceDescription||item.description||`Offre publiée sur ${source.name}`,location:item.location||inferCity(clean(html)),company:item.company||inferCompany(title)||"Employeur non précisé",deadline:item.deadline||parseDate(clean(html))};
+    return{...item,title:title||item.title||"Offre d'emploi",description:sourceDescription||item.description||`Offre publiée sur ${source.name}`,location:item.location||"",company:item.company||inferCompany(title)||"Employeur non précisé",deadline:item.deadline||extractSourceDeadline(html,item.url,source.key)};
   }catch{return item}
 }
 
@@ -211,7 +218,7 @@ Deno.serve(async(req)=>{
  const sourceOffset=Number.isInteger(Number(body?.sourceOffset))?Math.max(0,Number(body.sourceOffset)%Math.max(activeSources.length,1)):(timeSlot%groupCount)*maxSources;
  const rotated=[...activeSources.slice(sourceOffset),...activeSources.slice(0,sourceOffset)];
  const SOURCES=rotated.slice(0,maxSources);
- let discovered=0,inserted=0,updated=0,expired=0,aiProcessed=0,aiFailed=0;const sourceStats:any[]=[];const dryRunOffers:any[]=[];const runBackfill=req.headers.get("x-jobly-backfill")==="true";let backfill:any=null;
+ let discovered=0,inserted=0,updated=0,expired=0,aiProcessed=0,aiFailed=0;const reviewReasons:Record<string,number>={};const sourceStats:any[]=[];const dryRunOffers:any[]=[];const runBackfill=req.headers.get("x-jobly-backfill")==="true";let backfill:any=null;
  for(const source of SOURCES.filter(s=>s.enabled)){let found=0,si=0,su=0,error="";try{const structured=await fetchStructuredSource(source.key);
    const crawl=structured===null
      ? await crawlExhaustiveSource(source as any,SOURCE_COUNTRY)
@@ -236,11 +243,20 @@ Deno.serve(async(req)=>{
      continue;
    }
    for(const item of items){const externalId=hash(item.url||`${item.title}|${item.company}|${item.location}`);const contentHash=hash(`${item.title}|${item.company}|${item.description}|${item.location}|${item.deadline||""}`);const ai:any=null;
+    const existing=await supabase.from("Job").select("id,countryCode,location,sourcePublishedAt,deadline,createdAt,title,description,normalizedContent,normalizedVersion,normalizedAt,aiQualityScore,aiSummary,aiFlags,aiSkills,aiProcessed,aiProcessedAt,contentHash,companyId,updatedAt,lastSeenAt,isActive").eq("sourceKey",source.key).eq("externalId",externalId).maybeSingle();if(existing.error)throw existing.error;
+    const verdict=publicationDecision(item,source.key,SOURCE_COUNTRY,new Date().toISOString(),existing.data);
+    if(verdict.reason!==null){
+      reviewReasons[verdict.reason]=(reviewReasons[verdict.reason]||0)+1;
+      continue;
+    }
+    item.location=verdict.location||existing.data?.location||"";
+    item.deadline=verdict.deadline;
+    item.published=verdict.sourcePublishedAt;
     const normalizedContent=normalizeAiResult(ai,item);
     const text=`${item.title} ${item.description}`;const opportunityType=inferOpportunityType(item);if(opportunityType==="APPEL_OFFRES" || opportunityType==="CONCOURS" || opportunityType==="FORMATION" || opportunityType==="RECRUTEMENT_INSUFFISANT") continue;const phoneNumbers=extractPhone(text);const applicationEmail=(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]?.toLowerCase()||null;const applicationReady=Boolean(applicationEmail||phoneNumbers.length);let companyId:string|null=null;const companyName=String(ai?.company||item.company||"").trim();const companyWebsite=String(item.website||"").trim()||null;let companyLogo:string|null=null;
     if(companyWebsite){try{const host=new URL(companyWebsite.startsWith("http")?companyWebsite:`https://${companyWebsite}`).hostname.replace(/^www\./,"");companyLogo=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;}catch{}}
-    if(companyName){const existingCompany=await supabase.from("Company").select("id,website,logoUrl").eq("name",companyName).maybeSingle();if(existingCompany.error)throw existingCompany.error;if(existingCompany.data?.id){companyId=existingCompany.data.id;const updates:any={};if(companyWebsite&&!existingCompany.data.website)updates.website=companyWebsite;if(companyLogo&&!existingCompany.data.logoUrl)updates.logoUrl=companyLogo;if(Object.keys(updates).length)await supabase.from("Company").update(updates).eq("id",companyId);}else{const createdCompany=await supabase.from("Company").insert({name:companyName,website:companyWebsite,logoUrl:companyLogo}).select("id").single();if(createdCompany.error)throw createdCompany.error;companyId=createdCompany.data.id}}const row:any={opportunityType,title:normalizedContent.title||ai?.title||item.title,companyId,description:normalizedContent.description.join("\n\n")||cleanDescription(item.description)||`Offre publiée via ${source.name}.`,language:/[àâçéèêëîïôùûüÿœ]/i.test(text)?"fr":"en",location:normalizedContent.location.join(", ")||item.location||inferCity(text),contractType:normalizedContent.contractType||ai?.contractType||inferContract(text),salaryMin:normalizedContent.salary.min,salaryMax:normalizedContent.salary.max,salaryCurrency:normalizedContent.salary.currency||"XAF",source:source.name,sourceKey:source.key,sourceUrl:item.url,externalId,contentHash,deadline:item.deadline||parseDate(item.description),sourcePublishedAt:item.published||null,lastSeenAt:new Date().toISOString(),isActive:true,remoteMode:normalizedContent.remoteMode||ai?.remoteMode||inferRemote(text),minExperienceYears:Number.isFinite(ai?.minExperienceYears)?ai.minExperienceYears:inferExperience(text),aiProcessed:Boolean(ai),aiProcessedAt:ai?new Date().toISOString():null,aiSector:normalizedContent.sector||null,aiSummary:ai?.summary||normalizedContent.description.slice(0,3).join(" "),aiQualityScore:Number.isFinite(normalizedContent.qualityScore)?Math.max(0,Math.min(100,normalizedContent.qualityScore)):null,aiFlags:Array.isArray(ai?.flags)?ai.flags:[],aiSkills:Array.isArray(ai?.skills)?ai.skills:normalizedContent.skills,normalizedContent,normalizedVersion:NORMALIZED_VERSION,normalizedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),applicationReady,applicationProfile:{channel:applicationEmail?"EMAIL":phoneNumbers.length?"WHATSAPP_PHONE":"SOURCE_ONLY",applicationEmail,phoneNumbers,sourceUrl:item.url,applicationAvailability:applicationReady?"DIRECT":"SOURCE_ONLY",comingSoon:!applicationReady}};
-    const existing=await supabase.from("Job").select("id,title,description,normalizedContent,normalizedVersion,normalizedAt,aiQualityScore,aiSummary,aiFlags,aiSkills,aiProcessed,aiProcessedAt,contentHash,companyId,updatedAt,lastSeenAt,isActive").eq("sourceKey",source.key).eq("externalId",externalId).maybeSingle();if(existing.error)throw existing.error;if(existing.data?.id){
+    if(companyName){const existingCompany=await supabase.from("Company").select("id,website,logoUrl").eq("name",companyName).maybeSingle();if(existingCompany.error)throw existingCompany.error;if(existingCompany.data?.id){companyId=existingCompany.data.id;const updates:any={};if(companyWebsite&&!existingCompany.data.website)updates.website=companyWebsite;if(companyLogo&&!existingCompany.data.logoUrl)updates.logoUrl=companyLogo;if(Object.keys(updates).length)await supabase.from("Company").update(updates).eq("id",companyId);}else{const createdCompany=await supabase.from("Company").insert({name:companyName,website:companyWebsite,logoUrl:companyLogo}).select("id").single();if(createdCompany.error)throw createdCompany.error;companyId=createdCompany.data.id}}const row:any={countryCode:verdict.countryCode,opportunityType,title:normalizedContent.title||ai?.title||item.title,companyId,description:normalizedContent.description.join("\n\n")||cleanDescription(item.description)||`Offre publiée via ${source.name}.`,language:/[àâçéèêëîïôùûüÿœ]/i.test(text)?"fr":"en",location:normalizedContent.location.join(", ")||item.location||null,contractType:normalizedContent.contractType||ai?.contractType||inferContract(text),salaryMin:normalizedContent.salary.min,salaryMax:normalizedContent.salary.max,salaryCurrency:normalizedContent.salary.currency||"XAF",source:source.name,sourceKey:source.key,sourceUrl:item.url,externalId,contentHash,deadline:item.deadline||extractSourceDeadline(item.description,item.url,source.key),sourcePublishedAt:item.published||null,lastSeenAt:new Date().toISOString(),isActive:true,remoteMode:normalizedContent.remoteMode||ai?.remoteMode||inferRemote(text),minExperienceYears:Number.isFinite(ai?.minExperienceYears)?ai.minExperienceYears:inferExperience(text),aiProcessed:Boolean(ai),aiProcessedAt:ai?new Date().toISOString():null,aiSector:normalizedContent.sector||null,aiSummary:ai?.summary||normalizedContent.description.slice(0,3).join(" "),aiQualityScore:normalizedContent.qualityScore!==null&&Number.isFinite(normalizedContent.qualityScore)?Math.max(0,Math.min(100,normalizedContent.qualityScore)):null,aiFlags:Array.isArray(ai?.flags)?ai.flags:[],aiSkills:Array.isArray(ai?.skills)?ai.skills:normalizedContent.skills,normalizedContent,normalizedVersion:NORMALIZED_VERSION,normalizedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),applicationReady,applicationProfile:{channel:applicationEmail?"EMAIL":phoneNumbers.length?"WHATSAPP_PHONE":"SOURCE_ONLY",applicationEmail,phoneNumbers,sourceUrl:item.url,applicationAvailability:applicationReady?"DIRECT":"SOURCE_ONLY",comingSoon:!applicationReady}};
+    if(existing.data?.id){
       const candidateQuality=offerQuality(row);
       const existingQuality=offerQuality(existing.data);
       if(!existing.data.normalizedContent || !existing.data.normalizedVersion || candidateQuality>=existingQuality){
@@ -256,14 +272,14 @@ Deno.serve(async(req)=>{
           row.normalizedVersion=existing.data.normalizedVersion||NORMALIZED_VERSION;
           row.normalizedAt=existing.data.normalizedAt||row.normalizedAt;
         }
-        const{error:e}=await supabase.from("Job").update(row).eq("id",existing.data.id);if(e)throw e;updated++;su++;
+        const{error:e}=await supabase.from("Job").update(row).eq("id",existing.data.id).eq("isActive",true);if(e)throw e;updated++;su++;
       }else{
         // Never let a poorer source refresh destroy an already usable canonical offer.
-        const{error:e}=await supabase.from("Job").update({lastSeenAt:row.lastSeenAt,isActive:true,sourcePublishedAt:row.sourcePublishedAt||null}).eq("id",existing.data.id);if(e)throw e;
+        const{error:e}=await supabase.from("Job").update({lastSeenAt:row.lastSeenAt,deadline:verdict.deadline,countryCode:verdict.countryCode}).eq("id",existing.data.id).eq("isActive",true);if(e)throw e;
       }
     }else{const{error:e}=await supabase.from("Job").insert(row);if(e)throw e;inserted++;si++}}
    sourceStats.push({source:source.name,found,inserted:si,updated:su,...crawl.stats})}catch(e){error=e instanceof Error?e.message:String(e);sourceStats.push({source:source.name,found,inserted:si,updated:su,error})}}
  if(runBackfill){backfill=await backfillExistingOffers(supabase);}
  const{data:dead}=await supabase.from("Job").update({isActive:false,updatedAt:new Date().toISOString()}).eq("isActive",true).lt("deadline",new Date().toISOString()).select("id");expired+=dead?.length||0;
- return new Response(JSON.stringify({ok:true,mode:dryRun?"DRY_RUN":"LIVE",publication:!dryRun,deployment:false,provider:"GEMINI_ASYNC_QUEUE",model:null,country:SOURCE_COUNTRY,sourceWindow:{offset:sourceOffset,maxSources,available:activeSources.length,groupCount},discovered,inserted,updated,expired,aiProcessed,aiFailed,aiQueued:dryRun?0:inserted+updated,backfill:dryRun?null:backfill,durationMs:Date.now()-started,sources:sourceStats,offers:dryRun?dryRunOffers:undefined,lastUpdatedAt:new Date().toISOString()}),{headers:{"content-type":"application/json"}})
+ return new Response(JSON.stringify({ok:true,mode:dryRun?"DRY_RUN":"LIVE",publication:!dryRun,deployment:false,provider:"GEMINI_ASYNC_QUEUE",model:null,country:SOURCE_COUNTRY,sourceWindow:{offset:sourceOffset,maxSources,available:activeSources.length,groupCount},discovered,inserted,updated,expired,aiProcessed,aiFailed,aiQueued:dryRun?0:inserted+updated,backfill:dryRun?null:backfill,durationMs:Date.now()-started,sources:sourceStats,reviewReasons,offers:dryRun?dryRunOffers:undefined,lastUpdatedAt:new Date().toISOString()}),{headers:{"content-type":"application/json"}})
 });
