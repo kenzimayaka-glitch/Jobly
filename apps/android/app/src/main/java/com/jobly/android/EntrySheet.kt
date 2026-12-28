@@ -35,6 +35,7 @@ internal fun androidAccessibility(ctx:android.content.Context){
         .onFailure{android.widget.Toast.makeText(ctx,"Android · TalkBack",android.widget.Toast.LENGTH_LONG).show()}
 }
 internal fun authLabel(lang:String,fr:String,en:String,ar:String)=when(lang){"en"->en;"ar"->ar;else->fr}
+internal val LocalEntryWide=staticCompositionLocalOf{false}
 internal val frost=Color(0xff101c34)
 @Composable internal fun EntrySheet(lang:String,language:(String)->Unit,content:@Composable ColumnScope.()->Unit){
     val appearance=LocalAppearance.current
@@ -53,9 +54,9 @@ internal val frost=Color(0xff101c34)
         LocalContentColor provides ink){
         MaterialTheme(colorScheme=MaterialTheme.colorScheme.copy(surface=page,onSurface=ink,
             primary=action,onSurfaceVariant=ink,error=red,outline=ink.copy(alpha=.42f))){
-            BoxWithConstraints(Modifier.fillMaxSize().background(page).safeDrawingPadding().imePadding()){
+            BoxWithConstraints(Modifier.fillMaxSize().background(page).then(Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(frost,page),startY=0f,endY=with(LocalDensity.current){56.dp.toPx()}))).safeDrawingPadding().imePadding()){
                 val large=LocalDensity.current.fontScale>1.18f
-                val wide=maxWidth>maxHeight && maxWidth>=560.dp
+                val wide=maxWidth>maxHeight && maxWidth>=560.dp && (LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE || !ime)
                 val available=maxHeight
                 val compact=maxHeight<645.dp
                 val scroll=rememberScrollState()
@@ -64,17 +65,19 @@ internal val frost=Color(0xff101c34)
                         onLanguage=language,onToggleTheme={appearance?.flip(dark)},onAccessibility={androidAccessibility(ctx)})
                 }
                 val form:@Composable (Modifier)->Unit={m->
+                    CompositionLocalProvider(LocalEntryWide provides (wide && !large)){
                     Column(m.clip(RoundedCornerShape(topStart=24.dp,topEnd=24.dp)).background(page)
-                        .testTag("auth-sheet").verticalScroll(scroll).padding(horizontal=18.dp,vertical=8.dp),
+                        .testTag("auth-sheet").verticalScroll(scroll).padding(horizontal=18.dp,vertical=if(wide)2.dp else 8.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
-                        verticalArrangement=Arrangement.spacedBy(if(compact)2.dp else 4.dp)){
+                        verticalArrangement=Arrangement.spacedBy(if(wide)0.dp else if(compact)2.dp else 4.dp)){
                         content()
+                    }
                     }
                 }
                 if(wide){
                     Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
                         hero(Modifier.weight(1f).fillMaxHeight())
-                        form(Modifier.widthIn(max=480.dp).fillMaxWidth(.56f))
+                        form(Modifier.widthIn(max=480.dp).fillMaxWidth(.61f))
                     }
                 }else{
                     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,
@@ -188,10 +191,13 @@ internal val frost=Color(0xff101c34)
         return
     }
     EntrySheet(lang,{language(it);issue=""}){
-        EntryTitle(when(access){"partner"->l("Connexion partenaire","Partner sign-in","دخول الشريك")
+        val landscape=LocalEntryWide.current
+        val title=when(access){"partner"->l("Connexion partenaire","Partner sign-in","دخول الشريك")
             "institution"->l("Connexion établissement","Institution sign-in","دخول المؤسسة")
-            else->l("Connexion","Sign in","تسجيل الدخول")})
-        if(access.isEmpty())Row(Modifier.fillMaxWidth().selectableGroup().background(LocalContentColor.current.copy(alpha=.07f),RoundedCornerShape(15.dp))){
+            else->l("Connexion","Sign in","تسجيل الدخول")}
+        if(!landscape || access.isNotEmpty())EntryTitle(title)
+        val segments:@Composable (Modifier)->Unit={root->
+        if(access.isEmpty())Row(root.selectableGroup().background(LocalContentColor.current.copy(alpha=.07f),RoundedCornerShape(15.dp))){
             listOf("talent","recruiter").forEach{key->
                 val active=profile==key
                 Box(Modifier.weight(1f).heightIn(min=48.dp).testTag("role-"+key)
@@ -203,12 +209,26 @@ internal val frost=Color(0xff101c34)
                 }
             }
         }
-        OutlinedTextField(login,{if(it.length<=254){login=it;issue=""}},Modifier.fillMaxWidth().keepFieldVisible().testTag("desk-user"),
+        }
+        if(landscape && access.isEmpty()){
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Text(title,Modifier.semantics{heading()},fontSize=16.sp,fontWeight=FontWeight.Bold)
+                segments(Modifier.weight(1f))
+            }
+        }else segments(Modifier.fillMaxWidth())
+        val address:@Composable (Modifier)->Unit={field->
+        OutlinedTextField(login,{if(it.length<=254){login=it;issue=""}},field.keepFieldVisible().testTag("desk-user"),
             enabled=!busy,singleLine=true,label={Text(l("Adresse mail","Email address","البريد الإلكتروني"))},shape=RoundedCornerShape(14.dp),
             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next))
-        IdentitySecret(secret,{secret=it;issue=""},Modifier.fillMaxWidth().keepFieldVisible(),!busy,l("Mot de passe","Password","كلمة المرور"),t,"desk-password",
+        }
+        val password:@Composable (Modifier)->Unit={field->
+        IdentitySecret(secret,{secret=it;issue=""},field.keepFieldVisible(),!busy,l("Mot de passe","Password","كلمة المرور"),t,"desk-password",
             options=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),
             actions=KeyboardActions(onDone={keyboard?.hide();focus.clearFocus(force=true)}))
+        }
+        if(landscape)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            address(Modifier.weight(1f));password(Modifier.weight(1f))
+        }else{address(Modifier.fillMaxWidth());password(Modifier.fillMaxWidth())}
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Row(Modifier.weight(1f).heightIn(min=48.dp).testTag("keep-session").toggleable(keep,!busy,Role.Checkbox){keep=it},
                 verticalAlignment=Alignment.CenterVertically){

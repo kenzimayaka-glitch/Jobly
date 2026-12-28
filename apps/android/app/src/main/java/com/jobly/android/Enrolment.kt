@@ -201,19 +201,33 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
             }
             val labels=linkedMapOf("lastName" to l("Nom","Last name","اسم العائلة"),
                 "firstName" to l("Prénom","First name","الاسم الأول"),"phone" to l("Contact","Phone number","رقم الهاتف"))
-            for((key,label) in labels){
+            val item:@Composable (String,Modifier)->Unit={key,field->
+                val label=labels.getValue(key)
                 OutlinedTextField(fields[key].orEmpty(),{if(it.length<=100){fields[key]=it;issue=""}},
-                    Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-"+key),
+                    field.keepFieldVisible().testTag("native-signup-"+key),
                     singleLine=true,label={Text(label)},shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     keyboardOptions=KeyboardOptions(keyboardType=if(key=="phone")KeyboardType.Phone else KeyboardType.Text,
                         imeAction=ImeAction.Next))
             }
             val validEmail=signupEmail(email)!=null
-            OutlinedTextField(email,{email=it;issue="";consent=false},Modifier.fillMaxWidth().keepFieldVisible().testTag("native-signup-email"),
+            val address:@Composable (Modifier)->Unit={field->
+            OutlinedTextField(email,{email=it;issue="";consent=false},field.keepFieldVisible().testTag("native-signup-email"),
                 readOnly=google!=null,label={Text(l("Adresse mail","Email address","البريد الإلكتروني"))},singleLine=true,
                 shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Done),keyboardActions=finishInput,
                 isError=email.isNotBlank() && !validEmail)
+            }
+            if(LocalEntryWide.current){
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    item("lastName",Modifier.weight(1f));item("firstName",Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    item("phone",Modifier.weight(1f));address(Modifier.weight(1f))
+                }
+            }else{
+                for(key in labels.keys)item(key,Modifier.fillMaxWidth())
+                address(Modifier.fillMaxWidth())
+            }
             TextButton(onClick={document="/legal/terms"},modifier=Modifier.fillMaxWidth().testTag("terms-document")){
                 Text(l("En continuant, j’accepte les conditions générales d’utilisation","By continuing, I accept the terms of use",
                     "بالمتابعة، أوافق على شروط الاستخدام (بالفرنسية)"),textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline)
@@ -245,7 +259,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     .toggleable(value=consent,enabled=!busy,role=Role.Checkbox,onValueChange={consent=it}),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Checkbox(consent,null,enabled=!busy)
-                    Text(t("J’accepte la politique de confidentialité.","I accept the privacy policy."))
+                    Text(l("J’accepte la politique de confidentialité.","I accept the privacy policy.","أوافق على سياسة الخصوصية."))
                 }
                 TextButton(onClick={document="/legal/privacy"}){Text(l("Lire la politique de confidentialité","Read privacy policy","سياسة الخصوصية"))}
                 TextButton(onClick={stage=0;agreement=null;consent=false},enabled=!busy){Text(l("Modifier","Edit","تعديل"))}
@@ -306,7 +320,7 @@ internal class Enrolment(private val transport:JoblyTransport=JoblyApi){
                     val values=fields.toMap()
                     if(google!=null){
                         val body=JSONObject(values).put("email",email).put("privacyAccepted",true)
-                        google.completeGoogle(context,body)
+                        if(google.role.isBlank())google.completeGoogle(context,body)
                         if(profile=="recruiter")google.call("/recruiter/profile","PUT",JSONObject().put("companyName",values["companyName"]).put("phone",values["phone"]))
                         fields.clear();onGoogleReady(checkNotNull(agreement))
                         return@runTask

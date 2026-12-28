@@ -155,6 +155,8 @@ class Auth12Test {
         picture("large")
         ui.runOnIdle{scale=1f;wide=true}
         control("google-signin").performScrollTo().assertIsDisplayed()
+        control("native/join").assertIsDisplayed()
+        control("desk-user").assertIsDisplayed()
         picture("wide")
         ui.runOnIdle{wide=false}
         press("native/join")

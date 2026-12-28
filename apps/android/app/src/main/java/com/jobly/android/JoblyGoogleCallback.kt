@@ -89,6 +89,7 @@ internal object JoblyGoogle {
     private fun Uri.exact(name:String)=getQueryParameters(name).single()
     fun checkedUrl(url:String,state:String,challenge:String):Uri {
         val u=Uri.parse(url)
+        if(BuildConfig.JOBLY_PRODUCTION_ORIGIN)require(u.encodedAuthority=="mpoyaegtwtmhookdzqdy.supabase.co")
         require(u.scheme=="https" && u.encodedAuthority.orEmpty().matches(Regex("[a-z0-9-]+[.]supabase[.]co")) &&
             u.encodedPath=="/auth/v1/authorize" && u.fragment==null && u.exact("provider")=="google" &&
             u.exact("redirect_to")==CALLBACK+"?state="+state && u.exact("code_challenge")==challenge &&
