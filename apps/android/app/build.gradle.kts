@@ -61,12 +61,16 @@ val syncWelcomePortraitAssets by tasks.registering(Sync::class) {
 }
 
 val publicDistribution = providers.gradleProperty("joblyPublicDistribution").orNull == "true"
+// Empty until an approved runtime and all its immutable looks have passed the release gates.
+// Laboratory geometry is injected by the instrumented test only and never packaged.
+val approvedJiaLooks = emptyList<String>()
 android {
     sourceSets.getByName("main").assets.srcDir(welcomePortraitAssets)
     namespace = "com.jobly.android"
     compileSdk = 36
 
     defaultConfig {
+        buildConfigField("String","JIA_APPROVED",quoted(approvedJiaLooks.joinToString(",")))
         buildConfigField("boolean", "MERCHANT_RECEIVER", (!publicDistribution).toString())
         applicationId = "com.jobly.android"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -144,8 +148,8 @@ dependencies {
     implementation("androidx.work:work-runtime:2.10.1")
     implementation("com.google.firebase:firebase-messaging:26.0.3")
 
-    // A04-P2 isolated Alpha GPU laboratory; no production dependency yet.
-    debugImplementation("com.google.android.filament:filament-utils-android:1.68.5")
+    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
+    implementation("com.google.android.filament:filament-utils-android:1.68.5")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.12.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

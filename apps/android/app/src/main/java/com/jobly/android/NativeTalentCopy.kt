@@ -4,6 +4,8 @@ package com.jobly.android
 internal object NativeTalentCopy {
     val languages=setOf("fr","en","ar","pt","es","sw")
     private val rows=mapOf(
+        "Chargement du portrait…" to listOf("Loading portrait…","يجري تحميل الصورة…","A carregar o retrato…","Cargando retrato…","Picha inapakiwa…"),
+        "Réessayer de charger le portrait" to listOf("Retry loading portrait","إعادة تحميل الصورة","Voltar a carregar o retrato","Volver a cargar el retrato","Jaribu kupakia picha tena"),
         "Bienvenue sur JOBLY Talent" to listOf("Welcome to JOBLY Talent","مرحبًا بك في JOBLY Talent","Boas-vindas ao JOBLY Talent","Te damos la bienvenida a JOBLY Talent","Karibu JOBLY Talent"),
         "Explorer les offres" to listOf("Explore jobs","استكشف الوظائف","Explorar vagas","Explorar ofertas","Chunguza nafasi za kazi"),
         "Réessayer" to listOf("Try again","إعادة المحاولة","Tentar novamente","Reintentar","Jaribu tena"),

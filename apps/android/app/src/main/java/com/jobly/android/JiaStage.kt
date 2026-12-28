@@ -1,0 +1,140 @@
+package com.jobly.android
+
+import android.content.Context
+import android.opengl.Matrix
+import android.view.Choreographer
+import android.view.TextureView
+import com.google.android.filament.utils.ModelViewer
+import com.google.android.filament.utils.Utils
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.sin
+
+internal fun lookAtSlot(size:Int,ms:Long):Int {
+    require(size>0)
+    val slot=ms.coerceAtLeast(0L)/18000000L
+    if(size<=2)return (slot%size).toInt()
+    fun mix(value:Long):Long {
+        var x=value.toInt()
+        repeat(2){x=(x xor (x ushr 16))*0x45d9f3b}
+        return (x xor (x ushr 16)).toLong() and 0xffffffffL
+    }
+    val group=slot/size
+    val first=(mix(group+173)%size).toInt()
+    val pos=(slot%size).toInt()
+    if(pos==0)return first
+    val rest=(0 until size).filter{it!=first}.toMutableList()
+    for(i in rest.lastIndex downTo 1) java.util.Collections.swap(rest,i,(mix(group+991+i)%(i+1)).toInt())
+    if(rest.last()==(mix(group+174)%size).toInt())java.util.Collections.swap(rest,0,rest.lastIndex)
+    return rest[pos-1]
+}
+
+internal class JiaStage(context:Context):TextureView(context),Choreographer.FrameCallback {
+    private var viewer:ModelViewer?=null
+    private val choreographer=Choreographer.getInstance()
+    private var previous=0L
+    private var warm=0
+    var frames=0;private set
+    var jawFrames=0;private set
+    var lastError=false;private set
+    var onError:()->Unit={}
+    var motion=true
+    var active=false
+    var voice:JiaAudio?=null
+    var thinking=false
+    private var gesture=0L
+    private val mouth=FloatArray(4)
+    private class Bone(val id:Int,val neutral:FloatArray,val live:FloatArray=FloatArray(16))
+    private class Face(val id:Int,val names:Array<String>,val weights:FloatArray=FloatArray(names.size))
+    private val bones=mutableMapOf<String,Bone>()
+    private val faces=mutableListOf<Face>()
+    fun load(data:ByteBuffer){
+        try {
+            Utils.init()
+            val model=ModelViewer(this)
+            viewer=model
+            model.cameraFocalLength=39f
+            model.loadModelGlb(data)
+            model.transformToUnitCube()
+            val asset=checkNotNull(model.asset)
+            val tm=model.engine.transformManager
+            val rm=model.engine.renderableManager
+            for(n in listOf("JIA_HEAD","JIA_SHOULDER_L","JIA_SHOULDER_R","JIA_ELBOW_L","JIA_ELBOW_R","JIA_INDEX_L","JIA_INDEX_R")){
+                val id=tm.getInstance(asset.getFirstEntityByName(n))
+                check(id!=0)
+                val bind=FloatArray(16)
+                tm.getTransform(id,bind)
+                bones[n]=Bone(id,bind)
+            }
+            for(n in listOf("JIA_FACE_LOCKED","JIA_NECK")){
+                val entity=asset.getFirstEntityByName(n)
+                val id=rm.getInstance(entity)
+                val names=asset.getMorphTargetNames(entity)
+                check(id!=0 && names.size==13 && rm.getMorphTargetCount(id)==names.size && "jawOpen" in names)
+                faces.add(Face(id,names))
+            }
+            gesture=android.os.SystemClock.uptimeMillis()
+            wake()
+        } catch(e:Exception){fail()} catch(e:LinkageError){fail()}
+    }
+    private fun fail(){lastError=true;pause();onError()}
+    fun wake(){
+        choreographer.removeFrameCallback(this)
+        if(active && !lastError && viewer!=null && isAttachedToWindow){
+            warm=12
+            choreographer.postFrameCallback(this)
+        }
+    }
+    fun greet(){gesture=android.os.SystemClock.uptimeMillis();wake()}
+    fun pause(){choreographer.removeFrameCallback(this)}
+    override fun onAttachedToWindow(){super.onAttachedToWindow();wake()}
+    override fun onDetachedFromWindow(){pause();super.onDetachedFromWindow();viewer=null}
+    override fun doFrame(nanos:Long){
+        if(!active || !isAttachedToWindow || lastError)return
+        if(nanos-previous<32_000_000){choreographer.postFrameCallback(this);return}
+        val model=viewer?:return
+        try{
+            previous=nanos
+            val time=android.os.SystemClock.uptimeMillis()
+            val wave=if(motion)sin((time%6500)*2*Math.PI/6500).toFloat() else 0f
+            val t=((time-gesture)/1650f).coerceIn(0f,1f)
+            val lift=if(motion)sin(t*Math.PI).toFloat().let{it*it} else 0f
+            val blink=if(motion)(1f-kotlin.math.abs((time%4250)-110)/110f).coerceAtLeast(0f) else 0f
+            val tm=model.engine.transformManager
+            for((name,b) in bones){
+                b.neutral.copyInto(b.live)
+                when(name){
+                    "JIA_HEAD"->{
+                        Matrix.rotateM(b.live,0,3*wave+5*lift,0f,1f,0f)
+                        Matrix.rotateM(b.live,0,if(thinking)4*wave else 2*lift,1f,0f,0f)
+                    }
+                    "JIA_SHOULDER_R"->Matrix.rotateM(b.live,0,18*lift,-1f,0f,1f)
+                    "JIA_ELBOW_R"->Matrix.rotateM(b.live,0,-24*lift,1f,0f,0f)
+                    "JIA_INDEX_R"->Matrix.rotateM(b.live,0,-6*lift,1f,0f,0f)
+                    "JIA_SHOULDER_L"->Matrix.rotateM(b.live,0,1.4f*wave,1f,0f,0f)
+                }
+                tm.setTransform(b.id,b.live)
+            }
+            val speech=voice
+            if(speech!=null && motion)speech.sample(speech.clockMs,mouth) else mouth.fill(0f)
+            if(mouth[0]>0)jawFrames++
+            for(face in faces){
+                for(i in face.names.indices)face.weights[i]=when(face.names[i]){
+                    "eyeBlinkLeft","eyeBlinkRight"->blink
+                    "mouthSmileLeft","mouthSmileRight"->.28f*lift
+                    "browInnerUp"->if(thinking).22f*wave.coerceAtLeast(0f) else .13f*lift
+                    "jawOpen"->mouth[0]
+                    "mouthFunnel"->mouth[1]
+                    "mouthPucker"->mouth[2]
+                    "mouthClose"->mouth[3]
+                    else->0f
+                }
+                model.engine.renderableManager.setMorphWeights(face.id,face.weights,0)
+            }
+            model.animator?.updateBoneMatrices()
+            model.render(nanos)
+            frames++
+            if(motion || --warm>0 || !isAvailable)choreographer.postFrameCallback(this)
+        }catch(e:Exception){fail()}
+    }
+}

@@ -1,0 +1,123 @@
+package com.jobly.android
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.security.MessageDigest
+
+internal data class JiaAsset(val id:String,val sha:String,val bytes:()->ByteArray)
+internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()}
+
+@Composable internal fun JiaPresence(session:JoblySession,t:DeskLanguage,busy:Boolean,reply:String,expired:()->Unit){
+    if(session.role!="talent" || session.institutionOnly)return
+    val context=LocalContext.current
+    val lang=if(t.arabic)"ar" else if(t.english)"en" else "fr"
+    fun label(fr:String,en:String,ar:String)=if(t.arabic)ar else if(t.english)en else fr
+    val gallery=if(BuildConfig.DEBUG)LocalJiaBench.current else remember{
+        BuildConfig.JIA_APPROVED.split(",").filter{it.isNotBlank()}.map{row->
+            val id=row.substringBefore(":")
+            JiaAsset(id,row.substringAfter(":")){context.assets.open("jia/approved/$id.glb").use{it.readBytes()}}
+        }
+    }
+    val view=LocalView.current
+    val lifecycle=view.findViewTreeLifecycleOwner()?.lifecycle
+    val scope=rememberCoroutineScope()
+    var stage by remember{mutableStateOf<JiaStage?>(null)}
+    var playing by remember{mutableStateOf<Job?>(null)}
+    var speech by remember{mutableStateOf<JiaAudio?>(null)}
+    var problem by remember{mutableStateOf(false)}
+    var active by remember{mutableStateOf(false)}
+    fun stop(){playing?.cancel();playing=null;speech=null;stage?.voice=null}
+    DisposableEffect(lifecycle,session.owner,reply,lang){
+        val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_RESUME){active=true;stage?.let{it.active=true;it.wake()}}
+            if(event==Lifecycle.Event.ON_PAUSE || event==Lifecycle.Event.ON_STOP){
+                active=false;stop();stage?.let{it.active=false;it.pause()}
+            }
+        }
+        lifecycle?.addObserver(observer)
+        onDispose{lifecycle?.removeObserver(observer);stop();stage?.pause()}
+    }
+    if(gallery.isNotEmpty()){
+        var index by remember{mutableIntStateOf(lookAtSlot(gallery.size,System.currentTimeMillis()))}
+        LaunchedEffect(active,gallery,playing){
+            while(active && playing==null){
+                val now=System.currentTimeMillis()
+                index=lookAtSlot(gallery.size,now)
+                delay(minOf(60000L,18000000L-now%18000000L))
+            }
+        }
+        key(index){
+            val asset=gallery[index]
+            var unavailable by remember{mutableStateOf(false)}
+            val bytes by produceState<ByteBuffer?>(null,asset){
+                try{value=withContext(Dispatchers.IO){
+                    val raw=asset.bytes()
+                    require(raw.size in 200..48*1024*1024)
+                    val hash=MessageDigest.getInstance("SHA-256").digest(raw).joinToString(""){"%02x".format(it)}
+                    require(hash==asset.sha)
+                    ByteBuffer.allocateDirect(raw.size).apply{put(raw);rewind()}
+                }}catch(e:CancellationException){throw e}catch(_:Exception){unavailable=true}
+            }
+            val motion=LocalAlphaMotion.current && android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+                !(context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).isTouchExplorationEnabled
+            val data=bytes
+            if(unavailable)Text(label("Animation indisponible","Animation unavailable","الحركة غير متاحة"))
+            else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+            else AndroidView(factory={ctx->JiaStage(ctx).also{
+                stage=it;it.onError={unavailable=true};it.load(data.duplicate())
+            }},modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp))
+                .testTag("jia-live").semantics{contentDescription=label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")},
+                update={surface->
+                    surface.active=active;surface.motion=motion;surface.voice=speech
+                    if(surface.thinking!=busy){surface.thinking=busy;surface.greet()}
+                    surface.wake()
+                })
+        }
+    }
+    if(reply.isBlank() || busy)return
+    if(playing!=null)TextButton(onClick={stop()}){Text(label("Arrêter","Stop","إيقاف"))}
+    else ConfirmAction(t,label("Écouter la réponse","Listen to reply","استمع إلى الرد"),
+        label("Envoyer uniquement la réponse au service vocal Jobly et la lire à voix haute ?",
+            "Send only this answer to Jobly speech and play it aloud?",
+            "هل تريد إرسال الرد فقط إلى خدمة الصوت في Jobly وقراءته بصوت عالٍ؟"),!active){
+        problem=false
+        playing=scope.launch{
+            try{
+                val ticket=session.photoTicket()
+                var rest=reply.trim()
+                while(rest.isNotEmpty()){
+                    var n=minOf(rest.length,260)
+                    if(n<rest.length)n=rest.take(n).lastIndexOfAny(charArrayOf('.','!','?',' ','\n')).takeIf{it>=60}?.plus(1)?:n
+                    if(Character.isHighSurrogate(rest[n-1]))n--
+                    val part=rest.take(n)
+                    rest=rest.drop(n).trimStart()
+                    val payload=session.call("/jia/timed-voice","POST",JSONObject().put("text",part).put("lang",lang))
+                    val audio=withContext(Dispatchers.Default){JiaAudio.decode(payload,lang)}
+                    ensureActive()
+                    check(active && session.photoTicket()==ticket)
+                    speech=audio
+                    audio.play()
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if((e as? JoblyFailure)?.status==401)expired() else problem=true}
+            finally{if(playing==coroutineContext[Job]){playing=null;speech=null}}
+        }
+    }
+    if(problem)Text(label("Lecture indisponible. La réponse reste accessible.","Audio unavailable. The answer remains available.","الصوت غير متاح. الرد متاح للقراءة."),color=MaterialTheme.colorScheme.error)
+}

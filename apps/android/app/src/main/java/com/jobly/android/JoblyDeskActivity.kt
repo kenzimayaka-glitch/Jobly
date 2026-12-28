@@ -245,16 +245,35 @@ private val LocalJobPosting = compositionLocalOf { "" }
         var menu by remember{mutableStateOf(false)}
         val config=androidx.compose.ui.platform.LocalConfiguration.current
         val rail=config.screenWidthDp>=720 && config.screenHeightDp>=520 && config.fontScale<=1.35f
+        val talent=session.role=="talent" && !session.institutionOnly
+        TalentReader(talent,t.arabic){
         Scaffold(modifier=Modifier.safeDrawingPadding().imePadding(),contentWindowInsets=WindowInsets(0,0,0,0),
             topBar={
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
-                    Text(t.name(page),Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+                    if(talent)TalentDeskHeader(page,t)
+                    else Text(t.name(page),Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.headlineSmall)
                     Box{
-                        TextButton(onClick={menu=true}){Text(t("Menu","Menu"))}
+                        TextButton(onClick={menu=true}){
+                            if(talent)TalentDeskMenuLabel(t) else Text(t("Menu","Menu"))
+                        }
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                            if(talent){
+                                DropdownMenuItem(text={Text(t.talentText("Accueil Talent","Talent home","الصفحة الرئيسية للمواهب"))},onClick={menu=false;dashboard=true;open(home)})
+                                val sections=remember(routes){routes.drop(5).groupBy(::talentGroup).toSortedMap()}
+                                sections.forEach{(group,entries)->
+                                    HorizontalDivider()
+                                    Box(Modifier.padding(horizontal=14.dp)){TalentSectionLabel(talentSection(group,t))}
+                                    entries.forEach{dest->
+                                        DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route).semantics{selected=page==dest},
+                                            text={Text(t.talentName(dest))},onClick={menu=false;open(dest)})
+                                    }
+                                }
+                                DropdownMenuItem(text={Text(t.talentText("Changer d’espace","Switch workspace","تغيير الحساب"))},onClick={menu=false;switchSpace=true})
+                            }else{
                             DropdownMenuItem(text={Text(t("Changer d’espace","Switch workspace"))},onClick={menu=false;switchSpace=true})
                             if(home==Desk.HOME)DropdownMenuItem(text={Text(t("Accueil Talent","Talent home"))},onClick={menu=false;dashboard=true;open(home)})
                             routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
+                            }
                             HorizontalDivider()
                             DropdownMenuItem(text={Text(if(t.arabic)"Français" else if(t.english)"العربية" else "English")},onClick={menu=false;language()})
                             DropdownMenuItem(text={Text("TalkBack · Android")},onClick={menu=false;androidAccessibility(settingsContext)})
@@ -264,7 +283,8 @@ private val LocalJobPosting = compositionLocalOf { "" }
                     }
                 }
             },bottomBar={
-                if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
+                if(talent && !rail)TalentDock(routes,page,t,open,false)
+                else if(!rail)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
                     routes.take(5).forEachIndexed{i,tab->
                         NavigationBarItem(selected=tab==page,onClick={open(tab)},label={JoblyTabLabel(t.name(tab))},
                             icon={AlphaTabIcon(when(tab){Desk.MATCH->"/jobs"; Desk.CASES->"/support";else->tab.route},i==2,page==tab)})
@@ -272,7 +292,8 @@ private val LocalJobPosting = compositionLocalOf { "" }
                 }
             }){padding->
             Row(Modifier.fillMaxSize().padding(padding)){
-                if(rail)NavigationRail(Modifier.width(124.dp).verticalScroll(rememberScrollState()),windowInsets=WindowInsets(0,0,0,0)){
+                if(talent && rail)TalentDock(routes,page,t,open,true)
+                else if(rail)NavigationRail(Modifier.width(124.dp).verticalScroll(rememberScrollState()),windowInsets=WindowInsets(0,0,0,0)){
                     routes.take(5).forEachIndexed{i,tab->
                         NavigationRailItem(selected=page==tab,onClick={open(tab)},
                             label={Text(t.name(tab),textAlign=androidx.compose.ui.text.style.TextAlign.Center)},
@@ -288,6 +309,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -312,7 +334,12 @@ private val LocalJobPosting = compositionLocalOf { "" }
             Spacer(Modifier.height(18.dp))
             Button(onClick={open(routes[2])},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text(t.name(routes[2]))}
         }
-        items(routes.drop(1).filter{it!=routes[2]},key={it.route}){tab->
+        if(session.role=="talent" && !session.institutionOnly){
+            routes.drop(1).filter{it!=routes[2]}.groupBy(::talentGroup).toSortedMap().forEach{(group,members)->
+                item{TalentSectionLabel(talentSection(group,t))}
+                items(members,key={it.route}){tab->TalentRouteAction(tab,t,open)}
+            }
+        }else items(routes.drop(1).filter{it!=routes[2]},key={it.route}){tab->
             Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable(role=Role.Button){open(tab)}.padding(vertical=12.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                 Text(t.name(tab),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
@@ -402,6 +429,8 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun DeskContent(session:JoblySession,t:DeskLanguage,page:Desk,open:(Desk)->Unit,expired:()->Unit){
+    val talent=session.role=="talent" && !session.institutionOnly
+    var jobLinkVisible by remember(page){mutableStateOf(false)}
     var revision by remember{mutableIntStateOf(0)}
     val sessionOwner=session.owner
     val saved=session.positions[page]
@@ -479,7 +508,11 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     val close={selected=null;creating=false;notice=""}
     if((row!=null || creating)&&page!=Desk.NEW)BackHandler{if(!saving)close()}
     if(current==null){
-        DeskReadStatus(page,t,failure,
+        if(talent){
+            TalentReadState(page,t,failure,
+                cached=Desk.OFFLINE in Desk.allowed(session.role) && session.recent.keys.any{it in Desk.allowed(session.role)},
+                offline={open(Desk.OFFLINE)},retry={if(failure!=null){failure=null;revision++}})
+        }else DeskReadStatus(page,t,failure,
             offerOffline= !session.institutionOnly && Desk.OFFLINE in Desk.allowed(session.role) &&
                 session.recent.keys.any{it in Desk.allowed(session.role)},
             offline={open(Desk.OFFLINE)},
@@ -488,7 +521,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
     }
     if(creating || row!=null){
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            if(page!=Desk.NEW)TextButton(enabled=!saving,onClick=close){Text(t("Retour à la liste","Back to list"))}
+            if(page!=Desk.NEW)TextButton(enabled=!saving,onClick=close){Text(if(talent)t.talentText("Retour à la liste","Back to list","العودة إلى القائمة") else t("Retour à la liste","Back to list"))}
             if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(notice.isNotBlank())DeskNotice(notice)
             if(page==Desk.NEW||page==Desk.OFFERS)JobForm(session,t,row,saving,write)
@@ -513,11 +546,18 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(page==Desk.JOBS && alphabetical)visible.sortedBy{searchKey(it.field("title"))} else visible
     }
-    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route),state=state,contentPadding=PaddingValues(horizontal=18.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().imePadding().clipToBounds().testTag("ready"+page.route),state=state,
+        contentPadding=PaddingValues(horizontal=if(talent)alphaContentGutter() else 18.dp,vertical=8.dp),
+        verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             if(notice.isNotBlank())DeskNotice(notice)
             androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton(onClick={revision++}){Text(t("Actualiser","Refresh"))}
+                TextButton(onClick={revision++}){
+                    Text(if(talent)t.talentText("Actualiser","Refresh","تحديث") else t("Actualiser","Refresh"))
+                }
+                if(talent && page==Desk.JOBS && !jobLinkVisible)TextButton(onClick={jobLinkVisible=true}){
+                    Text(t.talentText("Lien d’une offre","Job link","رابط الوظيفة"))
+                }
                 if(page==Desk.CODES)Button(onClick={notice="";creating=true}){Text(t("Créer un code","Create code"))}
                 if(page==Desk.SUPPORT)Button(onClick={notice="";creating=true}){Text(t("Nouvelle demande","New request"))}
                 if(page==Desk.OFFERS)Button(onClick={open(Desk.NEW)}){Text(t("Créer une offre","Create job"))}
@@ -544,27 +584,32 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             if(talentSearch.isNotEmpty())Text(t("Recherche active","Active search")+" · "+talentSearch)
         }
         if(page==Desk.JOBS)item{
-            OfferLink(t){selected=it}
+            if(!talent || jobLinkVisible)OfferLink(t){selected=it}
             OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,
-                label={Text(t("Poste ou entreprise sur toutes les pages","Job or company across all pages"))})
-            Row {
-                Button(enabled=talentInput.isNotBlank(),onClick={talentSearch=talentInput.trim();query="";filter="";number=1;revision++}){
-                    Text(t("Rechercher","Search"))
+                label={Text(t.talentText("Poste ou entreprise sur toutes les pages","Job or company across all pages","الوظيفة أو الشركة في كل الصفحات"))})
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),
+                verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Button(enabled=talentInput.isNotBlank(),onClick={talentSearch=talentInput.trim();query="";filter="";number=1;revision++},
+                    colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink)){
+                    Text(t.talentText("Rechercher","Search","بحث"))
                 }
                 if(talentSearch.isNotEmpty())TextButton(onClick={talentInput="";talentSearch="";query="";filter="";number=1;revision++}){
-                    Text(t("Tout afficher","Show all"))
+                    Text(t.talentText("Tout afficher","Show all","عرض الكل"))
                 }
+                FilterChip(selected=alphabetical,onClick={alphabetical=!alphabetical},label={Text(t.talentText("Trier cette page de A à Z","Sort this page A to Z","ترتيب الصفحة أبجديًا"))})
             }
-            if(talentSearch.isNotBlank())Text(t("Recherche active","Active search")+" · "+talentSearch)
-            FilterChip(selected=alphabetical,onClick={alphabetical=!alphabetical},label={Text(t("Trier cette page de A à Z","Sort this page A to Z"))})
+            if(talentSearch.isNotBlank())Text(t.talentText("Recherche active","Active search","البحث الحالي")+" · "+talentSearch)
         }
         if(page==Desk.RADAR)item{
-            Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
+            if(talent)TalentMetric(t.talentText("Offres observées","Observed jobs","الوظائف المرصودة"),current.field("observedOfferCount").ifBlank{"—"})
+            else Text(t("Offres observées","Observed jobs")+" · "+current.field("observedOfferCount").ifBlank{"—"})
             if(current.optJSONObject("matching")?.optBoolean("unavailable")==true)DeskNotice(t("Correspondances indisponibles.","Matches unavailable."))
         }
         if(searchable){
             item{
-                OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth().keepFieldVisible(),label={Text(t("Rechercher dans la liste","Search this list"))},singleLine=true)
+                OutlinedTextField(query,{query=it.take(160)},Modifier.fillMaxWidth().keepFieldVisible(),label={
+                    Text(if(talent)t.talentText("Rechercher dans la liste","Search this list","البحث في القائمة") else t("Rechercher dans la liste","Search this list"))
+                },singleLine=true)
                 if(query.isNotEmpty() || filter.isNotEmpty()){
                     Text(t("Résultats sur cette page","Results on this page")+" · "+shown.size+" / "+rows.size,
                         Modifier.semantics{liveRegion=LiveRegionMode.Polite})
@@ -581,7 +626,8 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             }
             if(shown.isEmpty() && !(page in listOf(Desk.MATCH, Desk.RADAR) && current.optJSONObject("matching")?.optBoolean("unavailable")==true))item{
                 Column(Modifier.padding(vertical=12.dp).semantics(mergeDescendants=true){liveRegion=LiveRegionMode.Polite},verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(t("Aucun résultat.","No results."),style=MaterialTheme.typography.titleMedium)
+                    if(talent && query.isBlank() && filter.isBlank() && talentSearch.isBlank())TalentEmptyPhoto(page)
+                    Text(if(talent)t.talentText("Aucun résultat.","No results.","لا نتائج.") else t("Aucun résultat.","No results."),style=MaterialTheme.typography.titleMedium)
                     val hint=when{
                         query.isNotBlank() || filter.isNotBlank() || talentSearch.isNotBlank()->t("Essayez une recherche plus courte ou retirez un filtre.","Try a shorter search or remove a filter.")
                         page==Desk.FILES->t("Retrouvez ici le suivi de vos candidatures après envoi.","Track applications here once you submit them.")
@@ -593,10 +639,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 }
             }
             if(page==Desk.ATS && shown.isNotEmpty())item{RecruiterBoard(shown,t){notice="";selected=it}} else items(shown){r->
-                Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                    val title=entryTitle(page,r).ifBlank{t.name(page)}
-                    if(page==Desk.ALERTS && r.isNull("readAt"))Text(t("Non lue","Unread"),color=MaterialTheme.colorScheme.primary)
-                    Text(title,style=MaterialTheme.typography.titleMedium)
+                val title=entryTitle(page,r).ifBlank{if(talent)t.talentName(page) else t.name(page)}
                     val secondary=when(page){
                         Desk.FILES->r.optJSONObject("job")?.field("companyName").orEmpty()
                         Desk.RSET,Desk.SECURITY->if(r.optBoolean("current"))t("Cet appareil","This device") else deskLocalDate(r.field("lastSeenAt"),t,showTime=false)
@@ -605,6 +648,12 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         Desk.ALERTS->deskLocalDate(r.field("createdAt"),t,showTime=false)
                         else->listOf("companyName","jobTitle","location","headline","accountType").map{if(it=="accountType")partnerTypeLabel(r.field(it),t) else r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
                     }
+                if(talent){
+                    TalentResultRow(page,r,title,secondary,t){notice="";selected=r}
+                }else{
+                Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    if(page==Desk.ALERTS && r.isNull("readAt"))Text(t("Non lue","Unread"),color=MaterialTheme.colorScheme.primary)
+                    Text(title,style=MaterialTheme.typography.titleMedium)
                     if(secondary.isNotBlank())Text(secondary,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     if(page==Desk.MATCH) DeskMatchGauge(r,t)
                     if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
@@ -612,6 +661,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+deskLocalDate(r.field("interviewAt"),t).ifBlank{"—"})
                 }
                 HorizontalDivider()
+                }
             }
             if(page==Desk.JOBS)item{
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -876,7 +926,10 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 
 @Composable private fun DeskDetail(session:JoblySession,t:DeskLanguage,page:Desk,r:JSONObject,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit,open:(Desk)->Unit){
     if(page==Desk.CASES){ThreadMessages(r,t);AdminActions(session,t,page,r,busy,write);return}
-    Text(entryTitle(page,r),style=MaterialTheme.typography.headlineSmall)
+    val title=entryTitle(page,r)
+    if(session.role=="talent" && !session.institutionOnly){
+        if(title.isNotBlank())TalentFeature(title)
+    }else Text(title,style=MaterialTheme.typography.headlineSmall)
     when(page){
         Desk.EVENTS->{
             NamedValue(t("Lieu","Location"),r.field("location"))
@@ -1081,7 +1134,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         Desk.FILES,Desk.INBOX,Desk.ATS->{
             Text(r.optJSONObject("job")?.field("companyName")?:r.field("jobTitle"))
             Text(statusLabel(r.field("status"),t),style=MaterialTheme.typography.titleLarge)
-            mapOf("createdAt" to t("Création","Created"),"submittedAt" to t("Envoi","Submitted"),"viewedAt" to t("Consultation","Viewed"),"interviewAt" to t("Entretien","Interview")).forEach{(k,label)->
+            if(page==Desk.FILES && session.role=="talent")TalentApplicationTrail(r,t)
+            else mapOf("createdAt" to t("Création","Created"),"submittedAt" to t("Envoi","Submitted"),"viewedAt" to t("Consultation","Viewed"),"interviewAt" to t("Entretien","Interview")).forEach{(k,label)->
                 if(r.field(k).isNotBlank())Text(label+" · "+deskLocalDate(r.field(k),t))
             }
             SelectionContainer{Text(t("Référence","Reference")+" · "+r.field("id"))}
@@ -1144,8 +1198,14 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
     }
     val info=job
     if(info!=null){
-        Text(info.field("displayCompanyName").ifBlank{info.field("companyName")},style=MaterialTheme.typography.titleMedium)
-        Text(listOf(info.field("location"),info.field("contractType").ifBlank{info.field("contract")},info.field("salary")).filter{it.isNotBlank()}.joinToString(" · "))
+        if(row.field("title").isBlank() && info.field("title").isNotBlank())TalentFeature(info.field("title"))
+        info.field("displayCompanyName").ifBlank{info.field("companyName")}.takeIf{it.isNotBlank()}?.let{
+            Text(it,style=MaterialTheme.typography.titleMedium)
+        }
+        listOf(info.field("location"),info.field("contractType").ifBlank{info.field("contract")},info.field("salary"))
+            .filter{it.isNotBlank()}.joinToString(" · ").takeIf{it.isNotBlank()}?.let{
+                Text(it,style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         if(source=="recruiter"){
             LaunchedEffect(info){
                 try{
@@ -1164,7 +1224,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     Text(t("Ce PDF sera envoyé au recruteur de cette offre.","This PDF will be sent to the recruiter for this job."))
                     Text(t("Une copie privée reste attachée à cette candidature même si vous remplacez votre CV.",
                         "A private copy stays with this application even if you replace your CV."))
-                    Button(enabled=!sending && status.field("file").isNotBlank() && issue.isBlank(),onClick={
+                    Button(enabled=!sending && status.field("file").isNotBlank() && issue.isBlank(),
+                        colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=AlphaDesign.Ink),onClick={
                         if(!sending){
                             sending=true
                             scope.launch{
@@ -1179,7 +1240,10 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     },modifier=Modifier.fillMaxWidth().testTag("desk-apply")){Text(t("Postuler en un clic","Apply in one click"))}
                     if(sending)LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                "RECEIVED"->SelectionContainer{Text(t("Candidature reçue","Application received")+" · "+status.field("reference")+" · "+deskLocalDate(status.field("submittedAt"),t))}
+                "RECEIVED"->SelectionContainer{
+                    Text(t.talentText("Candidature reçue","Application received","تم استلام الطلب")+" · "+status.field("reference")+" · "+deskLocalDate(status.field("submittedAt"),t),
+                        Modifier.semantics{liveRegion=LiveRegionMode.Polite},style=MaterialTheme.typography.titleMedium)
+                }
                 "EXISTING"->Text(t("Un dossier existe déjà. Consultez vos candidatures.","An application exists. Check your applications."))
                 "CV_REQUIRED"->Text(t("Ajoutez votre PDF dans Mes CV.","Add your PDF in My CVs."))
                 "CLOSED"->Text(t("Offre clôturée.","Job closed."))
@@ -1188,7 +1252,10 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 else->Text(t("Candidature directe indisponible pour cette offre.","Direct application not available for this job."))
             }
         }else Text(t("Offre externe. Consultez les modalités de candidature de l’annonce.","External job. Check the application instructions in the listing."))
-        SelectionContainer{Text(info.field("description"))}
+        if(info.field("description").isNotBlank()){
+            TalentSectionLabel(t.talentText("Description de l’offre","Job description","وصف الوظيفة"))
+            SelectionContainer{Text(info.field("description"),style=MaterialTheme.typography.bodyLarge)}
+        }
     }else if(issue.isBlank())LinearProgressIndicator(Modifier.fillMaxWidth())
     if(issue.isNotBlank()){
         DeskNotice(issue)
@@ -1246,10 +1313,10 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             Desk.ORIGINAL->OriginalCv(session,t,data,busy,write)
             Desk.CVS->{
                 val user=data.optJSONObject("user")
-                Text(user?.field("cvOriginalFileName").orEmpty().ifBlank{t("Aucun CV original","No original résumé")})
+                TalentFeature(user?.field("cvOriginalFileName").orEmpty().ifBlank{t.talentText("Aucun CV original","No original résumé","لا توجد سيرة ذاتية أصلية")})
                 NamedValue(t("Dernier dépôt","Last upload"),deskLocalDate(user?.field("cvOriginalUploadedAt").orEmpty(),t,showTime=false))
-                Button(onClick={open(Desk.ORIGINAL)}){Text(t.name(Desk.ORIGINAL))}
-                OutlinedButton(onClick={open(Desk.CV)}){Text(t.name(Desk.CV))}
+                TalentRouteAction(Desk.ORIGINAL,t,open)
+                TalentRouteAction(Desk.CV,t,open)
                 if(user!=null)DeskCvStudio(session,t,data,expired)
             }
             Desk.CV->{
@@ -1258,7 +1325,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 profile?.field("headline")?.takeIf{it.isNotBlank()}?.let{Text(it)}
                 profile?.field("summary")?.takeIf{it.isNotBlank()}?.let{Text(it)}
                 for((key,label) in mapOf("experiences" to t("Expériences","Experience"),"education" to t("Formation","Education"),"skills" to t("Compétences","Skills"))){
-                    Text(label,Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
+                    TalentSectionLabel(label)
                     val entries=data.optJSONArray(key)
                     if(entries==null)Text(missing)
                     else if(entries.length()==0)Text(t("Aucun élément","No entries"))
@@ -1271,7 +1338,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.MOBILITY->{
                 Text(t("Rechercher un programme ou suivre le dernier dossier déposé.","Find a program or track the latest application."))
-                for(dest in listOf(Desk.REQUEST,Desk.STATUS,Desk.PROGRAMS,Desk.PASS))OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
+                for(dest in listOf(Desk.REQUEST,Desk.STATUS,Desk.PROGRAMS,Desk.PASS))TalentRouteAction(dest,t,open)
             }
             Desk.STATUS->{
                 val request=data.optJSONObject("request")
@@ -1292,24 +1359,8 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
             }
             Desk.MARKET->{
-                val jobs=data.optJSONArray("jobs")
-                if(jobs==null)Text(missing) else{
-                    Text(t("Offres de l’échantillon","Jobs sampled")+" · "+jobs.length())
-                    for((key,label) in mapOf("contractType" to t("Contrats","Contracts"),"location" to t("Villes","Cities"))){
-                        Text(label,style=MaterialTheme.typography.titleMedium)
-                        val counts=data.rows("jobs").map{it.field(key).substringBefore(",").trim()}.filter{it.isNotBlank()}.groupingBy{it}.eachCount()
-                        val unknown=jobs.length()-counts.values.sum()
-                        if(unknown>0)Text(t("Non renseigné","Unspecified")+" · "+unknown)
-                        val ranked=counts.entries.sortedByDescending{it.value}
-                        val other=ranked.drop(10).sumOf{it.value}
-                        if(other>0)Text(t("Autres","Other")+" · "+other)
-                        ranked.take(10).forEach{item->
-                            Text(item.key+" · "+item.value)
-                            LinearProgressIndicator(progress={item.value.toFloat()/jobs.length().coerceAtLeast(1)},modifier=Modifier.fillMaxWidth())
-                        }
-                    }
-                    Button(onClick={open(Desk.JOBS)}){Text(t.name(Desk.JOBS))}
-                }
+                TalentMarketMetrics(data,t,missing)
+                if(data.optJSONArray("jobs")!=null)Button(onClick={open(Desk.JOBS)}){Text(t.talentName(Desk.JOBS))}
             }
             Desk.GPS->{
                 val current=data.field("currentLevelLabel")
@@ -1340,7 +1391,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     var show by remember(key){mutableStateOf(false)}
                     OutlinedButton(onClick={show=!show}){Text(key+" · "+d.field("score").ifBlank{missing})}
                     d.field("score").toFloatOrNull()?.takeIf{it in 0f..100f}?.let{score->
-                        LinearProgressIndicator(progress={score/100f},modifier=Modifier.fillMaxWidth().height(7.dp))
+                        TalentMetricBar(score)
                     }
                     if(show)d.strings("evidence").forEach{Text(it)}
                 }
@@ -1404,7 +1455,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                 }
                 data.strings("gap").forEach{Text(it)}
                 listOf(Desk.BRAIN,Desk.GAP,Desk.GPS,Desk.JOURNEY,Desk.READY).forEach{dest->
-                    OutlinedButton(onClick={open(dest)}){Text(t.name(dest))}
+                    TalentRouteAction(dest,t,open)
                 }
             }
             Desk.BRAIN->{
@@ -1424,8 +1475,11 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
             }
             Desk.PROFILE->{
                 val profile=data.optJSONObject("profile")
-                data.optJSONObject("user")?.field("displayName")?.takeIf{it.isNotBlank()}?.let{Text(it,Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)}
-                listOf("headline","location","summary").mapNotNull{key->profile?.field(key)?.takeIf{it.isNotBlank()}}.forEach{Text(it)}
+                val display=data.optJSONObject("user")?.field("displayName").orEmpty()
+                val headline=profile?.field("headline").orEmpty()
+                if(display.isNotBlank())TalentFeature(display,headline)
+                else if(headline.isNotBlank())Text(headline,style=MaterialTheme.typography.titleLarge)
+                listOf("location","summary").mapNotNull{key->profile?.field(key)?.takeIf{it.isNotBlank()}}.forEach{Text(it)}
                 DeskProfilePhoto(session,t,busy,expired)
                 if(profile!=null)EditProfile(false,profile,t,session,busy,write)
                 Text(profile?.strings("targetRoles")?.joinToString(" · ").orEmpty())
@@ -1874,6 +1928,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     var followUp by remember(page,session.owner){mutableStateOf(saved?.context.orEmpty())}
     var difficulty by remember(page,session.owner){mutableStateOf(saved?.difficulty?:"MEDIUM")}
     var credits by remember(page,session.owner){mutableStateOf(saved?.credits)}
+    if(page==Desk.JIA)key(session.owner){JiaPresence(session,t,busy,if(credits==null) "" else answer,expired)}
     if(resumable){
         SideEffect{if(session.role=="talent")session.coachNotes[page]=JoblySession.CoachNote(values.toMap(),answer,followUp,difficulty,credits)}
         Text(t("Reprise possible dans cette session uniquement.","Available again during this session only."))

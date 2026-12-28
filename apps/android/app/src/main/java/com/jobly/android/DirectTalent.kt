@@ -1,6 +1,7 @@
 package com.jobly.android
 
 import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -47,7 +48,7 @@ private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(D
             while(true){
                 val count=stream.read(buffer)
                 if(count<0)break
-                require(out.size()+count<=4*1024*1024)
+                require(out.size()+count<=(if(raw.substringBefore('?').endsWith(".hero.png"))10 else 5)*1024*1024)
                 out.write(buffer,0,count)
             }
         }
@@ -93,7 +94,7 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
     showAll:()->Unit,switch:()->Unit,expired:()->Unit){
     val feed=LocalJobFeed.current
     val focus=LocalFocusManager.current
-    var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true))}
+    var model by remember(session){mutableStateOf(NativeTalentHomeData(firstName=session.name,loading=true,portraitLoading=true))}
     var attempt by remember(session){mutableIntStateOf(0)}
     LaunchedEffect(session,attempt){
         suspend fun read(page:Desk):JSONObject?=try{session.readDesk(page)}
@@ -114,13 +115,22 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
             model=model.copy(applications=count)
         }
         launch{
-            val profile=read(Desk.PROFILE)?:return@launch
+            model=model.copy(portraitLoading=true,portraitFailed=false)
+            val profile=read(Desk.PROFILE)?:run{model=model.copy(portraitLoading=false,portraitFailed=true);return@launch}
             model=model.copy(completion=talentProfileCompletion(profile))
-            val user=profile.optJSONObject("user")?:return@launch
+            val user=profile.optJSONObject("user")?:run{model=model.copy(portraitLoading=false,portraitFailed=true);return@launch}
             for(name in listOf("heroPhotoUrl","profilePhotoUrl")){
                 val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}
-                if(image!=null){model=model.copy(portrait=image,cutout=name=="heroPhotoUrl");break}
+                if(image!=null){
+                    val hero=name=="heroPhotoUrl" && image.asAndroidBitmap().hasAlpha()
+                    val masked=if(hero)null else try{localSubject(image.asAndroidBitmap())}
+                        catch(e:CancellationException){throw e}catch(_:Exception){null}catch(_:LinkageError){null}
+                    model=model.copy(portrait=masked?.asImageBitmap()?:image,cutout=hero||masked!=null,portraitLoading=false,portraitFailed=false)
+                    return@launch
+                }
             }
+            model=model.copy(portrait=null,cutout=false,portraitLoading=false,portraitFailed=
+                listOf("heroPhotoUrl","profilePhotoUrl").any{user.field(it).isNotBlank()})
         }
     }
     fun browseJobs(query:String){
@@ -131,7 +141,7 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
         session.listOffsets.remove(Desk.JOBS)
         open(Desk.JOBS)
     }
-    NativeTalentHomeScreen(model,if(t.english)"en" else "fr",onNavigate={route->
+    NativeTalentHomeScreen(model,when{t.arabic->"ar";t.english->"en";else->"fr"},onNavigate={route->
         when{
             route=="/ecosystem?mode=switcher"->switch()
             route=="/jobs?focus=match"->open(Desk.MATCH)
