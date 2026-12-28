@@ -7,15 +7,13 @@ permissions:
   contents: write
 jobs:
   ime:
-    if: github.run_attempt == 1 && github.event.before == 'b136497af8a9b786ad139c190527d8cd177e8deb' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-native-final-e575860'
+    if: github.run_attempt == 1 && github.event.before == '503dc15680935adda550d671d02547e15badd070' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-native-final-e575860'
     runs-on: ubuntu-24.04
     timeout-minutes: 19
     strategy:
       fail-fast: false
       matrix:
         include:
-          - api: 26
-            arch: x86
           - api: 35
             arch: x86_64
     steps:

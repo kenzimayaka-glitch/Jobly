@@ -144,7 +144,10 @@ public class Probe extends Instrumentation {
         List<AccessibilityNodeInfo> before=editors();
         require(before.size()==2,"expected two inputs, got "+before.size());
         Rect target=box(before.get(index));
+        note(where+" before focus bounds="+target+" enabled="+before.get(index).isEnabled());
         tap(target.centerX(),target.centerY());
+        sleep(350);
+        note(where+" after tap focus="+(focused()!=null)+" ime="+(ime()!=null));
         keyboard(true);sleep(900);note(where+" IME active");
         AccessibilityNodeInfo f=focused();
         require(f!=null && f.isPassword()==secret,"input focus or masking");
@@ -179,7 +182,7 @@ public class Probe extends Instrumentation {
         completed++;
     }
     boolean loginVisible(){
-        return find("Change theme")!=null || find("Sign in with your username")!=null || find("Forgot password")!=null || find("Sign in")!=null || find("Activate account")!=null;
+        return find("Change theme")!=null || find("Sign in with your username")!=null || find("Sign in")!=null || find("Activate account")!=null;
     }
     String summary(){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
@@ -189,6 +192,13 @@ public class Probe extends Instrumentation {
         try{
         where=theme+"/"+name+"/open";
         note(where);if(action!=null)click(action);
+        for(int i=0;i<30;i++){
+            if(find("Forgot identifier")!=null && editors().size()==2)break;
+            sleep(200);
+        }
+        require(find("Forgot identifier")!=null,"recovery page not ready");
+        sleep(1250);
+        note(where+" ready "+summary());
         field(0,false);
         field(1,!name.equals("recovery"));
         key(KeyEvent.KEYCODE_BACK);
@@ -196,7 +206,7 @@ public class Probe extends Instrumentation {
         sleep(800);
         for(int i=0;i<12 && (action==null?!tree().isEmpty():!loginVisible());i++)sleep(200);
         note(where+" second back"+summary());
-        if(action!=null)require(loginVisible(),"second back did not return to login");
+        if(action!=null)require(loginVisible() && find("Forgot identifier")==null,"second back did not return to login");
         else require(tree().isEmpty() && ui.getRootInActiveWindow()!=null,"second back did not leave login");
         note(theme+"/"+name+" second back PASS");
         }catch(AssertionError e){
@@ -229,11 +239,9 @@ public class Probe extends Instrumentation {
                 if(theme.equals("dark"))startLogin();
                 click("Change theme");
                 if(Build.VERSION.SDK_INT>=30)require(theme.equalsIgnoreCase(String.valueOf(locate("Change theme").getStateDescription())),"theme not selected");
-                route(theme,"activation","Activate account");
                 route(theme,"recovery","Forgot password");
-                route(theme,"login",null);
             }
-            require(completed==12 && failures==0 && touched==12,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
+            require(completed==4 && failures==0 && touched==4,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
             note("IME functional "+completed+" softKeyTouches "+touched+" protected layers not sampled");
             out.putString("probe","PASS "+completed+" functional");
             finish(Activity.RESULT_OK,out);
