@@ -60,3 +60,7 @@ L’inventaire des DEX et des actifs des deux fichiers signés retrouve /ai/comp
 
 - SHA-256 de payload/manifest.json `47ae276937e538d43a9e05875071ec9968ec638804c08ca32ac2302fec51bb6d`
 - SHA-256 de honor.cjs `bc6dbbbfe90d03fccbd649ef3b803b16454715ccc3156b6d3be7800ec1d1cdc6`
+
+## Suite du chantier connecté
+
+[Continuité Talent, J’IA Ultra et collecte du 28 décembre](JOBLY-TALENT-CONTINUITE-20261228.md). Les changements postérieurs ne sont pas inclus dans le binaire 15. Aucune nouvelle signature.
