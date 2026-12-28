@@ -1,0 +1,37 @@
+name: Jobly • Retour Android demandé au service Auth
+on:
+  push:
+    branches: [qa/jobly-auth-012-879e3]
+    paths: ['.github/workflows/jobly-auth13-callback.yml']
+permissions: {}
+jobs:
+  callback:
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.event.before == '96fcf3c00651acae85ad0b9a16b8e55749c7d6fc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Comparer les indicateurs de retour sans ouvrir Google et sans compte
+        run: |
+          node <<'JS'
+          const c=require("node:crypto"),assert=require("node:assert/strict")
+          ;(async()=>{
+            const state=c.randomBytes(32).toString("base64url"),challenge=c.createHash('sha256').update(c.randomBytes(32).toString('base64url')).digest('base64url')
+            const auth="https://mpoyaegtwtmhookdzqdy.supabase.co"
+            const want="com.jobly.android://oauth/callback?state="+state
+            const u=new URL(auth+"/auth/v1/authorize")
+            u.search=new URLSearchParams({provider:"google",redirect_to:want,code_challenge:challenge,code_challenge_method:"s256"})
+            const r=await fetch(u,{redirect:"manual",signal:AbortSignal.timeout(12000)})
+            assert.equal(r.status,302)
+            const url=new URL(r.headers.get("location"))
+            assert.equal(url.origin,"https://accounts.google.com")
+            assert.equal(url.searchParams.get("redirect_uri"),auth+"/auth/v1/callback")
+            assert(!/gmail/i.test(url.searchParams.get("scope")||""))
+            console.log("Jobly service generated Google location; redirect NOT followed")
+            const part=(url.searchParams.get("state")||"").split(".")
+            if(part.length!==3){console.log("Return destination is opaque");return}
+            const p=JSON.parse(Buffer.from(part[1],"base64url").toString())
+            const ref=p.referrer||p.redirect_to||p.redirect_uri
+            console.log("Return metadata only:",!ref?"not available":ref===want?"exact native callback including state":ref.startsWith("https://jobly-c0651.vercel.app")?"Jobly website fallback":ref.startsWith("com.jobly.android://oauth/callback")?"different native state":"other target")
+            if(ref&&ref!==want)process.exitCode=2
+          })().catch(()=>{console.log("No conclusive authorization target");process.exitCode=1})
+          JS
