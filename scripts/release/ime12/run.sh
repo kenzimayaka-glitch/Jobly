@@ -8,7 +8,8 @@ trap 'echo "observer failed at line $LINENO"' ERR
 sleep 8
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-adb shell settings put secure show_ime_with_hard_keyboard 1
+echo "Default AVD hardware keyboard IME policy"
+adb shell settings get secure show_ime_with_hard_keyboard
 adb shell settings put system screen_off_timeout 1800000
 if [[ "$1" == 35 ]]; then
   adb shell cmd connectivity airplane-mode enable
