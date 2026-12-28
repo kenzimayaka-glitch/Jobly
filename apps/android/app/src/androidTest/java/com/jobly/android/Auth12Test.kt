@@ -122,7 +122,8 @@ class Auth12Test {
             val d=LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(if(wide)1.5f else d.density,scale),LocalAppearance provides prefs){
                 AlphaDesignTheme(prefs.mode){
-                    Box(if(wide)Modifier.width(680.dp).height(350.dp) else Modifier.fillMaxSize()){
+                    // The embedded landscape viewport sits inside the host safe area. Apply the host insets once, before sizing it.
+                    Box(if(wide)Modifier.safeDrawingPadding().width(680.dp).height(350.dp) else Modifier.fillMaxSize()){
                         JoblyDesk(onExit={})
                     }
                 }
@@ -205,6 +206,32 @@ class Auth12Test {
         assertEquals("talent",session.role)
         assertEquals(2,requests.count{it=="/me"})
     }
+    @Test fun landscapeDevice(){
+        lateinit var view:android.view.View
+        ui.setContent{
+            val ctx=LocalContext.current
+            view=LocalView.current
+            val host=generateSequence<android.content.Context>(ctx){(it as? android.content.ContextWrapper)?.baseContext}.filterIsInstance<androidx.activity.ComponentActivity>().first()
+            SideEffect{host.enableEdgeToEdge()}
+            val display=remember{IdentityAppearance(ctx).also{it.choose("fr")}}
+            CompositionLocalProvider(LocalAppearance provides display){AlphaDesignTheme("light"){JoblyDesk(onExit={})}}
+        }
+        await("login-submit")
+        ui.waitForIdle()
+        assertTrue(view.width>view.height)
+        picture("landscape")
+        val scroll=ui.onNodeWithTag("auth-sheet",true).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(0,scroll.maxValue().toInt())
+        for(tag in listOf("desk-user","desk-password","google-signin","login-submit","native/join")){
+            control(tag).assertIsDisplayed()
+        }
+        control("native/join").performClick()
+        await("join-continue")
+        picture("landjoin")
+        control("native-signup-lastName").assertIsDisplayed()
+        control("join-continue").assertIsDisplayed()
+    }
+
     @Test fun arabicRecovery(){
         ui.setContent{AlphaDesignTheme("light"){
             val ctx=LocalContext.current
