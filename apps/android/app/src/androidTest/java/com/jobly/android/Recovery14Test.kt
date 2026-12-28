@@ -120,13 +120,19 @@ class Recovery14Test {
                 assertTrue(actions.isEmpty())
                 node("recovery-email").performTextReplacement("fixture@example.invalid")
                 ui.mainClock.advanceTimeBy(180)
+                node("recovery-email").performImeAction()
+                ui.mainClock.advanceTimeBy(320)
                 transition("Verify"){submit("request")}
                 node("recovery-code").performTextReplacement("012345")
                 ui.mainClock.advanceTimeBy(180)
+                node("recovery-code").performImeAction()
+                ui.mainClock.advanceTimeBy(320)
                 transition("Reset"){submit("verify")}
                 node("recovery-password").performTextReplacement("example-test-14")
                 node("recovery-confirmation").performTextReplacement("example-test-14")
                 ui.mainClock.advanceTimeBy(180)
+                node("recovery-confirmation").performImeAction()
+                ui.mainClock.advanceTimeBy(320)
                 transition("Done"){submit("reset")}
                 transition("Exit"){
                     val list=node("recovery-stage-done").fetchSemanticsNode().config[SemanticsActions.CustomActions]
@@ -135,8 +141,9 @@ class Recovery14Test {
                 assertEquals(listOf("request","verify","reset"),actions)
             }
             node("desk-user").assertExists()
-            now+=910L
-            ui.mainClock.advanceTimeBy(1120)
+            now+=10L
+            ui.mainClock.advanceTimeBy(96)
+            repeat(9){now+=100L;ui.mainClock.advanceTimeBy(128)}
             assertEquals(5900L,flow.elapsed)
             frame("resumed"+lang)
         }finally{ui.mainClock.autoAdvance=true}

@@ -74,8 +74,9 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
 @Composable internal fun Modifier.liquidPanel(turn: FormTurn): Modifier {
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val blue = AlphaDesign.BrandBlue
-    if (!turn.running) return this
+    // Keep the same layer order at rest, so ending the turn cannot invalidate the overlapping hero.
     return pointerInput(turn) {
+        if(!turn.running) return@pointerInput
         awaitPointerEventScope {
             while (true) {
                 if (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) {
@@ -90,6 +91,7 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
         val path = Path()
         val mirror = (turn.direction < 0) != (layoutDirection == LayoutDirection.Rtl)
         onDrawBehind {
+            if(!turn.running) return@onDrawBehind
             val p = turn.progress.value
             val front = w * (2.38f*p - .35f)
             val back = w * (2.38f*p - 1.03f)
@@ -114,7 +116,7 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
         }
     }.graphicsLayer {
         // Reuse the controls' display list. A small compression settles as the front passes.
-        val p = turn.progress.value
+        val p = if(turn.running) turn.progress.value else 1f
         val swell = 4f * p * (1f-p)
         scaleX = 1f - .018f * swell
         translationY = 3.dp.toPx() * (1f-p)

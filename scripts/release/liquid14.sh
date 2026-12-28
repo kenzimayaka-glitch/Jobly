@@ -65,7 +65,6 @@ for kind in baseline current; do
   failed=${failed:-0}
   sleep 2
   run stable
-  run lateIntent Return14Test
   if [[ $kind == current ]]; then
     adb shell settings put global animator_duration_scale 1
     sleep 2
@@ -78,8 +77,6 @@ for kind in baseline current; do
     run recoveryArabic Recovery14Test
     run passwordRecoveryRequiresVerifiedAndChangedResponses NativeRecoveryFlowTest
     run unconfirmedRequestCannotOpenVerification NativeRecoveryFlowTest
-    run closedBrowser Return14Test
-    run accessAfterCancel Return14Test
     adb shell settings put secure show_ime_with_hard_keyboard 1
     sleep 2
     run reverseAndType

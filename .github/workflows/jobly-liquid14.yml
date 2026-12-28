@@ -79,4 +79,4 @@ jobs:
             current/timing.txt
           retention-days: 15
 
-# Jobly · enveloppe unique, récupération sans footer et Retour natif, preuve de collision du carrousel
+# Jobly · calque de formulaire persistant et mesure de la reprise à la frontière de scène

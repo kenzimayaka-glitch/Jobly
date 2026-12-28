@@ -31,6 +31,11 @@ for label in ['frL','enD','arD']:
         y=[top(p.stem) for p in paths]
         ims=[read(p.stem) for p in paths]
         outside=[change(crop(ims[0],min(y)),crop(im,min(y))) for im in ims]
+        for j,bounds in enumerate(outside):
+            if bounds:
+                import PIL.ImageStat
+                stat=PIL.ImageStat.Stat(ImageChops.difference(crop(ims[0],min(y)),crop(ims[j],min(y))))
+                print('DIFF',k,j,bounds,stat.extrema,stat.sum)
         mid=change(ims[len(ims)//2],ims[-1])
         print('SWEEP',k,len(ims),min(y),max(y),'outer',sum(bool(r) for r in outside),next((r for r in outside if r),None),'inner',mid)
         ok &= len(ims)==(18 if label=='frL' else 6) and min(y)==max(y) and not any(outside) and bool(mid)
@@ -53,6 +58,11 @@ for lang in ['fr','en','ar']:
         ims=[read(p.stem) for p in paths]
         y=[top(p.stem) for p in paths]
         outside=[change(crop(ims[0],min(y)),crop(im,min(y))) for im in ims]
+        for j,bounds in enumerate(outside):
+            if bounds:
+                import PIL.ImageStat
+                stat=PIL.ImageStat.Stat(ImageChops.difference(crop(ims[0],min(y)),crop(ims[j],min(y))))
+                print('DIFF',k,j,bounds,stat.extrema,stat.sum)
         mid=change(ims[1],ims[-1])
         print('RECOVERY',k,min(y),max(y),'outer',sum(bool(r) for r in outside),'inner',mid)
         ok &= min(y)==max(y) and not any(outside) and bool(mid)
