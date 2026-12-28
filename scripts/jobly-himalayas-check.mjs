@@ -21,7 +21,7 @@ function check(j) {
  if(!j.locationRestrictions?.some(l=>[market,labels[market]].includes(l)))return 'market';
  const now=Date.now()/1000;
  if(!Number.isSafeInteger(j.pubDate)||!Number.isSafeInteger(j.expiryDate)||j.expiryDate<now+3600||j.pubDate>now||now-j.pubDate>2592000)return 'date';
- if(!/^https:\/\/himalayas\.app\/companies\/[\w-]+\/jobs\/[\w-]+$/.test(j.applicationLink))return 'link';
+ if(!/^https:\/\/himalayas\.app\/companies\/[\w-]+\/jobs\/[\w-]+(?:\?utm_source=api)?$/.test(j.applicationLink))return 'link';
  return 'ok';
 }
 try {

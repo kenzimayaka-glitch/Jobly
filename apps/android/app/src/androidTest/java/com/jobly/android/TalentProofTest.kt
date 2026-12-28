@@ -23,7 +23,7 @@ import org.junit.Test
 class TalentProofTest {
     @get:Rule val ui=createComposeRule()
 
-    private class ReadOnly(val role:String,val selectable:Boolean=false):JoblyTransport {
+    private class ReadOnly(val role:String,val selectable:Boolean=false,val preview:JSONObject?=null):JoblyTransport {
         val hold=kotlinx.coroutines.CompletableDeferred<Unit>()
         var offline=false
         val requests=java.util.concurrent.CopyOnWriteArrayList<String>()
@@ -45,9 +45,9 @@ class TalentProofTest {
             check(method=="GET" && bearer=="test")
             requests.add(path)
             if(path.startsWith("/jobs")){
-                val offer=JSONObject("""{"id":"fixture","source":"discovery","title":"Responsable achats","displayTitle":"Responsable achats","companyName":"Atelier témoin","displayCompanyName":"Atelier témoin","location":"Douala","matchPercent":91,"contractType":"CDI","salaryMin":300000,"salaryMax":420000,"salaryCurrency":"XAF","description":"Coordonner les achats de trois ateliers et le suivi des stocks.","detailSections":{"missions":["Contrôler les stocks","Consulter les fournisseurs"],"profile":["Rigueur et autonomie"],"formation":["Licence en logistique"],"experience":["Deux ans"],"skills":["Achats"]}}""")
+                val offer=preview?:JSONObject("""{"id":"fixture","source":"discovery","title":"Responsable achats","displayTitle":"Responsable achats","companyName":"Atelier témoin","displayCompanyName":"Atelier témoin","location":"Douala","matchPercent":91,"contractType":"CDI","salaryMin":300000,"salaryMax":420000,"salaryCurrency":"XAF","description":"Coordonner les achats de trois ateliers et le suivi des stocks.","detailSections":{"missions":["Contrôler les stocks","Consulter les fournisseurs"],"profile":["Rigueur et autonomie"],"formation":["Licence en logistique"],"experience":["Deux ans"],"skills":["Achats"]}}""")
                 offer.put("applicationReady",selectable)
-                if(path=="/jobs/fixture?source=discovery")return JSONObject().put("source","discovery").put("job",offer)
+                if(path=="/jobs/"+offer.getString("id")+"?source=discovery")return JSONObject().put("source","discovery").put("job",offer)
                 return JSONObject().put("jobs",org.json.JSONArray().put(offer)).put("totalAvailable",1).put("count",1).put("page",1).put("limit",20).put("hasMore",false)
             }
             if(path.startsWith("/jia/conversations")){
@@ -143,6 +143,28 @@ class TalentProofTest {
         ui.waitUntil(15000){"/jobs/fixture?source=discovery" in fake.requests}
         ui.waitForIdle()
         save("detail")
+        check(session.role=="talent")
+    }
+
+    @Test fun authorizedRemote(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val one=JSONObject(java.io.File(context.filesDir,"authorized.json").readText())
+        check(!one.getBoolean("applicationReady"))
+        check(one.getString("sourcePlatform")=="Himalayas")
+        check(offerSource(one.getString("sourceUrl"))?.toASCIIString()==one.getString("sourceUrl"))
+        val headline=offerHeadline(one,one)
+        check(headline.isNotBlank())
+        val fake=ReadOnly("talent",preview=one)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
+        ui.waitUntil(15000){ui.onAllNodesWithTag("ready/jobs").fetchSemanticsNodes().isNotEmpty()}
+        ui.onAllNodesWithText(headline.take(20),substring=true).onFirst().performScrollTo().assertIsDisplayed().performClick()
+        ui.waitUntil(15000){"/jobs/"+one.getString("id")+"?source=discovery" in fake.requests}
+        ui.waitUntil(15000){ui.onAllNodesWithTag("offer-source").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed()
+        ui.onAllNodesWithText("Himalayas",substring=true,ignoreCase=true).onFirst().performScrollTo().assertIsDisplayed()
         check(session.role=="talent")
     }
 
