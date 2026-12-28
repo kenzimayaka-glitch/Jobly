@@ -1,4 +1,4 @@
-name: Jobly · P0/P1 mesures de cadence, mémoire, reprise et parole
+name: Jobly · J’IA mobile, lecture en flux et instrumentation de la surface
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]

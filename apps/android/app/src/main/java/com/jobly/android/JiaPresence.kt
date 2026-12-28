@@ -20,7 +20,31 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 
-internal data class JiaAsset(val id:String,val sha:String,val bytes:()->ByteArray)
+internal data class JiaAsset(val id:String,val sha:String,val stream:()->java.io.InputStream){
+    /** GLB header specifies the exact little endian size. Keep only one full
+     * transport buffer and a bounded digest window, including for compressed APK assets. */
+    fun verified():ByteBuffer=java.io.DataInputStream(stream()).use{source->
+        val header=ByteArray(12)
+        source.readFully(header)
+        val h=ByteBuffer.wrap(header).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        require(h.int==0x46546c67 && h.int==2)
+        val size=h.int
+        require(size in 200..48*1024*1024)
+        val digest=MessageDigest.getInstance("SHA-256")
+        val result=ByteBuffer.allocateDirect(size)
+        digest.update(header);result.put(header)
+        val chunk=ByteArray(65536)
+        while(result.hasRemaining()){
+            val n=minOf(chunk.size,result.remaining())
+            source.readFully(chunk,0,n)
+            digest.update(chunk,0,n);result.put(chunk,0,n)
+        }
+        require(source.read()==-1)
+        require(digest.digest().joinToString(""){"%02x".format(it)}==sha)
+        result.rewind()
+        result
+    }
+}
 internal val LocalJiaBenchTime=staticCompositionLocalOf<Long?>{null}
 internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()}
 
@@ -32,7 +56,7 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
     val gallery=if(BuildConfig.DEBUG)LocalJiaBench.current else remember{
         BuildConfig.JIA_APPROVED.split(",").filter{it.isNotBlank()}.map{row->
             val id=row.substringBefore(":")
-            JiaAsset(id,row.substringAfter(":")){context.assets.open("jia/approved/$id.glb").use{it.readBytes()}}
+            JiaAsset(id,row.substringAfter(":")){context.assets.open("jia/approved/$id.glb",android.content.res.AssetManager.ACCESS_STREAMING)}
         }
     }
     val view=LocalView.current
@@ -80,11 +104,7 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
             var unavailable by remember{mutableStateOf(false)}
             val bytes by produceState<ByteBuffer?>(null,asset){
                 try{value=withContext(Dispatchers.IO){
-                    val raw=asset.bytes()
-                    require(raw.size in 200..48*1024*1024)
-                    val hash=MessageDigest.getInstance("SHA-256").digest(raw).joinToString(""){"%02x".format(it)}
-                    require(hash==asset.sha)
-                    ByteBuffer.allocateDirect(raw.size).apply{put(raw);rewind()}
+                    asset.verified()
                 }}catch(e:CancellationException){throw e}catch(_:Exception){unavailable=true}
             }
             val motion=LocalAlphaMotion.current && android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled() &&

@@ -163,6 +163,43 @@ def style(second):
         loop("JU_scarf",c,(.354*w,.367*w),(.052*w,.071*h),gold,base)
         loop("JU_trim",c+np.array([0,0,.036*h]),(.399*w,.411*w),(.009*w,.009*w),navy,base)
     clear_cheeks(hair,fc,fd,second)
+    # The imported curls were split by per-triangle normals. They use a solid
+    # material and a single head bone. Weld coincident positions only here.
+    import bmesh
+    start=len(hair.data.vertices);old_tri=len(hair.data.polygons)
+    before=bounds(verts(hair))
+    old_mesh=hair.data.copy()
+    for uv in list(hair.data.uv_layers):hair.data.uv_layers.remove(uv)
+    bm=bmesh.new()
+    bm.from_mesh(hair.data)
+    bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=1e-7)
+    bm.to_mesh(hair.data);bm.free()
+    hair.data.update()
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active=hair;hair.select_set(True)
+    if getattr(hair.data,'has_custom_normals',False) and hasattr(bpy.ops.mesh,'customdata_custom_splitnormals_clear'):
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for poly in hair.data.polygons:poly.use_smooth=True
+    bpy.context.view_layer.update()
+    assert all(np.allclose(x,y,atol=1e-5) for x,y in zip(before,bounds(verts(hair))))
+    if len(hair.data.polygons)!=old_tri:
+        # Avoid sacrificing any original triangles, even duplicate end caps.
+        hair.data=old_mesh;hair.data.update()
+        bpy.context.view_layer.update()
+        print("JU_WELD_HOLD",int(second),"originalRestored")
+    assert len(hair.data.polygons)==old_tri
+    print("JU_WELD",int(second),start,len(hair.data.vertices),old_tri,"boundsAndFacesStable=true")
+    # Keep the 2048 color atlas. Reduce only the two derived shader maps in
+    # mobile exports. The full-resolution authoring inputs are not overwritten.
+    images={}
+    for mat in face.data.materials:
+        if mat and mat.use_nodes:
+            for node in mat.node_tree.nodes:
+                if node.type=="TEX_IMAGE" and node.image:images[node.image.name]=node.image
+    for im in images.values():
+        if im.colorspace_settings.name in ("Non-Color","Linear") and tuple(im.size)==(2048,2048):
+            im.scale(1024,1024);im.pack()
+    print("JU_TEXTURE",int(second),sorted([list(im.size) for im in images.values()]))
     bpy.context.view_layer.update()
 def export(p):
     bpy.ops.object.select_all(action="DESELECT")
@@ -179,6 +216,9 @@ def pose(angles={},values={}):
     bpy.context.view_layer.update()
 def review(name,ref,p):
     load(p)
+    sizes=sorted([list(i.size) for i in bpy.data.images if i.type=='IMAGE' and i.size[0]>0])
+    assert [2048,2048] in sizes
+    print('JU_REIMPORT',name,len(meshes['JIA_HAIR'].data.vertices),sizes)
     neutral=verts(face);fc,fd=bounds(neutral)
     keys=[k.name for k in list(face.data.shape_keys.key_blocks)[1:]]
     assert len(keys)==13
@@ -220,7 +260,7 @@ def review(name,ref,p):
     def aim(o):o.rotation_euler=(Vector(center)-o.location).to_track_quat('-Z','Y').to_euler()
     cam=bpy.data.cameras.new("Camera");c=bpy.data.objects.new("Camera",cam);scene.collection.objects.link(c);scene.camera=c
     cam.type='ORTHO';cam.ortho_scale=max(dim[2],math.hypot(dim[0],dim[1])*4/3)*1.12
-    for label,d,power in [('key',(-1,-2,2),55),('fill',(2,-1,1),24)]:
+    for label,d,power in [('key',(-1,-2,2),55),('fill',(2,-1,1),24),('edge',(-1,1,1.2),34)]:
         l=bpy.data.lights.new(label,"AREA");l.energy=power*span*span;l.size=span
         o=bpy.data.objects.new(label,l);scene.collection.objects.link(o);o.location=Vector(center)+Vector(d)*span;aim(o)
     renders={}

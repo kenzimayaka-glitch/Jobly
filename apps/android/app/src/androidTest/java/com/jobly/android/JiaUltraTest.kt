@@ -85,7 +85,7 @@ class JiaUltraTest {
         val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val raw=java.io.File(context.filesDir,"P1.glb")
         val digest=java.security.MessageDigest.getInstance("SHA-256").digest(raw.readBytes()).joinToString(""){"%02x".format(it)}
-        val lab=listOf(JiaAsset("P1",digest){raw.readBytes()})
+        val lab=listOf(JiaAsset("P1",digest){raw.inputStream()})
         ui.setContent{CompositionLocalProvider(LocalJiaBench provides lab){
             AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}
         }}
@@ -145,14 +145,17 @@ class JiaUltraTest {
         val assets=listOf("P0","P1").map{id->
             val f=java.io.File(context.filesDir,if(id=="P0")"bench.glb" else "P1.glb")
             val sha=java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString(""){"%02x".format(it)}
-            JiaAsset(id,sha){f.readBytes()}
+            JiaAsset(id,sha){f.inputStream()}
         }
+        val control=assets.first()
+        check(runCatching{control.copy(sha="0".repeat(64)).verified()}.isFailure)
+        check(runCatching{control.copy(stream={java.io.ByteArrayInputStream(ByteArray(12))}).verified()}.isFailure)
         lateinit var root:android.view.View
         ui.setContent{
             root=androidx.compose.ui.platform.LocalView.current.rootView
             CompositionLocalProvider(LocalJiaBench provides assets,LocalJiaBenchTime provides slot.value){
                 AlphaDesignTheme("dark",motion=true){
-                    if(present.value)JiaPresence(session,DeskLanguage(false),false,""){}
+                    Box(Modifier.fillMaxSize()){if(present.value)JiaPresence(session,DeskLanguage(false),false,""){}}
                 }
             }
         }
@@ -174,14 +177,16 @@ class JiaUltraTest {
             var peak=before
             val start=android.os.SystemClock.elapsedRealtime()
             var got:JiaStage?=null
-            while(android.os.SystemClock.elapsedRealtime()-start<50000){
+            ui.waitUntil(50000){
+                // The test clock must deliver the recomposition requested by change().
+                // Wall time alone does not dispatch Compose frames.
                 val info=android.os.Debug.MemoryInfo()
                 android.os.Debug.getMemoryInfo(info);peak=maxOf(peak,info.totalPss)
                 val stage=ui.runOnUiThread{find(root)}
-                if(stage!=null && stage.lookId==which && stage.presented>=6 && stage.frames>=20){
-                    got=stage;break
-                }
-                Thread.sleep(140)
+                check(stage?.lastError!=true)
+                if(stage!=null && stage.lookId==which && stage.presented>=6 && stage.frames>=20)got=stage
+                if(got==null)Thread.sleep(75)
+                got!=null
             }
             val s=checkNotNull(got)
             check(!s.lastError && session.owner==owner)
@@ -302,7 +307,7 @@ class JiaUltraTest {
         val other=java.security.MessageDigest.getInstance("SHA-256").digest(next.readBytes()).joinToString(""){"%02x".format(it)}
         check(other!=digest)
         val clock=mutableStateOf(17999999L)
-        val assets=listOf(JiaAsset("P0",digest){file.readBytes()},JiaAsset("P1",other){next.readBytes()})
+        val assets=listOf(JiaAsset("P0",digest){file.inputStream()},JiaAsset("P1",other){next.inputStream()})
         val fake=ReadOnly("talent")
         fake.hold.complete(Unit)
         val session=JoblySession(fake)
