@@ -19,10 +19,6 @@ try{
      assert.equal(r.status(),200);
      await page.locator("main h1").first().waitFor();
      await page.addStyleTag({content:"html{font-size:200%!important}"});
-     if(path==="download"){
-       const link=page.locator(".jobly-apk");
-       assert.equal(await link.getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk");
-       assert.ok((await page.locator("main").innerText()).includes("0.1.8 (9)"));
        const split=await page.evaluate(()=>{
          const words=[];
          for(const el of document.querySelectorAll("main h1,main h2,.jobly-apk")){
@@ -38,6 +34,10 @@ try{
          return words;
        });
        assert.deepEqual(split,[]);
+     if(path==="download"){
+       const link=page.locator(".jobly-apk");
+       assert.equal(await link.getAttribute("href"),"https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk");
+       assert.ok((await page.locator("main").innerText()).includes("0.1.8 (9)"));
        await link.focus();
        assert.ok(await link.evaluate(n=>document.activeElement===n));
      }else{

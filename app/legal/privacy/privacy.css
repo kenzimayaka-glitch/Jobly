@@ -1,0 +1,7 @@
+/* Size long French headings at narrow widths without hiding text at high zoom. */
+@media(max-width:600px){
+  main.jobly-privacy{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  main.jobly-privacy h1{font-size:clamp(1.0625rem,9vw,1.875rem);line-height:1.18}
+  main.jobly-privacy h2{font-size:clamp(.95rem,6.25vw,1.25rem);letter-spacing:-.02em;line-height:1.25}
+  main.jobly-privacy article p{hyphens:auto}
+}
