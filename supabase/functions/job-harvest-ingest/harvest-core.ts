@@ -52,12 +52,14 @@ export async function ingestHarvestItems(admin: any, items: any[]): Promise<Resp
       let validUrl = false;
       try {
         const parsed = new URL(sourceUrl);
-        validUrl = parsed.protocol === "https:" || parsed.protocol === "http:";
+        validUrl = (parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.password && !parsed.username;
       } catch {
         validUrl = false;
       }
 
-      if (!sourceKey || !validUrl || !title || !COUNTRY_CODES.has(countryCode)) {
+      if ((item?.deadline && !deadline) || (item?.published && !publishedAt) ||
+          (item?.publicationDateEstimated===true && item?.discoveredAt && !asDate(item.discoveredAt)) ||
+          !sourceKey || !validUrl || !title || !COUNTRY_CODES.has(countryCode)) {
         skipped++;
         continue;
       }
