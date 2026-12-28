@@ -1,0 +1,60 @@
+name: Jobly • 0.1.13 (14) • Contrôle du binaire avant signature
+on:
+  push:
+    branches: [qa/jobly-liquid-014-a00b]
+    paths: ['.github/workflows/jobly-preflight-014.yml']
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/fixture"
+          npm install --prefix "$RUNNER_TEMP/fixture" typescript@5.8.3 --no-audit --no-fund --ignore-scripts
+          cp scripts/release/identity14.test.mjs "$RUNNER_TEMP/fixture/"
+          node --test "$RUNNER_TEMP/fixture/identity14.test.mjs"
+  publisher:
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '1cc0c94d260011e4c26345439bc89370ba7d4711' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-liquid-014-a00b' && contains(github.event.head_commit.message, '[preflight-014]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: Public
+            flags: '-PjoblyPublicDistribution=true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 1cc0c94d260011e4c26345439bc89370ba7d4711
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Reproduire le candidat épinglé sans identité de signature
+        working-directory: apps/android
+        env:
+          JOBLY_GOOGLE_SERVICES_JSON_B64: ${{ secrets.JOBLY_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 1cc0c94d260011e4c26345439bc89370ba7d4711
+          test -n "$JOBLY_GOOGLE_SERVICES_JSON_B64"
+          gradle --no-daemon :app:assembleNativeRc ${{ matrix.flags }}
+          apk=$(find app/build/outputs/apk/nativeRc -name '*unsigned.apk' -print -quit)
+          test -s "$apk"
+          cp "$apk" "$RUNNER_TEMP/candidate.apk"
+          sha256sum "$RUNNER_TEMP/candidate.apk"
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/aapt" dump badging "$RUNNER_TEMP/candidate.apk" > info
+          grep -F "package: name='com.jobly.android' versionCode='14' versionName='0.1.13'" info
+          "$bt/zipalign" -c -P 16 4 "$RUNNER_TEMP/candidate.apk"
