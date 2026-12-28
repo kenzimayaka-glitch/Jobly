@@ -1,0 +1,25 @@
+name: Jobly • 0.1.12 (13) • Réserver le canal privé de remise
+on:
+  push:
+    branches: [qa/jobly-auth-013-879e3]
+    paths: ['.github/workflows/jobly-publisher-013.yml']
+permissions:
+  contents: write
+jobs:
+  publisher:
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '3dee0287ce6372fd564048d4cc3833e527ce89b5' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-013-879e3' && contains(github.event.head_commit.message, '[archive-013]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Réserver l’actif au commit de remise, distinct de la source de compilation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=jobly-android-v0.1.12-13
+          gh api "$repo/releases" --paginate --jq '.[].tag_name' > tags
+          if grep -Fxq "$tag" tags; then exit 2; fi
+          echo "No prior draft"
+          gh api -X POST "$repo/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -F draft=true -F prerelease=false -f name='Jobly Android Public 0.1.12 (13)' -f body='Source Android 552e6fb02daf4089add0bc3260edd0c87880129b. Dépôt privé en préparation. Publication suspendue. Empreinte avant signature 3bbebba7bd8d668a307871d000e7fef977fa18a0200615736e49a9c7ce854b81.' > draft.json
+          jq -e --arg sha "$GITHUB_SHA" 'select(.draft==true and .target_commitish==$sha and (.assets|length)==0) | .id' draft.json
