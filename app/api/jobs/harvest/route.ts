@@ -1,3 +1,5 @@
+import { storeCapture } from "@/supabase/functions/job-harvest-ingest/recapture.mjs";
+import { resolveEffectivePublicationDate } from "@/supabase/functions/_shared/job-freshness";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { adminClient, getAuthUser } from "@/lib/server-auth";
@@ -14,16 +16,9 @@ const PROCESS_BATCH = 40;
 const MAX_PROCESS_ATTEMPTS = 3;
 const COLLECT_CONCURRENCY = 6;
 
-function addMonths(date: Date, months: number): Date {
-  const next = new Date(date);
-  next.setMonth(next.getMonth() + months);
-  return next;
-}
-
-function isSourceExpired(publishedAt: string | null | undefined, now: Date): boolean {
+function isSourceExpired(publishedAt: string | null | undefined, now: Date, deadline: string|null=null): boolean {
   if (!publishedAt) return false;
-  const published = new Date(publishedAt);
-  return Number.isFinite(published.getTime()) && addMonths(published, 2).getTime() <= now.getTime();
+  return !resolveEffectivePublicationDate({sourcePublishedAt:publishedAt,firstHarvestAt:null,createdAt:null,deadline,now:now.toISOString()}).visible;
 }
 
 function normalizeCompany(value: string | null | undefined): string | null {
@@ -51,43 +46,28 @@ async function mapWithConcurrency<T>(
   items: T[],
   concurrency: number,
   worker: (item: T) => Promise<void>,
-): Promise<void> {
-  let cursor = 0;
+): Promise<number> {
+  let cursor = 0, errors = 0;
   async function runWorker() {
     while (true) {
       const index = cursor++;
       if (index >= items.length) return;
-      try { await worker(items[index]); } catch {}
+      try { await worker(items[index]); } catch { errors++; }
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, runWorker));
+  return errors;
 }
 
 async function collectStage(supabase: ReturnType<typeof adminClient>, sourceKey: string | undefined, now: Date) {
   const { offers, sources } = await collectPublicJobSources(sourceKey);
-  let captured = 0, refreshed = 0, expired = 0, failed = 0;
+  let skipped = 0, unchanged = 0, captured = 0, refreshed = 0, expired = 0, failed = 0;
 
-  await mapWithConcurrency(offers, COLLECT_CONCURRENCY, async (offer) => {
+  failed = await mapWithConcurrency(offers, COLLECT_CONCURRENCY, async (offer) => {
     const publishedAt = parseDate(offer.publishedAt);
-    const sourceExpired = isSourceExpired(publishedAt, now);
-    const { data: existing, error: existingError } = await supabase
-      .from("JobHarvestCapture")
-      .select("id,contentHash,status,attempts")
-      .eq("sourceKey", offer.sourceKey)
-      .eq("sourceUrl", offer.sourceUrl)
-      .maybeSingle();
-    if (existingError) throw new Error(existingError.message);
-
-    const changed = existing?.contentHash !== offer.contentHash;
+    const sourceExpired = isSourceExpired(publishedAt, now, parseDate(offer.deadline));
     const missingPublicationDate = !publishedAt;
-    const status = sourceExpired
-      ? "EXPIRED"
-      : missingPublicationDate
-        ? "QUARANTINED"
-        : existing?.status === "PROCESSED" && !changed
-          ? "PROCESSED"
-          : "PENDING";
-
+    const status = sourceExpired ? "EXPIRED" : missingPublicationDate ? "QUARANTINED" : "PENDING";
     const payload = {
       sourceKey: offer.sourceKey,
       externalId: offer.externalId,
@@ -114,37 +94,38 @@ async function collectStage(supabase: ReturnType<typeof adminClient>, sourceKey:
         salaryCurrency: offer.salaryCurrency,
       },
       status,
-      attempts: status === "PENDING" ? 0 : (existing?.status === status ? undefined : 0),
+      attempts: 0,
       lastError: missingPublicationDate ? "MISSING_PUBLICATION_DATE" : null,
-      processedAt: status === "PROCESSED" ? undefined : null,
+      processedAt: null,
       discoveredAt: now.toISOString(),
       updatedAt: now.toISOString(),
     };
 
-    const query = existing?.id
-      ? supabase.from("JobHarvestCapture").update(payload).eq("id", existing.id)
-      : supabase.from("JobHarvestCapture").insert(payload);
-
-    const result = await query;
-    if (result.error) throw new Error(result.error.message);
+    const outcome = await storeCapture(supabase, payload);
+    if (outcome === "review" || outcome === "busy") { skipped++; return; }
+    if (outcome === "same") { unchanged++; return; }
     if (sourceExpired) expired++;
-    else if (existing?.id) refreshed++;
+    else if (outcome === "change") refreshed++;
     else captured++;
   });
 
-  return { discovered: offers.length, captured, refreshed, expired, failed, sources };
+  return { discovered: offers.length, captured, refreshed, expired, failed, skipped, unchanged, sources };
 }
 
 async function processCapture(supabase: ReturnType<typeof adminClient>, row: any, now: Date) {
   if (Number(row.attempts || 0) >= MAX_PROCESS_ATTEMPTS) {
-    await supabase.from("JobHarvestCapture").update({ status: "QUARANTINED", lastError: "MAX_PROCESS_ATTEMPTS", updatedAt: now.toISOString() }).eq("id", row.id);
-    return "quarantined";
+    const held = await supabase.from("JobHarvestCapture")
+      .update({status:"QUARANTINED",lastError:"MAX_PROCESS_ATTEMPTS",updatedAt:now.toISOString()})
+      .eq("id",row.id).eq("status",row.status).eq("attempts",row.attempts).eq("updatedAt",row.updatedAt)
+      .in("status",["PENDING","FAILED"]).select("id").maybeSingle();
+    if (held.error) throw new Error("CAPTURE_HOLD_FAILED");
+    return held.data ? "quarantined" : "claimed_elsewhere";
   }
 
   const claimed = await supabase
     .from("JobHarvestCapture")
     .update({ status: "PROCESSING", attempts: Number(row.attempts || 0) + 1, updatedAt: now.toISOString() })
-    .eq("id", row.id)
+    .eq("id", row.id).eq("status",row.status).eq("attempts",row.attempts).eq("updatedAt",row.updatedAt)
     .in("status", ["PENDING", "FAILED"])
     .select("*")
     .maybeSingle();
@@ -205,7 +186,12 @@ async function processCapture(supabase: ReturnType<typeof adminClient>, row: any
       return "quarantined";
     }
 
-    if (isSourceExpired(capture.publishedAt, now)) {
+    const estimated = capture.applicationProfile?.publicationDateEstimated === true;
+    const freshness = resolveEffectivePublicationDate({
+      sourcePublishedAt: estimated ? null : capture.publishedAt,
+      firstHarvestAt: capture.discoveredAt, createdAt: null, deadline: capture.deadline, now: now.toISOString()
+    });
+    if (!freshness.visible) {
       await supabase.from("JobHarvestCapture").update({
         status: "EXPIRED",
         lastError: null,
@@ -295,10 +281,6 @@ async function processCapture(supabase: ReturnType<typeof adminClient>, row: any
       hrjobs_liberia:"LR", malijob:"ML", travailgabon:"GA", acpe_congo:"CG", onape_tchad:"TD",
       emploi_cf:"CF", saplic_gq:"GQ"
     };
-    const freshnessAnchor = capture.publishedAt || existing?.sourcePublishedAt || existing?.createdAt || null;
-    const isExistingJobExpired = freshnessAnchor
-      ? addMonths(new Date(freshnessAnchor), 2).getTime() <= now.getTime()
-      : false;
     const payload = {
       countryCode: sourceCountry[source] || sourcePayload.countryCode || null,
       title: normalizedContent.title || capture.title,
@@ -313,10 +295,10 @@ async function processCapture(supabase: ReturnType<typeof adminClient>, row: any
       sourceKey: source,
       externalId: capture.externalId,
       contentHash,
-      sourcePublishedAt: capture.publishedAt,
+      sourcePublishedAt: estimated ? null : capture.publishedAt,
       lastSeenAt: now.toISOString(),
       deadline: capture.deadline,
-      isActive: !isExistingJobExpired,
+      isActive: freshness.visible,
       applicationReady,
       applicationProfile: contact,
       applicationCheckedAt: now.toISOString(),
@@ -401,7 +383,7 @@ export async function POST(request: NextRequest) {
           skipped++;
           continue;
         }
-        if (isSourceExpired(publishedAt, now)) {
+        if (isSourceExpired(publishedAt, now, parseDate(item?.deadline))) {
           expired++;
           continue;
         }
@@ -410,13 +392,6 @@ export async function POST(request: NextRequest) {
           source, sourceUrl, title, String(item?.company || ""),
           String(item?.location || ""), publishedAt,
         ].join("\n")).digest("hex");
-
-        const existing = await supabase.from("JobHarvestCapture")
-          .select("id,status,contentHash")
-          .eq("sourceKey", source)
-          .eq("sourceUrl", sourceUrl)
-          .maybeSingle();
-        if (existing.error) throw new Error(existing.error.message);
 
         const payload = {
           sourceKey: source,
@@ -448,19 +423,10 @@ export async function POST(request: NextRequest) {
           updatedAt: now.toISOString(),
         };
 
-        if (existing.data?.id) {
-          if (existing.data.contentHash === contentHash && existing.data.status === "PROCESSED") {
-            refreshed++;
-            continue;
-          }
-          const result = await supabase.from("JobHarvestCapture").update(payload).eq("id", existing.data.id);
-          if (result.error) throw new Error(result.error.message);
-          refreshed++;
-        } else {
-          const result = await supabase.from("JobHarvestCapture").insert(payload);
-          if (result.error) throw new Error(result.error.message);
-          inserted++;
-        }
+        const outcome = await storeCapture(supabase, payload);
+        if (outcome === "new") inserted++;
+        else if (outcome === "change") refreshed++;
+        else skipped++;
       }
       return NextResponse.json({
         ok: true,

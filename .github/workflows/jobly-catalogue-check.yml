@@ -1,0 +1,26 @@
+name: Jobly · contrat serveur 848a et delta catalogue
+on:
+  push:
+    branches: [qa/jobly-catalogue-prod-848a-20261228]
+    paths: ['.github/workflows/jobly-catalogue-check.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Essais HTTP sur base de production reconstruite hors ligne
+        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs scripts/jobly-harvest-http.test.mjs
+      - run: pnpm install --frozen-lockfile --ignore-scripts --reporter=silent
+      - name: Compilation TypeScript
+        run: pnpm typecheck
