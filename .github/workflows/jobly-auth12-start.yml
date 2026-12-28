@@ -1,0 +1,30 @@
+name: Jobly • Démarrage OAuth sans compte ni redirection
+on:
+  push:
+    branches: [qa/jobly-auth-012-879e3]
+    paths: ['.github/workflows/jobly-auth12-start.yml']
+permissions: {}
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          node <<'JS'
+          const assert=require('node:assert/strict'),crypto=require('node:crypto');
+          (async()=>{
+            const nonce=()=>crypto.randomBytes(32).toString('base64url')
+            const state=nonce(),challenge=crypto.createHash('sha256').update(nonce()).digest('base64url')
+            const url='https://jobly-c0651.vercel.app/api/auth/'
+            for(const path of ['android-google','android-login','android-session']){
+              const r=await fetch(url+path,{method:'GET',redirect:'error'})
+              console.log(path,r.status);assert.equal(r.status,405)
+            }
+            const r=await fetch(url+'android-session',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({state,challenge,action:'start'})})
+            console.log('start',r.status);assert.equal(r.status,200)
+            const u=new URL((await r.json()).url)
+            assert(u.origin==='https://mpoyaegtwtmhookdzqdy.supabase.co'&&u.pathname==='/auth/v1/authorize')
+            assert(u.searchParams.get('provider')==='google'&&u.searchParams.get('redirect_to')==='com.jobly.android://oauth/callback?state='+state)
+            assert(u.searchParams.get('code_challenge')===challenge&&u.searchParams.get('code_challenge_method')==='s256'&&!u.searchParams.has('scopes'))
+            console.log('Production returned exact Google target, state and S256 challenge. No redirect followed.')
+          })().catch(()=>{process.exitCode=1})
+          JS
