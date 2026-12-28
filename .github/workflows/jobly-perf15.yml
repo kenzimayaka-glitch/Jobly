@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   frames:
-    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '179616d23ea8d6a6c07657b82a3aa3856e6f6ccd'
+    if: github.repository_id == '1362240027' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '5bf44eb25402adfe85e4456b32bc7cf8ba697333'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -38,6 +38,7 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           adb wait-for-device
+          sleep 15
           # This is the actual optimized APK with the official Jobly signature.
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
@@ -52,6 +53,12 @@ jobs:
             adb shell cmd statusbar collapse
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             for n in {1..15}; do
+              if adb shell dumpsys window windows | grep -E 'mCurrentFocus=.*Application Not Responding: com[.]android[.]launcher3[}]' >/dev/null; then
+                echo 'AVD launcher dialog, resume Jobly'
+                adb shell input keyevent KEYCODE_BACK
+                sleep 2
+                launch
+              fi
               adb shell rm -f /sdcard/window.xml
               adb shell uiautomator dump /sdcard/window.xml >/dev/null || continue
               adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/window.xml" || continue
@@ -128,5 +135,6 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 3072M
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: bash "$RUNNER_TEMP/upgrade.sh"
