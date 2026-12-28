@@ -44,6 +44,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.api == 26 && 'x86' || 'x86_64' }}
           profile: pixel_2
+          ram-size: 3072M
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
@@ -68,4 +69,4 @@ jobs:
             current/timing.txt
           retention-days: 15
 
-# Jobly · cadrage fixe et aller-retour liquide des seuls formulaires natifs (14)
+# Jobly · suspendre la vague au toucher et arbitrer le retour OAuth avant annulation (banc isolé)

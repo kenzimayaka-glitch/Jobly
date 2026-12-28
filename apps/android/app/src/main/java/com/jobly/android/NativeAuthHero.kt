@@ -213,7 +213,7 @@ internal class SceneCache(private val resources: android.content.res.Resources) 
             elapsed = SystemClock.elapsedRealtime() - authEpoch - (flow?.offset ?: 0L)
             val phase = elapsed % 2500L
             delay(when {
-                flow != null && flow.oldScene >= 0 && elapsed-flow.sceneStart < 800 -> 16L
+                flow != null && (elapsed/5000L != flow.elapsed/5000L || (flow.oldScene >= 0 && elapsed-flow.sceneStart < 800)) -> 16L
                 phase < 300 -> 300L - phase + 16L
                 phase in 650L..2149L -> 2150L - phase
                 else -> 24L

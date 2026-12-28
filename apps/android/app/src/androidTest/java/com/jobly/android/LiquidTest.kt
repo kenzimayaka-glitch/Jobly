@@ -22,7 +22,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 import androidx.test.platform.app.InstrumentationRegistry
-import android.graphics.Canvas
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import java.io.File
 import android.view.FrameMetrics
 
@@ -144,4 +147,170 @@ class LiquidTest {
         File(dir,"timing.txt").writeText(times.joinToString(" "))
         node("login-submit").assertIsDisplayed()
     }
+}
+
+class Return14Test {
+    @get:Rule val ui=createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val context get()=ui.activity
+    private val fake=IdentityTransport().apply{setup=true}
+    private val session=JoblySession(fake)
+    private val instrument=InstrumentationRegistry.getInstrumentation()
+    private val previous get()=InstrumentationRegistry.getArguments().getString("edition")=="baseline"
+    @org.junit.Before fun reset(){
+        check(!BuildConfig.JOBLY_PRODUCTION_ORIGIN)
+        JoblyCredentials.clear(context,JoblyCredentials.REFRESH)
+        JoblyGoogle.cancel(context)
+    }
+    @org.junit.After fun clean(){reset()}
+    private fun resumed():Uri {
+        ui.setContent{AlphaDesignTheme("light"){EntryLogin(session,DeskLanguage(false),"fr",{},"","",{}){error("unexpected grant")}}}
+        ui.waitForIdle()
+        val ctx=context
+        val url=kotlinx.coroutines.runBlocking { session.prepareGoogle(ctx,"talent",false) }
+        val uri=Uri.parse(checkNotNull(url.getQueryParameter("redirect_to"))+"&code=synthetic-code-a")
+        assertTrue(session.googlePending)
+        ui.mainClock.autoAdvance=false
+        ui.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        return uri
+    }
+    @Test fun lateIntent(){
+        val uri=resumed()
+        if(previous){
+            assertFalse(session.googlePending)
+            assertFalse(JoblyGoogle.receive(context,uri))
+            ui.mainClock.autoAdvance=true
+            ui.onNodeWithTag("login-error").assertExists()
+            return
+        }
+        assertTrue(session.googlePending)
+        val ctx=context
+        val intent=Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(ctx.packageName)
+        assertEquals(JoblyGoogleCallback::class.java.name,intent.resolveActivity(ctx.packageManager)?.className)
+        // The native receiver is real. Stop only its follow-up launch to keep the synthetic transport.
+        val monitor=instrument.addMonitor(JoblyDeskActivity::class.java.name,null,true)
+        try {
+            ctx.startActivity(intent)
+            ui.waitUntil(8000){monitor.hits>0}
+        }finally{instrument.removeMonitor(monitor);ui.mainClock.autoAdvance=true}
+        ui.waitUntil(8000){ui.onAllNodesWithTag("join-continue").fetchSemanticsNodes().size==1}
+        assertEquals(1,fake.exchanges)
+        assertFalse(JoblyGoogle.receive(ctx,uri))
+        assertTrue(session.role.isBlank())
+        ui.onNodeWithTag("native-signup-email").assertTextContains("fixture@example.invalid")
+    }
+    @Test fun closedBrowser(){
+        val uri=resumed()
+        ui.mainClock.advanceTimeBy(1400)
+        ui.mainClock.autoAdvance=true
+        ui.onNodeWithTag("login-error").assertExists()
+        assertFalse(JoblyGoogle.receive(context,uri))
+        assertFalse(session.googlePending)
+        assertEquals(0,fake.exchanges)
+    }
+    @Test fun accessAfterCancel(){
+        resumed()
+        ui.mainClock.advanceTimeBy(1400)
+        ui.mainClock.autoAdvance=true
+        ui.waitForIdle()
+        val ctx=context
+        kotlinx.coroutines.runBlocking {
+            fake.reject=true
+            try{session.passwordLogin(ctx,"fixture@example.invalid","sample-fixture","talent",true);fail()}
+            catch(e:JoblyFailure){assertEquals(401,e.status)}
+            assertNull(JoblyCredentials.read(ctx,JoblyCredentials.REFRESH))
+            assertTrue(session.role.isBlank())
+            fake.reject=false
+            fake.role="RECRUITER"
+            try{ session.passwordLogin(ctx,"fixture@example.invalid","sample-fixture","talent",true); fail() }
+            catch(e:JoblyFailure){assertEquals(403,e.status)}
+            assertTrue(session.role.isBlank())
+            assertNull(JoblyCredentials.read(ctx,JoblyCredentials.REFRESH))
+            fake.role="TALENT"
+            session.passwordLogin(ctx," fixture@example.invalid ","sample-fixture","talent",false)
+            assertEquals("talent",session.role)
+            assertNull(JoblyCredentials.read(ctx,JoblyCredentials.REFRESH))
+            assertNotNull(session.serverTime.bounds())
+            session.close()
+            fake.skew=-84000L
+            session.passwordLogin(ctx,"fixture@example.invalid","sample-fixture","talent",true)
+            assertEquals("talent",session.role)
+            assertNotNull(session.serverTime.bounds())
+            assertNotNull(JoblyCredentials.read(ctx,JoblyCredentials.REFRESH))
+            assertNull(JoblyCredentials.read(ctx,JoblyCredentials.BROWSER))
+        }
+    }
+    private class IdentityTransport:JoblyTransport {
+        var skew=84000L
+        override suspend fun authenticated(path:String,method:String,body:JSONObject?,bearer:String,time:JoblyServerTime):JSONObject {
+            check(path=="/me")
+            val tick=time.tick()
+            check(time.observe(tick,tick,System.currentTimeMillis()/1000L*1000L+skew,"0","private, no-store","MISS"))
+            return request(path,method,body,bearer)
+        }
+        var owner="synthetic_user"
+        var role="TALENT"
+        var reject=false
+        var setup=false
+        var challenge=""
+        var refreshes=0
+        var exchanges=0
+        var logouts=0
+        var legacy=false
+        var completed=false
+        fun tokens()=JSONObject().put("access_token","synthetic-access").put("refresh_token","synthetic-refresh-"+refreshes)
+        override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
+            if(reject)throw JoblyFailure(401)
+            val b=body?:JSONObject()
+            return when(path) {
+                "/auth/android-login","/auth/username/login"->{
+                    check(bearer.isEmpty() && method=="POST" && b.getString("password")=="sample-fixture")
+                    legacy=path=="/auth/username/login"
+                    check(b.getString("username")==if(legacy)"legacy-12" else "fixture@example.invalid")
+                    tokens()
+                }
+                "/auth/android-session"->when(b.getString("action")){
+                    "start"->{
+                        challenge=b.getString("challenge")
+                        val state=b.getString("state")
+                        check(challenge.length==43 && state.length==43 && state!=challenge && !b.has("verifier"))
+                        val url=Uri.parse("https://test.supabase.co/auth/v1/authorize").buildUpon()
+                            .appendQueryParameter("provider","google")
+                            .appendQueryParameter("redirect_to","com.jobly.android://oauth/callback?state="+state)
+                            .appendQueryParameter("code_challenge",challenge)
+                            .appendQueryParameter("code_challenge_method","s256").build()
+                        JSONObject().put("url",url.toString())
+                    }
+                    "exchange"->{
+                        check(b.getString("code")=="synthetic-code-a" && JoblyGoogle.challenge(b.getString("verifier"))==challenge)
+                        exchanges++
+                        tokens()
+                    }
+                    "refresh"->{
+                        check(b.getString("refresh_token")=="synthetic-refresh-"+refreshes)
+                        refreshes++
+                        tokens()
+                    }
+                    "logout"->{check(bearer=="synthetic-access");logouts++;JSONObject().put("ok",true)}
+                    else->error("unknown action")
+                }
+                "/auth/android-google"->{
+                    check(bearer=="synthetic-access")
+                    JSONObject().put("needsSetup",setup).put("email","fixture@example.invalid")
+                }
+                "/auth/complete-signup"->{
+                    check(bearer=="synthetic-access" && b.getBoolean("privacyAccepted") && !b.has("role"))
+                    completed=true
+                    JSONObject().put("ok",true)
+                }
+                "/me"->{
+                    check(bearer=="synthetic-access" && method=="GET")
+                    JSONObject().put("user",JSONObject().put("role",role).put("authUserId",owner))
+                        .put("capabilities",JSONObject().put("canSwitchAdmin",false).put("canBootstrap",false))
+                }
+                else->error("Unexpected endpoint")
+            }
+        }
+    }
+
 }

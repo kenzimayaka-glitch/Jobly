@@ -150,14 +150,24 @@ internal val frost=Color(0xff101c34)
     }
     val owner=LocalLifecycleOwner.current
     DisposableEffect(owner,session){
+        var cancellation:kotlinx.coroutines.Job?=null
         val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_PAUSE)cancellation?.cancel()
             if(event==Lifecycle.Event.ON_RESUME && session.googlePending && !JoblyGoogle.callbackReady){
-                session.cancelGoogle(ctx);busy=false
-                issue=l("Connexion Google annulée.","Google sign-in cancelled.","تم إلغاء تسجيل الدخول عبر Google.")
+                // A browser can resume this activity just before Android dispatches the callback.
+                // Only defer the cancellation. A valid callback is consumed immediately.
+                cancellation?.cancel()
+                cancellation=scope.launch {
+                    kotlinx.coroutines.delay(1100)
+                    if(session.googlePending && !JoblyGoogle.callbackReady) {
+                        session.cancelGoogle(ctx);busy=false
+                        issue=l("Connexion Google annulée.","Google sign-in cancelled.","تم إلغاء تسجيل الدخول عبر Google.")
+                    }
+                }
             }
         }
         owner.lifecycle.addObserver(observer)
-        onDispose{owner.lifecycle.removeObserver(observer)}
+        onDispose{cancellation?.cancel();owner.lifecycle.removeObserver(observer)}
     }
     LaunchedEffect(session){
         JoblyGoogle.returns.collect{

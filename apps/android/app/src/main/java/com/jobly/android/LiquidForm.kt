@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
@@ -72,7 +74,6 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
 @Composable internal fun Modifier.liquidPanel(turn: FormTurn): Modifier {
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val blue = AlphaDesign.BrandBlue
-    val gold = AlphaDesign.Canary
     if (!turn.running) return this
     return pointerInput(turn) {
         awaitPointerEventScope {
@@ -105,11 +106,17 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
                         path.close()
                     }
                     surface(back, front)
-                    drawPath(path, blue.copy(alpha=if(dark) .32f else .16f))
-                    surface(back+w*.018f, front-w*.055f)
-                    drawPath(path, gold.copy(alpha=if(dark) .105f else .19f))
+                    drawPath(path, blue.copy(alpha=if(dark) .22f else .085f))
+                    surface(back+w*.009f, front-w*.034f)
+                    drawPath(path, blue.copy(alpha=if(dark) .19f else .065f))
                 }
             }
         }
+    }.graphicsLayer {
+        // Reuse the controls' display list. A small compression settles as the front passes.
+        val p = turn.progress.value
+        val swell = 4f * p * (1f-p)
+        scaleX = 1f - .018f * swell
+        translationY = 3.dp.toPx() * (1f-p)
     }
 }

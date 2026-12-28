@@ -16,10 +16,13 @@ if [[ "$1" == 35 ]]; then
   adb shell svc wifi disable
   adb shell svc data disable
 else
+  adb shell settings put global airplane_mode_on 1
+  adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
   adb emu gsm data off
   adb shell svc wifi disable || echo 'Waiting for offline state'
   adb shell svc data disable || echo 'Waiting for offline state'
-  for turn in {1..25}; do
+  for turn in {1..60}; do
+    if ((turn%5 == 0)); then adb shell svc wifi disable || true; adb shell svc data disable || true; fi
     adb shell dumpsys connectivity > "$RUNNER_TEMP/net"
     if grep -Ei "Active default network: (none|null|-1)" "$RUNNER_TEMP/net"; then break; fi
     sleep 1
@@ -38,7 +41,7 @@ for kind in baseline current; do
     if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
   fi
   run(){
-    adb shell am instrument -w -r -e class "$pkg.LiquidTest#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
+    adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-LiquidTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
     echo "CASE $kind $1"
     grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|LiquidTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
     grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
@@ -46,6 +49,7 @@ for kind in baseline current; do
   failed=${failed:-0}
   sleep 2
   run stable
+  run lateIntent Return14Test
   if [[ $kind == current ]]; then
     adb shell settings put global animator_duration_scale 1
     sleep 2
@@ -53,6 +57,8 @@ for kind in baseline current; do
     run english
     run arabicLarge
     run timing
+    run closedBrowser Return14Test
+    run accessAfterCancel Return14Test
     adb shell settings put secure show_ime_with_hard_keyboard 1
     sleep 2
     run reverseAndType
