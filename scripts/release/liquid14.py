@@ -41,4 +41,28 @@ for label in ['frL','enD','arD']:
 if Path('current/timing.txt').exists():
     ts=sorted(int(n)/1000 for n in Path('current/timing.txt').read_text().split())
     print('WINDOW_METRICS_MS',len(ts),statistics.median(ts),ts[int(len(ts)*.95)],max(ts))
+for lang in ['fr','en','ar']:
+    frames=[]
+    for side in (['Launch','Back','Verify','Reset','Done','Exit'] if lang=='fr' else ['Launch','Back']):
+        k='rec'+lang+side
+        paths=sorted(Path('current').glob(k+'*.png'))
+        if len(paths)!=4:
+            ok=False
+            print('MISSING',k,len(paths))
+            continue
+        ims=[read(p.stem) for p in paths]
+        y=[top(p.stem) for p in paths]
+        outside=[change(crop(ims[0],min(y)),crop(im,min(y))) for im in ims]
+        mid=change(ims[1],ims[-1])
+        print('RECOVERY',k,min(y),max(y),'outer',sum(bool(r) for r in outside),'inner',mid)
+        ok &= min(y)==max(y) and not any(outside) and bool(mid)
+        frames.extend(ims)
+    if frames:proof("rec"+lang,frames)
+    if Path('current/resumed'+lang+'.png').exists():
+        raw=read('rec'+lang+'Launch00')
+        cut=top('rec'+lang+'Launch00')
+        resumed=change(crop(read("resumed"+lang),cut),crop(raw,cut))
+        print('RESUMED',lang,resumed)
+        ok &= bool(resumed)
+    else:ok=False
 assert ok

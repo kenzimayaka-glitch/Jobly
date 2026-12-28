@@ -3,8 +3,10 @@ package com.jobly.android
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
@@ -16,6 +18,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -125,7 +129,6 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val finishInput = KeyboardActions(onDone = { focusManager.clearFocus(force = true); keyboard?.hide() })
-    val stageScroll = key(stage) { rememberScrollState() }
     DisposableEffect(gateway) { onDispose { gateway.clear() } }
     BackHandler { if (!busy) onClose() }
     fun submit(action: String) {
@@ -185,78 +188,78 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
             finally { busy = false }
         }
     }
-    val turn=formTurn(when(stage){"request"->if(mode=="password")20 else 21;"verify"->22;"reset"->23;else->null},motion)
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(),contentAlignment=Alignment.TopCenter) {
-            val shortWindow=maxHeight<260.dp
-            Column(Modifier.widthIn(max=560.dp).fillMaxSize()) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val showPhoto = maxHeight >= 320.dp
-                val compact = maxHeight < 560.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
-            Column(Modifier.fillMaxSize()) {
-            if(showPhoto)NativeAuthHero(motion, compact = compact, language = language, turn=turn)
-            Column(Modifier.weight(1f).fillMaxWidth().liquidPanel(turn).verticalScroll(stageScroll).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NativeIdentityLanguageControl(language,changeLanguage,!busy)
-                Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.testTag("recovery-stage-"+stage).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                        if(stage=="done") NativeOtpSuccess(motion,Modifier.align(Alignment.CenterHorizontally))
-                if(!presentation.enabled){Text(t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet."));TextButton(onClick=onLegacyRecovery){Text(t("Récupérer par lien e-mail","Recover using an email link"))}}
-                else when(stage) {
-                    "request" -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(mode == "password", { mode = "password" }, enabled = !busy)
-                            Text(t("Mot de passe oublié","Forgot password"))
+    val page = when(stage) {
+        "request" -> if(mode=="password") 2 else 3
+        "verify" -> 4
+        "reset" -> 5
+        else -> 6
+    }
+    EntrySheet(language,changeLanguage,recoveryPage=page,motion=motion) {
+        Text(when(stage) { "verify" -> t("Vérifiez votre identité","Verify your identity"); "reset" -> t("Nouveau mot de passe","New password"); "done" -> t("Récupération terminée","Recovery completed"); else -> t("Retrouvez votre accès","Recover your access") }, modifier = Modifier.fillMaxWidth().testTag("recovery-stage-"+stage).semantics {
+            heading()
+            if(!busy) customActions=listOf(CustomAccessibilityAction(t("Retour à la connexion","Back to sign in")) {
+                onLogin()
+                true
+            })
+        }, style = MaterialTheme.typography.titleLarge)
+        if(stage=="done") NativeOtpSuccess(false,Modifier.align(Alignment.CenterHorizontally))
+        if(!presentation.enabled){Text(t("La récupération par code sera disponible après validation du service d’envoi.","Code recovery is not available yet."));TextButton(onClick=onLegacyRecovery){Text(t("Récupérer par lien e-mail","Recover using an email link"))}}
+        else when(stage) {
+            "request" -> {
+                val options:@Composable RowScope.()->Unit={
+                    for(key in listOf("password","identifier")){
+                        val active=mode==key
+                        Row(Modifier.weight(1f).heightIn(min=48.dp)
+                            .selectable(selected=active,enabled=!busy,role=Role.RadioButton,onClick={
+                                mode=key
+                                if(key=="identifier")identifier=""
+                            }),verticalAlignment=Alignment.CenterVertically) {
+                            RadioButton(selected=active,onClick=null,enabled=!busy)
+                            Text(if(key=="password")t("Mot de passe oublié","Forgot password")
+                                else t("Identifiant oublié","Forgot identifier"),style=MaterialTheme.typography.bodyMedium)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(mode == "identifier", { mode = "identifier"; identifier = "" }, enabled = !busy)
-                            Text(t("Identifiant oublié","Forgot identifier"))
-                        }
-                        if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                        OutlinedTextField(
-                            email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"),
-                            enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = {
-                                // Let the user dismiss the IME before tapping the primary recovery action.
-                                // Dismissing the keyboard never submits a request or changes the stage.
-                                focusManager.clearFocus(force = true)
-                                keyboard?.hide()
-                            })
-                        )
                     }
-                    "verify" -> {
-                        val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_PRODUCTION_ORIGIN
-                        if(allowLink)TextButton(enabled=!busy,onClick={code="";useLink=!useLink}){
-                            Text(if(useLink)t("Utiliser le code","Use a code") else t("Utiliser un lien de récupération","Use a recovery link"))
-                        }
-                        if(allowLink && useLink)
-                            OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation(), keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done), keyboardActions=finishInput)
-                        else IdentitySecret(code,{code=it.filter{ch->ch in '0'..'9'}.take(10)},
-                            Modifier.fillMaxWidth(),!busy,t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
-                            DeskLanguage(language=="en",language=="ar"),"recovery-code",code=true,
-                            options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),actions=finishInput)
-                        if(!useLink || !allowLink) ProofProgress(code)
-                        TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
-                    }
-                    "reset" -> {
-                        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("recovery-password"), enabled = !busy, label = { Text(t("Nouveau mot de passe","New password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next))
-                        OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("recovery-confirmation"), enabled = !busy, label = { Text(t("Confirmer le mot de passe","Confirm password")) }, singleLine = true, visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = finishInput, isError = confirmation.isNotEmpty() && confirmation != password)
-                        TextButton(onClick={visible=!visible},enabled=!busy){Text(if(visible) t("Masquer les mots de passe","Hide passwords") else t("Afficher les mots de passe","Show passwords"))}
-                        Text(t("8 caractères minimum.","At least 8 characters."),style=MaterialTheme.typography.bodySmall)
-                    }
-                    "done" -> if (recovered.isNotBlank()) Text(t("Votre identifiant : ","Your identifier: ") + recovered)
                 }
-                if (message.isNotBlank()) Text(message, Modifier.testTag("recovery-message").semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                if (presentation.enabled && stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("recovery-submit-"+stage)) {
-                    Text(if (busy) t("Veuillez patienter…","Please wait…") else when (stage) { "verify" -> t("Vérifier","Verify"); "reset" -> t("Enregistrer","Save"); else -> t("Recevoir le code","Receive code") })
+                Row(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)){options()}
+                if (mode == "password") OutlinedTextField(identifier, { identifier = it.take(40) }, Modifier.fillMaxWidth(), enabled = !busy, label = { Text(t("Identifiant (facultatif)","Identifier (optional)")) }, singleLine = true, shape=RoundedCornerShape(14.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                OutlinedTextField(
+                    email, { email = it.take(254) }, Modifier.fillMaxWidth().testTag("recovery-email"),
+                    enabled = !busy, label = { Text(t("Adresse e-mail","Email address")) }, singleLine = true, shape=RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        // Let the user dismiss the IME before tapping the primary recovery action.
+                        // Dismissing the keyboard never submits a request or changes the stage.
+                        focusManager.clearFocus(force = true)
+                        keyboard?.hide()
+                    })
+                )
+            }
+            "verify" -> {
+                val allowLink=mode=="password" && BuildConfig.DEBUG && !BuildConfig.JOBLY_PRODUCTION_ORIGIN
+                if(allowLink)TextButton(enabled=!busy,onClick={code="";useLink=!useLink}){
+                    Text(if(useLink)t("Utiliser le code","Use a code") else t("Utiliser un lien de récupération","Use a recovery link"))
                 }
-                TextButton(onClick = onLogin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t("Retour à la connexion","Back to sign in")) }
-                if (presentation.enabled && stage != "done") TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t("Autres options de récupération","Other recovery options")) }
+                if(allowLink && useLink)
+                    OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation(), keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done), keyboardActions=finishInput)
+                else IdentitySecret(code,{code=it.filter{ch->ch in '0'..'9'}.take(10)},
+                    Modifier.fillMaxWidth(),!busy,t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
+                    DeskLanguage(language=="en",language=="ar"),"recovery-code",code=true,
+                    options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),actions=finishInput)
+                if(!useLink || !allowLink) ProofProgress(code)
+                TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
             }
+            "reset" -> {
+                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth().testTag("recovery-password"), enabled = !busy, label = { Text(t("Nouveau mot de passe","New password")) }, singleLine = true, shape=RoundedCornerShape(14.dp), visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next))
+                OutlinedTextField(confirmation, { confirmation = it }, Modifier.fillMaxWidth().testTag("recovery-confirmation"), enabled = !busy, label = { Text(t("Confirmer le mot de passe","Confirm password")) }, singleLine = true, shape=RoundedCornerShape(14.dp), visualTransformation = if(visible)VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = finishInput, isError = confirmation.isNotEmpty() && confirmation != password)
+                TextButton(onClick={visible=!visible},enabled=!busy){Text(if(visible) t("Masquer les mots de passe","Hide passwords") else t("Afficher les mots de passe","Show passwords"))}
+                Text(t("8 caractères minimum.","At least 8 characters."),style=MaterialTheme.typography.bodySmall)
             }
-            }
-            NativeKycFooter(enabled = !busy,language=language,modifier=if(shortWindow)Modifier.heightIn(max=48.dp) else Modifier)
-            }
+            "done" -> if (recovered.isNotBlank()) Text(t("Votre identifiant : ","Your identifier: ") + recovered)
+        }
+        if (message.isNotBlank()) Text(message, Modifier.testTag("recovery-message").semantics { liveRegion = LiveRegionMode.Polite },color=if(isProblem)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        if (presentation.enabled && stage != "done") Button(onClick = { submit(stage) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("recovery-submit-"+stage),
+            shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=AlphaDesign.Canary,contentColor=frost)) {
+            Text(if (busy) t("Veuillez patienter…","Please wait…") else when (stage) { "verify" -> t("Vérifier","Verify"); "reset" -> t("Enregistrer","Save"); else -> t("Recevoir le code","Receive code") })
         }
     }
 }

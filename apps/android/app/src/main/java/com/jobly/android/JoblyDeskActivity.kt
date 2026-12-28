@@ -106,7 +106,7 @@ internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
     }
     LaunchedEffect(role,session.owner){if(role.isNotBlank())JoblyPush.observeRegistration(context,session)}
     DisposableEffect(session){onDispose{session.close()}}
-    val forms = remember(session,role) { if(role.isBlank()) FormFlow() else null }
+    val forms = LocalFormFlow.current ?: remember(session,role) { if(role.isBlank()) FormFlow() else null }
     CompositionLocalProvider(LocalFormFlow provides forms) {
     Surface(Modifier.fillMaxSize()){
         if(portal.isNotEmpty()){

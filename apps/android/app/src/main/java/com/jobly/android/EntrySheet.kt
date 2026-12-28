@@ -38,11 +38,11 @@ internal fun androidAccessibility(ctx:android.content.Context){
 internal fun authLabel(lang:String,fr:String,en:String,ar:String)=when(lang){"en"->en;"ar"->ar;else->fr}
 internal val LocalEntryWide=staticCompositionLocalOf{false}
 internal val frost=Color(0xff101c34)
-@Composable internal fun EntrySheet(lang:String,language:(String)->Unit,signup:Boolean=false,content:@Composable ColumnScope.()->Unit){
+@Composable internal fun EntrySheet(lang:String,language:(String)->Unit,signup:Boolean=false,recoveryPage:Int?=null,motion:Boolean=authMotion(),content:@Composable ColumnScope.()->Unit){
     val appearance=LocalAppearance.current
     val dark=alphaDark(appearance?.mode?:"system")
     val ctx=LocalContext.current
-    val turn=formTurn(if(signup)1 else 0)
+    val turn=formTurn(recoveryPage ?: if(signup)1 else 0,motion)
     val page=if(dark)frost else Color.White
     val ink=if(dark)Color.White else Color.Black
     val action=if(dark)AlphaDesign.Canary else frost
@@ -62,23 +62,24 @@ internal val frost=Color(0xff101c34)
                 val available=maxHeight
                 val formWidth=(maxWidth*.61f).coerceAtMost(480.dp)
                 val compact=maxHeight<645.dp
-                val scroll=rememberScrollState()
+                val scroll=key(recoveryPage){rememberScrollState()}
                 val hero:@Composable (Modifier)->Unit={m->
-                    NativeAuthHero(authMotion(),m,compact=compact,language=lang,extend=true,
+                    NativeAuthHero(motion,m,compact=compact,language=lang,extend=true,
                         onLanguage=language,onToggleTheme={appearance?.flip(dark)},onAccessibility={androidAccessibility(ctx)},turn=turn)
                 }
                 val form:@Composable (Modifier)->Unit={m->
                     CompositionLocalProvider(LocalEntryWide provides (wide && !large)){
-                    val viewKey=listOf(maxWidth,maxHeight,LocalDensity.current.fontScale,lang)
-                    val anchor=if(!wide && !ime && signup && turn.flow.viewport==viewKey) turn.flow.loginHeight else 0
-                    val frame=if(wide || ime) m else if(!signup) m.onSizeChanged { measured ->
+                    val viewKey=listOf(maxWidth,maxHeight,LocalDensity.current.fontScale)
+                    val secondary=signup || recoveryPage!=null
+                    val anchor=if(!wide && !ime && secondary && turn.flow.viewport==viewKey) turn.flow.loginHeight else 0
+                    val frame=if(wide || ime) m else if(!secondary) m.onSizeChanged { measured ->
                         turn.flow.viewport=viewKey
                         turn.flow.loginHeight=measured.height
-                    } else m.heightIn(min=with(LocalDensity.current){anchor.toDp()})
+                    } else if(anchor>0) m.height(with(LocalDensity.current){anchor.toDp()}) else m
                     Column(frame.clip(RoundedCornerShape(topStart=24.dp,topEnd=24.dp)).background(page)
                         .testTag("auth-sheet").liquidPanel(turn).verticalScroll(scroll).padding(horizontal=if(wide)12.dp else 18.dp,vertical=if(wide)2.dp else 8.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
-                        verticalArrangement=Arrangement.spacedBy(if(wide)0.dp else if(compact)2.dp else 4.dp, Alignment.Bottom)){
+                        verticalArrangement=Arrangement.spacedBy(if(wide)0.dp else if(compact)2.dp else 4.dp, if(recoveryPage==null) Alignment.Bottom else Alignment.CenterVertically)){
                         content()
                     }
                     }

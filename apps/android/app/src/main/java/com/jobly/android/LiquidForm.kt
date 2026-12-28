@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 
 // Only positions and photo timing survive form replacement. No previous fields, layers or credentials.
-internal class FormFlow {
+internal class FormFlow(val now:()->Long = { SystemClock.elapsedRealtime() }) {
     var previous: Int? = null
     var viewport: List<Any>? = null
     var loginHeight = 0
@@ -42,7 +42,7 @@ internal class FormTurn(val flow: FormFlow, val direction: Int) {
     fun finish() {
         if (running) {
             // Resume from the displayed frame, even on reversal or interruption.
-            flow.offset = SystemClock.elapsedRealtime() - authEpoch - flow.elapsed
+            flow.offset = flow.now() - authEpoch - flow.elapsed
             running = false
         }
     }

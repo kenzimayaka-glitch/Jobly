@@ -32,11 +32,18 @@ jobs:
           git fetch --depth 1 origin a00b6254c39051711cb82faa8ebbf2f962eeaa94
           git worktree add --detach "$RUNNER_TEMP/baseline" a00b6254c39051711cb82faa8ebbf2f962eeaa94
           cp apps/android/app/src/androidTest/java/com/jobly/android/LiquidTest.kt "$RUNNER_TEMP/baseline/apps/android/app/src/androidTest/java/com/jobly/android/"
+          sed -i '/@Composable private fun timedDesk/,/^    }/c\    @Composable private fun timedDesk(content:@Composable ()->Unit){content()}' "$RUNNER_TEMP/baseline/apps/android/app/src/androidTest/java/com/jobly/android/LiquidTest.kt"
           for kind in current baseline; do
             p="$GITHUB_WORKSPACE"
             if [[ "$kind" == baseline ]]; then p="$RUNNER_TEMP/baseline"; fi
+            # Deny networking in the two ephemeral debug builds, independently of emulator radio state.
+            sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' "$p/apps/android/app/src/debug/AndroidManifest.xml"
             gradle -p "$p/apps/android" --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest
             cp "$p/apps/android/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$kind.apk"
+            bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+            "$bt/aapt" dump permissions "$RUNNER_TEMP/$kind.apk" > "$RUNNER_TEMP/test-permissions"
+            if grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/test-permissions"; then exit 1; fi
+            echo "Verified offline test APK $kind"
             cp "$p/apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$kind-test.apk"
           done
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -58,15 +65,18 @@ jobs:
           import glob
           frames=[Image.open(p) for p in sorted(glob.glob('frL*.jpg')) if p!='frL.jpg']
           frames[0].save("Jobly.gif",save_all=True,append_images=frames[1:],duration=[650 if i%18==0 else 32 for i in range(len(frames))],loop=0)
+          for name in ["recfr","recen","recar"]:
+              frames=[Image.open(p).resize((360,720)) for side in ("Launch","Back","Verify","Reset","Done","Exit") for p in sorted(glob.glob("current/"+name+side+"*.png"))]
+              if frames:frames[0].save(name+".gif",save_all=True,append_images=frames[1:],duration=[210 if i%4!=3 else 650 for i in range(len(frames))],loop=0)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && hashFiles('before.jpg') != ''
         with:
           name: Jobly-14-API${{ matrix.api }}
           path: |
-            Jobly.gif
+            *.gif
             *.jpg
             current/timing.txt
           retention-days: 15
 
-# Jobly · suspendre la vague au toucher et arbitrer le retour OAuth avant annulation (banc isolé)
+# Jobly · enveloppe unique, récupération sans footer et Retour natif, preuve de collision du carrousel

@@ -38,6 +38,11 @@ class LiquidTest {
     private fun node(tag:String)=ui.onNodeWithTag(tag,true)
     private fun click(tag:String)=node(tag).performSemanticsAction(SemanticsActions.OnClick)
     private fun back()=ui.runOnUiThread{host.onBackPressedDispatcher.onBackPressed()}
+    @Composable private fun timedDesk(content:@Composable ()->Unit){
+        val start=remember{ui.mainClock.currentTime}
+        val flow=remember{FormFlow{authEpoch+750L+ui.mainClock.currentTime-start}}
+        CompositionLocalProvider(LocalFormFlow provides flow,content=content)
+    }
     private fun open(lang:String="fr",dark:Boolean=false,scale:Float=1f) {
         check(!BuildConfig.JOBLY_PRODUCTION_ORIGIN)
         ui.setContent{
@@ -50,7 +55,7 @@ class LiquidTest {
                 if(it.mode!=if(dark)"dark" else "light")it.flip(!dark)
             }}
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,scale),LocalAppearance provides prefs){
-                AlphaDesignTheme(prefs.mode){JoblyDesk(onExit={})}
+                AlphaDesignTheme(prefs.mode){ timedDesk { JoblyDesk(onExit={}) } }
             }
         }
         ui.waitForIdle()
@@ -163,15 +168,25 @@ class Return14Test {
     }
     @org.junit.After fun clean(){reset()}
     private fun resumed():Uri {
-        ui.setContent{AlphaDesignTheme("light"){EntryLogin(session,DeskLanguage(false),"fr",{},"","",{}){error("unexpected grant")}}}
+        val owner=object:androidx.lifecycle.LifecycleOwner {
+            override val lifecycle=androidx.lifecycle.LifecycleRegistry.createUnsafe(this)
+        }
+        ui.runOnUiThread{owner.lifecycle.currentState=Lifecycle.State.RESUMED}
+        ui.setContent{
+            CompositionLocalProvider(androidx.lifecycle.compose.LocalLifecycleOwner provides owner){
+                AlphaDesignTheme("light"){EntryLogin(session,DeskLanguage(false),"fr",{},"","",{}){error("unexpected grant")}}
+            }
+        }
         ui.waitForIdle()
         val ctx=context
         val url=kotlinx.coroutines.runBlocking { session.prepareGoogle(ctx,"talent",false) }
         val uri=Uri.parse(checkNotNull(url.getQueryParameter("redirect_to"))+"&code=synthetic-code-a")
         assertTrue(session.googlePending)
         ui.mainClock.autoAdvance=false
-        ui.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
-        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        ui.runOnUiThread{
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            owner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
         return uri
     }
     @Test fun lateIntent(){

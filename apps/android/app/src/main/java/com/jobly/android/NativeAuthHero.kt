@@ -210,7 +210,7 @@ internal class SceneCache(private val resources: android.content.res.Resources) 
     LaunchedEffect(resumed, motion, held) {
         if (!resumed || !motion || held) return@LaunchedEffect
         while (true) {
-            elapsed = SystemClock.elapsedRealtime() - authEpoch - (flow?.offset ?: 0L)
+            elapsed = (flow?.now?.invoke() ?: SystemClock.elapsedRealtime()) - authEpoch - (flow?.offset ?: 0L)
             val phase = elapsed % 2500L
             delay(when {
                 flow != null && (elapsed/5000L != flow.elapsed/5000L || (flow.oldScene >= 0 && elapsed-flow.sceneStart < 800)) -> 16L
