@@ -33,7 +33,18 @@ internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
         for(k in 0..3)out[k]=a.second[k]+progress*(b.second[k]-a.second[k])
         out[3]=minOf(out[0],out[3])
     }
-    suspend fun play(){
+    /** Difference between the cue used for the pose and AudioTrack's monotonic
+     * presentation estimate. Never infer a speaker or screen latency from it. */
+    private val stamp=android.media.AudioTimestamp()
+    fun presentationDelta(cursor:Float):Int?{
+        if(!BuildConfig.DEBUG || cursor<=0f)return null
+        val p=track?:return null
+        if(!runCatching{p.getTimestamp(stamp)}.getOrDefault(false))return null
+        val age=System.nanoTime()-stamp.nanoTime
+        if(age !in 0L..250000000L || stamp.framePosition<=0L)return null
+        return abs(cursor-(stamp.framePosition*1000.0/rate+age/1000000.0)).toInt()
+    }
+    suspend fun play(stillAuthorized:()->Boolean={true}){
         val player=AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -42,10 +53,12 @@ internal class JiaAudio(private val pcm:ByteArray,private val rate:Int,
         try{
             check(player.write(pcm,0,pcm.size)==pcm.size)
             currentCoroutineContext().ensureActive()
+            check(stillAuthorized())
             player.play()
             track=player
             val deadline=android.os.SystemClock.elapsedRealtime()+durationMs.toLong()+3000
             while(player.playbackHeadPosition<pcm.size/2){
+                check(stillAuthorized())
                 check(android.os.SystemClock.elapsedRealtime()<deadline)
                 delay(16)
             }

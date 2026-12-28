@@ -36,6 +36,8 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
     var speechSamples=0;private set
     var largestSpeechGap=0;private set
     var lastSpeechMs=-1;private set
+    var timedBuffers=0;private set
+    var maxAudioDifference=0;private set
     var speechSurfaceSamples=0;private set
     private var sampledAudio:JiaAudio?=null
     private var lastSpeechBuffer=0
@@ -188,11 +190,12 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
                 if(BuildConfig.DEBUG){
                     if(sampledAudio!==speech){
                         sampledAudio=speech;lastSpeechMs=-1;largestSpeechGap=0
-                        speechSurfaceSamples=0;speechSamples=0;lastSpeechBuffer=presented
+                        timedBuffers=0;maxAudioDifference=0;speechSurfaceSamples=0;speechSamples=0;lastSpeechBuffer=presented
                     }
                     if(cursor>0f && cursor<speech.durationMs && cursor.toInt()>lastSpeechMs){
                         if(lastSpeechMs>=0)largestSpeechGap=maxOf(largestSpeechGap,cursor.toInt()-lastSpeechMs)
                         lastSpeechMs=cursor.toInt();speechSamples++
+                        speech.presentationDelta(cursor)?.let{d->timedBuffers++;maxAudioDifference=maxOf(maxAudioDifference,d)}
                         if(presented!=lastSpeechBuffer){speechSurfaceSamples++;lastSpeechBuffer=presented}
                     }
                 }

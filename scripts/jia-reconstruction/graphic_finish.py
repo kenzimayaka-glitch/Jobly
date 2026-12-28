@@ -81,10 +81,52 @@ gv=np.concatenate([rawcoords(o) for o in glasses]);gwidth=float(np.ptp(gv[:,0]))
 if min(eyewidth,gwidth)<=1e-6:raise ValueError("Invalid eyewear reference")
 gscale=eyewidth*1.18/gwidth;gcenter=(gv.min(axis=0)+gv.max(axis=0))/2
 gtarget=eyecenter.copy();gtarget[1]-=.04*width
+# The legacy cap, locks, ends and eyewear have distinct local origins.
+# Rebase every source component before joining. Preserve every original vertex.
+def local_fit(o,origin,scale_to):
+    a=rawcoords(o)
+    return (a-(a.max(0)+a.min(0))/2)*np.asarray(scale_to)/np.maximum(np.ptp(a,axis=0),1e-7)+origin
+def fitted(o,center,target,scale,mirror):
+    n=o.name
+    if n.startswith("Glasses"):
+        if not n.startswith("GlassesBridge"):
+            side=1 if mirror else -1
+            mid=gtarget+np.array([side*.278*eyewidth,-.060*width,0])
+            return local_fit(o,mid,[.485*eyewidth,.023*width,.421*eyewidth])
+        if n=="GlassesBridge":
+            return local_fit(o,gtarget+np.array([0,-.06*width,0]),[.092*eyewidth,.023*width,.028*width])
+        side=1 if n.endswith("_a") else -1
+        return local_fit(o,gtarget+np.array([side*.046*eyewidth,-.06*width,0]),[.025*width,.029*width,.029*width])
+    if n.startswith('HairCap'):
+        # Fit behind the reconstructed brow and ears. Do not alter facial landmarks.
+        return local_fit(o,np.array([target[0],target[1]+.10*width,base[:,2].max()-.13*height]),[1.085*width,.74*width,.493*height])
+    fields=n.split("_");side=int(fields[1]);lock=int(fields[2]);segment=int(fields[3])
+    angle=(lock-4)*.221
+    top=base[:,2].max()+.055*height
+    length=(1.08+.055*math.cos(lock*2)+(.09 if side<0 else 0))*height
+    def along(t):
+        return np.array([target[0]+side*width*(.18+.408*math.sin(min(1,t*3)*math.pi/2)+.045*math.sin(t*9+lock*.45)-.088*abs(angle)),
+             target[1]+width*(.397*math.sin(angle)+.043*math.cos(9*t+lock)),
+             top-length*t])
+    lo,hi=(0,.609) if segment==0 else (.609,1)
+    if len(fields)==5:
+        # End pieces in the original GLB are origin-local, not absolute positions.
+        return local_fit(o,along(lo if fields[4]=='a' else hi),[.118*width,.132*width,.122*width])
+    a=rawcoords(o)
+    u=(a[:,2].max()-a[:,2])/np.ptp(a[:,2])
+    rings=np.where(u<.5,0,1)
+    for r in [0,1]:
+        mask=rings==r
+        xy=a[mask,:2];a[mask,:2]=(xy-xy.mean(0))*.116*width/max(np.ptp(xy,axis=0))
+    a[:,2]=0.
+    return a+np.array([along(lo+(hi-lo)*t) for t in u])
 def component_group(objects,name,center,target,scale):
     copies=[]
-    for source_obj in objects:
-        coords=(rawcoords(source_obj)-center)*scale+target
+    rim=next((item for item in glasses if not item.name.startswith("GlassesBridge")),None)
+    if rim is None:raise ValueError("Missing rim")
+    for idx,source_obj in enumerate(objects+([rim] if name=="JIA_ACCESSORIES_DRAFT" else [])):
+        coords=fitted(source_obj,center,target,scale,idx==len(objects))
+        if not np.isfinite(coords).all():raise ValueError("Component placement")
         mesh=source_obj.data.copy()
         if mesh.shape_keys:raise ValueError("Unexpected legacy appearance morph")
         for vert,point in zip(mesh.vertices,coords):vert.co=Vector(point)
@@ -103,6 +145,10 @@ hair_obj=component_group(hair,"JIA_HAIR_DRAFT",center,target,headscale)
 glass_obj=component_group(glasses,"JIA_ACCESSORIES_DRAFT",gcenter,gtarget,gscale)
 for o in new:bpy.data.objects.remove(o,do_unlink=True)
 parts.extend([hair_obj,glass_obj])
+hair_ratio=np.ptp(positions(hair_obj),axis=0)/width
+glass_ratio=np.ptp(positions(glass_obj),axis=0)/width
+print("JU_ALIGNMENT",json.dumps(dict(hair=hair_ratio.tolist(),frames=glass_ratio.tolist(),rims=2)))
+assert hair_ratio.max()<2.65 and glass_ratio[1]<.1 and glass_ratio[2]<.7
 # Independent authored eyeball geometry, fitted to the actual eyelid landmark
 # positions. No old face/eye mesh, no claim of iris color or gaze fidelity.
 eye_materials=[]

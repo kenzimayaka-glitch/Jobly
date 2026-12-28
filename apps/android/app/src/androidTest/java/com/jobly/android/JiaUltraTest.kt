@@ -101,9 +101,37 @@ class JiaUltraTest {
         ui.onNodeWithText("Confirmer").performClick()
         ui.waitUntil(10000){ui.onAllNodesWithText("Préparez votre entretien.").fetchSemanticsNodes().isNotEmpty()}
         check(fake.requests.count{it=="/jia/brain"}==1 && fake.requests.none{it.contains("TALENT") || it.startsWith("/ai/")})
+        check(fake.requests.none{it=="/jia/timed-voice"})
+        ui.onNodeWithText("Écouter la réponse").performScrollTo().performClick()
+        ui.onNodeWithText("Confirmer").performClick()
+        ui.waitUntil(10000){"/jia/timed-voice" in fake.requests}
+        ui.waitUntil(5000){ui.onAllNodesWithText("Arrêter").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Arrêter").performScrollTo().performClick()
+        ui.waitUntil(5000){ui.onAllNodesWithText("Écouter la réponse").fetchSemanticsNodes().isNotEmpty()}
+        check(fake.requests.count{it=="/jia/timed-voice"}==1)
         ui.onNodeWithText("Retour au recrutement").performScrollTo().performClick()
         ui.onNodeWithTag("recruiter-jia").assertExists()
         check(session.role=="recruiter")
+    }
+    @Test fun revokeVoice(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        for(role in listOf("talent","recruiter")){
+            val session=JoblySession(ReadOnly(role))
+            runBlocking{session.login("fixture","local")}
+            fun generation()=if(role=="talent")session.photoTicket() else session.recruiterTicket()
+            val ticket=generation()
+            val audio=JiaAudio.decode(JSONObject(java.io.File(context.filesDir,"voice.json").readText()),"fr")
+            var revoked=false
+            val failure=runCatching{
+                runBlocking{audio.play{
+                    if(audio.clockMs>200 && !revoked){session.close();revoked=true}
+                    runCatching{generation()==ticket}.getOrDefault(false)
+                }}
+            }.exceptionOrNull()
+            check(failure is IllegalStateException && revoked && !audio.completed && audio.clockMs==0f)
+            check(runCatching{generation()}.isFailure)
+            android.util.Log.i("JiaQa","JU_STOP role=$role revoked=true")
+        }
     }
     @Test fun connected(){
         val synthetic=JiaAudio(ByteArray(16000),8000,listOf(
@@ -199,7 +227,7 @@ class JiaUltraTest {
         ui.runOnIdle{if(stage.voice!=null)check(find(root)===stage)}
         ui.waitUntil(20000){stage.voice==null}
         fun report(audio:JiaAudio,s:JiaStage,lang:String){
-            android.util.Log.i("JiaQa","JU_SYNC lang=$lang duration=${audio.durationMs} last=${s.lastSpeechMs} samples=${s.speechSamples} gap=${s.largestSpeechGap} buffers=${s.speechSurfaceSamples} completed=${audio.completed}")
+            android.util.Log.i("JiaQa","JU_SYNC lang=$lang duration=${audio.durationMs} last=${s.lastSpeechMs} samples=${s.speechSamples} gap=${s.largestSpeechGap} buffers=${s.speechSurfaceSamples} completed=${audio.completed} timestamps=${s.timedBuffers} maxAudioDeltaMs=${s.maxAudioDifference}")
             check(audio.completed && s.lastSpeechMs>audio.durationMs/2 && s.speechSamples>2 && s.speechSurfaceSamples>0)
         }
         report(initialVoice,stage,"fr")

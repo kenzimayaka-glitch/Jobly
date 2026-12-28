@@ -38,6 +38,7 @@ def bind(o,name,bone,mat):
     o.data.materials.clear();o.data.materials.append(mat)
     for p in o.data.polygons:p.use_smooth=True
     group=o.vertex_groups.new(name=bone);group.add(list(range(len(o.data.vertices))),1.,'REPLACE')
+    o.parent=rig;o.matrix_parent_inverse=rig.matrix_world.inverted();o.matrix_world=Matrix.Identity(4)
     o.modifiers.new("JIA fit","ARMATURE").object=rig
     return o
 def loop(name,center,rad,tube,mat,bone,vertical=False):
@@ -67,8 +68,11 @@ def style(second):
     sun=material("Canary",(.97,.614,.021))
     jacket=pearl if second else navy
     for name,o in meshes.items():
-        if name=="JIA_WARDROBE" or name.startswith("LAB_Arm"):
+        if name in ("JIA_WARDROBE","LAB_Torso") or name.startswith("LAB_Arm"):
             for i in range(len(o.data.materials)):o.data.materials[i]=jacket
+    # Use observed dark hair color only on the hair mesh, separately from the face.
+    hm=material("JU_curls",(.031,.016,.012),0,.70)
+    for i in range(len(meshes["JIA_HAIR"].data.materials)):meshes["JIA_HAIR"].data.materials[i]=hm
     jacket_body=meshes['JIA_WARDROBE']
     fc,fd=bounds(verts(face));tc,td=bounds(verts(jacket_body))
     w=fd[0];h=fd[2];head="JIA_HEAD";base="JIA_LAB_ROOT"
@@ -98,15 +102,33 @@ def style(second):
     loop("JU_pin",np.array([x,front(x,z)-w*.027,z]),(.041*w,.041*w),(.009*w,.009*w),gold,base,True)
     hair=meshes['JIA_HAIR']
     if second:
-        # Preserve the existing curls. Raise the outer sections, keep the cap fitted.
-        hc,hd=bounds(verts(hair))
+        # Move coherent curl sections as units. Keep the cap attached to the head.
         src=hair.matrix_world;inv=src.inverted()
-        for v in hair.data.vertices:
-            p=src@v.co;rel=(p.z-hc[2])/hd[2]
-            if rel<.10 and (p.y>fc[1] or abs(p.x-fc[0])>.45*w):
-                p.z=fc[2]+h*(.565+.46*(-rel))
-                p.x=fc[0]+.71*(p.x-fc[0]);p.y=fc[1]+.56*(p.y-fc[1])
-                v.co=inv@p
+        adj=[[] for v in hair.data.vertices]
+        for edge in hair.data.edges:
+            a,b=edge.vertices;adj[a].append(b);adj[b].append(a)
+        seen=set();sections=[]
+        for first in range(len(adj)):
+            if first in seen:continue
+            part=[first];seen.add(first)
+            for i in part:
+                for j in adj[i]:
+                    if j not in seen:part.append(j);seen.add(j)
+            sections.append(part)
+        count=0
+        for sect in sections:
+            pts=np.array([tuple(src@hair.data.vertices[i].co) for i in sect])
+            mid,span=bounds(pts)
+            if span[0]>.82*w:continue
+            count+=1
+            for i,pt in zip(sect,pts):
+                normalized=(pt-fc)/fd
+                u=(.56-normalized[2])/1.33
+                p=np.array([fc[0]+(pt[0]-fc[0])*(.54+.38*math.sin(min(1,max(0,u))*math.pi)),
+                    fc[1]+.07*w+(pt[1]-fc[1])*.89,
+                    fc[2]+h*(.41+.51*u)])
+                hair.data.vertices[i].co=inv@Vector(p)
+        assert count>10
         hair.data.update()
         loop("JU_headband",fc+np.array([0,.04*w,.349*h]),(.552*w,.507*w),(.035*w,.071*h),sun,head)
         for s in [-1,1]:
@@ -185,7 +207,23 @@ def review(name,ref,p):
             file=out/(name+'_'+str(a)+'_'+state+'.png')
             scene.render.filepath=str(file);bpy.ops.render.render(write_still=True)
             renders[file.name]=sha(file)
-    return dict(source=ref,glb=sha(p),bytes=p.stat().st_size,frames=len(timeline),peaks=peaks,rest=max(motions),morphs=len(sweeps),renders=renders,rig=sha(out/(name+"-rig.json")),independentReview=False,releaseReady=False)
+    # A separate authored action for non-interactive review only. Never play
+    # diagnostic keyframes on the Android model during a user conversation.
+    pose();scene.render.fps=30
+    for f,g in enumerate(timeline):
+        for label,degrees in g.items():
+            bone=rig.pose.bones[label];bone.rotation_mode="XYZ";bone.rotation_euler.x=math.radians(degrees)
+            bone.keyframe_insert(data_path="rotation_euler",index=0,frame=f+1)
+    for o in (face,neck):
+        for i,key in enumerate(keys):
+            k=o.data.shape_keys.key_blocks[key]
+            for frame,value in [(1,0.),(361+i*60,0.),(391+i*60,1.),(421+i*60,0.)]:
+                k.value=value;k.keyframe_insert(data_path="value",frame=frame)
+    scene.frame_start=1;scene.frame_end=360+60*len(keys)+1;scene.frame_set(1)
+    proof=out/(name+"-motion.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=str(proof),compress=True,copy=True)
+    print("JU_MOTION",name,scene.frame_end-1,sha(proof),flush=True)
+    return dict(source=ref,motion=sha(proof),glb=sha(p),bytes=p.stat().st_size,frames=len(timeline),peaks=peaks,rest=max(motions),morphs=len(sweeps),renders=renders,rig=sha(out/(name+"-rig.json")),independentReview=False,releaseReady=False)
 reports={}
 for name,ref in [('P0','JU-89b43d215644'),('P1','JU-5afb67a573fb')]:
     choose(ref);load(out/'jia-runtime-unqualified.glb')

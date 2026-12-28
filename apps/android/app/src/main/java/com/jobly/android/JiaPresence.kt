@@ -113,7 +113,10 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
         problem=false
         playing=scope.launch{
             try{
-                val ticket=session.photoTicket()
+                val role=session.role
+                fun generation():Long=if(role=="recruiter")session.recruiterTicket() else session.photoTicket()
+                val ticket=generation()
+                fun authorized()=active && role==session.role && runCatching{generation()==ticket}.getOrDefault(false)
                 var rest=reply.trim()
                 while(rest.isNotEmpty()){
                     var n=minOf(rest.length,260)
@@ -121,12 +124,13 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
                     if(Character.isHighSurrogate(rest[n-1]))n--
                     val part=rest.take(n)
                     rest=rest.drop(n).trimStart()
+                    check(authorized())
                     val payload=session.call("/jia/timed-voice","POST",JSONObject().put("text",part).put("lang",lang))
                     val audio=withContext(Dispatchers.Default){JiaAudio.decode(payload,lang)}
                     ensureActive()
-                    check(active && session.photoTicket()==ticket)
+                    check(authorized())
                     speech=audio
-                    audio.play()
+                    audio.play(::authorized)
                 }
             }catch(e:CancellationException){throw e}
             catch(e:Exception){if((e as? JoblyFailure)?.status==401)expired() else problem=true}

@@ -72,6 +72,7 @@ kind=current
   adb shell settings put global animator_duration_scale 1
   run connected JiaUltraTest
   run employer JiaUltraTest
+  run revokeVoice JiaUltraTest
   adb logcat -d -s JiaQa:I Filament:W | grep -E 'JU_|JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
   adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb files/voice.json files/en.json files/ar.json
   adb shell settings put global animator_duration_scale 0

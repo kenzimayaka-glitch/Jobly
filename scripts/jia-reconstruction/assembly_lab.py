@@ -36,6 +36,25 @@ left=rig.matrix_world@rig.data.bones["JIA_SHOULDER_L"].head_local
 right=rig.matrix_world@rig.data.bones["JIA_SHOULDER_R"].head_local
 width=(left-right).length
 if width<=1e-6:raise ValueError("Degenerate shoulders")
+# The legacy torso extended above the shoulders by about a head and
+# displaced the reconstructed chin. Fit the two cloth shells before skinning.
+shoulder_z=(left.z+right.z)/2
+top_z=shoulder_z+width*.105
+for cloth in body[:2]:
+    vv=positions(cloth);lo=vv[:,2].min();hi=vv[:,2].max()
+    low_z=shoulder_z-1.31*width
+    before=(hi-shoulder_z)/width
+    inv=cloth.matrix_world.inverted()
+    for v,p in zip(cloth.data.vertices,vv):
+        q=(p[2]-lo)/(hi-lo)
+        if cloth.name=="LAB_Torso":
+            # Round chest proportions with coverage approaching the sleeves.
+            p[0]*=1.-.14*max(0,1.-q*1.6)
+        p[2]=low_z+q*(top_z-low_z)
+        v.co=inv@Vector(p)
+    cloth.data.update()
+    print("JU_COLLAR",cloth.name,round(before,4),round((positions(cloth)[:,2].max()-shoulder_z)/width,4))
+bpy.context.view_layer.update()
 old=set(bpy.context.scene.objects)
 bpy.ops.import_scene.gltf(filepath=str(out/"jia-draft-unqualified.glb"))
 new=[o for o in bpy.context.scene.objects if o not in old]
