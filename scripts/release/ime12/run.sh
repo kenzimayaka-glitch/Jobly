@@ -51,13 +51,30 @@ PY
 fi
 adb shell am start -W -n org.jobly.imeprobe/.Seed >/dev/null
 sleep 6
-adb shell dumpsys window windows | grep 'mCurrentFocus=.*org.jobly.imeprobe/.Seed'
+adb shell dumpsys window windows | grep -E 'mCurrentFocus=.*org[.]jobly[.]imeprobe/(org[.]jobly[.]imeprobe)?[.]Seed[}]'
 adb shell input tap 540 880
 sleep 6
-adb shell dumpsys window windows | grep 'mCurrentFocus=.*com.jobly.android/.JoblyDeskActivity'
+adb shell dumpsys window windows | grep -E 'mCurrentFocus=.*com[.]jobly[.]android/(com[.]jobly[.]android)?[.]JoblyDeskActivity[}]'
 adb shell dumpsys input_method | grep -E 'mInputShown=|mShowRequested=' | cut -c1-120
 adb shell dumpsys input_method | grep 'mInputShown=false' || { echo 'Keyboard initially open before instrumentation'; exit 22; }
 echo 'Touch launch before instrumentation: keyboard hidden'
+adb shell uiautomator dump /sdcard/launch.xml >/dev/null
+adb exec-out cat /sdcard/launch.xml > "$RUNNER_TEMP/launch.xml"
+adb shell rm -f /sdcard/launch.xml
+python3 - "$RUNNER_TEMP/launch.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+nodes=[n for n in ET.parse(sys.argv[1]).iter("node") if n.get("package")=="com.jobly.android"]
+for label in ["Activer le mode sombre","Langue","Accessibilité Android et TalkBack","Connexion","Talent","Recruteur","Mot de passe oublié ?","Se connecter","Continuer avec Google","Créer un compte"]:
+    hits=[n for n in nodes if label in (n.get("text"),n.get("content-desc"))]
+    print("Initial semantics",label,len(hits))
+    assert hits
+    for n in hits:
+        a,b,c,d=map(int,re.findall(r"-?\d+",n.get("bounds")))
+        assert c>a>=0 and 1920>=d>b>=0
+assert len([n for n in nodes if n.get('class')=='android.widget.EditText'])==2
+print('PASS touch launch controls and both inputs')
+PY
+adb shell dumpsys input_method | grep 'mInputShown=false'
 sleep 1
 adb shell pidof com.jobly.android || echo 'process missing'
 adb shell dumpsys window windows | grep -E 'mCurrentFocus=|mFocusedApp=' | cut -c1-140 || true

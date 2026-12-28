@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   ime:
-    if: github.run_attempt == 1 && github.event.before == '652593167c9705d999aba6f32c6ce0ef83c83356' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
+    if: github.run_attempt == 1 && github.event.before == 'cc643c0b3ad924f436806a794f6243e6ea9eeac0' && github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
     runs-on: ubuntu-24.04
     timeout-minutes: 19
     strategy:
