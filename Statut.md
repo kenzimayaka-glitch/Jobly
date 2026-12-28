@@ -1,3 +1,30 @@
+# Jobly Public 0.1.10 (11) · Clavier et Retour · 28 décembre 2026
+
+**Périmètre préventif.** Reprise à [2999b597](https://github.com/kenzimayaka-glitch/Jobly/commit/2999b597ed625398e0aeef07fba058d844c367ae). APK privé exact du [code 11](https://github.com/kenzimayaka-glitch/Jobly/commit/879e3e384cbae695501bd1643afd7021fc49e6d1), SHA-256 `a60b6d47f6bb1c41525a993cf52cc33e2c299af9acb0255ef6f036e5a012a5c0`, certificat historique vérifié avant installation sur chaque émulateur. L’ancien contrôle 52256452146 vérifiait entre autres l’action de validation du clavier et les insets à 200 %. Il ne démontrait pas le double Retour après collage.
+
+## Mesures sur le binaire signé
+
+Les essais portent sur six champs d’entrée en thème clair puis sombre. Connexion par identifiant et mot de passe, activation par identifiant et code temporaire, récupération par identifiant facultatif et adresse électronique. Aucun formulaire soumis. Aucun secret ou code reçu d’un fournisseur. Aucun message, paiement ni accès au téléphone physique.
+
+| Environnement | Résultat fonctionnel |
+|---|---|
+| [Android 8, API 26, x86](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52274177437/job/161658222436) | 12/12. Six retours de navigation conformes. |
+| [Android 15, API 35, x86_64](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52274177437/job/161658222914) | Huit champs de connexion et activation réussis. Le job complet échoue sur le premier toucher de récupération dans chaque thème. |
+| [Reprise récupération API 35](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52274964740/job/161660851482) | 4/4 avec vérification de la présence du formulaire avant le toucher. Retour à la connexion dans les deux thèmes. |
+| [Transition à chaud sur API 35](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52275473658/job/161662516678) | Deux contrôles complémentaires. Après activation, clavier, retour à la connexion puis récupération, le formulaire de récupération est identifié à 850 ms dans les deux thèmes. Le premier toucher donne le focus, le clavier accepte la saisie puis le collage et les deux retours sont conformes. L’échec initial n’a pas été reproduit avec ce contrôle de destination. Sa cause exacte reste indéterminée. |
+
+Sur les 24 combinaisons, la sonde externe observe la fenêtre LatinIME et le focus dans Jobly. Un toucher dans le clavier logiciel ajoute un caractère et le collage par l’action Android en ajoute deux. Le premier Retour système masque le clavier et conserve les deux champs de l’écran. Le champ testé conserve les trois caractères, avec comparaison du texte pour les champs ordinaires et contrôle du masque et de la longueur pour les champs secrets. Le Retour suivant, après le dernier champ de chaque écran, ramène à la connexion depuis les deux sous-parcours et au lanceur depuis la connexion. Aucune validation de mot de passe ou de preuve OTP n’est déduite de ces mesures.
+
+Le manifeste signé de JoblyDeskActivity conserve `adjustResize`. Les formulaires utilisent `safeDrawingPadding` et `imePadding`. Les limites du champ actif sont contrôlées avant et après collage. Sur les AVD 1080 × 1920, le bas des champs atteint au plus 945 px pour un clavier dont le bord haut est à 1019 ou 1124 px. Ces mesures ne couvrent pas une surcouche constructeur.
+
+## Limite visuelle et préparation physique
+
+La capture système ordinaire renvoie un masque noir sur API 35 (52271593086) et aucune image sur API 26 (52273488447). La sonde fonctionnelle n’effectue ensuite aucune capture. La protection FLAG_SECURE est intacte. Les avertissements ColorBuffer de l’émulateur API 35 ne permettent pas de conclure à un écran blanc. **La visibilité réelle des touches reste à observer** sur le Honor au prochain créneau attribué par le pilote. Utiliser uniquement une saisie fictive, vérifier que le clavier reste dessiné après saisie et collage puis que le premier Retour le ferme sans perte. Vérifier ensuite la navigation habituelle. Ne pas envoyer de demande, modifier les réglages, prendre d’image ni lire le presse-papiers personnel.
+
+Les premiers essais ont notamment rencontré le refus GitHub de lecture du brouillon avec les seuls droits de lecture (52269735287), un démarrage AVD interrompu (52269885555), le refus d’une diffusion système protégée sur API 26 (52270456401) et une boîte de panne du service AOSP de vérification des liens (52272743841). La copie privée est lue par le canal éditeur existant, sans écriture de release. Le banc contrôle l’absence de réseau et traite uniquement la boîte du service système identifié avant les essais. Ces incidents ne sont pas imputés à Jobly.
+
+**Décision.** Aucun défaut de fermeture au premier Retour établi sur le code 11. Aucun changement du produit, de la release, de la signature ou du kit privé. Le banc temporaire est retiré de la branche. Ses sources restent consultables avec les preuves [matrice](https://github.com/kenzimayaka-glitch/Jobly/tree/503dc15680935adda550d671d02547e15badd070/scripts/release/ime11), [récupération](https://github.com/kenzimayaka-glitch/Jobly/tree/5193c58a7fc488bfd9db8e925f5492693e913a1b/scripts/release/ime11) et [transition](https://github.com/kenzimayaka-glitch/Jobly/tree/5ea4882fafa21548521e75aa79f17c7d0ce10b0c/scripts/release/ime11). Aucune commande sur le Honor, aucun changement des réserves précédentes.
+
 # Jobly Android Public 0.1.10 (11) · 28 décembre 2026
 
 **Candidat complet signé et archivé en privé pour la prochaine recette Honor.** Il remplace le code 10 pour ce créneau. L’APK public 0.1.8 (9) et l’édition Marchand sont inchangés. Le code 11 ne fait pas l’objet d’une publication publique.
