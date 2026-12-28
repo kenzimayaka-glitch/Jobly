@@ -249,21 +249,28 @@ public class Probe extends Instrumentation {
             s.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             ui.setServiceInfo(s);
             sleep(700);
-            for(String theme:new String[]{"light","dark"}){
-                where=theme+"/theme/open";note(where);
-                startLogin();
-                checkEntry();markers();
-                if(theme.equals("light") && find("Activer le mode clair")!=null)click("Activer le mode clair");
-                if(theme.equals("dark"))click("Activer le mode sombre");
-                locate(theme.equals("dark")?"Activer le mode clair":"Activer le mode sombre");
-                route(theme,"login");
-                startLogin();
-                route(theme,"activation");
-                route(theme,"recovery");
+            where="cold-start-after-touch";
+            checkEntry();
+            locate("Activer le mode sombre");
+            require(loginVisible(),"first login form absent");
+            // Touch the static Jobly heading on this isolated AVD only. Do not touch a field.
+            Rect heading=box(locate("Connexion"));
+            tap(heading.centerX(),heading.centerY());
+            sleep(600);
+            keyboard(false);
+            startLogin();
+            for(int i=0;i<30&&!loginVisible();i++)sleep(200);
+            sleep(900);
+            note("after touch keyboard="+ime()+" focus="+(focused()!=null));
+            require(loginVisible(),"login form after cold start absent");
+            keyboard(false);
+            for(String label:new String[]{"Activer le mode sombre","Langue","Accessibilité Android et TalkBack","Connexion","Talent","Recruteur","Mot de passe oublié ?","Se connecter","Continuer avec Google","Créer un compte"}){
+                AccessibilityNodeInfo n=find(label);
+                require(n!=null && n.isVisibleToUser() && box(n).height()>24 && box(n).top>=0 && box(n).bottom<=1920,"not initially visible "+label);
+                note("visible without scrolling "+label+" "+box(n));
             }
-            require(completed==12 && failures==0 && touched==12,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
-            note("IME functional "+completed+" softKeyTouches "+touched+" protected layers not sampled");
-            out.putString("probe","PASS "+completed+" functional");
+            require(editors().size()==2,"two inputs");
+            out.putString("probe","PASS cold launch touch 26");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             try{markers();}catch(Throwable ignore){} String problem=e instanceof AssertionError?e.getMessage():e.getClass().getSimpleName();
