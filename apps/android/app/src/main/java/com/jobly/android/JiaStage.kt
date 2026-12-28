@@ -1,6 +1,8 @@
 package com.jobly.android
 
 import android.content.Context
+import com.google.android.filament.android.UiHelper
+import kotlin.math.roundToInt
 import android.opengl.Matrix
 import android.view.Choreographer
 import android.view.TextureView
@@ -36,6 +38,31 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
     private var warm=0
     var frames=0;private set
     var jawFrames=0;private set
+    // Count distinct timestamps of buffers consumed by TextureView, not render() calls.
+    var presented=0;private set
+    private var lastBuffer=0L
+    private var sizedAt=0
+    private var slow=0
+    private var budgetWidth=0
+    private var budgetHeight=0
+    private var limited=false
+    private val helper=UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
+    private fun tuneSurface(delta:Long){
+        if(width<=0 || height<=0 || !isAvailable)return
+        val timestamp=surfaceTexture?.timestamp?:0L
+        if(timestamp>0 && timestamp!=lastBuffer){presented++;lastBuffer=timestamp}
+        if(!motion || voice!=null || frames<6)return
+        if(delta in 60_000_000L..1_000_000_000L)slow++ else slow=(slow-1).coerceAtLeast(0)
+        // Adjust once after sustained pressure. Keep the view and its hit area intact.
+        if(!limited && slow>=6 && maxOf(width,height)>540)limited=true
+        if(!limited || (budgetWidth==width && budgetHeight==height))return
+        val ratio=minOf(1f,540f/maxOf(width,height))
+        val w=(width*ratio).roundToInt().coerceAtLeast(1)
+        val h=(height*ratio).roundToInt().coerceAtLeast(1)
+        helper.setDesiredSize(w,h)
+        budgetWidth=width;budgetHeight=height;sizedAt=frames
+        if(BuildConfig.DEBUG)android.util.Log.i("JiaQa","JIA_BUDGET ${w}x$h at=$sizedAt")
+    }
     var lastError=false;private set
     var onError:()->Unit={}
     var motion=true
@@ -63,7 +90,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
         pending=null
         try {
             Utils.init()
-            val model=ModelViewer(this)
+            val model=ModelViewer(this,uiHelper=helper)
             viewer=model
             model.cameraFocalLength=36f
             model.view.setShadowingEnabled(false)
@@ -107,7 +134,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
         }
     }
     fun greet(){gesture=android.os.SystemClock.uptimeMillis();wake()}
-    fun pause(){choreographer.removeFrameCallback(this)}
+    fun pause(){choreographer.removeFrameCallback(this);slow=0;previous=0L}
     override fun onAttachedToWindow(){super.onAttachedToWindow();initializeIfSized();wake()}
     override fun onDetachedFromWindow(){pause();super.onDetachedFromWindow();viewer=null}
     override fun doFrame(nanos:Long){
@@ -115,6 +142,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
         if(nanos-previous<32_000_000){choreographer.postFrameCallback(this);return}
         val model=viewer?:return
         try{
+            tuneSurface(nanos-previous)
             previous=nanos
             val time=android.os.SystemClock.uptimeMillis()
             val wave=if(motion)sin((time%6500)*2*Math.PI/6500).toFloat() else 0f

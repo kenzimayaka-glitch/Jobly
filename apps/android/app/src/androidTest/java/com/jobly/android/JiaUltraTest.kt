@@ -103,6 +103,16 @@ class JiaUltraTest {
             }
             Thread.sleep(150)
         }
+        // Let shader compilation finish, then sample motion without GPU readbacks.
+        ui.waitUntil(30000){stage.frames>=34}
+        val begin=android.os.SystemClock.elapsedRealtime()
+        val initial=stage.presented
+        val firstSubmission=stage.frames
+        Thread.sleep(3600)
+        ui.runOnIdle{
+            val span=android.os.SystemClock.elapsedRealtime()-begin
+            android.util.Log.i("JiaQa","JIA_PRESENT elapsed=$span consumed=${stage.presented-initial} submitted=${stage.frames-firstSubmission}")
+        }
         val start=android.os.SystemClock.elapsedRealtime()
         val frames=stage.frames
         val first=ui.runOnIdle{checkNotNull(stage.getBitmap(128,128))}

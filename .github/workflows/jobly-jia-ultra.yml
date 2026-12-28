@@ -1,4 +1,4 @@
-name: Jobly · Talent et J’IA 3D · banc privé éphémère
+name: Jobly · J’IA 3D · cadence et synchronisation sur surface adaptée
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -31,8 +31,6 @@ jobs:
           for kind in current; do
             p="$GITHUB_WORKSPACE"
             if [[ "$kind" == baseline ]]; then p="$RUNNER_TEMP/baseline"; fi
-            mkdir -p "$p/apps/android/app/src/debug/assets"
-            cp public/auth-hero-person-cutout.png "$p/apps/android/app/src/debug/assets/sample.png"
             # Deny networking in the two ephemeral debug builds, independently of emulator radio state.
             sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' "$p/apps/android/app/src/debug/AndroidManifest.xml"
             gradle -p "$p/apps/android" --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest
@@ -105,14 +103,6 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash scripts/release/jiaUltra.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('renders/*.jpg') != ''
-        with:
-          name: Talent-contraste-API26
-          path: renders/
-          retention-days: 10
-      - if: always()
-        run: rm -rf renders
 
 
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -126,14 +116,6 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash scripts/release/jiaUltra.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('renders/*.jpg') != ''
-        with:
-          name: Talent-contraste-API35
-          path: renders/
-          retention-days: 10
-      - if: always()
-        run: rm -rf renders
 
       - if: always()
         run: rm -f "$RUNNER_TEMP/bench.glb" "$RUNNER_TEMP/voice.json"
