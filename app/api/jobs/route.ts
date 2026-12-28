@@ -34,7 +34,7 @@ async function fetchAllActiveJobs(
     const baseQuery = supabase.from("Job").select("*").eq("isActive", true);
     const scopedQuery = countryCodes?.length ? baseQuery.in("countryCode", countryCodes) : baseQuery;
     const { data, error } = await scopedQuery
-      .order("createdAt", { ascending: false })
+      .order("createdAt", { ascending: false }).order("id", { ascending: true })
       .range(from, from + pageSize - 1);
     if (error) throw new Error(error.message);
     const batch = (data || []) as Job[];
@@ -139,7 +139,7 @@ export async function GET(request:NextRequest){
   };
   unified=unified.filter(j=>scope==="africa" ? !isLocalCountryOffer(j) : scope==="countries" ? targetCountryCodes.includes(normalizeCountryCode(j.countryCode)||"") : Boolean(activeCountryCode) ? normalizeCountryCode(j.countryCode)===activeCountryCode : true);
   unified=unified.map(job=>{const description=cleanJobDescription(job.description,job.title);const title=cleanJobTitle(job.title);const companyName=cleanCompanyName(job.companyName)||extractCompanyNameFromDescription(description);return {...job,title,description,companyName};});
-  if(filterContract)unified=unified.filter(j=>normalize(j.contractType)===normalize(filterContract));if(filterCity)unified=unified.filter(j=>normalize(j.location).includes(normalize(filterCity)));if(filterRemote)unified=unified.filter(j=>normalize(j.remoteMode)===normalize(filterRemote));if(search){const n=normalize(search);unified=unified.filter(j=>normalize(j.title).includes(n)||normalize(j.companyName).includes(n));}
+  if(filterContract)unified=unified.filter(j=>normalize(j.contractType)===normalize(filterContract));if(filterCity)unified=unified.filter(j=>normalize(j.location).includes(normalize(filterCity)));if(filterRemote)unified=unified.filter(j=>normalize(j.remoteMode)===normalize(filterRemote));
   // Listing visibility is independent from application readiness: fresh source-only offers remain visible.
   // Direct application actions still require a verified email, phone, or application form.
   unified=unified.map(job=>{
@@ -155,7 +155,24 @@ export async function GET(request:NextRequest){
       },
     };
   });
-  const companyIds=Array.from(new Set(unified.map(j=>j.companyId).filter(Boolean))) as string[];const companiesRes=companyIds.length?await supabase.from("Company").select("id,name,logoUrl,description,website,verified").in("id",companyIds):{data:[] as Company[],error:null};if(companiesRes.error)throw new Error(companiesRes.error.message);const companiesById=new Map((companiesRes.data as Company[]).map(c=>[c.id,c]));
+  // Search must use the same employer as the resulting card. Discovery records
+  // often have only a Company FK, with no name in their description.
+  const companyIds=Array.from(new Set(unified.map(j=>j.companyId).filter(Boolean))) as string[];
+  const companiesById=new Map<string,Company>();
+  for(let start=0;start<companyIds.length;start+=75){
+    const ids=companyIds.slice(start,start+75);
+    const {data,error}=await supabase.from("Company").select("id,name,logoUrl,description,website,verified").in("id",ids);
+    if(error)throw new Error(error.message);
+    for(const company of (data||[]) as Company[])companiesById.set(company.id,company);
+  }
+  if(search){
+    const needle=normalize(search);
+    unified=unified.filter(job=>{
+      const company=job.companyId?companiesById.get(job.companyId):undefined;
+      return normalize(job.title).includes(needle)||normalize(job.companyName).includes(needle)||
+        (!!company&&!isGenericCompanyName(company.name)&&normalize(company.name).includes(needle));
+    });
+  }
   const ranked=unified.map(job=>{
     const {matchPercent,confidence,breakdown}=adaptiveMatch(profile,yearsExperience,experiences,skills,education,job,preferredLanguages);
     const company=job.companyId?companiesById.get(job.companyId):undefined;
@@ -178,7 +195,7 @@ export async function GET(request:NextRequest){
           ?{id:null,name:job.companyName,logoUrl:null,description:null,website:null,domain:null,verified:false}:null,
       matchPercent,matchConfidence:confidence,matchBreakdown:breakdown,feedScore:matchPercent,
     };
-  }).sort((a,b)=>b.feedScore-a.feedScore||new Date(b.publishedAt).getTime()-new Date(a.publishedAt).getTime());
+  }).sort((a,b)=>b.feedScore-a.feedScore||new Date(b.publishedAt).getTime()-new Date(a.publishedAt).getTime()||a.source.localeCompare(b.source)||a.id.localeCompare(b.id));
   // GET is read-only: expired offers are omitted from this response, never updated here.
   const visibleRanked=ranked.filter(job=>job.isVisible);
   const totalAvailable=visibleRanked.length;const start=(page-1)*limit;const results=visibleRanked.slice(start,start+limit).map(job=>{
