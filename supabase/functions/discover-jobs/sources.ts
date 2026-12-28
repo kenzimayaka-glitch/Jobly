@@ -96,6 +96,10 @@ async function fetchRss(url:string){
   const r=await fetch(endpoint,{headers:{...publicHeaders,accept:"application/rss+xml, application/atom+xml, application/xml, text/xml"},redirect:"manual",signal:AbortSignal.timeout(15000)});
   if(r.status!==200){await r.body?.cancel();throw Error("MINA_HTTP_"+r.status)}
   const xml=await boundedText(r,4000000);
+  return parseMinaFeed(xml);
+}
+
+export function parseMinaFeed(xml:string):DiscoveryItem[]{
   if(!feedFormat(xml))throw Error("MINA_FEED_INVALID");
   const unique=new Map<string,DiscoveryItem>();
   for(const item of rssItems(xml.replace(/<!--[\s\S]*?-->/g,""))){

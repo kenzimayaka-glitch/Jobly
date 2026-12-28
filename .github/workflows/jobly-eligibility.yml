@@ -16,5 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Marchés de consultation et agenda mensuel synthétique
-        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs
+      - name: Lecture RSS conditionnelle et dépôt en revue
+        run: |
+          node --experimental-strip-types --test scripts/jobly-mina-cycle.test.mjs scripts/jobly-harvest-plan.test.mjs
+      - uses: denoland/setup-deno@v2
+        if: always()
+        with:
+          deno-version: v2.x
+      - name: Contrats Edge
+        if: always()
+        run: deno check --node-modules-dir=auto supabase/functions/discover-jobs/sources.ts

@@ -5,7 +5,7 @@ const valid=n=>Number.isSafeInteger(n)&&n>=0;
 function ensure(ok){if(!ok)throw Error("Invalid harvest policy or counters")}
 function active(s){
   return s.status==="active" && s.enabled===true && !s.shadowCrawlEligible &&
-    !s.renderRequired && s.captureMode==="http" && /^https:\/\//.test(s.url);
+    !s.renderRequired && (s.captureMode==="http" || (s.captureMode==="rss" && s.key==="minajobs_rss" && s.structuredAdapter==="minajobs_rss")) && /^https:\/\//.test(s.url);
 }
 export function coverage(sources,countries,scheduled,monthly={}){
   const keys=new Set(scheduled);
