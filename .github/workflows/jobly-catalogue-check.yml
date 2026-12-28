@@ -1,4 +1,4 @@
-name: Jobly · offre directe CM et structure du flux éditeur sans paramètre
+name: Jobly · vérification des rubriques sans requête de recherche
 on:
   push:
     branches: [qa/jobly-cm-market-db685a45]
@@ -6,14 +6,31 @@ on:
 permissions:
   contents: read
 jobs:
-  source:
-    if: github.run_attempt == 1 && github.repository == 'kenzimayaka-glitch/Jobly'
+  catalogue:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          sparse-checkout: scripts/qualification
-      - run: python3 scripts/qualification/jobly-pipe-discovery.py
-      - run: python3 scripts/qualification/jobly-general-preview.py
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Essais HTTP sur base de production reconstruite hors ligne
+        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs scripts/jobly-publisher.test.mjs
+      - run: node --experimental-strip-types scripts/jobly-market-live.mjs customer-support-and-success engineering-and-development translation-and-localization
+      - run: pnpm install --frozen-lockfile --ignore-scripts --reporter=silent
+      - name: Compilation TypeScript
+        run: pnpm typecheck
+
+      - name: Isolation du cache PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role bypassrls;'
+          sudo -u postgres psql -v ON_ERROR_STOP=1 < supabase/migrations/20261228215700_jobly_market_feeds.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "set role service_role; select jobly_publisher_market('CM');"
+          test "$(sudo -u postgres psql -Atc "select count(*) from jobly_market_feeds")" = 24
+          test "$(sudo -u postgres psql -Atc "select has_table_privilege('anon','jobly_market_feeds','select') or has_table_privilege('authenticated','jobly_market_feeds','select')")" = f

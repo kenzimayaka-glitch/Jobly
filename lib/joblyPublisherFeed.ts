@@ -8,13 +8,20 @@ const iso=(n:number)=>new Date(n).toISOString();
 const ua="JoblyFeedReview/1.0 (+https://jobly-c0651.vercel.app)";
 const base="https://remowork.life";
 const belongs=(code:string)=>Object.prototype.hasOwnProperty.call(regions,code);
+export const categories=["engineering-and-development","data-and-analytics","product-and-project-management","customer-support-and-success","legal-and-compliance","writing-and-content","translation-and-localization","healthcare-and-clinical","education-and-training","consulting-and-strategy","design-and-creative","sales-and-business-development","marketing-and-growth","hr-and-people-operations","finance-and-accounting","operations-and-administration","science-and-research","media-and-entertainment","nonprofit-social-impact-and-other","travel-and-hospitality","sports-and-fitness","fashion-beauty-and-lifestyle"];
 export function windowMarkets(part:number,now:number){
  if(!Number.isInteger(part)||part<0||part>3)throw Error("slot");
- const countries=Object.keys(regions).filter(x=>x!=="CM");
- // The two Congos are always filtered by their complete country names.
- const batch=countries.filter((_,i)=>i%4===part);
+ const batch=categories.filter((_,i)=>i%4===part);
  const offset=Math.floor(now/(24*hour))%batch.length;
- return ["CM",...batch.slice(offset),...batch.slice(0,offset)];
+ return ["ALL",...batch.slice(offset),...batch.slice(0,offset)];
+}
+const pathFor=(key:string)=>"/feeds/jobs"+(key==="ALL"?"":"/"+key);
+export function blocked(arg:string,key:string){
+ if(!arg)return false;
+ if(arg.length>200||arg.split("*").length>6)return true;
+ const terminal=arg.endsWith("$");
+ const rx=(terminal?arg.slice(0,-1):arg).split("*").map(part=>part.replace(/[.?^$+(){}|[\]\\]/g,"\\$&")).join(".*");
+ return new RegExp("^"+rx+(terminal?"$":"")).test(pathFor(key));
 }
 function text(s:string){
  return s.replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/,"$1")
@@ -36,8 +43,8 @@ export function routeKey(link:string){
 }
 const excluded=/\b(internship|intern|stage|trainee|survey|participant|freelance|volunteer|contractor|contributor|rater|tester|annotator|training|study|task|bounty|gig|prize|reward|microtask|raffle|unpaid)\b/i;
 const contact=/\bhttps?:|@|www\.|(?:\d[- ().+]*){9}|[\u0000-\u0008\u202a-\u202e\u2066-\u2069]/i;
-export function parseFeed(xml:string,market:string,now:number){
- if(!belongs(market)||xml.length>1500000||/<!DOCTYPE|<!ENTITY/i.test(xml)||
+export function parseFeed(xml:string,now:number){
+ if(xml.length>1500000||/<!DOCTYPE|<!ENTITY/i.test(xml)||
  !/^\s*(?:<\?xml[^>]*>\s*)?<rss\b[^>]*>\s*<channel>/i.test(xml)||!/<\/channel>\s*<\/rss>\s*$/i.test(xml))throw Error("rss");
  const parts=xml.split(/<item>/i).slice(1);
  if(parts.length>100||parts.length!==(xml.match(/<\/item>/gi)||[]).length)throw Error("size");
@@ -50,28 +57,39 @@ export function parseFeed(xml:string,market:string,now:number){
    if(!id||seen.has(id)||names.has(key)||!key||title.length>230||description.length<8||description.length>900||
      !Number.isFinite(date)||date>now||date<=now-720*hour||contact.test(title+" "+description)||excluded.test(title)||
      /paid research|ai & data training/i.test(tag("category")))continue;
-   const label=" "+plain(regions[market])+" ";
-   const location=" "+plain(title+" "+description)+" ";
-   // exact=1 is mandatory upstream. Do not infer a market from a world/region label.
-   if(!location.includes(label)||(market==="CG"&&location.includes(" democratic republic of the congo ")))continue;
+   // Only use the publisher's Where field, never prose or a title. No
+   // country inference from an African region, employer or timezone.
+   const field=/<description>([\s\S]*?)<\/description>/i.exec(block)?.[1]||"";
+   const html=text(field.replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/,"$1")
+     .replace(/&lt;/g,"<").replace(/&gt;/g,">")
+     .replace(/<(?:br\s*\/?|\/p|\/div)>/ig," | "));
+   const where=/(?:^|[| ])Where:\s*([^|]+)/i.exec(html)?.[1]||"";
+   if(!where||/\b(except|exclude|excluding|not|anywhere|worldwide|outside)\b/i.test(where))continue;
+   const namesHere=where.split(/[,;·•]|\s+and\s+(?!principe)/i).map(plain);
+   const eligible=Object.keys(regions).filter(k=>namesHere.includes(plain(regions[k])));
+   if(!eligible.length)continue;
    seen.add(id);names.add(key);
-   cards.push({key:id,title,description,sourceUrl:url,listedAt:iso(date)});
+   cards.push({key:id,title,description,sourceUrl:url,listedAt:iso(date),eligible});
  }
  return {cards,raw:parts.length};
 }
 export function display(rows:any,market:string,now:number){
- if(!belongs(market)||rows?.market!==market||rows?.state!=="OK"||!Array.isArray(rows.items)
-   ||!(Date.parse(rows.expires_at)>now && Date.parse(rows.expires_at)<=now+24*hour))return [];
- return rows.items.filter((x:any)=>x?.key && routeKey(x.sourceUrl)===x.key &&
-    Date.parse(x.listedAt)<=now && Date.parse(x.listedAt)>now-720*hour &&
-    typeof x.title==="string"&&typeof x.description==="string"&&!contact.test(x.title+" "+x.description))
-   .slice(0,100).map((x:any)=>({title:x.title,description:x.description,sourceUrl:x.sourceUrl,
-      sourcePlatform:"RemoWork",countryCode:market,validUntil:rows.expires_at,
+ if(!belongs(market)||!Array.isArray(rows))return [];
+ const ids=new Set<string>(),titles=new Set<string>();
+ return rows.slice(0,500).filter((x:any)=>{
+    const until=Date.parse(x?.expires_at),title=typeof x?.title==="string"?plain(x.title):"";
+    if(!title||!x?.key||!Array.isArray(x.eligible)||!x.eligible.includes(market)||
+       !Number.isFinite(until)||until<=now||until>now+24*hour||routeKey(x.sourceUrl)!==x.key||
+       !(Date.parse(x.listedAt)<=now && Date.parse(x.listedAt)>now-720*hour)||
+       typeof x.description!=="string"||contact.test(x.title+" "+x.description)||ids.has(x.key)||titles.has(title))return false;
+    ids.add(x.key);titles.add(title);return true;
+   }).slice(0,100).map((x:any)=>({title:x.title,description:x.description,sourceUrl:x.sourceUrl,
+      sourcePlatform:"RemoWork",countryCode:market,validUntil:x.expires_at,
       sourceKey:x.key,applicationReady:false,remoteMode:"REMOTE"}));
 }
-export async function readMarkets(db:DB,market:string,now:number){
+export async function readMarkets(db:{rpc:(name:any,args:any)=>any},market:string,now:number){
  if(!belongs(market))return [];
- const {data,error}=await db.from(table).select("market,items,expires_at,state").eq("market",market).maybeSingle();
+ const {data,error}=await db.rpc("jobly_publisher_market",{code:market});
  return error?[]:display(data,market,now);
 }
 async function bounded(res:Response,max:number){
@@ -109,31 +127,31 @@ export async function collectMarkets(db:DB,slot:number,transport:typeof fetch=fe
     if(key==="user-agent"){
       relevant=(group&&relevant)||arg==="*"||ua.toLowerCase().startsWith(arg);group=true;
     }else if(key)group=false;
-    if(relevant&&((key==="disallow"&&arg&&("/feeds/jobs".startsWith(arg)||arg.startsWith("/*")))||key==="crawl-delay"||key==="request-rate"))return {status:"ROBOTS_HOLD"};
+    if(relevant&&((key==="disallow"&&arg&&markets.some(m=>blocked(arg,m)))||key==="crawl-delay"||key==="request-rate"))return {status:"ROBOTS_HOLD"};
    }
    if(/<html/i.test(rules))return {status:"ROBOTS_HOLD"};
  }
  const report:Record<string,{state:string,count:number}>={};
  for(const code of markets){
    if(Date.now()-now>43000)break;
-   const lease=await db.from(table).update({checked_at:start,next_at:iso(now+(code==="CM"?4:20)*hour)})
-    .eq("market",code).lte("next_at",start).select("market,etag,items,state").maybeSingle();
+   const lease=await db.from(table).update({checked_at:start,next_at:iso(now+(code==="ALL"?4:20)*hour)})
+    .eq("market",code).lte("next_at",start).select("market,etag,items,state,raw_count").maybeSingle();
    if(lease.error)throw Error("lease");
    if(!lease.data)continue;
    let state="HOLD",count=0,raw=0,etag=null,items:any[]=[],stop=false;
    try{
      const prior=lease.data;
-     const r=await transport(base+"/feeds/jobs?country="+regions[code]+"&exact=1",
+     const r=await transport(base+pathFor(code),
      {headers:{"User-Agent":ua,Accept:"application/rss+xml, application/xml",
         ...(prior.etag&&prior.state==="OK"?{"If-None-Match":prior.etag}:{})},
         signal:AbortSignal.timeout(4500),redirect:"error",cache:"no-store"});
      if(r.status===429||r.status===503){
         stop=true;state="THROTTLED";await pause(cooldown(r));
      }else if(r.status===304&&prior.etag&&prior.state==="OK"){
-        state="OK";items=prior.items;etag=prior.etag;raw=items.length;
+        state="OK";items=prior.items;etag=prior.etag;raw=prior.raw_count;
      }else if(r.status===404)state="UNSUPPORTED";
      else if(r.status===200&&/^(?:application\/(?:rss\+xml|xml)|text\/xml)(?:;|$)/i.test(r.headers.get("content-type")||"")){
-        const parsed=parseFeed(await bounded(r,1500000),code,now);
+        const parsed=parseFeed(await bounded(r,1500000),now);
         items=parsed.cards;raw=parsed.raw;state="OK";
         const tag=r.headers.get("etag");etag=tag&&tag.length<=200?tag:null;
      }else{state="HTTP_HOLD";stop=r.status===403||r.status===401}
