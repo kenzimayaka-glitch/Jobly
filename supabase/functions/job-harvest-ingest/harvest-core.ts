@@ -2,6 +2,8 @@ import { resolveEffectivePublicationDate } from "../_shared/job-freshness.ts";
 import { extractApplicationContact, resolveSourceDisplayModel } from "../_shared/application-contact.ts";
 import { resolveApplicationReadiness } from "../_shared/application-readiness.ts";
 
+import { storeCapture } from "./recapture.mjs";
+
 const COUNTRY_CODES = new Set(["AO","BF","BI","BJ","BW","CD","CF","CG","CI","CM","CV","DJ","DZ","EG","ER","ET","GA","GH","GM","GN","GQ","GW","KE","KM","LR","LS","LY","MA","MG","ML","MR","MU","MW","MZ","NA","NE","NG","RW","SC","SD","SL","SN","SO","SS","ST","SZ","TD","TG","TN","TZ","UG","ZA","ZM","ZW"]);
 
 const json = (body: unknown, status = 200) =>
@@ -117,7 +119,7 @@ export async function ingestHarvestItems(admin: any, items: any[]): Promise<Resp
         },
         captureMode: item.sourceCaptureMode ?? "shadow-crawl",
         status: "PENDING",
-        discoveredAt: nowIso,
+        discoveredAt: firstHarvestAt,
         updatedAt: nowIso,
       });
     }
@@ -127,17 +129,29 @@ export async function ingestHarvestItems(admin: any, items: any[]): Promise<Resp
       countryCodes: [], estimatedDateCandidates: 0,
     });
 
-    const { error } = await admin.from("JobHarvestCapture").upsert(rows, {
-      onConflict: "sourceKey,sourceUrl",
-      ignoreDuplicates: false,
-    });
-    if (error) return json({ message: error.message, code: error.code }, 500);
+    // Collapse repeated keys inside a batch before issuing bounded reads.
+    const distinct = new Map(rows.map(row => [JSON.stringify([row.sourceKey,row.sourceUrl]),row] as const));
+    const unique = [...distinct.values()];
+    skipped += rows.length - unique.length;
+    let unchanged = 0, review = 0, concurrent = 0, insertedOrRefreshed = 0;
+    const queue = unique.values();
+    try {
+      await Promise.all(Array.from({length: Math.min(8,unique.length)},async()=>{
+        for(const row of queue){
+          const outcome = await storeCapture(admin,row);
+          if(outcome==="same") unchanged++;
+          else if(outcome==="review") review++;
+          else if(outcome==="busy") concurrent++;
+          else insertedOrRefreshed++;
+        }
+      }));
+    } catch {
+      return json({message:"CAPTURE_STORAGE_FAILED"},500);
+    }
 
     return json({
-      insertedOrRefreshed: rows.length,
-      skipped,
-      expired,
-      estimatedDateCandidates: rows.filter(x => x.applicationProfile.publicationDateEstimated === true).length,
-      countryCodes: [...new Set(rows.map(x => x.applicationProfile.countryCode))],
+      insertedOrRefreshed, unchanged, review, concurrent, skipped, expired,
+      estimatedDateCandidates: unique.filter(x => x.applicationProfile.publicationDateEstimated === true).length,
+      countryCodes: [...new Set(unique.map(x => x.applicationProfile.countryCode))],
     });
 }

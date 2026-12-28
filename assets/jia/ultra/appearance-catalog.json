@@ -13,12 +13,13 @@
     "uniquePhotos": 96,
     "videos": 20,
     "uniqueVideos": 20,
-    "classifiedOutfits": 11,
-    "classifiedHairstyles": 7,
+    "classifiedOutfits": 42,
+    "classifiedHairstyles": 23,
     "qualifiedUltraLooks": 0,
-    "classifiedAccessories": 11,
-    "visuallyClassifiedUniquePhotos": 13,
-    "visualReviewPending": 103
+    "classifiedAccessories": 25,
+    "visuallyClassifiedUniquePhotos": 96,
+    "visualReviewPending": 0,
+    "visuallyClassifiedVideos": 20
   },
   "legacyPresentation": {
     "eligible": [
@@ -44,7 +45,8 @@
         "neck-patterned-gold-scarf",
         "jia-gold-pin"
       ],
-      "notes": "arms crossed; gold buttons; J’IA pin"
+      "notes": "arms crossed; gold buttons; J’IA pin",
+      "reviewId": "JU-89b43d215644"
     },
     {
       "kind": "photo",
@@ -61,7 +63,8 @@
         "yellow-tied-headband",
         "jia-gold-pin"
       ],
-      "notes": "thumb up; gold buttons; J’IA pin"
+      "notes": "thumb up; gold buttons; J’IA pin",
+      "reviewId": "JU-dd17b20befc4"
     },
     {
       "kind": "photo",
@@ -78,7 +81,8 @@
         "yellow-tied-headband",
         "jia-gold-pin"
       ],
-      "notes": "arms crossed; gold buttons; J’IA pin"
+      "notes": "arms crossed; gold buttons; J’IA pin",
+      "reviewId": "JU-4121dd1e8645"
     },
     {
       "kind": "photo",
@@ -86,10 +90,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA0523.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-d7bbbffe1ea8"
     },
     {
       "kind": "photo",
@@ -97,10 +108,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA1399.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-4bdecffd108a"
     },
     {
       "kind": "photo",
@@ -108,10 +126,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA1495.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-97a710a4311a"
     },
     {
       "kind": "photo",
@@ -119,10 +144,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA2452.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-82258afcc3da"
     },
     {
       "kind": "photo",
@@ -130,10 +162,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA2605.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ecf36a1d7971"
     },
     {
       "kind": "photo",
@@ -141,10 +180,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA2627.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-42f09229a936"
     },
     {
       "kind": "photo",
@@ -152,10 +198,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA2806.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-5afb67a573fb"
     },
     {
       "kind": "photo",
@@ -163,10 +216,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA3670.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-f5dd9c8deb5b"
     },
     {
       "kind": "photo",
@@ -174,10 +234,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA4929.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-e0a72efd4f78"
     },
     {
       "kind": "photo",
@@ -185,10 +252,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA5250.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-4ea6ec2a8420"
     },
     {
       "kind": "photo",
@@ -196,10 +270,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA6216.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-1f3460290d63"
     },
     {
       "kind": "photo",
@@ -207,10 +288,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA6292.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-acf0c8a8ccdc"
     },
     {
       "kind": "photo",
@@ -218,10 +306,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA6436.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-8c300fbc67a5"
     },
     {
       "kind": "photo",
@@ -229,10 +324,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA8630.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-f835e86299d4"
     },
     {
       "kind": "photo",
@@ -240,10 +342,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA8670.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-cf495557baec"
     },
     {
       "kind": "photo",
@@ -251,10 +360,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA9474.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-0fa428367b6d"
     },
     {
       "kind": "photo",
@@ -262,10 +378,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260921-WA9562.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-b94c4d9056c3"
     },
     {
       "kind": "photo",
@@ -282,7 +405,8 @@
         "gold-braid-cuffs",
         "jia-gold-pin"
       ],
-      "notes": "Veste en jean, haut blanc, longues tresses avec bijoux dorés."
+      "notes": "Veste en jean, haut blanc, longues tresses avec bijoux dorés.",
+      "reviewId": "JU-55ad4840adb0"
     },
     {
       "kind": "photo",
@@ -290,10 +414,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0047.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-blazer-white-top",
+      "hairstyle": "copper-low-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-dfa14a14fb8a"
     },
     {
       "kind": "photo",
@@ -301,10 +431,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0091.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-leather-look-blazer-white-top",
+      "hairstyle": "copper-low-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-42a63dd66536"
     },
     {
       "kind": "photo",
@@ -312,10 +448,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0206.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "navy-blazer-white-top",
+      "hairstyle": "copper-long-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ad66627a45a2"
     },
     {
       "kind": "photo",
@@ -331,7 +472,8 @@
         "gold-hoop-earrings",
         "yellow-tied-headband"
       ],
-      "notes": "arms crossed; black buttons; material only visually inferred"
+      "notes": "arms crossed; black buttons; material only visually inferred",
+      "reviewId": "JU-f6605597e714"
     },
     {
       "kind": "photo",
@@ -339,10 +481,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0317.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-white-top",
+      "hairstyle": "copper-long-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-0dc4fd70bfd6"
     },
     {
       "kind": "photo",
@@ -350,10 +498,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0360.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "long-black-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "geometric-yellow-green-black-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-9a65403b9359"
     },
     {
       "kind": "photo",
@@ -361,10 +515,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0538.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "copper-low-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a84322903f2d"
     },
     {
       "kind": "photo",
@@ -372,10 +533,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0672.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer-white-top",
+      "hairstyle": "side-wavy-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-bucket-hat",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-6319a1038060"
     },
     {
       "kind": "photo",
@@ -383,10 +551,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA0765.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-shirt",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-7715e9bd706e"
     },
     {
       "kind": "photo",
@@ -394,10 +568,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA1027.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-textured-collar",
+      "hairstyle": "short-tipped-curls",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-e6b7fe4516d1"
     },
     {
       "kind": "photo",
@@ -405,10 +585,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA1122.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer-white-top",
+      "hairstyle": "side-wavy-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ad9535bd0ecd"
     },
     {
       "kind": "photo",
@@ -416,10 +602,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA1138.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer-vest-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-171c8f494e6b"
     },
     {
       "kind": "photo",
@@ -427,10 +620,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA1384.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "blond-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-888ecddb88f3"
     },
     {
       "kind": "photo",
@@ -438,10 +637,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA1487.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer",
+      "hairstyle": "low-sleek-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ce5fdefdb7f0"
     },
     {
       "kind": "photo",
@@ -449,10 +655,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2047.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer-white-top",
+      "hairstyle": "copper-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "red-jia-cap",
+        "gold-braid-cuffs"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-085b426666f9"
     },
     {
       "kind": "photo",
@@ -460,10 +673,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2176.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "copper-low-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-8caabf0d7dc7"
     },
     {
       "kind": "photo",
@@ -471,10 +690,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2822.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-051508ca1dd6"
     },
     {
       "kind": "photo",
@@ -482,10 +707,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2837.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer-white-top",
+      "hairstyle": "long-straight",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "blue-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-def1a0738e16"
     },
     {
       "kind": "photo",
@@ -493,10 +724,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2855.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "navy-blazer-yellow-top",
+      "hairstyle": "low-sleek-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-e8ba46e3c3f1"
     },
     {
       "kind": "photo",
@@ -504,10 +741,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2872.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "navy-blazer-white-top",
+      "hairstyle": "long-straight",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "blue-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ebb188547a8c"
     },
     {
       "kind": "photo",
@@ -515,10 +758,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA2949.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "navy-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-497fb47864ac"
     },
     {
       "kind": "photo",
@@ -526,10 +776,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3007.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-jobly-hoodie",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-7a88f06e815b"
     },
     {
       "kind": "photo",
@@ -537,10 +794,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3149.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer-white-top",
+      "hairstyle": "copper-curly-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-999b6a578cac"
     },
     {
       "kind": "photo",
@@ -548,10 +811,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3244.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "side-wavy-bob",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-e70a44a5ad26"
     },
     {
       "kind": "photo",
@@ -559,10 +828,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3280.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "copper-curly-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "red-crossed-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-880f75e1c261"
     },
     {
       "kind": "photo",
@@ -570,10 +845,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3392.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-bomber-white-top",
+      "hairstyle": "copper-long-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-8b2aeaba165a"
     },
     {
       "kind": "photo",
@@ -581,10 +862,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3394.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-hoodie",
+      "hairstyle": "twin-copper-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-headband",
+        "wood-tone-beads"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a3dfbb499fee"
     },
     {
       "kind": "photo",
@@ -593,10 +881,17 @@
         "assets/jia/reference-photos/IMG-20260922-WA3461.jpg",
         "assets/jia/reference-photos/IMG-20260922-WA7466.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "denim-jacket-yellow-top",
+      "hairstyle": "loose-voluminous-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-black-print-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-4ca2f75f369a"
     },
     {
       "kind": "photo",
@@ -604,10 +899,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3506.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "denim-jacket-white-top",
+      "hairstyle": "long-blond-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a9c2cf3e8c39"
     },
     {
       "kind": "photo",
@@ -615,10 +916,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3639.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "short-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "white-crossed-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-fea9edc88759"
     },
     {
       "kind": "photo",
@@ -626,10 +933,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA3887.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-jobly-bomber-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-67cfb4f64f01"
     },
     {
       "kind": "photo",
@@ -637,10 +950,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA4061.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-9929bc09a4d1"
     },
     {
       "kind": "photo",
@@ -648,10 +968,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA4505.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer-yellow-top",
+      "hairstyle": "blond-ponytail",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-jia-cap",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a69bb1faf863"
     },
     {
       "kind": "photo",
@@ -659,10 +986,15 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA4621.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-double-breasted-white-top",
+      "hairstyle": "black-blond-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-83ce4d4075af"
     },
     {
       "kind": "photo",
@@ -679,7 +1011,8 @@
         "yellow-crossed-headband",
         "jia-gold-pin"
       ],
-      "notes": "arms crossed; gold buttons; J’IA pin"
+      "notes": "arms crossed; gold buttons; J’IA pin",
+      "reviewId": "JU-038cbb08866d"
     },
     {
       "kind": "photo",
@@ -687,10 +1020,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA4873.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-bomber-white-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-0b175ff16b26"
     },
     {
       "kind": "photo",
@@ -698,10 +1038,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5011.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "long-black-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-19ef2ad159d1"
     },
     {
       "kind": "photo",
@@ -709,10 +1055,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5149.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-black-bomber",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-6785ffd4c9a0"
     },
     {
       "kind": "photo",
@@ -720,10 +1072,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5479.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-jia-tshirt",
+      "hairstyle": "twin-puffs",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-185a66624219"
     },
     {
       "kind": "photo",
@@ -731,10 +1090,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5611.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-yellow-print-blazer-a",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-2d2d12dc244e"
     },
     {
       "kind": "photo",
@@ -742,10 +1107,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5662.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-bomber-white-top",
+      "hairstyle": "long-straight",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a8538c026fb1"
     },
     {
       "kind": "photo",
@@ -753,10 +1124,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA5728.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "denim-jacket-white-top",
+      "hairstyle": "copper-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "gold-braid-cuffs"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-ce7cae2e80e2"
     },
     {
       "kind": "photo",
@@ -772,7 +1150,8 @@
         "gold-hoop-earrings",
         "geometric-yellow-green-black-headband"
       ],
-      "notes": "Veste blanche, haut jaune, carré ondulé, bandeau géométrique."
+      "notes": "Veste blanche, haut jaune, carré ondulé, bandeau géométrique.",
+      "reviewId": "JU-e4a88da016d5"
     },
     {
       "kind": "photo",
@@ -780,10 +1159,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6046.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-blazer-black-top",
+      "hairstyle": "long-blond-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "red-crossed-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-e6fbbc537e6a"
     },
     {
       "kind": "photo",
@@ -791,10 +1176,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6075.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-jia-tshirt",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-2dab564cd03f"
     },
     {
       "kind": "photo",
@@ -802,10 +1194,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6204.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-6c711a18ac4e"
     },
     {
       "kind": "photo",
@@ -813,10 +1212,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6255.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "copper-curly-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a1b07357a571"
     },
     {
       "kind": "photo",
@@ -824,10 +1229,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6369.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-d4b76130b2c7"
     },
     {
       "kind": "photo",
@@ -835,10 +1247,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6413.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer-white-top",
+      "hairstyle": "long-black-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "red-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-5cea82f2016a"
     },
     {
       "kind": "photo",
@@ -846,10 +1264,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6574.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-hoodie",
+      "hairstyle": "blue-black-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-471637f0eb15"
     },
     {
       "kind": "photo",
@@ -857,10 +1281,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6614.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "denim-jacket-yellow-top",
+      "hairstyle": "long-blond-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-b2f1529f764a"
     },
     {
       "kind": "photo",
@@ -868,10 +1299,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6648.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "black-blond-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-68f9d5433c59"
     },
     {
       "kind": "photo",
@@ -879,10 +1316,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6675.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-003ebd407945"
     },
     {
       "kind": "photo",
@@ -890,10 +1333,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6694.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "black-gold-print-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-c8c6cda609f5"
     },
     {
       "kind": "photo",
@@ -901,10 +1350,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA6732.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-leather-look-blazer-yellow-top",
+      "hairstyle": "long-straight",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-18e86843d86d"
     },
     {
       "kind": "photo",
@@ -912,10 +1367,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7351.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-black-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "white-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-fc938cee1399"
     },
     {
       "kind": "photo",
@@ -923,10 +1384,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7368.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-yellow-print-dress",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-b486486cb6e4"
     },
     {
       "kind": "photo",
@@ -934,10 +1401,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7423.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-top",
+      "hairstyle": "copper-braids",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "gray-crossed-headband",
+        "gold-braid-cuffs"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-348e723f5605"
     },
     {
       "kind": "photo",
@@ -945,10 +1419,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7429.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-matte-blazer-yellow-top",
+      "hairstyle": "copper-low-bun",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a4fe434c6f1a"
     },
     {
       "kind": "photo",
@@ -956,10 +1437,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7703.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-yellow-print-blazer-b",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-acd2e4fe95b6"
     },
     {
       "kind": "photo",
@@ -967,10 +1454,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA7770.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-black-shirt",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a0a4df91bb86"
     },
     {
       "kind": "photo",
@@ -986,7 +1480,8 @@
         "gold-hoop-earrings",
         "jia-gold-pin"
       ],
-      "notes": "Blouse blanche, col et poignets jaunes, boucles latérales."
+      "notes": "Blouse blanche, col et poignets jaunes, boucles latérales.",
+      "reviewId": "JU-c34c02da5e50"
     },
     {
       "kind": "photo",
@@ -994,10 +1489,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA8138.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-jia-tshirt",
+      "hairstyle": "loose-voluminous-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-1faa7f64eec0"
     },
     {
       "kind": "photo",
@@ -1005,10 +1507,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA8848.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "black-blazer-white-shirt",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-48f695e85f18"
     },
     {
       "kind": "photo",
@@ -1016,10 +1524,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA8884.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-yellow-print-blazer-c",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-f6f0d570c573"
     },
     {
       "kind": "photo",
@@ -1027,10 +1541,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA8915.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-hoodie",
+      "hairstyle": "copper-long-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "gold-pattern-bucket-hat",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-496e6b19f518"
     },
     {
       "kind": "photo",
@@ -1046,7 +1567,8 @@
         "gold-hoop-earrings",
         "white-tied-headband"
       ],
-      "notes": "Veste et haut blancs, bandeau blanc noué, boucles attachées."
+      "notes": "Veste et haut blancs, bandeau blanc noué, boucles attachées.",
+      "reviewId": "JU-af7a95e5c1c7"
     },
     {
       "kind": "photo",
@@ -1054,10 +1576,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9427.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-jobly-large-tshirt",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-769a0f98c6ad"
     },
     {
       "kind": "photo",
@@ -1065,10 +1594,17 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9550.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "gray-blazer-white-shirt",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-11dfcb479694"
     },
     {
       "kind": "photo",
@@ -1076,10 +1612,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9565.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-blazer-white-top",
+      "hairstyle": "long-black-waves",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "white-crossed-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-a502ebd39b22"
     },
     {
       "kind": "photo",
@@ -1087,10 +1629,16 @@
       "paths": [
         "assets/jia/reference-photos/IMG-20260922-WA9577.jpg"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-tshirt",
+      "hairstyle": "twin-puffs",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "Revue de référence, sans qualification du modèle.",
+      "reviewId": "JU-da65270e94eb"
     },
     {
       "kind": "photo",
@@ -1106,7 +1654,8 @@
         "gold-hoop-earrings",
         "red-tied-headband"
       ],
-      "notes": "Bras croisés, boutons dorés, bandeau rouge noué"
+      "notes": "Bras croisés, boutons dorés, bandeau rouge noué",
+      "reviewId": "JU-6ca919190e9b"
     },
     {
       "kind": "photo",
@@ -1122,7 +1671,8 @@
         "gold-hoop-earrings",
         "white-crossed-headband"
       ],
-      "notes": "Bras croisés, bandeau blanc croisé sans nœud apparent"
+      "notes": "Bras croisés, bandeau blanc croisé sans nœud apparent",
+      "reviewId": "JU-f526da573f25"
     },
     {
       "kind": "photo",
@@ -1137,7 +1687,8 @@
         "gold-rim-glasses",
         "gold-hoop-earrings"
       ],
-      "notes": "hands raised; blue JOBLY wordmark"
+      "notes": "hands raised; blue JOBLY wordmark",
+      "reviewId": "JU-ca4208679162"
     },
     {
       "kind": "photo",
@@ -1154,7 +1705,8 @@
         "neck-patterned-gold-scarf",
         "jia-gold-pin"
       ],
-      "notes": "Mains levées, veste bicolore à zip"
+      "notes": "Mains levées, veste bicolore à zip",
+      "reviewId": "JU-888f02428e81"
     },
     {
       "kind": "video",
@@ -1162,10 +1714,18 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0026.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin",
+        "tablet"
+      ],
+      "notes": "lecture tablette",
+      "reviewId": "JU-01126728801a"
     },
     {
       "kind": "video",
@@ -1173,10 +1733,16 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0228.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "index vers la droite",
+      "reviewId": "JU-2d5d0e8beaf8"
     },
     {
       "kind": "video",
@@ -1184,10 +1750,16 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0425.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "célébration, rotation hors champ frontal",
+      "reviewId": "JU-7b76a8336306"
     },
     {
       "kind": "video",
@@ -1195,10 +1767,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0427.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "sourire progressif",
+      "reviewId": "JU-f28da421cb76"
     },
     {
       "kind": "video",
@@ -1206,10 +1785,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0782.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "désaccord",
+      "reviewId": "JU-9467830e5b3a"
     },
     {
       "kind": "video",
@@ -1217,10 +1803,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0796.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "accueil",
+      "reviewId": "JU-81b0b00fa753"
     },
     {
       "kind": "video",
@@ -1228,10 +1821,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA0826.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "observation",
+      "reviewId": "JU-08cffed0b0d5"
     },
     {
       "kind": "video",
@@ -1239,10 +1839,16 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1017.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "bras levés",
+      "reviewId": "JU-2662436bd418"
     },
     {
       "kind": "video",
@@ -1250,10 +1856,18 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1066.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin",
+        "phone"
+      ],
+      "notes": "appel téléphonique",
+      "reviewId": "JU-a703969cb9b0"
     },
     {
       "kind": "video",
@@ -1261,10 +1875,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1218.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "félicitations",
+      "reviewId": "JU-7e6146646daf"
     },
     {
       "kind": "video",
@@ -1272,10 +1893,16 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1471.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "pointage et invitation",
+      "reviewId": "JU-5587605ff59b"
     },
     {
       "kind": "video",
@@ -1283,10 +1910,16 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1472.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "yellow-tank",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband"
+      ],
+      "notes": "réflexion",
+      "reviewId": "JU-8020d5e20bc0"
     },
     {
       "kind": "video",
@@ -1294,10 +1927,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1502.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "écoute",
+      "reviewId": "JU-d03c02dc9521"
     },
     {
       "kind": "video",
@@ -1305,10 +1945,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1571.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "rire",
+      "reviewId": "JU-0184dbec9a21"
     },
     {
       "kind": "video",
@@ -1316,10 +1963,18 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA1828.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "white-blazer-yellow-top",
+      "hairstyle": "high-curly-puff",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "yellow-tied-headband",
+        "jia-gold-pin",
+        "phone"
+      ],
+      "notes": "présentation du téléphone",
+      "reviewId": "JU-b5fcc331b735"
     },
     {
       "kind": "video",
@@ -1327,10 +1982,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA2406.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "sérénité",
+      "reviewId": "JU-a374b201ec12"
     },
     {
       "kind": "video",
@@ -1338,10 +2000,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA2469.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "présentation et rapprochement",
+      "reviewId": "JU-11a1afeefe96"
     },
     {
       "kind": "video",
@@ -1349,10 +2018,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA2756.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "inquiétude",
+      "reviewId": "JU-b41ce6d69c07"
     },
     {
       "kind": "video",
@@ -1360,10 +2036,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA2889.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "réflexion puis rotation",
+      "reviewId": "JU-d9a1ee7339ab"
     },
     {
       "kind": "video",
@@ -1371,10 +2054,17 @@
       "paths": [
         "assets/jia/reference-photos/VID-20260921-WA3006.mp4"
       ],
-      "reviewStatus": "PENDING_VISUAL_CLASSIFICATION",
-      "outfit": null,
-      "hairstyle": null,
-      "accessories": null
+      "reviewStatus": "VISUALLY_CLASSIFIED_REFERENCE_ONLY",
+      "outfit": "blue-blazer",
+      "hairstyle": "side-curly",
+      "accessories": [
+        "gold-rim-glasses",
+        "gold-hoop-earrings",
+        "neck-patterned-gold-scarf",
+        "jia-gold-pin"
+      ],
+      "notes": "rire et retour",
+      "reviewId": "JU-580227d7f054"
     }
   ],
   "ultraCatalog": {
@@ -1383,7 +2073,36 @@
         "id": "blue-blazer",
         "label": "Veste bleue",
         "referenceShas": [
-          "89b43d215644362131aca6e5d954a0d8dad83ef2"
+          "89b43d215644362131aca6e5d954a0d8dad83ef2",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1395,7 +2114,18 @@
         "referenceShas": [
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
           "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
-          "e4a88da016d5a01bc64d8f6005139471beefc54f"
+          "e4a88da016d5a01bc64d8f6005139471beefc54f",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "9a65403b9359704b9bd0178583771a327f6e56b3",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "888ecddb88f364f7137ae990ae984ed17df35acd",
+          "880f75e1c261d7f38c1497d46a22f8ec43549e98",
+          "19ef2ad159d1511d9cfe0c9adb64394a31049014",
+          "68f9d5433c59971e3ffa81acc790185f9ebe4c9a",
+          "003ebd4079454bd3594a0172adc1faaaf088dcb8",
+          "c8c6cda609f5bf21c1029d78d127ad2faa97f1f1",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1405,7 +2135,9 @@
         "id": "denim-jacket-white-top",
         "label": "Veste en jean et haut blanc",
         "referenceShas": [
-          "55ad4840adb06db697ef1042b5ad02c318976510"
+          "55ad4840adb06db697ef1042b5ad02c318976510",
+          "a9c2cf3e8c39c9eecc9859ce4572209157745e0c",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1415,7 +2147,8 @@
         "id": "black-leather-look-blazer-yellow-top",
         "label": "Veste noire aspect cuir et haut jaune",
         "referenceShas": [
-          "f6605597e71495678076d40537803e8557ec4db1"
+          "f6605597e71495678076d40537803e8557ec4db1",
+          "18e86843d86d6f617b9b3c2e8e0044bb900aba1b"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1425,7 +2158,8 @@
         "id": "gray-blazer",
         "label": "Veste grise",
         "referenceShas": [
-          "038cbb08866ddfa1d46d396e77cb01624214dd29"
+          "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1445,7 +2179,8 @@
         "id": "white-blazer-white-top",
         "label": "Veste blanche et haut blanc",
         "referenceShas": [
-          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4",
+          "0dc4fd70bfd6b91897af4ed0cc9857b42467498e"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1465,7 +2200,8 @@
         "id": "yellow-black-bomber",
         "label": "Blouson jaune et noir",
         "referenceShas": [
-          "888f02428e81fb1912b9a5dbce6af9cd781b4d04"
+          "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
+          "6785ffd4c9a0208b88dca2f00783a050f65f12f0"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1475,7 +2211,9 @@
         "id": "yellow-blazer-white-top",
         "label": "Veste jaune et haut blanc",
         "referenceShas": [
-          "6ca919190e9baa500b64aef407f5079b76c77019"
+          "6ca919190e9baa500b64aef407f5079b76c77019",
+          "dfa14a14fb8a45b8b3b4fb1a67c4827acabff945",
+          "a502ebd39b22f8d08ae391355dde5b7438ccf715"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1485,7 +2223,341 @@
         "id": "black-matte-blazer-yellow-top",
         "label": "Veste noire mate et haut jaune",
         "referenceShas": [
-          "f526da573f25df3925698e67eca43fa4957d80d0"
+          "f526da573f25df3925698e67eca43fa4957d80d0",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-leather-look-blazer-white-top",
+        "label": "black leather look blazer white top",
+        "referenceShas": [
+          "42a63dd66536c11227c55a5018bd6863fca2b6b3"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "navy-blazer-white-top",
+        "label": "navy blazer white top",
+        "referenceShas": [
+          "ad66627a45a2ea5b5cfb85a1b3743950c23f56da",
+          "ebb188547a8cda95175cc5004c025e910a51adb9"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-blazer-white-top",
+        "label": "blue blazer white top",
+        "referenceShas": [
+          "6319a10380601db7f63cd67f26bb8497adc2cd37",
+          "085b426666f94a23950461d0a5cf3fbc23634270",
+          "def1a0738e16876f6ab6a7a93ec601bbad555130",
+          "999b6a578cacaed85479fbb374f9b875a5db92cf",
+          "5cea82f2016abe9f303918f2a78c912cb4c20848"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-blazer-white-shirt",
+        "label": "black blazer white shirt",
+        "referenceShas": [
+          "7715e9bd706ee865cbfabbea6375868bd8e69d02",
+          "48f695e85f18cedb381a5beea88a9303a7b86920"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-textured-collar",
+        "label": "white textured collar",
+        "referenceShas": [
+          "e6b7fe4516d1e52f5e5d22966c775dcc64c6c04d"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-blazer-white-top",
+        "label": "gray blazer white top",
+        "referenceShas": [
+          "ad9535bd0ecd1faeffd7a6ee775fe1106d4776e8"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-blazer-vest-yellow-top",
+        "label": "gray blazer vest yellow top",
+        "referenceShas": [
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-blazer-white-top",
+        "label": "black blazer white top",
+        "referenceShas": [
+          "8caabf0d7dc79bfb8531b7fe8b703f640ea38abc",
+          "e70a44a5ad26b5b1ad303b0f60543bba2b44216e",
+          "fea9edc88759bb656f8eedca23cd665f73870595",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "a1b07357a57138a1ba71cfde59a02e9d3a605588",
+          "348e723f5605ef9aa082c7694dc59580763cf543"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-tank",
+        "label": "yellow tank",
+        "referenceShas": [
+          "051508ca1dd6bf493adf507bc09171db880f83a4",
+          "2d5d0e8beaf8dacee13f166d7ad8a4c075dd9edc",
+          "7b76a8336306145efe54fa6cebc362a7a1dfb934",
+          "2662436bd418b618123a5704cdd109d8ca101566",
+          "5587605ff59b01e790f690315cb7c0bddcfe96ab",
+          "8020d5e20bc094ea5793257627ba2bbe3308e411"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "navy-blazer-yellow-top",
+        "label": "navy blazer yellow top",
+        "referenceShas": [
+          "e8ba46e3c3f172be0eab79150ce4ca5fa931e00d",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-jobly-hoodie",
+        "label": "yellow jobly hoodie",
+        "referenceShas": [
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-bomber-white-top",
+        "label": "yellow bomber white top",
+        "referenceShas": [
+          "8b2aeaba165adc5ab12ff3436cfc0d062fa6781c",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "a8538c026fb10259fbb2514830a75fb923a8541a"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-hoodie",
+        "label": "gray hoodie",
+        "referenceShas": [
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab",
+          "471637f0eb15f9eb26e74f04b32f61daf83c8160"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "denim-jacket-yellow-top",
+        "label": "denim jacket yellow top",
+        "referenceShas": [
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-jobly-bomber-yellow-top",
+        "label": "black jobly bomber yellow top",
+        "referenceShas": [
+          "67cfb4f64f01bda72bd33cf0fa2e6c878dd0eb55"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-blazer",
+        "label": "black blazer",
+        "referenceShas": [
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-blazer-yellow-top",
+        "label": "gray blazer yellow top",
+        "referenceShas": [
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-double-breasted-white-top",
+        "label": "blue double breasted white top",
+        "referenceShas": [
+          "83ce4d4075afae9b6541d46449fec5cd4dbcd91a"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-jia-tshirt",
+        "label": "white jia tshirt",
+        "referenceShas": [
+          "185a66624219ec928b364232e56f7c9710b3e6e4"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-yellow-print-blazer-a",
+        "label": "blue yellow print blazer a",
+        "referenceShas": [
+          "2d2d12dc244ea57394a71560451d9903df1a5c86"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-blazer-black-top",
+        "label": "yellow blazer black top",
+        "referenceShas": [
+          "e6fbbc537e6a06d2c0438f4b32bfccba458cf66a"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-jia-tshirt",
+        "label": "blue jia tshirt",
+        "referenceShas": [
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-blazer-black-top",
+        "label": "white blazer black top",
+        "referenceShas": [
+          "fc938cee1399b916a1cc8b82589b2ab863fd620e"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-yellow-print-dress",
+        "label": "blue yellow print dress",
+        "referenceShas": [
+          "b486486cb6e4b2fec38d241a49f47f8a72328fd1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-yellow-print-blazer-b",
+        "label": "blue yellow print blazer b",
+        "referenceShas": [
+          "acd2e4fe95b676080c7beea1272b7be6681f01b3"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-blazer-black-shirt",
+        "label": "black blazer black shirt",
+        "referenceShas": [
+          "a0a4df91bb8606ada4b65e01916847e827c19b08"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-yellow-print-blazer-c",
+        "label": "blue yellow print blazer c",
+        "referenceShas": [
+          "f6f0d570c573080e8d2061ef6a50bcffdc846d44"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-hoodie",
+        "label": "blue hoodie",
+        "referenceShas": [
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-jobly-large-tshirt",
+        "label": "white jobly large tshirt",
+        "referenceShas": [
+          "769a0f98c6ada83113a29667999ed8555fbe9f68"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-blazer-white-shirt",
+        "label": "gray blazer white shirt",
+        "referenceShas": [
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "white-tshirt",
+        "label": "white tshirt",
+        "referenceShas": [
+          "da65270e94eb18097c25b789d101b84ea2261b0e"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1500,7 +2572,42 @@
           "89b43d215644362131aca6e5d954a0d8dad83ef2",
           "c34c02da5e50d927da991e9f2c87f8a76df04898",
           "ca42086791626c78ab036c35717267947ab663fb",
-          "888f02428e81fb1912b9a5dbce6af9cd781b4d04"
+          "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "7715e9bd706ee865cbfabbea6375868bd8e69d02",
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "6785ffd4c9a0208b88dca2f00783a050f65f12f0",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559",
+          "b486486cb6e4b2fec38d241a49f47f8a72328fd1",
+          "48f695e85f18cedb381a5beea88a9303a7b86920",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1512,7 +2619,32 @@
         "referenceShas": [
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
           "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
-          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774",
+          "051508ca1dd6bf493adf507bc09171db880f83a4",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab",
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06",
+          "67cfb4f64f01bda72bd33cf0fa2e6c878dd0eb55",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "2d2d12dc244ea57394a71560451d9903df1a5c86",
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "003ebd4079454bd3594a0172adc1faaaf088dcb8",
+          "c8c6cda609f5bf21c1029d78d127ad2faa97f1f1",
+          "fc938cee1399b916a1cc8b82589b2ab863fd620e",
+          "acd2e4fe95b676080c7beea1272b7be6681f01b3",
+          "a0a4df91bb8606ada4b65e01916847e827c19b08",
+          "f6f0d570c573080e8d2061ef6a50bcffdc846d44",
+          "769a0f98c6ada83113a29667999ed8555fbe9f68",
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897",
+          "2d5d0e8beaf8dacee13f166d7ad8a4c075dd9edc",
+          "7b76a8336306145efe54fa6cebc362a7a1dfb934",
+          "2662436bd418b618123a5704cdd109d8ca101566",
+          "5587605ff59b01e790f690315cb7c0bddcfe96ab",
+          "8020d5e20bc094ea5793257627ba2bbe3308e411",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1533,7 +2665,10 @@
         "label": "Carré ondulé, raie latérale",
         "referenceShas": [
           "f6605597e71495678076d40537803e8557ec4db1",
-          "e4a88da016d5a01bc64d8f6005139471beefc54f"
+          "e4a88da016d5a01bc64d8f6005139471beefc54f",
+          "6319a10380601db7f63cd67f26bb8497adc2cd37",
+          "ad9535bd0ecd1faeffd7a6ee775fe1106d4776e8",
+          "e70a44a5ad26b5b1ad303b0f60543bba2b44216e"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1543,7 +2678,9 @@
         "id": "loose-voluminous-curly",
         "label": "Boucles libres volumineuses",
         "referenceShas": [
-          "038cbb08866ddfa1d46d396e77cb01624214dd29"
+          "038cbb08866ddfa1d46d396e77cb01624214dd29",
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1553,7 +2690,10 @@
         "id": "long-blond-braids",
         "label": "Longues tresses blondes",
         "referenceShas": [
-          "6ca919190e9baa500b64aef407f5079b76c77019"
+          "6ca919190e9baa500b64aef407f5079b76c77019",
+          "a9c2cf3e8c39c9eecc9859ce4572209157745e0c",
+          "e6fbbc537e6a06d2c0438f4b32bfccba458cf66a",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1563,7 +2703,186 @@
         "id": "copper-curly-bob",
         "label": "Carré bouclé cuivré",
         "referenceShas": [
-          "f526da573f25df3925698e67eca43fa4957d80d0"
+          "f526da573f25df3925698e67eca43fa4957d80d0",
+          "999b6a578cacaed85479fbb374f9b875a5db92cf"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "copper-low-bun",
+        "label": "copper low bun",
+        "referenceShas": [
+          "dfa14a14fb8a45b8b3b4fb1a67c4827acabff945",
+          "42a63dd66536c11227c55a5018bd6863fca2b6b3",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "8caabf0d7dc79bfb8531b7fe8b703f640ea38abc",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "copper-long-waves",
+        "label": "copper long waves",
+        "referenceShas": [
+          "ad66627a45a2ea5b5cfb85a1b3743950c23f56da",
+          "0dc4fd70bfd6b91897af4ed0cc9857b42467498e",
+          "8b2aeaba165adc5ab12ff3436cfc0d062fa6781c",
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "long-black-waves",
+        "label": "long black waves",
+        "referenceShas": [
+          "9a65403b9359704b9bd0178583771a327f6e56b3",
+          "a502ebd39b22f8d08ae391355dde5b7438ccf715"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "short-tipped-curls",
+        "label": "short tipped curls",
+        "referenceShas": [
+          "e6b7fe4516d1e52f5e5d22966c775dcc64c6c04d"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blond-curly-puff",
+        "label": "blond curly puff",
+        "referenceShas": [
+          "888ecddb88f364f7137ae990ae984ed17df35acd"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "low-sleek-bun",
+        "label": "low sleek bun",
+        "referenceShas": [
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423",
+          "e8ba46e3c3f172be0eab79150ce4ca5fa931e00d"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "copper-braids",
+        "label": "copper braids",
+        "referenceShas": [
+          "085b426666f94a23950461d0a5cf3fbc23634270",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc",
+          "348e723f5605ef9aa082c7694dc59580763cf543"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "long-straight",
+        "label": "long straight",
+        "referenceShas": [
+          "def1a0738e16876f6ab6a7a93ec601bbad555130",
+          "ebb188547a8cda95175cc5004c025e910a51adb9",
+          "a8538c026fb10259fbb2514830a75fb923a8541a",
+          "18e86843d86d6f617b9b3c2e8e0044bb900aba1b"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "copper-curly-bun",
+        "label": "copper curly bun",
+        "referenceShas": [
+          "880f75e1c261d7f38c1497d46a22f8ec43549e98",
+          "a1b07357a57138a1ba71cfde59a02e9d3a605588"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "twin-copper-braids",
+        "label": "twin copper braids",
+        "referenceShas": [
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "short-curly",
+        "label": "short curly",
+        "referenceShas": [
+          "fea9edc88759bb656f8eedca23cd665f73870595"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blond-ponytail",
+        "label": "blond ponytail",
+        "referenceShas": [
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-blond-braids",
+        "label": "black blond braids",
+        "referenceShas": [
+          "83ce4d4075afae9b6541d46449fec5cd4dbcd91a",
+          "68f9d5433c59971e3ffa81acc790185f9ebe4c9a"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "long-black-braids",
+        "label": "long black braids",
+        "referenceShas": [
+          "19ef2ad159d1511d9cfe0c9adb64394a31049014",
+          "5cea82f2016abe9f303918f2a78c912cb4c20848"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "twin-puffs",
+        "label": "twin puffs",
+        "referenceShas": [
+          "185a66624219ec928b364232e56f7c9710b3e6e4",
+          "da65270e94eb18097c25b789d101b84ea2261b0e"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-black-braids",
+        "label": "blue black braids",
+        "referenceShas": [
+          "471637f0eb15f9eb26e74f04b32f61daf83c8160"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1587,7 +2906,110 @@
           "ca42086791626c78ab036c35717267947ab663fb",
           "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
           "6ca919190e9baa500b64aef407f5079b76c77019",
-          "f526da573f25df3925698e67eca43fa4957d80d0"
+          "f526da573f25df3925698e67eca43fa4957d80d0",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "dfa14a14fb8a45b8b3b4fb1a67c4827acabff945",
+          "42a63dd66536c11227c55a5018bd6863fca2b6b3",
+          "ad66627a45a2ea5b5cfb85a1b3743950c23f56da",
+          "0dc4fd70bfd6b91897af4ed0cc9857b42467498e",
+          "9a65403b9359704b9bd0178583771a327f6e56b3",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "6319a10380601db7f63cd67f26bb8497adc2cd37",
+          "7715e9bd706ee865cbfabbea6375868bd8e69d02",
+          "e6b7fe4516d1e52f5e5d22966c775dcc64c6c04d",
+          "ad9535bd0ecd1faeffd7a6ee775fe1106d4776e8",
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774",
+          "888ecddb88f364f7137ae990ae984ed17df35acd",
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423",
+          "085b426666f94a23950461d0a5cf3fbc23634270",
+          "8caabf0d7dc79bfb8531b7fe8b703f640ea38abc",
+          "051508ca1dd6bf493adf507bc09171db880f83a4",
+          "def1a0738e16876f6ab6a7a93ec601bbad555130",
+          "e8ba46e3c3f172be0eab79150ce4ca5fa931e00d",
+          "ebb188547a8cda95175cc5004c025e910a51adb9",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab",
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06",
+          "999b6a578cacaed85479fbb374f9b875a5db92cf",
+          "e70a44a5ad26b5b1ad303b0f60543bba2b44216e",
+          "880f75e1c261d7f38c1497d46a22f8ec43549e98",
+          "8b2aeaba165adc5ab12ff3436cfc0d062fa6781c",
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab",
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7",
+          "a9c2cf3e8c39c9eecc9859ce4572209157745e0c",
+          "fea9edc88759bb656f8eedca23cd665f73870595",
+          "67cfb4f64f01bda72bd33cf0fa2e6c878dd0eb55",
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be",
+          "83ce4d4075afae9b6541d46449fec5cd4dbcd91a",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "19ef2ad159d1511d9cfe0c9adb64394a31049014",
+          "6785ffd4c9a0208b88dca2f00783a050f65f12f0",
+          "185a66624219ec928b364232e56f7c9710b3e6e4",
+          "2d2d12dc244ea57394a71560451d9903df1a5c86",
+          "a8538c026fb10259fbb2514830a75fb923a8541a",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc",
+          "e6fbbc537e6a06d2c0438f4b32bfccba458cf66a",
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "a1b07357a57138a1ba71cfde59a02e9d3a605588",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559",
+          "5cea82f2016abe9f303918f2a78c912cb4c20848",
+          "471637f0eb15f9eb26e74f04b32f61daf83c8160",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5",
+          "68f9d5433c59971e3ffa81acc790185f9ebe4c9a",
+          "003ebd4079454bd3594a0172adc1faaaf088dcb8",
+          "c8c6cda609f5bf21c1029d78d127ad2faa97f1f1",
+          "18e86843d86d6f617b9b3c2e8e0044bb900aba1b",
+          "fc938cee1399b916a1cc8b82589b2ab863fd620e",
+          "b486486cb6e4b2fec38d241a49f47f8a72328fd1",
+          "348e723f5605ef9aa082c7694dc59580763cf543",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d",
+          "acd2e4fe95b676080c7beea1272b7be6681f01b3",
+          "a0a4df91bb8606ada4b65e01916847e827c19b08",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850",
+          "48f695e85f18cedb381a5beea88a9303a7b86920",
+          "f6f0d570c573080e8d2061ef6a50bcffdc846d44",
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd",
+          "769a0f98c6ada83113a29667999ed8555fbe9f68",
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897",
+          "a502ebd39b22f8d08ae391355dde5b7438ccf715",
+          "da65270e94eb18097c25b789d101b84ea2261b0e",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "2d5d0e8beaf8dacee13f166d7ad8a4c075dd9edc",
+          "7b76a8336306145efe54fa6cebc362a7a1dfb934",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "2662436bd418b618123a5704cdd109d8ca101566",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "5587605ff59b01e790f690315cb7c0bddcfe96ab",
+          "8020d5e20bc094ea5793257627ba2bbe3308e411",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1609,7 +3031,110 @@
           "ca42086791626c78ab036c35717267947ab663fb",
           "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
           "6ca919190e9baa500b64aef407f5079b76c77019",
-          "f526da573f25df3925698e67eca43fa4957d80d0"
+          "f526da573f25df3925698e67eca43fa4957d80d0",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "dfa14a14fb8a45b8b3b4fb1a67c4827acabff945",
+          "42a63dd66536c11227c55a5018bd6863fca2b6b3",
+          "ad66627a45a2ea5b5cfb85a1b3743950c23f56da",
+          "0dc4fd70bfd6b91897af4ed0cc9857b42467498e",
+          "9a65403b9359704b9bd0178583771a327f6e56b3",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "6319a10380601db7f63cd67f26bb8497adc2cd37",
+          "7715e9bd706ee865cbfabbea6375868bd8e69d02",
+          "e6b7fe4516d1e52f5e5d22966c775dcc64c6c04d",
+          "ad9535bd0ecd1faeffd7a6ee775fe1106d4776e8",
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774",
+          "888ecddb88f364f7137ae990ae984ed17df35acd",
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423",
+          "085b426666f94a23950461d0a5cf3fbc23634270",
+          "8caabf0d7dc79bfb8531b7fe8b703f640ea38abc",
+          "051508ca1dd6bf493adf507bc09171db880f83a4",
+          "def1a0738e16876f6ab6a7a93ec601bbad555130",
+          "e8ba46e3c3f172be0eab79150ce4ca5fa931e00d",
+          "ebb188547a8cda95175cc5004c025e910a51adb9",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab",
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06",
+          "999b6a578cacaed85479fbb374f9b875a5db92cf",
+          "e70a44a5ad26b5b1ad303b0f60543bba2b44216e",
+          "880f75e1c261d7f38c1497d46a22f8ec43549e98",
+          "8b2aeaba165adc5ab12ff3436cfc0d062fa6781c",
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab",
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7",
+          "a9c2cf3e8c39c9eecc9859ce4572209157745e0c",
+          "fea9edc88759bb656f8eedca23cd665f73870595",
+          "67cfb4f64f01bda72bd33cf0fa2e6c878dd0eb55",
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be",
+          "83ce4d4075afae9b6541d46449fec5cd4dbcd91a",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "19ef2ad159d1511d9cfe0c9adb64394a31049014",
+          "6785ffd4c9a0208b88dca2f00783a050f65f12f0",
+          "185a66624219ec928b364232e56f7c9710b3e6e4",
+          "2d2d12dc244ea57394a71560451d9903df1a5c86",
+          "a8538c026fb10259fbb2514830a75fb923a8541a",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc",
+          "e6fbbc537e6a06d2c0438f4b32bfccba458cf66a",
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "a1b07357a57138a1ba71cfde59a02e9d3a605588",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559",
+          "5cea82f2016abe9f303918f2a78c912cb4c20848",
+          "471637f0eb15f9eb26e74f04b32f61daf83c8160",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5",
+          "68f9d5433c59971e3ffa81acc790185f9ebe4c9a",
+          "003ebd4079454bd3594a0172adc1faaaf088dcb8",
+          "c8c6cda609f5bf21c1029d78d127ad2faa97f1f1",
+          "18e86843d86d6f617b9b3c2e8e0044bb900aba1b",
+          "fc938cee1399b916a1cc8b82589b2ab863fd620e",
+          "b486486cb6e4b2fec38d241a49f47f8a72328fd1",
+          "348e723f5605ef9aa082c7694dc59580763cf543",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d",
+          "acd2e4fe95b676080c7beea1272b7be6681f01b3",
+          "a0a4df91bb8606ada4b65e01916847e827c19b08",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850",
+          "48f695e85f18cedb381a5beea88a9303a7b86920",
+          "f6f0d570c573080e8d2061ef6a50bcffdc846d44",
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd",
+          "769a0f98c6ada83113a29667999ed8555fbe9f68",
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897",
+          "a502ebd39b22f8d08ae391355dde5b7438ccf715",
+          "da65270e94eb18097c25b789d101b84ea2261b0e",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "2d5d0e8beaf8dacee13f166d7ad8a4c075dd9edc",
+          "7b76a8336306145efe54fa6cebc362a7a1dfb934",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "2662436bd418b618123a5704cdd109d8ca101566",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "5587605ff59b01e790f690315cb7c0bddcfe96ab",
+          "8020d5e20bc094ea5793257627ba2bbe3308e411",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1620,7 +3145,40 @@
         "label": "Foulard de cou doré à motifs",
         "referenceShas": [
           "89b43d215644362131aca6e5d954a0d8dad83ef2",
-          "888f02428e81fb1912b9a5dbce6af9cd781b4d04"
+          "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423",
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559",
+          "b486486cb6e4b2fec38d241a49f47f8a72328fd1",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1636,7 +3194,66 @@
           "55ad4840adb06db697ef1042b5ad02c318976510",
           "038cbb08866ddfa1d46d396e77cb01624214dd29",
           "c34c02da5e50d927da991e9f2c87f8a76df04898",
-          "888f02428e81fb1912b9a5dbce6af9cd781b4d04"
+          "888f02428e81fb1912b9a5dbce6af9cd781b4d04",
+          "d7bbbffe1ea8034ffa9a7cbb465bb073b5d5ba28",
+          "4bdecffd108a4456c46c0fe4e0b3982aed9f1b08",
+          "97a710a4311af7c14644d3fbce0fb313f4ea4744",
+          "82258afcc3dadfb402105a77dd86592c609b06f4",
+          "ecf36a1d79719d59de2d9449638c81094e344d8f",
+          "42f09229a936800c4021a01dab66cd2aaae161c1",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "f5dd9c8deb5bb9c4b4d2be1258c2996ce05ff733",
+          "e0a72efd4f7893e4696699407440120365dbfff6",
+          "4ea6ec2a8420dc7df989284de3bb5ad7c1f90e8f",
+          "1f3460290d63dc3dd5cc7443f114e2a55c1171d0",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "8c300fbc67a594e6d9d42d2f0ba533f4ab20f1bd",
+          "f835e86299d486346830567fc7b5b5ff4be9a257",
+          "cf495557baec0ce4542de3a148edac4853fc2666",
+          "0fa428367b6dc80155d6cfb27b00d6099efecb72",
+          "b94c4d9056c3f8e36967cae0b7bf905bd3cac3d0",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "6319a10380601db7f63cd67f26bb8497adc2cd37",
+          "7715e9bd706ee865cbfabbea6375868bd8e69d02",
+          "e6b7fe4516d1e52f5e5d22966c775dcc64c6c04d",
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774",
+          "ce5fdefdb7f009dc5dc57151fef30a51bcc05423",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab",
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06",
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7",
+          "9929bc09a4d14d445b864132e20a1130075c9241",
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "6785ffd4c9a0208b88dca2f00783a050f65f12f0",
+          "185a66624219ec928b364232e56f7c9710b3e6e4",
+          "a8538c026fb10259fbb2514830a75fb923a8541a",
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "d4b76130b2c7beee0caec5fad6b714ddd4d2a559",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5",
+          "18e86843d86d6f617b9b3c2e8e0044bb900aba1b",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d",
+          "a0a4df91bb8606ada4b65e01916847e827c19b08",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850",
+          "48f695e85f18cedb381a5beea88a9303a7b86920",
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd",
+          "769a0f98c6ada83113a29667999ed8555fbe9f68",
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897",
+          "01126728801ac395c209c0eeab002689c6ebb418",
+          "f28da421cb7632fbf045968b7b08876133a65edd",
+          "9467830e5b3a559dfc326a42f866c06675417eb9",
+          "81b0b00fa753101e64ddf5f5e1219cde58d46dbc",
+          "08cffed0b0d5241ef9dcf32b9e57991f0c7b651c",
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "7e6146646daf54065e0b79f20f43dc6afdd79f0e",
+          "d03c02dc9521605e0fee829f137d6ee5dda7a9c6",
+          "0184dbec9a21e14591b12b07fd3e039261c74d1a",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504",
+          "a374b201ec12000812ccd18af0b8e11675b182e8",
+          "11a1afeefe9657907b32e1b3ecfdd3ceb83e6f07",
+          "b41ce6d69c072af69bfabdc0fec1df124b4d2c93",
+          "d9a1ee7339abb52497c20b9a2cfb25ea1c924d3e",
+          "580227d7f054658553b092af8a1a548eb4c8d69d"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1648,7 +3265,46 @@
         "referenceShas": [
           "dd17b20befc44e9eb401398ecb2f3ddbdae4ba25",
           "4121dd1e8645354a6be0e9bc56e99f3ab184def1",
-          "f6605597e71495678076d40537803e8557ec4db1"
+          "f6605597e71495678076d40537803e8557ec4db1",
+          "5afb67a573fbb4e9db666f25fa600dbcf089b2d5",
+          "acf0c8a8ccdcc1406e5ab9a63481b489091ea166",
+          "dfa14a14fb8a45b8b3b4fb1a67c4827acabff945",
+          "42a63dd66536c11227c55a5018bd6863fca2b6b3",
+          "a84322903f2daa5af94edad714453fc43bb7f032",
+          "ad9535bd0ecd1faeffd7a6ee775fe1106d4776e8",
+          "171c8f494e6b9c3b4030b0bf2fcffd54b673f774",
+          "888ecddb88f364f7137ae990ae984ed17df35acd",
+          "051508ca1dd6bf493adf507bc09171db880f83a4",
+          "e8ba46e3c3f172be0eab79150ce4ca5fa931e00d",
+          "497fb47864ac11e4b3d56dcc83147c74b0cba4ab",
+          "7a88f06e815ba47a6b83d9816d784403e0de3b06",
+          "e70a44a5ad26b5b1ad303b0f60543bba2b44216e",
+          "8b2aeaba165adc5ab12ff3436cfc0d062fa6781c",
+          "a9c2cf3e8c39c9eecc9859ce4572209157745e0c",
+          "67cfb4f64f01bda72bd33cf0fa2e6c878dd0eb55",
+          "0b175ff16b26a738d9b3f624c9661eba1d06e469",
+          "185a66624219ec928b364232e56f7c9710b3e6e4",
+          "2d2d12dc244ea57394a71560451d9903df1a5c86",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc",
+          "2dab564cd03ffe064c9ca6e5b2eac66c3713271a",
+          "6c711a18ac4ecb2fdf985df8083d2e155480e9e2",
+          "471637f0eb15f9eb26e74f04b32f61daf83c8160",
+          "b2f1529f764aa6d5666169a8776d8051192b8df5",
+          "68f9d5433c59971e3ffa81acc790185f9ebe4c9a",
+          "003ebd4079454bd3594a0172adc1faaaf088dcb8",
+          "a4fe434c6f1abbf07eb7e92da7316a7bcd75ea3d",
+          "acd2e4fe95b676080c7beea1272b7be6681f01b3",
+          "a0a4df91bb8606ada4b65e01916847e827c19b08",
+          "f6f0d570c573080e8d2061ef6a50bcffdc846d44",
+          "769a0f98c6ada83113a29667999ed8555fbe9f68",
+          "11dfcb4796940f5a6c33db48493ab7e2cf748897",
+          "da65270e94eb18097c25b789d101b84ea2261b0e",
+          "2d5d0e8beaf8dacee13f166d7ad8a4c075dd9edc",
+          "7b76a8336306145efe54fa6cebc362a7a1dfb934",
+          "2662436bd418b618123a5704cdd109d8ca101566",
+          "5587605ff59b01e790f690315cb7c0bddcfe96ab",
+          "8020d5e20bc094ea5793257627ba2bbe3308e411",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1658,7 +3314,10 @@
         "id": "gold-braid-cuffs",
         "label": "Bijoux dorés cylindriques pour tresses",
         "referenceShas": [
-          "55ad4840adb06db697ef1042b5ad02c318976510"
+          "55ad4840adb06db697ef1042b5ad02c318976510",
+          "085b426666f94a23950461d0a5cf3fbc23634270",
+          "ce7cae2e80e28b87ba922484504f1c26a3ec1cfc",
+          "348e723f5605ef9aa082c7694dc59580763cf543"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1678,7 +3337,8 @@
         "id": "geometric-yellow-green-black-headband",
         "label": "Bandeau à motifs géométriques jaune, vert et noir",
         "referenceShas": [
-          "e4a88da016d5a01bc64d8f6005139471beefc54f"
+          "e4a88da016d5a01bc64d8f6005139471beefc54f",
+          "9a65403b9359704b9bd0178583771a327f6e56b3"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1688,7 +3348,8 @@
         "id": "white-tied-headband",
         "label": "Bandeau blanc noué",
         "referenceShas": [
-          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4"
+          "af7a95e5c1c7e15b7f2d2eec92e14c03d55f60d4",
+          "fc938cee1399b916a1cc8b82589b2ab863fd620e"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1698,7 +3359,8 @@
         "id": "red-tied-headband",
         "label": "Bandeau rouge noué",
         "referenceShas": [
-          "6ca919190e9baa500b64aef407f5079b76c77019"
+          "6ca919190e9baa500b64aef407f5079b76c77019",
+          "5cea82f2016abe9f303918f2a78c912cb4c20848"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1708,7 +3370,157 @@
         "id": "white-crossed-headband",
         "label": "Bandeau blanc croisé",
         "referenceShas": [
-          "f526da573f25df3925698e67eca43fa4957d80d0"
+          "f526da573f25df3925698e67eca43fa4957d80d0",
+          "fea9edc88759bb656f8eedca23cd665f73870595",
+          "a502ebd39b22f8d08ae391355dde5b7438ccf715"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-headband",
+        "label": "black headband",
+        "referenceShas": [
+          "0dc4fd70bfd6b91897af4ed0cc9857b42467498e",
+          "8caabf0d7dc79bfb8531b7fe8b703f640ea38abc",
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab",
+          "19ef2ad159d1511d9cfe0c9adb64394a31049014",
+          "a1b07357a57138a1ba71cfde59a02e9d3a605588"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-bucket-hat",
+        "label": "yellow bucket hat",
+        "referenceShas": [
+          "6319a10380601db7f63cd67f26bb8497adc2cd37"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "red-jia-cap",
+        "label": "red jia cap",
+        "referenceShas": [
+          "085b426666f94a23950461d0a5cf3fbc23634270"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "blue-headband",
+        "label": "blue headband",
+        "referenceShas": [
+          "def1a0738e16876f6ab6a7a93ec601bbad555130",
+          "ebb188547a8cda95175cc5004c025e910a51adb9"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-headband",
+        "label": "yellow headband",
+        "referenceShas": [
+          "999b6a578cacaed85479fbb374f9b875a5db92cf",
+          "1faa7f64eec0a55651a54b0364105fb88d3db850"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "red-crossed-headband",
+        "label": "red crossed headband",
+        "referenceShas": [
+          "880f75e1c261d7f38c1497d46a22f8ec43549e98",
+          "e6fbbc537e6a06d2c0438f4b32bfccba458cf66a"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "wood-tone-beads",
+        "label": "wood tone beads",
+        "referenceShas": [
+          "a3dfbb499fee3b8b8b736e6558c9fa06a90fb8ab"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-black-print-headband",
+        "label": "yellow black print headband",
+        "referenceShas": [
+          "4ca2f75f369a117ab3d125626cfeb0333c062df7"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "yellow-jia-cap",
+        "label": "yellow jia cap",
+        "referenceShas": [
+          "a69bb1faf86315b62335b08b553a2745a8ecc0be"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "black-gold-print-headband",
+        "label": "black gold print headband",
+        "referenceShas": [
+          "c8c6cda609f5bf21c1029d78d127ad2faa97f1f1"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gray-crossed-headband",
+        "label": "gray crossed headband",
+        "referenceShas": [
+          "348e723f5605ef9aa082c7694dc59580763cf543"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "gold-pattern-bucket-hat",
+        "label": "gold pattern bucket hat",
+        "referenceShas": [
+          "496e6b19f518efbba7197a1651fc75abf2ab75bd"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "tablet",
+        "label": "tablet",
+        "referenceShas": [
+          "01126728801ac395c209c0eeab002689c6ebb418"
+        ],
+        "status": "REFERENCE_ONLY",
+        "asset": null,
+        "qualification": null
+      },
+      {
+        "id": "phone",
+        "label": "phone",
+        "referenceShas": [
+          "a703969cb9b01a5113834ae364ca7724674481b4",
+          "b5fcc331b735c7b49f5007521df54d1ae0130504"
         ],
         "status": "REFERENCE_ONLY",
         "asset": null,
@@ -1716,7 +3528,7 @@
       }
     ],
     "approvedCombinations": [],
-    "status": "BLOCKED_PENDING_VISUAL_CLASSIFICATION_AND_ASSET_QUALIFICATION",
+    "status": "BLOCKED_PENDING_ASSET_QUALIFICATION",
     "observedCombinations": [
       {
         "outfit": "blue-blazer",
@@ -1841,10 +3653,708 @@
           "jia-gold-pin"
         ],
         "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-blazer-white-top",
+        "hairstyle": "copper-low-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-leather-look-blazer-white-top",
+        "hairstyle": "copper-low-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "navy-blazer-white-top",
+        "hairstyle": "copper-long-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-white-top",
+        "hairstyle": "copper-long-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "long-black-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "geometric-yellow-green-black-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "copper-low-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer-white-top",
+        "hairstyle": "side-wavy-bob",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-bucket-hat",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-shirt",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-textured-collar",
+        "hairstyle": "short-tipped-curls",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer-white-top",
+        "hairstyle": "side-wavy-bob",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer-vest-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "blond-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer",
+        "hairstyle": "low-sleek-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer-white-top",
+        "hairstyle": "copper-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "red-jia-cap",
+          "gold-braid-cuffs"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "copper-low-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-tank",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer-white-top",
+        "hairstyle": "long-straight",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "blue-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "navy-blazer-yellow-top",
+        "hairstyle": "low-sleek-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "navy-blazer-white-top",
+        "hairstyle": "long-straight",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "blue-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "navy-blazer-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-jobly-hoodie",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer-white-top",
+        "hairstyle": "copper-curly-bob",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "side-wavy-bob",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "copper-curly-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "red-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-bomber-white-top",
+        "hairstyle": "copper-long-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-hoodie",
+        "hairstyle": "twin-copper-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-headband",
+          "wood-tone-beads"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "denim-jacket-yellow-top",
+        "hairstyle": "loose-voluminous-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-black-print-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "denim-jacket-white-top",
+        "hairstyle": "long-blond-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "short-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "white-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-jobly-bomber-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer-yellow-top",
+        "hairstyle": "blond-ponytail",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-jia-cap",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-double-breasted-white-top",
+        "hairstyle": "black-blond-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-bomber-white-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "long-black-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-black-bomber",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-jia-tshirt",
+        "hairstyle": "twin-puffs",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-yellow-print-blazer-a",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-bomber-white-top",
+        "hairstyle": "long-straight",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "denim-jacket-white-top",
+        "hairstyle": "copper-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "gold-braid-cuffs"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-blazer-black-top",
+        "hairstyle": "long-blond-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "red-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-jia-tshirt",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "copper-curly-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer-white-top",
+        "hairstyle": "long-black-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "red-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-hoodie",
+        "hairstyle": "blue-black-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "denim-jacket-yellow-top",
+        "hairstyle": "long-blond-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "black-blond-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "black-gold-print-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-leather-look-blazer-yellow-top",
+        "hairstyle": "long-straight",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-black-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "white-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-yellow-print-dress",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-white-top",
+        "hairstyle": "copper-braids",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "gray-crossed-headband",
+          "gold-braid-cuffs"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-matte-blazer-yellow-top",
+        "hairstyle": "copper-low-bun",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-yellow-print-blazer-b",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "black-blazer-black-shirt",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-jia-tshirt",
+        "hairstyle": "loose-voluminous-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-yellow-print-blazer-c",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-hoodie",
+        "hairstyle": "copper-long-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "gold-pattern-bucket-hat",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-jobly-large-tshirt",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "gray-blazer-white-shirt",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "yellow-blazer-white-top",
+        "hairstyle": "long-black-waves",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "white-crossed-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-tshirt",
+        "hairstyle": "twin-puffs",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf",
+          "jia-gold-pin",
+          "tablet"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "blue-blazer",
+        "hairstyle": "side-curly",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "neck-patterned-gold-scarf",
+          "jia-gold-pin",
+          "phone"
+        ],
+        "status": "REFERENCE_ONLY"
+      },
+      {
+        "outfit": "white-blazer-yellow-top",
+        "hairstyle": "high-curly-puff",
+        "accessories": [
+          "gold-rim-glasses",
+          "gold-hoop-earrings",
+          "yellow-tied-headband",
+          "jia-gold-pin",
+          "phone"
+        ],
+        "status": "REFERENCE_ONLY"
       }
     ]
   },
-  "reviewScope": "13 photos pleine résolution classifiées directement; catégories descriptives visibles, pas de comparaison biométrique; aucune qualification 3D.",
+  "reviewScope": "28 décembre 2026. Contrôle des 117 blobs Git, 96 photos distinctes, 20 clips sans son échantillonnés aux images 2, 30, 60, 90 et 120. Désignations descriptives des éléments visibles. Aucun jugement biométrique ou d’autorisation déduit de ces observations.",
   "releaseCoverageRequirement": {
     "allUniqueReferencesReviewed": true,
     "allObservedDistinctVariantsMustBeUsed": true,
@@ -1853,5 +4363,6 @@
     "cartesianProductRequired": false,
     "coverageStatus": "BLOCKED",
     "note": "Owner mandate: every authentic distinct garment, hairstyle and accessory must occur in at least one qualified rotating look; every observed combination must be covered, or a documented incompatibility explicitly accepted by owner. Never bypass identity, rig, rights or visual qualification."
-  }
+  },
+  "visualReviewMethod": "28 décembre 2026. Contrôle des 117 blobs Git, 96 photos distinctes, 20 clips sans son échantillonnés aux images 2, 30, 60, 90 et 120. Désignations descriptives des éléments visibles. Aucun jugement biométrique ou d’autorisation déduit de ces observations."
 }

@@ -1,0 +1,42 @@
+name: Jobly · collecte et droit de diffusion
+on:
+  push:
+    branches: [qa/jobly-jia-ultra-26f2]
+    paths: ['.github/workflows/jobly-eligibility.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Contrats isolés
+        run: |
+          node --experimental-strip-types --test scripts/jobly-photo-source.test.mjs scripts/jobly-recapture.test.mjs scripts/jobly-harvest-plan.test.mjs scripts/jobly-harvest-ledger.test.mjs scripts/jobly-locality.test.mjs scripts/cm-public.test.mjs scripts/jobly-looks.test.mjs
+      - name: Inventaire du planificateur
+        if: always()
+        run: node --experimental-strip-types scripts/jobly-harvest-coverage.mjs
+      - uses: denoland/setup-deno@v2
+        if: always()
+        with:
+          deno-version: v2.x
+      - name: Contrats Edge
+        if: always()
+        run: deno check supabase/functions/job-harvest-ingest/harvest-core.ts supabase/functions/discover-jobs/shadow-crawl.ts supabase/functions/discover-jobs/sources.ts
+  lecture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types scripts/cm-public-audit.mjs

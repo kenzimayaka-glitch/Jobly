@@ -1,3 +1,4 @@
+import { vacancyLocality } from "../job-harvest-process/processor-logic.ts";
 import { resolveCountrySources, resolveSourceUrl } from "./country-url-resolver.ts";
 import { SOURCE_REGISTRY, getRegistryStats, type SourceDefinition } from "./source-registry.ts";
 import { sourceCanBeShadowCrawled, validateSourceDefinition } from "./source-engine.ts";
@@ -122,7 +123,7 @@ async function worker(){
         harvestCandidates.push({
           sourceKey:source.key,sourceName:source.name,sourceType:source.type,sourceCaptureMode:source.captureMode,
           renderRequired:source.renderRequired,displayModel,countryCode:country,title:candidateTitle,description:item.description,
-          company:item.company,location:item.location,url:item.url,deadline,published:freshness.effectivePublishedAt,
+          company:item.company,location:item.location?.trim() || vacancyLocality(item.description,country),url:item.url,deadline,published:freshness.effectivePublishedAt,
           applicationEmail:contact.email,applicationPhone:contact.phone,
           applicationReady:applicationReadiness.applicationReady,
           applicationAvailability:applicationReadiness.applicationAvailability,

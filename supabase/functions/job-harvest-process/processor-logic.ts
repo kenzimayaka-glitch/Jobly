@@ -216,3 +216,24 @@ export function safeInteger(value: unknown, fallback = 0): number {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, Math.min(60, Math.trunc(number))) : fallback;
 }
+
+// A declared source market alone is not a work location. Match only an
+// explicit, complete job label and a known city in that same market.
+export function vacancyLocality(text:unknown,market:string):string {
+  if(typeof text!=="string" || !COUNTRY_CODES.has(market))return "";
+  const places=new Map<string,string>();
+  const label=/^(?:lieu(?: de travail| d['’]affectation| de mission| du poste| de service| d['’]exécution)?|localisation(?: du poste)?|ville(?: du poste)?|duty station|place of work|job location|work location|location|cidade|local de trabalho)\s*[:：]\s*(.+)$/iu;
+  for(const raw of text.slice(0,30000).split(/[\n\r;|]+/)){
+    const hit=label.exec(raw.trim());
+    if(!hit)continue;
+    const value=hit[1].trim().replace(/[.]$/,"");
+    if(!value || value.length>90 || !/^[\p{L}\p{M} ,’'()-]+$/u.test(value))return "";
+    const [city,region,...extra]=value.split(/\s*[,()]\s*/).filter(Boolean);
+    if(!city || extra.length)return "";
+    const token=normalizedText(city);
+    if(CITY_ALIASES[token]!==market)return "";
+    if(region && normalizedText(region)!==market && COUNTRY_ALIASES[normalizedText(region)]!==market)return "";
+    places.set(token,city);
+  }
+  return places.size===1?[...places.values()][0]:"";
+}

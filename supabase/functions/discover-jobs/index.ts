@@ -153,6 +153,8 @@ function needsSourceRefresh(item:any):boolean {
   return false;
 }
 async function enrich(item:any,source:any){
+  // Never replace approved feed fields or reintroduce FNE agency contacts via generic HTML.
+  if(source.key==="fne" || source.key==="minajobs_rss")return item;
   // Structured/API/RSS payloads are authoritative: do not replace them with
   // HTML scraped from the source page just because an optional field is empty.
   // This keeps Jobly based on the source's actual offer data.
