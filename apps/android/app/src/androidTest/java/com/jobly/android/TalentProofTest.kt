@@ -45,6 +45,11 @@ class TalentProofTest {
             check(method=="GET" && bearer=="test")
             requests.add(path)
             if(path.startsWith("/jobs")){
+                if(preview?.has("validUntil")==true){
+                    check(path.contains("remoteCard=cm1"))
+                    return JSONObject().put("jobs",org.json.JSONArray()).put("remoteCM",preview).put("totalAvailable",0)
+                        .put("count",0).put("page",1).put("limit",20).put("hasMore",false)
+                }
                 val offer=preview?:JSONObject("""{"id":"fixture","source":"discovery","title":"Responsable achats","displayTitle":"Responsable achats","companyName":"Atelier témoin","displayCompanyName":"Atelier témoin","location":"Douala","matchPercent":91,"contractType":"CDI","salaryMin":300000,"salaryMax":420000,"salaryCurrency":"XAF","description":"Coordonner les achats de trois ateliers et le suivi des stocks.","detailSections":{"missions":["Contrôler les stocks","Consulter les fournisseurs"],"profile":["Rigueur et autonomie"],"formation":["Licence en logistique"],"experience":["Deux ans"],"skills":["Achats"]}}""")
                 offer.put("applicationReady",selectable)
                 if(path=="/jobs/"+offer.getString("id")+"?source=discovery")return JSONObject().put("source","discovery").put("job",offer)
@@ -166,6 +171,26 @@ class TalentProofTest {
         ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed()
         ui.onAllNodesWithText("Himalayas",substring=true,ignoreCase=true).onFirst().performScrollTo().assertIsDisplayed()
         check(session.role=="talent")
+    }
+
+    @Test fun remoteCard(){
+        val one=JSONObject("""{"title":"Analyste","companyName":"Exemple","countryCode":"CM","description":"Étude des comptes","sourcePlatform":"Himalayas","sourceUrl":"https://himalayas.app/companies/example-company/jobs/example-job?utm_source=api","applicationReady":false,"validUntil":"2026-12-29T00:00:00Z","deadline":"2026-12-30T00:00:00Z"}""")
+        val fake=ReadOnly("talent",preview=one)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        val tick=session.serverTime.tick()
+        check(session.serverTime.observe(tick,tick,java.time.Instant.parse("2026-12-28T12:00:00Z").toEpochMilli(),null,"no-store",null))
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        ui.onNodeWithTag("talent-explore").performScrollTo().performClick()
+        ui.waitUntil(15000){ui.onAllNodesWithTag("cm-remote").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithText("Annuler").performClick()
+        ui.onNodeWithTag("cm-detail").performScrollTo().performClick()
+        ui.onNodeWithTag("talent-offer-content").assertExists()
+        ui.onNodeWithTag("offer-source").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("cm-detail").performScrollTo().performClick()
+        ui.onNodeWithTag("talent-offer-content").assertDoesNotExist()
+        check(fake.requests.none{it.startsWith("/applications")})
     }
 
     @Test fun choices(){

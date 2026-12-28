@@ -149,7 +149,8 @@ internal suspend fun JoblySession.readDesk(tab:Desk,page:Int=1,talentSearch:Stri
     require(!institutionOnly || tab==Desk.INSTITUTE || tab==Desk.INST_MOB)
     if(tab.api.isBlank())return JSONObject()
     val suffix=when{
-        tab==Desk.JOBS->jobFeedQuery(page,talentSearch,jobScope,jobCountries)
+        tab==Desk.JOBS->jobFeedQuery(page,talentSearch,jobScope,jobCountries)+
+            if(role=="talent" && page==1 && jobScope=="local" && talentSearch.isBlank())"&remoteCard=cm1" else ""
         tab==Desk.ACCOUNTS->"?nativePage=$page"
         tab==Desk.PEOPLE->"?nativePage=$page"+if(talentSearch.isBlank())"" else "&search="+java.net.URLEncoder.encode(talentSearch,"UTF-8")
         tab==Desk.PAY->"&page=$page"

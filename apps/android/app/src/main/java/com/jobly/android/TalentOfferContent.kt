@@ -184,25 +184,7 @@ internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
             OfferFact(t.talentText("Expérience minimale (années)","Minimum experience (years)","الحد الأدنى للخبرة (سنوات)"),it.toString())
         }
         OfferFact(t.talentText("Source","Source","المصدر"),origin)
-        if(target!=null){
-            val handler=LocalUriHandler.current
-            var failed by remember(target){mutableStateOf(false)}
-            var consent by remember(target){mutableStateOf(false)}
-            OutlinedButton(enabled=!blocked,onClick={consent=true},modifier=Modifier.testTag("offer-source")){
-                Text(t.talentText("Consulter sur ","View on ","عرض على ")+target.host)
-            }
-            if(consent)AlertDialog(
-                onDismissRequest={consent=false},
-                title={Text(t.talentText("Ouvrir le site externe ?","Open external site?","فتح الموقع الخارجي؟"))},
-                text={Text(target.host+"\n"+t.talentText("Le site s’ouvre dans votre navigateur. Aucun dossier ne sera envoyé par Jobly.","Opens in your browser. Jobly will not send an application.","سيُفتح الرابط في متصفحك دون إرسال طلب من Jobly."))},
-                confirmButton={TextButton(enabled=!blocked,onClick={
-                    consent=false
-                    failed=runCatching{check(canVisit());handler.openUri(target.toASCIIString())}.isFailure
-                }){Text(t.talentText("Ouvrir","Open","فتح"))}},
-                dismissButton={TextButton(onClick={consent=false}){Text(t.talentText("Annuler","Cancel","إلغاء"))}}
-            )
-            if(failed)Text(t.talentText("Lien indisponible.","Link unavailable.","الرابط غير متاح."),color=MaterialTheme.colorScheme.error)
-        }
+        if(target!=null)SourceVisit(target,t,blocked,canVisit)
         if(sections.isEmpty())Text(t.talentText("Le descriptif du poste n’est pas disponible sur Jobly.","No description is available on Jobly.","وصف الوظيفة غير متاح على Jobly."))
         sections.entries.forEachIndexed{index,(key,lines)->
             androidx.compose.runtime.key(key){
@@ -224,6 +206,57 @@ internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable private fun SourceVisit(target:URI,t:DeskLanguage,blocked:Boolean,canVisit:()->Boolean){
+
+            val handler=LocalUriHandler.current
+            var failed by remember(target){mutableStateOf(false)}
+            var consent by remember(target){mutableStateOf(false)}
+            OutlinedButton(enabled=!blocked,onClick={consent=true},modifier=Modifier.testTag("offer-source")){
+                Text(t.talentText("Consulter sur ","View on ","عرض على ")+target.host)
+            }
+            if(consent)AlertDialog(
+                onDismissRequest={consent=false},
+                title={Text(t.talentText("Ouvrir le site externe ?","Open external site?","فتح الموقع الخارجي؟"))},
+                text={Text(target.host+"\n"+t.talentText("Le site s’ouvre dans votre navigateur. Aucun dossier ne sera envoyé par Jobly.","Opens in your browser. Jobly will not send an application.","سيُفتح الرابط في متصفحك دون إرسال طلب من Jobly."))},
+                confirmButton={TextButton(enabled=!blocked,onClick={
+                    consent=false
+                    failed=runCatching{check(canVisit());handler.openUri(target.toASCIIString())}.isFailure
+                }){Text(t.talentText("Ouvrir","Open","فتح"))}},
+                dismissButton={TextButton(onClick={consent=false}){Text(t.talentText("Annuler","Cancel","إلغاء"))}}
+            )
+            if(failed)Text(t.talentText("Lien indisponible.","Link unavailable.","الرابط غير متاح."),color=MaterialTheme.colorScheme.error)
+        }
+
+@Composable internal fun RemoteCameroonCard(session:JoblySession,t:DeskLanguage,job:JSONObject){
+    if(session.role!="talent" || session.institutionOnly || job.field("countryCode")!="CM" ||
+        job.field("sourcePlatform")!="Himalayas" || job.optBoolean("applicationReady",true))return
+    val href=job.field("sourceUrl")
+    if(!Regex("""https://himalayas\.app/companies/[\w-]+/jobs/[\w-]+(?:\?utm_source=api)?""").matches(href))return
+    val link=offerSource(href)?:return
+    val end=minOf(joblyDeadline(job.field("validUntil"))?:return,joblyDeadline(job.field("deadline"))?:return)
+    if(session.deadlineClosed(end,t))return
+    var show by remember(job,session.owner){mutableStateOf(false)}
+    androidx.activity.compose.BackHandler(enabled=show){show=false}
+    OutlinedCard(Modifier.fillMaxWidth().testTag("cm-remote")){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(t.talentText("Télétravail depuis le Cameroun","Remote from Cameroon","عمل عن بُعد من الكاميرون"),
+                style=MaterialTheme.typography.labelLarge,modifier=Modifier.semantics{heading()})
+            if(!show){
+                Text(offerHeadline(job,job),style=MaterialTheme.typography.titleLarge)
+                Text(job.field("companyName"),style=MaterialTheme.typography.bodyLarge)
+                SourceVisit(link,t,false){session.serverTime.before(end)}
+            }
+            TextButton(onClick={show=!show},modifier=Modifier.testTag("cm-detail").semantics{
+                stateDescription=if(show)t.talentText("Développé","Expanded","مفتوح") else t.talentText("Réduit","Collapsed","مغلق")
+            }){
+                Text(if(show)t.talentText("Réduire la fiche","Collapse details","طي التفاصيل")
+                    else t.talentText("Voir le poste","View role","عرض الوظيفة"))
+            }
+            if(show)TalentOfferContent(job,job,t,"discovery",false){session.serverTime.before(end)}
         }
     }
 }

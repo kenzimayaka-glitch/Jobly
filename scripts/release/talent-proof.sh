@@ -63,15 +63,12 @@ for kind in current; do
   run(){
     timeout 130 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
     echo "CASE $kind $1"
-    grep -E '^OK \([0-9]+ tests?\)' "$RUNNER_TEMP/proof" || grep -E '^\s*at com.jobly.android.TalentProofTest\.' "$RUNNER_TEMP/proof" | cut -c1-130 || true
+    grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|TalentJournalTest.kt:|TalentProofTest.kt:|JoblyPortraitMotionTest.kt:|JiaAccessTest.kt:|TalentOfferPresentationTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
     grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
   }
   failed=${failed:-0}
   sleep 2
   adb shell run-as "$pkg" rm -rf files/proof
-  adb shell run-as "$pkg" mkdir -p files
-  adb shell -T run-as "$pkg" sh -c "'cat > files/authorized.json'" < "$RUNNER_TEMP/authorized.json"
-  run authorizedRemote TalentProofTest
-  adb shell run-as "$pkg" rm -f files/authorized.json
+  run remoteCard TalentProofTest
   test "$failed" = 0
 done

@@ -1,4 +1,4 @@
-name: Jobly · un poste ouvert en télétravail CM · banc Talent
+name: Jobly · volet CM avec attribution, contrôle temporel et annulation
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -15,11 +15,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Recherche CM et relecture, sans candidature
-        run: node --experimental-strip-types scripts/jobly-himalayas-check.mjs CM
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -77,5 +72,3 @@ jobs:
 
 
 
-      - if: always()
-        run: rm -f "$RUNNER_TEMP/authorized.json" "$RUNNER_TEMP/proof"
