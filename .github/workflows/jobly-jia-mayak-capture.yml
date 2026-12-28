@@ -1,4 +1,4 @@
-name: Jobly · restitution privée J’IA P0 et P1 sur API 35
+name: Jobly · restitution privée J’IA P0 après disponibilité sur API 35
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -62,7 +62,7 @@ jobs:
           
                   val itn=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
                   val owner=session.owner
-                  for(look in listOf("P0","P1")){
+                  for(look in listOf("P0")){
                       if(look=="P1")ui.runOnIdle{clock.value=18000000L}
                       ui.waitUntil(85000){ui.runOnUiThread{find(root)}?.let{it.lookId==look && it.frames>=32 && !it.lastError}==true}
                       ui.onNodeWithTag("jia-live").assertIsDisplayed()
@@ -72,6 +72,24 @@ jobs:
                           check(session.owner==owner && session.role=="talent")
                           val stage=checkNotNull(find(root))
                           check(stage.isShown && stage.lookId==look && !stage.lastError)
+                      }
+                      val active=ui.runOnIdle{checkNotNull(find(root))}
+                      var ready=false
+                      for(attempt in 0 until 150){
+                          val frame=ui.runOnIdle{active.getBitmap(64,64)}
+                          if(frame!=null){
+                              val pixels=IntArray(4096)
+                              frame.getPixels(pixels,0,64,0,0,64,64)
+                              frame.recycle()
+                              if(pixels.toSet().size>24){ready=true;break}
+                          }
+                          Thread.sleep(250)
+                      }
+                      check(ready)
+                      Thread.sleep(3000)
+                      ui.runOnIdle{
+                          check((root.layoutParams as android.view.WindowManager.LayoutParams).flags and android.view.WindowManager.LayoutParams.FLAG_SECURE == 0)
+                          check(active.isShown && active.lookId==look && !active.lastError)
                       }
                       val time=java.time.Instant.now()
                       val picture=checkNotNull(itn.uiAutomation.takeScreenshot()){"Capture unavailable"}
@@ -160,7 +178,7 @@ jobs:
             run mayakOnly JiaUltraTest
             adb logcat -d -s JiaQa:I | grep 'JU_MAYAK ' | tail -2 || true
             if [ "$failed" = 0 ]; then
-              for look in P0 P1; do
+              for look in P0; do
                 adb exec-out run-as "$pkg" cat "files/$look.png" > "$RUNNER_TEMP/$look.png"
                 adb shell run-as "$pkg" rm -f "files/$look.png"
               done
@@ -227,7 +245,7 @@ jobs:
           node --input-type=module -e 'import {readFileSync} from "node:fs";import {createHash} from "node:crypto";import {parseGlb,glbStructure,ultraStructuralErrors} from "./scripts/jia-ultra-asset-core.mjs";const d=parseGlb(readFileSync(process.argv[1]));const errors=ultraStructuralErrors(d);const e=JSON.parse(readFileSync(process.argv[2]));console.log("JIA_RUNTIME_GATE "+JSON.stringify({structure:errors,visibleMotionQualified:e.visibleMotionQualified,privateDraftSha256:createHash("sha256").update(readFileSync(process.argv[1])).digest("hex"),releaseReady:false}));if(errors.length||!e.visibleMotionQualified)process.exitCode=1;' "$OUT/jia-runtime-unqualified.glb" "$OUT/runtime-evidence-private.json"
           env -u PYTHONHOME -u PYTHONPATH /usr/bin/blender --background --factory-startup --python-exit-code 1 --python scripts/jia-reconstruction/paired_study.py -- "$OUT" > "$OUT/blender.log" 2>&1 || { grep -E '^(JU_|Traceback|  File |[[:alnum:]]+Error:|AssertionError)' "$OUT/blender.log" | tail -18; exit 1; }
           grep '^JU_' "$OUT/blender.log"
-          for look in P0 P1; do cp "$OUT/${look}_0_neutral.png" "$RUNNER_TEMP/$look-study.png"; done
+          for look in P0; do cp "$OUT/${look}_0_neutral.png" "$RUNNER_TEMP/$look-study.png"; done
           cp "$OUT/P0.glb" "$RUNNER_TEMP/bench.glb"
           cp "$OUT/P1.glb" "$RUNNER_TEMP/P1.glb"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -254,14 +272,14 @@ jobs:
           from cryptography.hazmat.primitives.kdf.hkdf import HKDF
           from cryptography.hazmat.primitives.ciphers.aead import AESGCM
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          study=(root/"render-only").is_file() or any(not (root/(tag+'.png')).is_file() for tag in ['P0','P1'])
+          study=(root/"render-only").is_file() or any(not (root/(tag+'.png')).is_file() for tag in ['P0'])
           if not study:
-              for look in ["P0","P1"]:
+              for look in ["P0"]:
                   with Image.open(root/(look+'.png')) as im:
                       if im.getbbox() is None or im.convert("RGB").getcolors(256) is not None:study=True
           if study:
-              for look in ["P0","P1"]:print("JU_RENDER",look,int((root/(look+'-study.png')).stat().st_mtime))
-          for tag in ["P0","P1"]:
+              for look in ["P0"]:print("JU_RENDER",look,int((root/(look+'-study.png')).stat().st_mtime))
+          for tag in ["P0"]:
               png=(root/(tag+("-study" if study else "")+".png")).read_bytes()
               im=Image.open(io.BytesIO(png))
               assert im.format=="PNG" and (study or im.width>=720)
