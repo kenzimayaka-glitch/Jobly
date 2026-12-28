@@ -23,16 +23,30 @@ import org.junit.Test
 class TalentProofTest {
     @get:Rule val ui=createComposeRule()
 
-    private class ReadOnly(val role:String):JoblyTransport {
+    private class ReadOnly(val role:String,val selectable:Boolean=false):JoblyTransport {
         val hold=kotlinx.coroutines.CompletableDeferred<Unit>()
         var offline=false
         val requests=java.util.concurrent.CopyOnWriteArrayList<String>()
         override suspend fun request(path:String,method:String,body:JSONObject?,bearer:String):JSONObject {
             if(path=="/auth/username/login")return JSONObject().put("access_token","test")
+            if(selectable && method=="POST"){
+                check(bearer=="test")
+                requests.add(path)
+                if(path=="/applications/bulk-check"){
+                    check(body!=null && body.getInt("selectedCount")==1 && body.length()==1)
+                    return JSONObject("""{"ok":true,"selectedCount":1,"weeklyRemaining":3}""")
+                }
+                check(path=="/jia/watch-subscriptions")
+                check(body?.getJSONArray("targetCountryCodes").toString()=="""["CM","SN"]""")
+                return if(body?.getString("mode")=="PREPARE")
+                    JSONObject("""{"decision":{"allowed":true},"market":{"targetCountryCodes":["CM","SN"]},"prepared":true,"active":false}""")
+                else JSONObject("""{"decision":{"allowed":true},"subscription":{"key":"talent-market:CM-SN","active":true}}""")
+            }
             check(method=="GET" && bearer=="test")
             requests.add(path)
             if(path.startsWith("/jobs")){
                 val offer=JSONObject("""{"id":"fixture","source":"discovery","title":"Responsable achats","displayTitle":"Responsable achats","companyName":"Atelier témoin","displayCompanyName":"Atelier témoin","location":"Douala","matchPercent":91,"contractType":"CDI","salaryMin":300000,"salaryMax":420000,"salaryCurrency":"XAF","description":"Coordonner les achats de trois ateliers et le suivi des stocks.","detailSections":{"missions":["Contrôler les stocks","Consulter les fournisseurs"],"profile":["Rigueur et autonomie"],"formation":["Licence en logistique"],"experience":["Deux ans"],"skills":["Achats"]}}""")
+                offer.put("applicationReady",selectable)
                 if(path=="/jobs/fixture?source=discovery")return JSONObject().put("source","discovery").put("job",offer)
                 return JSONObject().put("jobs",org.json.JSONArray().put(offer)).put("totalAvailable",1).put("count",1).put("page",1).put("limit",20).put("hasMore",false)
             }
@@ -130,5 +144,55 @@ class TalentProofTest {
         ui.waitForIdle()
         save("detail")
         check(session.role=="talent")
+    }
+
+    @Test fun choices(){
+        val fake=ReadOnly("talent",true)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        ui.setContent{AlphaDesignTheme("light",motion=false){JoblyDesk(session){}}}
+        fun click(tag:String){
+            ui.waitUntil(15000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()}
+            ui.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        click("talent-explore")
+        ui.waitUntil(15000){ui.onAllNodesWithTag("ready/jobs").fetchSemanticsNodes().isNotEmpty()}
+        ui.onAllNodesWithText("Responsable achats",substring=true).onFirst().performScrollTo().performClick()
+        click("job-favorite")
+        click("job-basket")
+        ui.waitUntil(15000){ui.onAllNodes(hasTestTag("job-basket") and isSelected()).fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Retour à la liste").performScrollTo().performClick()
+        click("job-choices")
+        ui.waitUntil(15000){ui.onAllNodesWithTag("job-check-room").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("job-check-room").performClick()
+        ui.waitUntil(15000){ui.onAllNodesWithTag("job-room").fetchSemanticsNodes().isNotEmpty()}
+        check(fake.requests.count{it=="/applications/bulk-check"}==1)
+        check(fake.requests.none{it.contains("submit")||it.contains("apply")})
+        val choices=TalentChoices()
+        val offer=JobBookmark("discovery","fixture","A",null)
+        for(status in listOf("SUBMITTED","SUBMITTING","PREPARED","USER_REVIEW")){
+            val items=org.json.JSONArray().put(JSONObject().put("source","discovery").put("jobId","fixture").put("status",status))
+            check(!choices.canAdd(offer,items))
+            check(choices.canAdd(offer.copy(source="recruiter"),items))
+        }
+        check(choices.basket.isEmpty() && choices.favorites.isEmpty())
+    }
+    @Test fun watchConsent(){
+        val fake=ReadOnly("talent",true)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        ui.setContent{AlphaDesignTheme("dark",motion=false){
+            TalentWatch(session,DeskLanguage(false),TalentRegion("countries",listOf("CM","SN"))){}
+        }}
+        val path="/jia/watch-subscriptions"
+        ui.onNodeWithText("Préparer une veille").performClick()
+        ui.waitUntil(10000){ui.onAllNodesWithText("Activer la veille").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithText("Activer la veille").performClick()
+        ui.onNodeWithText("Annuler").performClick()
+        check(fake.requests.count{it==path}==1)
+        ui.onNodeWithText("Activer la veille").performClick()
+        ui.onNodeWithText("Confirmer").performClick()
+        ui.waitUntil(10000){ui.onAllNodesWithText("Veille activée").fetchSemanticsNodes().isNotEmpty()}
+        check(fake.requests.count{it==path}==2)
     }
 }

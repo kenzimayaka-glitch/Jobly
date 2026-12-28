@@ -164,7 +164,7 @@ internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
     Text(value,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
 }
 
-internal class JobFeedOptions(var term:String="",var alphabetical:Boolean=false)
+internal class JobFeedOptions(var term:String="",var alphabetical:Boolean=false){val choices=TalentChoices()}
 internal val LocalJobFeed = compositionLocalOf { JobFeedOptions() }
 private val LocalJobPosting = compositionLocalOf { "" }
 
@@ -195,7 +195,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
     }
     val routes=remember(session.role){Desk.allowed(session.role).filter{it!=Desk.SETUP||session.canBootstrap}}
     val home=routes.first()
-    val feed=remember(session.owner){JobFeedOptions()}
+    val feed=remember(session,session.owner,session.role){JobFeedOptions()}
     val marketState=remember(session.owner){mutableStateOf(TalentRegion())}
     val selectedField=LocalSelectedField.current
     if(selectedField!=null){
@@ -582,6 +582,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                 TextButton(onClick={revision++}){
                     Text(if(talent)t.talentText("Actualiser","Refresh","تحديث") else t("Actualiser","Refresh"))
                 }
+                if(talent && page==Desk.JOBS)TalentShelf(session,t,{selected=it},expired)
                 if(talent && page==Desk.JOBS && !jobLinkVisible)TextButton(onClick={jobLinkVisible=true}){
                     Text(t.talentText("Lien d’une offre","Job link","رابط الوظيفة"))
                 }
@@ -612,6 +613,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         }
         if(page==Desk.JOBS)item{
             TalentRegionPicker(t,market,::changeMarket)
+            if(talent)TalentWatch(session,t,market,expired)
             if(!talent || jobLinkVisible)OfferLink(t){selected=it}
             OutlinedTextField(talentInput,{talentInput=it.take(100)},Modifier.fillMaxWidth().keepFieldVisible(),singleLine=true,
                 label={Text(t.talentText("Poste ou entreprise sur toutes les pages","Job or company across all pages","الوظيفة أو الشركة في كل الصفحات"))})
@@ -1241,6 +1243,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
         TalentOfferContent(info,row,t,source,definite,archived || clockClosed){
             session.role=="talent" && !archived && session.serverTime.before(end)
         }
+        if(session.role=="talent" && !session.institutionOnly)OfferActions(session,t,source,id,info,end,archived || clockClosed,expired)
         if(!definite && clockClosed)TextButton(onClick={reload++}){Text(t.talentText("Vérifier la date","Check date","التحقق من التاريخ"))}
         if(!definite)TalentSectionLabel(t.talentText("Candidature","Application","طلب التوظيف"))
         if(source=="recruiter"){

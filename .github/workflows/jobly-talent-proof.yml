@@ -1,4 +1,4 @@
-name: Jobly · comparaison Talent avant et après
+name: Jobly · sélection et veille sans envoi
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -27,14 +27,11 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
-          git fetch --depth=1 https://github.com/kenzimayaka-glitch/Jobly.git 26f2e92591826a2c3d8407c45135319cb12ba2a1
-          git worktree add --detach "$RUNNER_TEMP/baseline" 26f2e92591826a2c3d8407c45135319cb12ba2a1
-          for kind in current baseline; do
+          for kind in current; do
             p="$GITHUB_WORKSPACE"
             if [[ "$kind" == baseline ]]; then p="$RUNNER_TEMP/baseline"; fi
             mkdir -p "$p/apps/android/app/src/debug/assets"
             cp public/auth-hero-person-cutout.png "$p/apps/android/app/src/debug/assets/sample.png"
-            cp scripts/release/r08-portrait/JoblyPortraitMotionTest.kt "$p/apps/android/app/src/androidTest/java/com/jobly/android/"
             if [[ "$kind" == baseline ]]; then cp apps/android/app/src/androidTest/java/com/jobly/android/TalentProofTest.kt "$p/apps/android/app/src/androidTest/java/com/jobly/android/"; fi
             # Deny networking in the two ephemeral debug builds, independently of emulator radio state.
             sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' "$p/apps/android/app/src/debug/AndroidManifest.xml"
@@ -59,14 +56,7 @@ jobs:
           script: bash scripts/release/talent-proof.sh
 
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('renders/*.jpg') != ''
-        with:
-          name: Jobly-Talent-26
-          path: renders/
-          retention-days: 10
-      - if: always()
-        run: rm -rf renders
+
 
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.compiled.outcome == 'success'
@@ -81,11 +71,4 @@ jobs:
           script: bash scripts/release/talent-proof.sh
 
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('renders/*.jpg') != ''
-        with:
-          name: Jobly-Talent-35
-          path: renders/
-          retention-days: 10
-      - if: always()
-        run: rm -rf renders
+

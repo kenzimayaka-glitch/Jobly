@@ -48,7 +48,7 @@ fi
 adb shell settings get secure default_input_method
 
 pkg=com.jobly.android
-for kind in baseline current; do
+for kind in current; do
   adb shell settings put global animator_duration_scale 1
   if [[ "$kind" == current ]]; then
     adb shell am force-stop "$pkg"
@@ -69,36 +69,8 @@ for kind in baseline current; do
   failed=${failed:-0}
   sleep 2
   adb shell run-as "$pkg" rm -rf files/proof
-  for m in light night rtl offers; do run "$m" TalentProofTest; done
-  mkdir -p "renders/$kind"
-  adb exec-out run-as "$pkg" tar cf - files/proof > "$RUNNER_TEMP/$kind.tar"
-  tar xf "$RUNNER_TEMP/$kind.tar" --strip-components=2 -C "renders/$kind"
-  if [[ "$kind" == current ]]; then
-    run animatedPortrait JoblyPortraitMotionTest
-    run reducedPortrait JoblyPortraitMotionTest
-    adb logcat -d -s JoblyPortrait:I | grep motion= || true
-    run compactArabicLargeTextKeepsActions NativeTalentHomeTest
-    run countryChoicesAreExplicitAndReversible TalentOfferPresentationTest
-    run sixLanguagesHaveCompleteCopy NativeTalentHomeTest
-    run nativeHomeUsesRealZeroAndExplicitActions NativeTalentHomeTest
-  fi
+  run choices TalentProofTest
+  run watchConsent TalentProofTest
+  run offers TalentProofTest
+  test "$failed" = 0
 done
-python3 - <<'PY'
-from pathlib import Path
-from PIL import Image
-import base64
-for name in ['fr','en','ar','listing','detail','fr-absent','scrolled']:
-    sheet=Image.new('RGB',(640,640))
-    for i,d in enumerate(['baseline','current']):
-        p=Path('renders')/d/(name+'.png')
-        if p.exists():sheet.paste(Image.open(p).resize((320,640)),(i*320,0))
-    path=Path('renders')/(name+'.jpg')
-    sheet.save(path,quality=89)
-    b=base64.b64encode(path.read_bytes()).decode()
-    for i in range(0,len(b),2100):print("REVIEW-"+name,b[i:i+2100])
-for d in ['baseline','current']:
-    frames=[Image.open(p).resize((360,720)) for p in sorted((Path('renders')/d).glob('frame*.png'))]
-    assert len(frames)==11
-    frames[0].save('renders/'+d+'.gif',save_all=True,append_images=frames[1:],duration=100,loop=0)
-PY
-test "$failed" = 0

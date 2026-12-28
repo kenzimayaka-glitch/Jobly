@@ -63,9 +63,51 @@ val syncWelcomePortraitAssets by tasks.registering(Sync::class) {
 val publicDistribution = providers.gradleProperty("joblyPublicDistribution").orNull == "true"
 // Empty until an approved runtime and all its immutable looks have passed the release gates.
 // Laboratory geometry is injected by the instrumented test only and never packaged.
-val approvedJiaLooks = emptyList<String>()
+val jiaRoot = layout.projectDirectory.dir("../../..").asFile.canonicalFile
+val jiaReview = jiaRoot.resolve("assets/jia/ultra/release-candidate.json")
+val jiaApproved = jiaReview.isFile && (JsonSlurper().parse(jiaReview) as Map<*, *>)["status"] == "approved"
+val jiaLooks: List<Triple<String,String,String>> = if (!jiaApproved) emptyList() else {
+    val catalog = JsonSlurper().parse(jiaRoot.resolve("assets/jia/ultra/appearance-catalog.json")) as Map<*, *>
+    val ultra = catalog["ultraCatalog"] as Map<*, *>
+    (ultra["approvedCombinations"] as List<*>).map {
+        val row = it as Map<*, *>
+        val id = row["id"] as String
+        val digest = row["assetSha256"] as String
+        val path = row["asset"] as String
+        require(id.matches(Regex("[a-zA-Z0-9_-]{1,96}")) && digest.matches(Regex("[a-f0-9]{64}")))
+        require(path.matches(Regex("public/jia/ultra/[a-zA-Z0-9_.-]+[.]glb")))
+        Triple(id, digest, path)
+    }.also { rows -> require(rows.isNotEmpty() && rows.distinctBy { it.first }.size == rows.size) }
+}
+val approvedJiaLooks = jiaLooks.map { (id, digest, _) -> "$id:$digest" }
+val jiaAssets = layout.buildDirectory.dir("generated/joblyUltra")
+val qualifyJia by tasks.registering(Exec::class) {
+    onlyIf { jiaApproved }
+    workingDir(jiaRoot)
+    commandLine("node", "scripts/jia-ultra-qualify.mjs", "--release")
+}
+val jiaMarker = layout.buildDirectory.file("intermediates/joblyGate/status.txt")
+val writeJiaMarker by tasks.registering {
+    inputs.property("approved", jiaApproved)
+    outputs.file(jiaMarker)
+    doLast {
+        val marker = jiaMarker.get().asFile
+        marker.parentFile.mkdirs()
+        marker.writeText(if (jiaApproved) "approved" else "blocked")
+    }
+}
+val syncJia by tasks.registering(Sync::class) {
+    dependsOn(qualifyJia,writeJiaMarker)
+    into(jiaAssets)
+    // Always include the gate decision as input so revoking approval clears stale assets.
+    from(jiaMarker) { into("jia") }
+    jiaLooks.forEach { (id, _, path) ->
+        from(jiaRoot.resolve(path)) { into("jia/approved"); rename { "$id.glb" } }
+    }
+}
 android {
     sourceSets.getByName("main").assets.srcDir(welcomePortraitAssets)
+    sourceSets.getByName("main").assets.srcDir(jiaAssets)
     namespace = "com.jobly.android"
     compileSdk = 36
 
@@ -127,7 +169,7 @@ android {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn(syncWelcomePortraitAssets) }
+tasks.named("preBuild").configure { dependsOn(syncWelcomePortraitAssets, syncJia) }
 
 kotlin {
     compilerOptions {
