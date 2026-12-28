@@ -1,6 +1,7 @@
+import { boundedText, feedFormat, minaFeed, minaJob, permitsAudit, publicHeaders, robotsPolicy } from "./cm-public.ts";
 export type DiscoveryItem = {
   title:string; description:string; company:string; location:string; url:string;
-  deadline:string|null; published:string|null;
+  deadline:string|null; published:string|null; website?:string|null;
 };
 
 function decodeEntities(value:string):string {
@@ -87,9 +88,21 @@ async function fetchJson(url:string, init:RequestInit={}){
 }
 
 async function fetchRss(url:string){
-  const r=await fetch(url,{headers:{"accept":"application/rss+xml, application/xml, text/xml","user-agent":"JOBLY-Discovery/3.0"},redirect:"follow"});
-  if(!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-  return rssItems(await r.text());
+  const endpoint=minaFeed(url);
+  if(!endpoint)throw Error("MINA_UNVERIFIED_FEED");
+  const u=new URL(endpoint);
+  if(!permitsAudit(await robotsPolicy(u.origin),u.pathname))throw Error("MINA_POLICY");
+  const r=await fetch(endpoint,{headers:{...publicHeaders,accept:"application/rss+xml, application/atom+xml, application/xml, text/xml"},redirect:"manual",signal:AbortSignal.timeout(15000)});
+  if(r.status!==200){await r.body?.cancel();throw Error("MINA_HTTP_"+r.status)}
+  const xml=await boundedText(r,4000000);
+  if(!feedFormat(xml))throw Error("MINA_FEED_INVALID");
+  const unique=new Map<string,DiscoveryItem>();
+  for(const item of rssItems(xml.replace(/<!--[\s\S]*?-->/g,""))){
+    const job=minaJob(item.url,"CM");
+    if(job && !unique.has(job))unique.set(job,{...item,url:job});
+  }
+  if(!unique.size && /<(?:item|entry)\b/i.test(xml))throw Error("MINA_NO_VALID_LINK");
+  return [...unique.values()];
 }
 
 async function fetchInfosConcoursEducation(): Promise<DiscoveryItem[]> {

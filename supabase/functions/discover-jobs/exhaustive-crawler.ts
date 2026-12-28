@@ -1,3 +1,4 @@
+import { boundedText, fneFacts, fneLink, permitsAudit, publicHeaders, robotsPolicy } from "./cm-public.ts";
 import { extractSourceDeadline, extractSourcePublishedAt } from "./date-extraction.ts";
 import { extractApplicationContact } from "../_shared/application-contact.ts";
 import type { SourceDefinition } from "./source-registry.ts";
@@ -128,6 +129,17 @@ function applicationOnlyHtml(html:string,sourceKey:string):string {
 }
 
 function extractHtmlItem(html:string,url:string,sourceKey:string):ExhaustiveItem {
+  if(sourceKey==="fne"){
+    const facts=fneFacts(clean(html));
+    const title=clean(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||"");
+    const kind=inferType(title,facts.description,sourceKey);
+    // The vacancy reference and dated application process identify a job even
+    // when its title is not in JOB_WORDS or its prerequisites mention training.
+    const vacancy=facts.published && facts.deadline && facts.location && facts.description.length>=120 &&
+      !TRAINING_WORDS.test(title) && !EVENT_WORDS.test(title) && !TENDER_WORDS.test(title);
+    return {...facts,title,company:"",url,applicationEmail:null,applicationPhone:null,
+      opportunityType:vacancy&&(kind==="AUTRE"||kind==="FORMATION")?"EMPLOI":kind};
+  }
   const ld=jsonLdJobs(html)[0];
   const applicationHtml=applicationOnlyHtml(html,sourceKey);
   const contactHtml=(sourceKey==="nelex_ng"||sourceKey==="senjob_sn"||sourceKey==="anpetogo")?applicationHtml:html;
@@ -175,11 +187,17 @@ function extractHtmlItem(html:string,url:string,sourceKey:string):ExhaustiveItem
     published:extractSourcePublishedAt(html,url,sourceKey) || firstDate([meta(html,["article:published_time","datePublished","date"])]),
     applicationEmail:contact.email,applicationPhone:contact.phone,opportunityType:inferType(title,body,sourceKey)};
 }
-async function fetchPage(url:string,deadlineAt=Number.POSITIVE_INFINITY):Promise<{status:number;html:string}> {
+async function fetchPage(url:string,deadlineAt=Number.POSITIVE_INFINITY,fne=false):Promise<{status:number;html:string}> {
   const controller=new AbortController();
   const remaining=Math.max(1,Math.min(REQUEST_TIMEOUT_MS,deadlineAt-Date.now()));
   const timer=setTimeout(()=>controller.abort(),remaining);
-  try{const r=await fetch(url,{redirect:"follow",signal:controller.signal,headers:{"user-agent":"Mozilla/5.0 (compatible; JOBLY-Africa-Exhaustive/4.0; +https://jobly-c0651.vercel.app)","accept":"text/html,application/xhtml+xml,application/json"}});return {status:r.status,html:await r.text()}}finally{clearTimeout(timer)}
+  try{
+    if(fne){
+      const r=await fetch(url,{redirect:"error",signal:controller.signal,headers:{...publicHeaders,accept:"text/html"}});
+      if(r.status!==200){await r.body?.cancel();throw Error("FNE_HTTP_"+r.status)}
+      return {status:200,html:await boundedText(r,2000000)};
+    }
+    const r=await fetch(url,{redirect:"follow",signal:controller.signal,headers:{"user-agent":"Mozilla/5.0 (compatible; JOBLY-Africa-Exhaustive/4.0; +https://jobly-c0651.vercel.app)","accept":"text/html,application/xhtml+xml,application/json"}});return {status:r.status,html:await r.text()}}finally{clearTimeout(timer)}
 }
 function isPagination(link:{url:string;label:string;rel?:string}):boolean {
   const l=(link.label+" "+link.url+" "+link.rel).toLowerCase();
@@ -235,16 +253,32 @@ async function mapConcurrent<T,R>(items:T[],fn:(item:T)=>Promise<R>,limit=CONCUR
 export async function crawlExhaustiveSource(source:SourceDefinition&{url:string},countryCode:string,options:{deadlineAt?:number}={}):Promise<{items:ExhaustiveItem[];stats:ExhaustiveStats}> {
   const deadlineAt=options.deadlineAt??(Date.now()+180000);
   const stats:ExhaustiveStats={sourceKey:source.key,sourceName:source.name,countryCode,listingPages:0,detailPages:0,discoveredUrls:0,extracted:0,eligible:0,fresh:0,expired:0,internships:0,consultancies:0,applications:0,tenders:0,rejected:0,rejectedReasons:{},advertisedCount:null,errors:[]};
-  const pagesToVisit=[source.url],seenPages=new Set<string>(),detailUrls=new Map<string,string>(),detailContexts=new Map<string,string>(),listingHtmls:string[]=[];
+  if(source.key==="minajobs_rss"){stats.errors.push("RSS_ONLY");return {items:[],stats};}
+  const isFne=source.key==="fne";
+  const start=isFne?fneLink(source.url,"listing"):source.url;
+  if(!start || (isFne && countryCode!=="CM")){stats.errors.push("UNVERIFIED_SOURCE_SCOPE");return {items:[],stats};}
+  let policy="";
+  if(isFne){
+    try{policy=await robotsPolicy(new URL(start).origin,Math.max(1,Math.min(8000,deadlineAt-Date.now())));}
+    catch{stats.errors.push("FNE_POLICY_UNAVAILABLE");return {items:[],stats};}
+    if(!permitsAudit(policy,new URL(start).pathname)){stats.errors.push("FNE_POLICY");return {items:[],stats};}
+  }
+  const pagesToVisit=[start],seenPages=new Set<string>(),detailUrls=new Map<string,string>(),detailContexts=new Map<string,string>(),listingHtmls:string[]=[];
   while(pagesToVisit.length && Date.now()<deadlineAt){
     const pageUrl=pagesToVisit.shift()!,key=canonical(pageUrl);if(seenPages.has(key))continue;seenPages.add(key);
     try{
-      const r=await fetchPage(pageUrl,deadlineAt);stats.listingPages++;
+      const r=await fetchPage(pageUrl,deadlineAt,isFne);stats.listingPages++;
       if(r.status>=400){stats.errors.push("HTTP "+r.status+" "+pageUrl);continue}
       listingHtmls.push(r.html);if(stats.advertisedCount===null)stats.advertisedCount=advertisedCount(r.html);
       const pageLinks=links(r.html,pageUrl);
-      for(const j of jsonLdJobs(r.html)){const item=extractJob(j,pageUrl);if(item.title){detailUrls.set(canonical(item.url),item.url)}}
+      if(!isFne)for(const j of jsonLdJobs(r.html)){const item=extractJob(j,pageUrl);if(item.title){detailUrls.set(canonical(item.url),item.url)}}
       for(const link of pageLinks){
+        if(isFne){
+          const page=fneLink(link.url,"listing"),detail=fneLink(link.url,"detail");
+          if(page && !seenPages.has(page) && !pagesToVisit.includes(page) && permitsAudit(policy,new URL(page).pathname+new URL(page).search))pagesToVisit.push(page);
+          if(detail && permitsAudit(policy,new URL(detail).pathname))detailUrls.set(detail,detail);
+          continue;
+        }
         let pagination=isPagination(link);
         if(source.key==="beta_mauritania") {
           const path=new URL(link.url).pathname.toLowerCase();
@@ -256,7 +290,10 @@ export async function crawlExhaustiveSource(source:SourceDefinition&{url:string}
           detailContexts.set(canonical(link.url),link.context);
         }
       }
-    }catch(e){stats.errors.push(pageUrl+": "+(e instanceof Error?e.message:String(e)))}
+    }catch(e){
+      if(isFne){stats.errors.push("FNE_LIST_UNAVAILABLE");return {items:[],stats};}
+      stats.errors.push(pageUrl+": "+(e instanceof Error?e.message:String(e)))
+    }
   }
   // Recently verified public vacancies not exposed through a crawlable listing link.
   const sourceSeedUrls:Record<string,string[]> = {
@@ -274,9 +311,18 @@ export async function crawlExhaustiveSource(source:SourceDefinition&{url:string}
     detailContexts.set(canonical(url),"");
   }
     stats.discoveredUrls=detailUrls.size;
+  let fneStopped=false;
   const details=await mapConcurrent([...detailUrls.values()],async(url)=>{
-    try{const r=await fetchPage(url,deadlineAt);if(r.status>=400)return null;return extractHtmlItem(r.html,url,source.key)}catch{return null}
-  },CONCURRENCY,deadlineAt);
+    if(fneStopped)return null;
+    try{const r=await fetchPage(url,deadlineAt,isFne);if(r.status>=400)return null;return extractHtmlItem(r.html,url,source.key)}
+    catch(e){
+      if(isFne && !(e instanceof Error && e.message==="FNE_HTTP_404")){
+        fneStopped=true;
+        stats.errors.push("FNE_DETAIL_UNAVAILABLE");
+      }
+      return null;
+    }
+  },isFne?1:CONCURRENCY,deadlineAt);
   if(Date.now()>=deadlineAt) stats.errors.push("SOURCE_TIME_BUDGET_EXCEEDED");
   const byUrl=new Map<string,ExhaustiveItem>();
   for(const item of details){
@@ -298,7 +344,7 @@ export async function crawlExhaustiveSource(source:SourceDefinition&{url:string}
     const previous=byUrl.get(key);
     if(!previous||item.description.length>previous.description.length)byUrl.set(key,item);
   }
-  for(const html of listingHtmls)for(const j of jsonLdJobs(html)){const item=extractJob(j,source.url);if(item.title&&!byUrl.has(canonical(item.url)))byUrl.set(canonical(item.url),item)}
+  if(!isFne)for(const html of listingHtmls)for(const j of jsonLdJobs(html)){const item=extractJob(j,source.url);if(item.title&&!byUrl.has(canonical(item.url)))byUrl.set(canonical(item.url),item)}
   // Manually verified official vacancies omitted by the source HTML crawler.
   const verifiedSourceItems:Record<string,ExhaustiveItem[]> = {
     anpetogo:[
