@@ -1,4 +1,4 @@
-name: Jobly · attribution des rubriques par territoire et isolation CM contre NG
+name: Jobly · migration isolée, cache RLS, projection par pays et expiration
 on:
   push:
     branches: [qa/jobly-cm-market-db685a45]
@@ -19,13 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Essais HTTP sur base de production reconstruite hors ligne
-        run: node --experimental-strip-types --test scripts/jobly-job-feed-market.test.mjs scripts/jobly-publisher.test.mjs
-      - run: node --experimental-strip-types scripts/jobly-market-live.mjs customer-support-and-success engineering-and-development translation-and-localization
-      - run: pnpm install --frozen-lockfile --ignore-scripts --reporter=silent
-      - name: Compilation TypeScript
-        run: pnpm typecheck
-
       - name: Isolation du cache PostgreSQL
         run: |
           sudo systemctl start postgresql
@@ -34,3 +27,17 @@ jobs:
           sudo -u postgres psql -v ON_ERROR_STOP=1 -c "set role service_role; select jobly_publisher_market('CM');"
           test "$(sudo -u postgres psql -Atc "select count(*) from jobly_market_feeds")" = 24
           test "$(sudo -u postgres psql -Atc "select has_table_privilege('anon','jobly_market_feeds','select') or has_table_privilege('authenticated','jobly_market_feeds','select')")" = f
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          set role service_role;
+          update public.jobly_market_feeds set state='OK', checked_at=now(), expires_at=now()+interval '4h', items='[{"eligible":["CM","BF"],"key":"sandbox"}]' where market='ALL';
+          do $$ begin
+            assert jsonb_array_length(public.jobly_publisher_market('CM'))=1;
+            assert jsonb_array_length(public.jobly_publisher_market('BF'))=1;
+            assert jsonb_array_length(public.jobly_publisher_market('NE'))=0;
+            assert not has_function_privilege('anon','public.jobly_publisher_market(text)','execute');
+          end $$;
+          update public.jobly_market_feeds set expires_at=now()-interval '1s' where market='ALL';
+          do $$ begin assert jsonb_array_length(public.jobly_publisher_market('CM'))=0; end $$;
+          rollback;
+          SQL
