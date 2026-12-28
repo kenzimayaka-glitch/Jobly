@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   seal:
-    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '9d71b806a869becc49f6ba5dba8a0969e0f193a7'
+    if: github.repository_id == '1362240027' && github.repository == 'kenzimayaka-glitch/Jobly' && github.event_name == 'push' && github.actor == 'kenzimayaka-glitch' && github.run_attempt == 1 && github.event.before == '2eed877ca27c2d7a6760f65999b3184fbd2b7285'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -49,9 +49,18 @@ jobs:
               const root=process.env.ANDROID_HOME+'/build-tools/';
               const bt=root+fs.readdirSync(root).filter(x=>fs.existsSync(root+x+'/apksigner')&&fs.existsSync(root+x+'/aapt')).sort().pop()+'/';
               const call=(n,args)=>execFileSync(bt+n,args,{stdio:['ignore','pipe','pipe'],encoding:'utf8',env:{PATH:process.env.PATH,JAVA_HOME:process.env.JAVA_HOME}});
-              const v=call('apksigner',['verify','--verbose','--print-certs',file]);
-              assert(v.includes('Signer #1 certificate SHA-256 digest: 0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a')&&v.includes('Verified using v2 scheme (APK Signature Scheme v2): true')&&v.includes('Verified using v3 scheme (APK Signature Scheme v3): true'));
+              stage='apksigner';const v=call('apksigner',['verify','--verbose','--print-certs',file]);
+              stage='v2 and v3 verification';
+              const identities=new Set(Array.from(v.matchAll(/^.*[Cc]ertificate SHA-256 digest:\s*([a-fA-F0-9]{64})\s*$/gm),m=>m[1].toLowerCase()));
+              console.log(v.split('\n').filter(l=>/^Verified using v[23] scheme .*: (true|false)$/.test(l)).join('\n'));
+              assert(/^Verified using v2 scheme .*: true$/m.test(v)&&/^Verified using v3 scheme .*: true$/m.test(v));
+              stage='cert';
+              assert(identities.size===1&&identities.has('0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a'));
+              stage='SDK 26';assert(/^Verified using v2 scheme .*: true$/m.test(call('apksigner',['verify','--min-sdk-version','26','--max-sdk-version','26','--verbose',file])));
+              stage='aapt';
               const info=call('aapt',['dump','badging',file]);
+              stage='manifest';
+              console.log(info.split('\n').filter(x=>/^(package: name=|sdkVersion:|targetSdkVersion:)/.test(x)).map(x=>x.slice(0,95)).join('\n'));
               assert(info.includes("package: name='com.jobly.android' versionCode='11' versionName='0.1.10'")&&info.includes("sdkVersion:'24'")&&info.includes("targetSdkVersion:'36'"));
               console.log('APKSIGNER_V2_V3_AND_MANIFEST_OK');
             } finally {fs.rmSync(folder,{recursive:true,force:true});}
