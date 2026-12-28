@@ -1,4 +1,4 @@
-name: Jobly · contrat de consultation KE distant RSS
+name: Jobly · contrat de consultation KE format des identifiants
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
