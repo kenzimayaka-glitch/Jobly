@@ -1,0 +1,45 @@
+name: Jobly • Admission Web et PWA sur le domaine officiel
+on:
+  push:
+    branches: [qa/jobly-native-final-e575860]
+    paths: ['.github/workflows/jobly-live-018.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f415a6a32c6cdeff4e0a9a813d3f775bc4cc61b2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Vérifier les ressources Web publiques et les limites de session
+        run: |
+          set -euo pipefail
+          trap 'echo "Admission interrompue à la ligne $LINENO" >&2' ERR
+          origin=https://jobly-c0651.vercel.app
+          curl -fsS "$origin/download" > page
+          grep -Fq 'https://github.com/kenzimayaka-glitch/Jobly/releases/download/jobly-android-v0.1.8-9/Jobly-0.1.8-9-Public.apk' page
+          grep -Fq 'rel="manifest"' page
+          curl -fsS "$origin/manifest.webmanifest" > manifest
+          jq -e '.display=="standalone" and .id=="/" and (.icons|length)==4 and .share_target.action=="/jia/share"' manifest >/dev/null
+          curl -fsS "$origin/sw.js" > worker
+          cmp public/sw.js worker
+          test "$(curl -so /dev/null -w '%{http_code}' "$origin/qa-shell")" = 404
+          echo "Ressources et exclusion de la recette vérifiées"
+          node --test --test-reporter=spec --test-name-pattern='Legal document version|Concordance du texte Web' scripts/jobly-production-bulk.mjs scripts/jobly-production-residual.mjs
+      - name: Vérifier le téléchargement et J-075 à 200 % sur le domaine actif
+        run: |
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts playwright-core@1.55.0
+          cp scripts/release/privacy018/public.mjs "$RUNNER_TEMP/"
+          CHROME_PATH="$(which google-chrome)" JOBLY_WEB_ORIGIN="https://jobly-c0651.vercel.app" node "$RUNNER_TEMP/public.mjs"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jobly-Web-public
+          path: evidence/*.jpg
+          retention-days: 5
