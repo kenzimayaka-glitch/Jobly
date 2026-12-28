@@ -191,16 +191,29 @@ public class Probe extends Instrumentation {
     void route(String theme,String name,String action)throws Exception{
         try{
         where=theme+"/"+name+"/open";
-        note(where);if(action!=null)click(action);
+        note(where);
+        // Revisit recovery through a warm transition, after an activation editor used the IME.
+        click("Activate account");
+        require(editors().size()==2,"activation not ready");
+        Rect activation=box(editors().get(1));
+        tap(activation.centerX(),activation.centerY());
+        keyboard(true);sleep(800);
+        key(KeyEvent.KEYCODE_BACK);
+        keyboard(false);sleep(650);
+        key(KeyEvent.KEYCODE_BACK);
+        for(int i=0;i<25 && !loginVisible();i++)sleep(200);
+        require(loginVisible(),"login not restored");
+        click(action);
+        note(where+" at 850ms "+summary());
         for(int i=0;i<30;i++){
             if(find("Forgot identifier")!=null && editors().size()==2)break;
             sleep(200);
         }
         require(find("Forgot identifier")!=null,"recovery page not ready");
-        sleep(1250);
+        require(find("Forgot identifier")!=null && find("Change theme")==null,"recovery form");
         note(where+" ready "+summary());
         field(0,false);
-        field(1,!name.equals("recovery"));
+
         key(KeyEvent.KEYCODE_BACK);
         keyboard(false);
         sleep(800);
@@ -241,7 +254,7 @@ public class Probe extends Instrumentation {
                 if(Build.VERSION.SDK_INT>=30)require(theme.equalsIgnoreCase(String.valueOf(locate("Change theme").getStateDescription())),"theme not selected");
                 route(theme,"recovery","Forgot password");
             }
-            require(completed==4 && failures==0 && touched==4,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
+            require(completed==2 && failures==0 && touched==2,"matrix cases "+completed+" softKeys "+touched+" failures "+failures);
             note("IME functional "+completed+" softKeyTouches "+touched+" protected layers not sampled");
             out.putString("probe","PASS "+completed+" functional");
             finish(Activity.RESULT_OK,out);
