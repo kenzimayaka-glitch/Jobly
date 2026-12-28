@@ -45,7 +45,7 @@ internal data class NativeIdentityPresentation(val language:String="fr",val enab
 
 @Composable internal fun NativeIdentityLanguageControl(language:String,onChange:(String)->Unit,enabled:Boolean){
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){
-        for(lang in listOf("fr","en")) FilterChip(selected=language==lang,onClick={onChange(lang)},enabled=enabled,label={Text(lang.uppercase(java.util.Locale.ROOT))})
+        for(lang in listOf("fr","en","ar")) FilterChip(selected=language==lang,onClick={onChange(lang)},enabled=enabled,label={Text(lang.uppercase(java.util.Locale.ROOT))})
     }
 }
 
@@ -137,8 +137,8 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
 
 @Composable internal fun NativeActivationScreen(gateway: NativeActivationGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit, presentation:NativeIdentityPresentation=NativeIdentityPresentation(), onLanguage:(String)->Unit={}) {
     var language by remember(gateway){mutableStateOf(presentation.language)}
-    fun t(fr:String,en:String)=if(language=="en")en else fr
-    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en")){language=next;onLanguage(next)}}
+    fun t(fr:String,en:String)=if(language=="ar")arabicIdentity(fr) else if(language=="en")en else fr
+    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en","ar")){language=next;onLanguage(next)}}
     var stage by remember { mutableStateOf("code") }
     var identifier by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -188,7 +188,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                 val response = gateway.request(action, payload)
                 val body = response.body
                 if (response.status !in 200..299) {
-                    message = if(language=="en") "Activation failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Opération indisponible. Réessayez." }
+                    message = if(language=="ar")"تعذّر إكمال العملية. تحقق من البيانات وأعد المحاولة." else if(language=="en") "Activation failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Opération indisponible. Réessayez." }
                     if (action == ActivationAction.SETUP && response.status == 401) {
                         password = ""; confirmation = ""; code = ""; stage = "code"
                     }
@@ -251,7 +251,7 @@ internal class NativeActivationApi(private val origin: String) : NativeActivatio
                                 if (stage == "code" || requested) IdentitySecret(code,
                                     {code=it.filter{ch->ch in '0'..'9'}.take(if(stage=="code")6 else 10)},
                                     Modifier.fillMaxWidth(),!busy,if(stage=="code")t("Code temporaire (6 chiffres)","Temporary code (6 digits)") else t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
-                                    DeskLanguage(language=="en"),"activation-code-"+stage,code=true,
+                                    DeskLanguage(language=="en",language=="ar"),"activation-code-"+stage,code=true,
                                     options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),
                                     actions=KeyboardActions(onDone={
                                         if(stage=="code")submit(ActivationAction.VERIFY_TEMP)

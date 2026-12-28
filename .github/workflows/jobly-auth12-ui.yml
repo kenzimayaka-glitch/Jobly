@@ -12,7 +12,7 @@ jobs:
       matrix:
         api: [26,35]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 32
     if: github.ref == 'refs/heads/qa/jobly-auth-012-879e3'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

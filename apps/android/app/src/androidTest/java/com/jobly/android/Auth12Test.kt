@@ -200,6 +200,22 @@ class Auth12Test {
         assertEquals("talent",session.role)
         assertEquals(2,requests.count{it=="/me"})
     }
+    @Test fun arabicRecovery(){
+        ui.setContent{AlphaDesignTheme("light"){
+            val ctx=LocalContext.current
+            CompositionLocalProvider(LocalAppearance provides remember{IdentityAppearance(ctx)}){
+                JoblyDesk(onExit={})
+            }
+        }}
+        control("auth-language").performClick()
+        control("auth-language-ar").performClick()
+        press("native/auth/recovery")
+        await("recovery-email")
+        ui.onNodeWithText("البريد الإلكتروني",useUnmergedTree=true).assertExists()
+        assertEquals(LayoutDirection.Rtl,control("recovery-email").fetchSemanticsNode().layoutInfo.layoutDirection)
+        control("recovery-email").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun motionAndLinks(){
         for(i in 0..6){
             assertEquals(i,NativeAuthTimeline.frame(i*5000L+1000L,true).scene)

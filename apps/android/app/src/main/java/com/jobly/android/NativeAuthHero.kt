@@ -303,7 +303,7 @@ internal fun authMotion() = android.os.Build.VERSION.SDK_INT >= 26 && android.an
             Column(Modifier.widthIn(max=560.dp).fillMaxSize().then(footerScroll)){
                 Column(if (short) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement=Arrangement.spacedBy((-16).dp)){
-                    NativeAuthHero(motion,compact=compact,extend=!short,language=if(t.english)"en" else "fr")
+                    NativeAuthHero(motion,compact=compact,extend=!short,language=if(t.arabic)"ar" else if(t.english)"en" else "fr")
                     val formScroll = if (short) Modifier else Modifier.weight(1f).verticalScroll(scroll)
                     Column(Modifier.fillMaxWidth().graphicsLayer { translationY=(1f-reveal.value)*14.dp.toPx() }
                         .clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp)).background(MaterialTheme.colorScheme.surface)

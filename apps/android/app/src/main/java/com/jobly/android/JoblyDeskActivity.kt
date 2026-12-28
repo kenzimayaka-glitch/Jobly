@@ -68,7 +68,7 @@ internal class JoblyDeskActivity: ComponentActivity(){
 }
 
 internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
-    operator fun invoke(fr:String,en:String)=if(english)en else fr
+    operator fun invoke(fr:String,en:String)=if(arabic)arabicIdentity(fr) else if(english)en else fr
     fun name(tab:Desk)=invoke(tab.fr,tab.en)
     fun error(e:Exception)=when((e as? JoblyFailure)?.status){
         401->invoke("Session expirée ou identifiants incorrects.","Session expired or invalid credentials.")
@@ -110,11 +110,12 @@ internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
         if(portal.isNotEmpty()){
             val done:()->Unit={portal="";launch=null}
             BackHandler{done()}
-            val presentation=NativeIdentityPresentation(if(en)"en" else "fr",true)
+            val presentation=NativeIdentityPresentation(lang,true)
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(lang=="ar")androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr){
             if(NativePublicPassContract.code(portal)!=null)NativePublicPassScreen(portal,done,t=t) else when(portal){
                 "/join"->JoinJobly(t,initialReferral=launch?.referral.orEmpty(),profile=appearance?.profile?:"talent",language=::chooseLanguage,close=done)
-                "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{language(it=="en")})
-                "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,{language(it=="en")})
+                "/auth/recovery"->NativeRecoveryScreen(remember{NativeRecoveryApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,::chooseLanguage)
+                "/auth/activation"->NativeActivationScreen(remember{NativeActivationApi(BuildConfig.JOBLY_BASE_URL)},authMotion(),done,done,presentation,::chooseLanguage)
                 "/pass"->{
                     var input by remember{mutableStateOf("")}
                     var route by remember{mutableStateOf("")}
@@ -126,6 +127,7 @@ internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
                     }
                 }
                 else->NativePublicPage(portal,done,Modifier.fillMaxSize(),t.english)
+            }
             }
         }else if(shared)SharedDocument(t,initialLink=launch?.share.orEmpty()){shared=false;launch=null}
         else if(role.isBlank()){
@@ -142,7 +144,7 @@ internal class DeskLanguage(val english:Boolean,val arabic:Boolean=false){
                 Text(t("Cette action nécessite un compte talent.","This action requires a talent account."))
                 TextButton(onClick={request?.cancel()}){Text(t("Retour","Back"))}
             }
-        }else DeskWorkspace(session,t,{language(!en)},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty(),launch?.gmailStatus==true){expired->
+        }else DeskWorkspace(session,t,{chooseLanguage(when(lang){"fr"->"en";"en"->"ar";else->"fr"})},launch?.jobs==true,launch?.alerts==true,launch?.posting.orEmpty(),launch?.gmailStatus==true){expired->
             JoblyPush.clearLocal(context)
             scope.launch {
                 if(!expired)kotlinx.coroutines.withTimeoutOrNull(3000){JoblyPush.deactivate(context,session)}
@@ -176,7 +178,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
         Column(Modifier.safeDrawingPadding().fillMaxSize()){
             Row{
                 TextButton(onClick=back){Text(t("Retour","Back"))}
-                TextButton(onClick=language){Text(t("English","Français"))}
+                TextButton(onClick=language){Text(if(t.arabic)"Français" else if(t.english)"العربية" else "English")}
                 ThemeChoice(t,true)
                 TextButton(onClick={androidAccessibility(settingsContext)}){Text("TalkBack")}
             }
@@ -251,7 +253,7 @@ private val LocalJobPosting = compositionLocalOf { "" }
                             if(home==Desk.HOME)DropdownMenuItem(text={Text(t("Accueil Talent","Talent home"))},onClick={menu=false;dashboard=true;open(home)})
                             routes.drop(5).forEach{dest-> DropdownMenuItem(modifier=Modifier.testTag("menu"+dest.route),text={Text(t.name(dest))},onClick={menu=false;open(dest)})}
                             HorizontalDivider()
-                            DropdownMenuItem(text={Text(t("English","Français"))},onClick={menu=false;language()})
+                            DropdownMenuItem(text={Text(if(t.arabic)"Français" else if(t.english)"العربية" else "English")},onClick={menu=false;language()})
                             DropdownMenuItem(text={Text("TalkBack · Android")},onClick={menu=false;androidAccessibility(settingsContext)})
                             ThemeChoice(t,true)
                             DropdownMenuItem(text={Text(t("Déconnexion","Sign out"))},onClick={menu=false;confirmExit=true})

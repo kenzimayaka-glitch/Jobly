@@ -105,8 +105,8 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
 
 @Composable internal fun NativeRecoveryScreen(gateway: NativeRecoveryGateway, motion: Boolean, onClose: () -> Unit, onLogin: () -> Unit, presentation:NativeIdentityPresentation=NativeIdentityPresentation(), onLanguage:(String)->Unit={}, onLegacyRecovery:()->Unit=onClose) {
     var language by remember(gateway){mutableStateOf(presentation.language)}
-    fun t(fr:String,en:String)=if(language=="en")en else fr
-    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en")){language=next;onLanguage(next)}}
+    fun t(fr:String,en:String)=if(language=="ar")arabicIdentity(fr) else if(language=="en")en else fr
+    val changeLanguage:(String)->Unit={next->if(next in setOf("fr","en","ar")){language=next;onLanguage(next)}}
     var stage by remember { mutableStateOf("request") }
     var mode by remember { mutableStateOf("password") }
     var email by remember { mutableStateOf("") }
@@ -161,7 +161,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                 val result = gateway.request(payload)
                 val body = result.body
                 if (result.status !in 200..299) {
-                    message = if(language=="en") "Recovery failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Service indisponible. Réessayez." }
+                    message = if(language=="ar")"تعذّر إكمال العملية. تحقق من البيانات وأعد المحاولة." else if(language=="en") "Recovery failed. Check your details or try again." else body.optString("message").take(300).ifBlank { "Service indisponible. Réessayez." }
                     if (action == "reset" && result.status in listOf(401, 409)) { stage = "request"; password = ""; confirmation = "" }
                 } else when (action) {
                     "request" -> if (body.optString("message").isNotBlank()) {
@@ -232,7 +232,7 @@ internal class NativeRecoveryApi(private val origin: String) : NativeRecoveryGat
                             OutlinedTextField(code,{code=it.trim().take(512)},Modifier.fillMaxWidth().testTag("recovery-link"),enabled=!busy,label={Text(t("Lien de récupération","Recovery link"))},singleLine=true,visualTransformation=PasswordVisualTransformation(), keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done), keyboardActions=finishInput)
                         else IdentitySecret(code,{code=it.filter{ch->ch in '0'..'9'}.take(10)},
                             Modifier.fillMaxWidth(),!busy,t("Code reçu par e-mail (6 à 10 chiffres)","Email code (6–10 digits)"),
-                            DeskLanguage(language=="en"),"recovery-code",code=true,
+                            DeskLanguage(language=="en",language=="ar"),"recovery-code",code=true,
                             options=KeyboardOptions(keyboardType=KeyboardType.NumberPassword,imeAction=ImeAction.Done),actions=finishInput)
                         if(!useLink || !allowLink) ProofProgress(code)
                         TextButton(onClick = { submit("request") }, enabled = !busy) { Text(t("Renvoyer le code","Resend code")) }
