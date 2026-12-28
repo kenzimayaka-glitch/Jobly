@@ -20,6 +20,17 @@
         <service android:name=".JoblyMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
+        <!-- PKCE response only. Never exported as an entry point to a user workspace. -->
+        <activity android:name=".JoblyGoogleCallback" android:exported="true"
+            android:noHistory="true" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.jobly.android" android:host="oauth" android:path="/callback" />
+            </intent-filter>
+        </activity>
         <activity android:name=".JoblyDeskActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"

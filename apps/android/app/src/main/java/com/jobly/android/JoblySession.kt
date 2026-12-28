@@ -1,5 +1,7 @@
 package com.jobly.android
 
+import android.content.Context
+import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -272,12 +274,137 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
         login(username,password,scope)
         termsReceipt=accepted
     }
-    fun close(){serverTime=JoblyServerTime { android.os.SystemClock.elapsedRealtime() };termsReceipt=null;eventDraft=null;recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();appliedPeopleSearch="";institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    fun close(){incomplete=null;googlePending=false;keepGoogle=false;googleEmail="";serverTime=JoblyServerTime { android.os.SystemClock.elapsedRealtime() };termsReceipt=null;eventDraft=null;recruiterDraft=null;coachNotes.clear();offline=null;pendingOffer=null;pendingTalent=null;positions.clear();listOffsets.clear();appliedPeopleSearch="";institutionOnly=false;canBootstrap=false;recent.clear();generation++;bearer="";role="";owner="";name=""}
+    private var incomplete:JSONObject?=null
+    private var keepGoogle=false
+    var googlePending=false
+        private set
+    var googleEmail=""
+        private set
+    fun acceptTerms(receipt:TermsReceipt) {
+        require(receipt.revision==TermsReceipt.revision(receipt.language=="en"))
+        termsReceipt=receipt
+    }
     suspend fun login(username:String,password:String,scope:String=""){
         close()
-        require(NativeLoginContract.validIdentifier(username) && password.isNotEmpty())
+        authenticatePassword(null,username,password,scope,false)
+    }
+    suspend fun passwordLogin(context:Context,login:String,pass:String,access:String,rememberMe:Boolean) {
+        close()
+        JoblyGoogle.cancel(context)
+        JoblyCredentials.clear(context,JoblyCredentials.REFRESH)
+        authenticatePassword(context,login,pass,access,rememberMe)
+    }
+    private suspend fun authenticatePassword(context:Context?,username:String,password:String,scope:String,remember:Boolean) {
+        val input=username.trim()
+        val extended='@' in input || remember
+        require(password.isNotEmpty() && (NativeLoginContract.validIdentifier(input) ||
+            ('@' in input && input.length in 3..254 && input.none { it.isWhitespace() || it.isISOControl() })))
         val ticket=generation
-        val reply=transport.request("/auth/username/login","POST",JSONObject().put("username",username.trim()).put("password",password),"")
+        val endpoint=if(extended)"/auth/android-login" else "/auth/username/login"
+        val reply=transport.request(endpoint,"POST",JSONObject().put("username",input).put("password",password),"")
+        authorize(ticket,reply,scope,context,remember)
+    }
+    private suspend fun auth(body:JSONObject,access:String="")=
+        transport.request("/auth/android-session","POST",body,access)
+
+    suspend fun restoreRemembered(context:Context):Boolean {
+        if(role.isNotEmpty() || JoblyGoogle.callbackReady || googlePending || incomplete!=null)return false
+        val ticket=generation
+        val saved=JoblyCredentials.read(context,JoblyCredentials.REFRESH)?:return false
+        try {
+            val reply=auth(JSONObject().put("action","refresh").put("refresh_token",saved.getString("refresh")))
+            authorize(ticket,reply,saved.getString("role"),context,true,saved.getString("owner"))
+            return true
+        } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+        catch(e:Exception) {
+            if(ticket==generation && e is JoblyFailure && e.status in setOf(400,401,403))
+                JoblyCredentials.clear(context,JoblyCredentials.REFRESH)
+            return false
+        }
+    }
+    suspend fun logout(context:Context) {
+        val previous=bearer
+        close()
+        JoblyCredentials.clear(context,JoblyCredentials.REFRESH)
+        JoblyGoogle.cancel(context)
+        if(previous.isNotBlank()) kotlinx.coroutines.withTimeoutOrNull(3000L) {
+            try { auth(JSONObject().put("action","logout"),previous) }
+            catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(_:Exception){ /* local key and credentials have already been removed */ }
+        }
+    }
+    fun cancelGoogle(context:Context) {
+        if(googlePending || incomplete!=null)close()
+        JoblyGoogle.cancel(context)
+    }
+    suspend fun startGoogle(context:Context,access:String,rememberMe:Boolean) {
+        val target=prepareGoogle(context,access,rememberMe)
+        try {
+            val intent=Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE)
+            if(context !is android.app.Activity)intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch(e:Exception) {cancelGoogle(context);throw e}
+    }
+    internal suspend fun prepareGoogle(context:Context,access:String,rememberMe:Boolean):android.net.Uri {
+        require(access in setOf("","talent","recruiter"))
+        close()
+        JoblyCredentials.clear(context,JoblyCredentials.REFRESH)
+        JoblyGoogle.cancel(context)
+        val ticket=generation
+        val verifier=JoblyGoogle.nonce()
+        val state=JoblyGoogle.nonce()
+        val challenge=JoblyGoogle.challenge(verifier)
+        val reply=auth(JSONObject().put("action","start").put("state",state).put("challenge",challenge))
+        val url=JoblyGoogle.checkedUrl(reply.getString("url"),state,challenge)
+        check(ticket==generation)
+        JoblyGoogle.prepare(context,state,verifier,access,rememberMe)
+        googlePending=true
+        return url
+    }
+    suspend fun finishGoogle(context:Context):Boolean {
+        check(role.isBlank())
+        val ticket=generation
+        googlePending=false
+        val pending=JoblyGoogle.consume(context)
+        val result=auth(JSONObject().put("action","exchange").put("code",pending.getString("code"))
+            .put("verifier",pending.getString("verifier")))
+        check(ticket==generation)
+        val token=result.getString("access_token")
+        require(token.isNotBlank() && token.none{it.isWhitespace()})
+        val identity=transport.request("/auth/android-google","POST",JSONObject(),token)
+        check(ticket==generation)
+        val remember=pending.getBoolean("remember")
+        if(identity.getBoolean("needsSetup")) {
+            val verified=identity.getString("email").trim()
+            require('@' in verified && verified.length<=254)
+            googleEmail=verified
+            incomplete=result
+            keepGoogle=remember
+            return false
+        }
+        authorize(ticket,result,pending.getString("scope"),context,remember)
+        return true
+    }
+    suspend fun completeGoogle(context:Context,payload:JSONObject) {
+        val ticket=generation
+        val result=checkNotNull(incomplete)
+        require(payload.opt("privacyAccepted")==true)
+        require(payload.getString("email").trim().equals(googleEmail,true))
+        val body=JSONObject().put("email",googleEmail).put("privacyAccepted",true)
+        for(field in listOf("firstName","lastName","phone","country","username")){
+            val value=payload.getString(field).trim()
+            require(value.isNotBlank())
+            body.put(field,value)
+        }
+        val reply=transport.request("/auth/complete-signup","POST",body,result.getString("access_token"))
+        check(generation==ticket && reply.opt("ok")==true)
+        authorize(ticket,result,"",context,keepGoogle)
+        incomplete=null
+        keepGoogle=false
+        googleEmail=""
+    }
+    private suspend fun authorize(ticket:Long,reply:JSONObject,scope:String,context:Context?,remember:Boolean,previousOwner:String?=null){
         val access=reply.getString("access_token")
         require(access.isNotBlank() && access.none { it.isWhitespace() })
         check(generation==ticket)
@@ -299,6 +426,16 @@ internal class JoblySession(private val transport:JoblyTransport=JoblyApi){
             else->throw JoblyFailure(403)
         }
         check(generation==ticket)
+        if(previousOwner!=null && uid!=previousOwner)throw JoblyFailure(403)
+        val privileged=response.optJSONObject("capabilities")?.let{it.optBoolean("canBootstrap")||it.optBoolean("canSwitchAdmin")}==true
+        val canPersist=!privileged && scope!="institution" && next in setOf("talent","recruiter")
+        if(previousOwner!=null && !canPersist)throw JoblyFailure(403)
+        if(remember && context!=null && canPersist) {
+            val token=reply.getString("refresh_token")
+            require(token.length in 1..4096 && token.none{it.isWhitespace()})
+            JoblyCredentials.write(context,JoblyCredentials.REFRESH,JSONObject()
+                .put("refresh",token).put("owner",uid).put("role",next))
+        }
         institutionOnly=scope=="institution"
         canBootstrap=response.optJSONObject("capabilities")?.optBoolean("canBootstrap")==true
         serverTime=loginTime
