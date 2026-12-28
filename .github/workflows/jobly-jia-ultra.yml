@@ -1,4 +1,4 @@
-name: Jobly · ajustement anatomique, rotation et arrêt de la voix
+name: Jobly · P0/P1 mesures de cadence, mémoire, reprise et parole
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -64,7 +64,7 @@ jobs:
           node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --input-type=module <<'JS'
           import {synthesizeTimedVoice} from "./lib/jia/serverTimedVoice.ts"
           import {writeFileSync} from "node:fs"
-          for(const [lang,phrase] of [["fr","Bonjour, préparons votre prochaine candidature. Nous pouvons commencer par votre profil, puis vérifier vos compétences."],["en","Welcome back. We can start by reviewing your profile and then prepare your application together. Please tell me about your experience."],["ar","مرحباً بك. لنراجع معاً مهاراتك وخبرتك المهنية ثم نستعد لمقابلة العمل. ما هي الوظيفة التي ترغب في التقدم إليها؟"]]){
+          for(const [lang,phrase] of [["fr","Bonjour, préparons votre prochaine candidature. Nous pouvons commencer par votre profil, puis vérifier vos compétences."],["en","Welcome back. We can start by reviewing your profile and then prepare your application together. Please tell me about your experience."],["ar","مرحباً بك. لنراجع معاً مهاراتك وخبرتك المهنية ثم نستعد لمقابلة العمل. ما هو هدفك؟"]]){
             const v=await synthesizeTimedVoice(process.env.RUNNER_TEMP+"/joblyvoice",phrase,lang)
             writeFileSync(process.env.RUNNER_TEMP+"/"+(lang==="fr"?"voice":lang)+".json",JSON.stringify(v))
             console.log("JIA_AUDIO",lang,v.durationMs,v.events.length)

@@ -65,6 +65,7 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
         onDispose{lifecycle?.removeObserver(observer);stop();stage?.pause()}
     }
     if(gallery.isNotEmpty()){
+        val surfaceLimit=remember(session.owner){JiaSurfaceLimit()}
         val benchTime=if(BuildConfig.DEBUG)LocalJiaBenchTime.current else null
         var index by remember(gallery){mutableIntStateOf(lookAtSlot(gallery.size,benchTime?:System.currentTimeMillis()))}
         LaunchedEffect(active,gallery,playing,benchTime){
@@ -93,7 +94,7 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
             else if(data==null)LinearProgressIndicator(Modifier.fillMaxWidth().semantics{
                 contentDescription=label("Chargement de la conseillère","Loading career coach","جارٍ تحميل المستشارة")
             })
-            else AndroidView(factory={ctx->JiaStage(ctx).also{
+            else AndroidView(factory={ctx->JiaStage(ctx,surfaceLimit).also{
                 it.lookId=asset.id;stage=it;it.onError={unavailable=true};it.load(data.duplicate())
             }},modifier=Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(24.dp))
                 .testTag("jia-live").semantics{contentDescription=if(session.role=="recruiter")label("J’IA, conseillère recrutement","J’IA, recruiting adviser","J’IA، مستشارة التوظيف") else label("J’IA, conseillère carrière","J’IA, career coach","J’IA، مستشارة مهنية")},

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
@@ -133,6 +134,154 @@ class JiaUltraTest {
             android.util.Log.i("JiaQa","JU_STOP role=$role revoked=true")
         }
     }
+    // Isolated off-network lab. No Activity screenshots or writes of any pixels.
+    @Test fun budgetAndOnset(){
+        val context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val session=JoblySession(ReadOnly("talent"))
+        runBlocking{session.login("fixture","local")}
+        val owner=session.owner
+        val present=mutableStateOf(false)
+        val slot=mutableStateOf(17999999L)
+        val assets=listOf("P0","P1").map{id->
+            val f=java.io.File(context.filesDir,if(id=="P0")"bench.glb" else "P1.glb")
+            val sha=java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString(""){"%02x".format(it)}
+            JiaAsset(id,sha){f.readBytes()}
+        }
+        lateinit var root:android.view.View
+        ui.setContent{
+            root=androidx.compose.ui.platform.LocalView.current.rootView
+            CompositionLocalProvider(LocalJiaBench provides assets,LocalJiaBenchTime provides slot.value){
+                AlphaDesignTheme("dark",motion=true){
+                    if(present.value)JiaPresence(session,DeskLanguage(false),false,""){}
+                }
+            }
+        }
+        fun find(v:android.view.View):JiaStage?{
+            if(v is JiaStage)return v
+            if(v is android.view.ViewGroup)for(i in 0 until v.childCount)find(v.getChildAt(i))?.let{return it}
+            return null
+        }
+        fun pss(tag:String):Int{
+            val info=android.os.Debug.MemoryInfo()
+            android.os.Debug.getMemoryInfo(info)
+            val java=(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1024
+            android.util.Log.i("JiaQa","JU_PSS tag=$tag totalKiB=${info.totalPss} nativeKiB=${android.os.Debug.getNativeHeapAllocatedSize()/1024} javaKiB=$java graphicsKiB=${info.getMemoryStat("summary.graphics")}")
+            return info.totalPss
+        }
+        fun mount(which:String,tag:String,change:()->Unit):JiaStage{
+            val before=pss("before_"+tag)
+            ui.runOnIdle{change()}
+            var peak=before
+            val start=android.os.SystemClock.elapsedRealtime()
+            var got:JiaStage?=null
+            while(android.os.SystemClock.elapsedRealtime()-start<50000){
+                val info=android.os.Debug.MemoryInfo()
+                android.os.Debug.getMemoryInfo(info);peak=maxOf(peak,info.totalPss)
+                val stage=ui.runOnUiThread{find(root)}
+                if(stage!=null && stage.lookId==which && stage.presented>=6 && stage.frames>=20){
+                    got=stage;break
+                }
+                Thread.sleep(140)
+            }
+            val s=checkNotNull(got)
+            check(!s.lastError && session.owner==owner)
+            val after=pss("ready_"+tag)
+            android.util.Log.i("JiaQa","JU_MOUNT tag=$tag ms=${android.os.SystemClock.elapsedRealtime()-start} peakSampleKiB=${maxOf(peak,after)}")
+            return s
+        }
+        fun onset(s:JiaStage,file:String){
+            val voicePayload=JSONObject(java.io.File(context.filesDir,file+".json").readText())
+            val a=JiaAudio.decode(voicePayload,if(file=="voice")"fr" else file)
+            val wav=android.util.Base64.decode(voicePayload.getString("audioBase64"),android.util.Base64.DEFAULT)
+            val b=java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val hz=b.getInt(24)
+            // First 10 ms window at or above -40 dBFS RMS, on the same PCM.
+            val blockSamples=hz/100
+            val first=(0 until ((wav.size-44)/2-blockSamples) step blockSamples).first{pos->
+                var power=0.0
+                for(i in pos until pos+blockSamples){val v=b.getShort(44+2*i).toDouble();power+=v*v}
+                power/blockSamples>=327.68*327.68
+            }
+            val sound=first*1000/hz;wav.fill(0)
+            val start=s.frames
+            val consumed=s.presented
+            val at=android.os.SystemClock.elapsedRealtime()
+            Thread.sleep(3600)
+            android.util.Log.i("JiaQa","JU_RATE look=${s.lookId} ms=${android.os.SystemClock.elapsedRealtime()-at} submissions=${s.frames-start} timestamps=${s.presented-consumed}")
+            val initial=ui.runOnIdle{s.isolateSpeechForBench=true;s.presented}
+            ui.waitUntil(30000){s.presented>=initial+5}
+            fun pixels():IntArray{
+                val frame=ui.runOnUiThread{checkNotNull(s.getBitmap(384,270))}
+                val values=IntArray(384*270)
+                frame.getPixels(values,0,384,0,0,384,270);frame.recycle();return values
+            }
+            fun changes(a:IntArray,b:IntArray):Int{
+                var n=0
+                for(i in a.indices){
+                    val x=a[i];val y=b[i]
+                    if(kotlin.math.abs((x and 255)-(y and 255))>18 ||
+                        kotlin.math.abs((x shr 8 and 255)-(y shr 8 and 255))>18 ||
+                        kotlin.math.abs((x shr 16 and 255)-(y shr 16 and 255))>18)n++
+                }
+                return n
+            }
+            // Readbacks perturb frame timing. Keep cadence and onset windows separate.
+            val base=pixels();Thread.sleep(550)
+            val noise=changes(base,pixels())
+            val ref=pixels()
+            val jitter=maxOf(noise,changes(base,ref))
+            check(ref.toSet().size>24)
+            var low=-1;var high=-1;var maxDelta=0
+            ui.runOnIdle{s.voice=a}
+            runBlocking{
+                val player=async(kotlinx.coroutines.Dispatchers.Default){a.play()}
+                while(!player.isCompleted && high<0){
+                    val lo=a.clockMs.toInt()
+                    if(lo>0){
+                        val d=changes(ref,pixels());maxDelta=maxOf(maxDelta,d)
+                        val hi=a.clockMs.toInt()
+                        if(d>jitter+3 && hi>=lo && s.firstLipSubmission in 0..hi){low=lo;high=hi}
+                    }
+                    kotlinx.coroutines.delay(25)
+                }
+                player.await()
+            }
+            ui.runOnIdle{s.voice=null;s.isolateSpeechForBench=false}
+            android.util.Log.i("JiaQa","JU_ONSET look=${s.lookId} pcmMs=$sound driveMs=${s.firstLipSubmission} sampleMs=$low..$high noise=$jitter delta=$maxDelta")
+            check(a.completed && s.firstLipSubmission>=0)
+        }
+        ui.waitForIdle()
+        fun closeStage(s:JiaStage){
+            ui.runOnIdle{present.value=false}
+            ui.waitUntil(10000){s.detachedForBench}
+            val f=s.frames
+            Thread.sleep(2000);check(f==s.frames && session.owner==owner)
+            pss("after_exit_"+s.lookId)
+            android.util.Log.i("JiaQa","JU_RELEASE look=${s.lookId} detached=true stopped=true")
+        }
+        fun swapAndExit():List<java.lang.ref.WeakReference<JiaStage>>{
+            val one=mount("P0","load"){present.value=true}
+            onset(one,"voice")
+            val two=mount("P1","change"){slot.value=18000000L}
+            check(one.detachedForBench && two.startingBudget==one.currentBudget)
+            onset(two,"en")
+            closeStage(two)
+            return listOf(java.lang.ref.WeakReference(one),java.lang.ref.WeakReference(two))
+        }
+        val old=swapAndExit()
+        fun inspect(tag:String){
+            // Best effort diagnostic in the test process only, not an application GC.
+            System.gc();Thread.sleep(800)
+            android.util.Log.i("JiaQa","JU_WEAK phase=$tag cleared=${old.count{it.get()==null}} of=2")
+            pss(tag)
+        }
+        inspect("after_test_gc")
+        val again=mount("P1","reopen"){present.value=true}
+        check(old.none{it.get()===again} && again.startingBudget==Int.MAX_VALUE)
+        closeStage(again)
+        inspect("after_reopen_gc")
+        session.close()
+    }
     @Test fun connected(){
         val synthetic=JiaAudio(ByteArray(16000),8000,listOf(
             0f to FloatArray(4),300f to floatArrayOf(.8f,0f,0f,0f),
@@ -234,6 +383,8 @@ class JiaUltraTest {
         ui.waitUntil(45000){ui.runOnUiThread{find(root)}?.let{it!==stage && it.lookId=="P1" && it.frames>=15}==true}
         val changed=ui.runOnIdle{checkNotNull(find(root))}
         check(!changed.lastError && owner==session.owner)
+        check(changed.startingBudget==stage.currentBudget)
+        android.util.Log.i("JiaQa","JU_BUDGET inherited=${changed.startingBudget}")
         ui.onNodeWithText("Écouter la réponse").assertExists()
         android.util.Log.i("JiaQa","JU_SLOT P0_P1 deferred session=true reply=true")
         for(language in listOf("en","ar")){
