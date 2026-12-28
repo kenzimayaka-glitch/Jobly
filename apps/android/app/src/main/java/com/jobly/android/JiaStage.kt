@@ -48,15 +48,32 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
     private class Face(val id:Int,val names:Array<String>,val weights:FloatArray=FloatArray(names.size))
     private val bones=mutableMapOf<String,Bone>()
     private val faces=mutableListOf<Face>()
+    private var pending:ByteBuffer?=null
     fun load(data:ByteBuffer){
+        pending=data
+        initializeIfSized()
+    }
+    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
+        super.onSizeChanged(w,h,oldw,oldh)
+        initializeIfSized()
+    }
+    private fun initializeIfSized(){
+        if(!isAttachedToWindow || width<=0 || height<=0 || viewer!=null)return
+        val data=pending?:return
+        pending=null
         try {
             Utils.init()
             val model=ModelViewer(this)
             viewer=model
-            model.cameraFocalLength=39f
+            model.cameraFocalLength=36f
+            model.view.setShadowingEnabled(false)
+            model.view.setFrustumCullingEnabled(false)
             model.loadModelGlb(data)
-            model.transformToUnitCube()
+
             val asset=checkNotNull(model.asset)
+            require(asset.boundingBox.halfExtent.all{it.isFinite()} && asset.boundingBox.halfExtent.any{it>0f})
+            model.transformToUnitCube()
+            if(BuildConfig.DEBUG)android.util.Log.i("JiaQa","JIA_VIEW ${width}x$height center=${asset.boundingBox.center.toList()} extent=${asset.boundingBox.halfExtent.toList()}")
             val tm=model.engine.transformManager
             val rm=model.engine.renderableManager
             for(n in listOf("JIA_HEAD","JIA_SHOULDER_L","JIA_SHOULDER_R","JIA_ELBOW_L","JIA_ELBOW_R","JIA_INDEX_L","JIA_INDEX_R")){
@@ -87,7 +104,7 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
     }
     fun greet(){gesture=android.os.SystemClock.uptimeMillis();wake()}
     fun pause(){choreographer.removeFrameCallback(this)}
-    override fun onAttachedToWindow(){super.onAttachedToWindow();wake()}
+    override fun onAttachedToWindow(){super.onAttachedToWindow();initializeIfSized();wake()}
     override fun onDetachedFromWindow(){pause();super.onDetachedFromWindow();viewer=null}
     override fun doFrame(nanos:Long){
         if(!active || !isAttachedToWindow || lastError)return
@@ -134,7 +151,9 @@ internal class JiaStage(context:Context):TextureView(context),Choreographer.Fram
             model.animator?.updateBoneMatrices()
             model.render(nanos)
             frames++
-            if(motion || --warm>0 || !isAvailable)choreographer.postFrameCallback(this)
+            if(BuildConfig.DEBUG && (frames==15 || frames%90==0))
+                android.util.Log.i("JiaQa","JIA_SCENE $frames progress=${model.progress} entities=${model.scene.entityCount} shown=$isShown available=$isAvailable")
+            if(motion || !isAvailable || model.progress<1f || --warm>0)choreographer.postFrameCallback(this)
         }catch(e:Exception){fail()}
     }
 }

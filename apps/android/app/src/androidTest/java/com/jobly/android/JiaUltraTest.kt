@@ -90,6 +90,19 @@ class JiaUltraTest {
         val stage=ui.runOnIdle{checkNotNull(find(root))}
         ui.waitUntil(30000){stage.frames>14 || stage.lastError}
         assertFalse(stage.lastError)
+        // Resource upload, GPU compilation and first swap can finish after initial submissions.
+        var ready=false
+        for(attempt in 0 until 160){
+            val frame=ui.runOnIdle{stage.getBitmap(64,64)}
+            if(frame!=null){
+                val pixels=IntArray(4096)
+                frame.getPixels(pixels,0,64,0,0,64,64)
+                frame.recycle()
+                if(pixels.toSet().size>24){ready=true;break}
+                if(attempt%25==0)android.util.Log.i("JiaQa","JIA_WARMUP $attempt colors=${pixels.toSet().size} corner=${pixels.first()}")
+            }
+            Thread.sleep(150)
+        }
         val start=android.os.SystemClock.elapsedRealtime()
         val frames=stage.frames
         val first=ui.runOnIdle{checkNotNull(stage.getBitmap(128,128))}
@@ -104,7 +117,7 @@ class JiaUltraTest {
             if(c!=second.getPixel(x,y))delta++
         }
         android.util.Log.i("JiaQa","JIA_FRAME ms=$ms submissions=${stage.frames-frames} changed=$delta palette=${palette.size}")
-        check(palette.size>24 && delta>20)
+        val rendered=ready && palette.size>24 && delta>20
         ui.onNodeWithText("Objectif").performScrollTo().performTextInput("test")
         ui.onNodeWithText("Demander à J’IA").performScrollTo().performClick()
         ui.onNodeWithText("Confirmer").performClick()
@@ -123,5 +136,6 @@ class JiaUltraTest {
         val stopped=stage.frames
         Thread.sleep(500)
         assertEquals(stopped,stage.frames)
+        assertTrue("No visible articulated model",rendered)
     }
 }

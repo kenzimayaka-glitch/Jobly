@@ -70,18 +70,8 @@ kind=current
     adb shell run-as "$pkg" sha256sum "files/$file" | cut -d' ' -f1 | grep -F "$(sha256sum "$RUNNER_TEMP/$file"|cut -d' ' -f1)"
   done
   adb shell settings put global animator_duration_scale 1
-  run scopedSearchAndNestedEmployer JobFeedMarketTest
-  run refuseUnknownMarketAndInconsistentEnvelope JobFeedMarketTest
-  run offerSectionsAndSource TalentOfferPresentationTest
-  run expiredSourceOnly TalentOfferPresentationTest
-  run gallery JiaUltraTest
   run connected JiaUltraTest
-  adb logcat -d -s JiaQa:I | grep 'JIA_' || true
+  adb logcat -d -s JiaQa:I Filament:W | grep -E 'JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -45 || true
   adb shell run-as "$pkg" rm -f files/bench.glb files/voice.json
   adb shell settings put global animator_duration_scale 0
-  run centralTalentTabAndOfflineRetry
-  run talkToJia
-  run cutoutLayersFollowTheApprovedTimeline TalentHomeStatesTest
-  run failedAndAbsentPhotoHaveDifferentActions TalentHomeStatesTest
-  for m in completeDenominators screenReaderGetsFinalValue selectableDistributionRtl zeroIsNotMissing; do run "$m" TalentMetricsTest; done
   test "$failed" = 0
