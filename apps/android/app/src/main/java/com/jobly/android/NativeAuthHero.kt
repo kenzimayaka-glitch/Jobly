@@ -19,7 +19,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.luminance
@@ -77,8 +94,109 @@ private val englishPhrases = listOf(
     "enjoy your success. You earned it.", "welcome your new team members.",
     "keep learning and growing.", "help your team grow."
 )
-@Composable internal fun NativeAuthHero(motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false, language: String = "fr", extend:Boolean=true) {
-    val english = language == "en"
+private val arabicPhrases = listOf(
+    "ابحثوا عن فرصة تناسب طموحاتكم.", "اكتشفوا من سيصنع مستقبل مؤسستكم.",
+    "فرصتكم المقبلة في انتظاركم.", "ادعوا المرشحين الذين يصنعون الفرق.",
+    "أظهروا أفضل ما لديكم.", "تعرّفوا إلى أصحاب المهارات التي تحتاجونها.",
+    "مهاراتكم تفتح لكم أبوابًا جديدة.", "اختاروا من سيقود فريقكم إلى النجاح.",
+    "حوّلوا طموحاتكم إلى واقع.", "ابنوا شراكات تدوم.",
+    "احتفلوا بنجاحكم المستحق.", "رحّبوا بأعضاء فريقكم الجدد.",
+    "واصلوا التعلّم والتطوّر.", "ساعدوا فريقكم على النمو."
+)
+
+@Composable internal fun GoogleBrandMark(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.jobly_google_g), contentDescription = null, modifier = modifier.size(20.dp))
+}
+
+// The official PNG already has an alpha channel. A narrow keyline follows only its silhouette.
+@Composable private fun AuthWordmark(modifier: Modifier) {
+    val logo = ImageBitmap.imageResource(R.drawable.jobly_official_wordmark)
+    Canvas(modifier.testTag("auth-logo").semantics { contentDescription = "Jobly" }) {
+        val bounds = IntSize(size.width.roundToInt(),size.height.roundToInt())
+        val delta = 0.7.dp.roundToPx().coerceAtLeast(1)
+        val keyline = ColorFilter.tint(Color.White.copy(alpha = .68f))
+        for (x in -1..1) for (y in -1..1) if (x != 0 || y != 0)
+            drawImage(logo, dstOffset = IntOffset(x * delta, y * delta), dstSize = bounds, colorFilter = keyline)
+        drawImage(logo, dstSize = bounds)
+    }
+}
+
+@Composable private fun HeroTools(
+    language: String, dark: Boolean, onLanguage: ((String) -> Unit)?,
+    onToggleTheme: (() -> Unit)?, onAccessibility: (() -> Unit)?
+) {
+    fun label(fr: String, en: String, ar: String) = when (language) { "ar" -> ar; "en" -> en; else -> fr }
+    val choices = listOf("fr" to "Français", "en" to "English", "ar" to "العربية")
+    val active = choices.firstOrNull { it.first == language }?.second ?: "Français"
+    var menu by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onLanguage != null) Box {
+            IconButton({ menu = true }, Modifier.size(48.dp).testTag("auth-language").semantics { stateDescription = active }) {
+                Icon(painterResource(R.drawable.jobly_auth_language), label("Langue", "Language", "اللغة"), tint = Color.White)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                choices.forEach { (tag, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        modifier = Modifier.testTag("auth-language-"+tag).semantics { selected = language == tag },
+                        trailingIcon = { if (language == tag) Icon(painterResource(R.drawable.alpha_ic_check), null) },
+                        onClick = { menu = false; onLanguage(tag) }
+                    )
+                }
+            }
+        }
+        if (onToggleTheme != null) IconButton(onToggleTheme, Modifier.size(48.dp).testTag("auth-theme")) {
+            Icon(painterResource(if (dark) R.drawable.jobly_auth_sun else R.drawable.jobly_auth_moon),
+                if (dark) label("Activer le mode clair", "Use light theme", "تفعيل المظهر الفاتح")
+                else label("Activer le mode sombre", "Use dark theme", "تفعيل المظهر الداكن"), tint = Color.White)
+        }
+        if (onAccessibility != null) IconButton(onAccessibility, Modifier.size(48.dp).testTag("auth-accessibility")) {
+            Icon(painterResource(R.drawable.jobly_auth_accessibility),
+                label("Accessibilité Android et TalkBack", "Android accessibility and TalkBack", "إمكانية الوصول في أندرويد وTalkBack"),
+                tint = Color.White)
+        }
+    }
+}
+
+// Keep the displayed photo and its successor only. Prepare the next texture between transitions.
+private class SceneCache(private val resources: android.content.res.Resources) {
+    private val photos = android.util.LruCache<Int,android.graphics.Bitmap>(2)
+    fun get(scene: Int): android.graphics.Bitmap {
+        photos.get(scene)?.let { return it }
+        val image = requireNotNull(android.graphics.BitmapFactory.decodeResource(resources, approvedScenes[scene]))
+        image.prepareToDraw()
+        photos.put(scene, image)
+        return image
+    }
+}
+
+@Composable private fun CareerPhoto(scene: Int, inset: Int, cache: SceneCache) {
+    val bitmap = remember(scene, cache) { cache.get(scene) }
+    // Keep the eyes below the controls on the 4:3 originals. Clamp the top edge under the gradient.
+    val anchor = when (scene) { 0, 1, 3 -> .34f; 4 -> .42f; else -> .5f }
+    Box(Modifier.fillMaxSize().drawWithCache {
+        val headroom = (inset + 17.dp.toPx()).coerceAtMost(size.height * .23f)
+        val scale = maxOf(size.width / bitmap.width, (size.height - headroom) / bitmap.height)
+        val matrix = android.graphics.Matrix().apply {
+            setScale(scale, scale)
+            postTranslate((size.width - bitmap.width * scale) * anchor, headroom)
+        }
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
+            shader = android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.CLAMP,
+                android.graphics.Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+        }
+        onDrawBehind {
+            drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+        }
+    })
+}
+
+@Composable internal fun NativeAuthHero(
+    motion: Boolean, modifier: Modifier = Modifier, compact: Boolean = false,
+    language: String = "fr", extend: Boolean = true,
+    onLanguage: ((String) -> Unit)? = null, onToggleTheme: (() -> Unit)? = null,
+    onAccessibility: (() -> Unit)? = null
+) {
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(owner) {
@@ -89,48 +207,74 @@ private val englishPhrases = listOf(
     var elapsed by remember { mutableLongStateOf(0L) }
     LaunchedEffect(resumed, motion) {
         if (!resumed || !motion) return@LaunchedEffect
-        val start = authEpoch
-        while (true) { elapsed = (SystemClock.elapsedRealtime() - start) % NativeAuthTimeline.CYCLE_MS; delay(50) }
+        while (true) {
+            elapsed = (SystemClock.elapsedRealtime() - authEpoch) % NativeAuthTimeline.CYCLE_MS
+            val phase = elapsed % 2500L
+            delay(when {
+                phase < 300 -> 300L - phase + 16L
+                phase in 650L..2149L -> 2150L - phase
+                else -> 24L
+            })
+        }
     }
-    var wallTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(resumed) { if (resumed) while (true) { wallTime = System.currentTimeMillis(); delay(1000) } }
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val deviceLocale = configuration.locales[0] ?: java.util.Locale.getDefault()
-    val locale = if (language == deviceLocale.language) deviceLocale else java.util.Locale.forLanguageTag(language)
-    val stamp = remember(wallTime / 60000, locale) { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale).format(java.util.Date(wallTime)) }
     val frame = NativeAuthTimeline.frame(elapsed, motion)
-    val heroHeight = if (compact) 92.dp else 224.dp
-    val top=if(extend)WindowInsets.safeDrawing.getTop(androidx.compose.ui.platform.LocalDensity.current) else 0
-    JoblyBarContrast(extend,MaterialTheme.colorScheme.surface.luminance()<0.5f)
-    Box(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
-        // Only the photo extends above the safe area. Logo, date and actions keep their insets.
-        Crossfade(modifier=Modifier.layout { measurable,constraints ->
-            val full=constraints.maxHeight+top
-            val image=measurable.measure(constraints.copy(minHeight=full,maxHeight=full))
-            layout(image.width,constraints.maxHeight){image.placeRelative(0,-top)}
-        }.testTag("identity-photo"),targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0), label = "careerScene") { scene ->
-            Box(Modifier.fillMaxSize().background(AlphaDesign.DarkSurface)) {
-                Image(painterResource(approvedScenes[scene]), contentDescription = null,
-                    contentScale = ContentScale.Crop, alpha = 0.95f, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xD9081B33), Color(0x10081B33), Color(0xEE041331), Color(0xFF06142C)))))
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val cache = remember(resources) { SceneCache(resources) }
+    LaunchedEffect(frame.scene, cache, resumed, motion) {
+        if (resumed && motion) {
+            delay(900L)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                cache.get((frame.scene + 1) % approvedScenes.size)
             }
         }
-        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Image(painterResource(R.drawable.jobly_official_wordmark), "JOBLY", modifier = Modifier
-                .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .padding(horizontal=8.dp,vertical=3.dp).width(110.dp).height(36.dp))
-            Text(stamp, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val top = if (extend) WindowInsets.safeDrawing.getTop(density) else 0
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
+    JoblyBarContrast(extend, dark)
+    val heroHeight = if (compact) 92.dp else 224.dp
+    BoxWithConstraints(modifier.fillMaxWidth().height(heroHeight).background(AlphaDesign.DarkSurface)) {
+        val showCopy = maxHeight >= 170.dp && maxWidth >= 260.dp && density.fontScale <= 1.3f
+        val shade = Color(0xff041634)
+        Box(Modifier.layout { measurable, constraints ->
+            val full = constraints.maxHeight + top
+            val image = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
+            layout(image.width, constraints.maxHeight) { image.placeRelative(0, -top) }
+        }.fillMaxSize().testTag("identity-photo")) {
+            Crossfade(targetState = frame.scene, animationSpec = tween(if (motion) 800 else 0),
+                label = "careerScene", modifier = Modifier.fillMaxSize()) { scene -> CareerPhoto(scene, top, cache) }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to shade.copy(alpha = .94f), .42f to shade.copy(alpha = .73f), 1f to shade.copy(alpha = 0f),
+                endY = top + with(density) { 92.dp.toPx() }
+            )))
+            if (showCopy) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(145.dp).background(
+                Brush.verticalGradient(0f to shade.copy(alpha = 0f), .5f to shade.copy(alpha = .81f), 1f to shade)
+            ))
         }
-        // Decorative copy yields to readable controls when the font is very large.
-        if (!compact && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) frame.phrase?.let { index ->
+        if (maxHeight >= 48.dp) Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            .padding(start = 14.dp, end = 6.dp, top = if (maxHeight >= 76.dp) 5.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.weight(1f)) {
+                AuthWordmark(Modifier.widthIn(max = 132.dp).fillMaxWidth().aspectRatio(400f/120f))
+            }
+            HeroTools(language, dark, onLanguage, onToggleTheme, onAccessibility)
+        }
+        if (showCopy) frame.phrase?.let { index ->
             val talent = index % 2 == 0
+            val copy = when (language) { "ar" -> arabicPhrases; "en" -> englishPhrases; else -> phrases }
+            val lead = when (language) {
+                "ar" -> if (talent) "أيها المرشحون، " else "أصحاب العمل، "
+                "en" -> if (talent) "Candidates, " else "Recruiters, "
+                else -> if (talent) "Chers talents, " else "Chers recruteurs, "
+            }
             Text(buildAnnotatedString {
-                withStyle(SpanStyle(color = (if(talent) AlphaDesign.Canary else Color(0xFF9CC5FF)).copy(alpha = frame.alpha))) {
-                    append(if (english) (if (talent) "Candidates, " else "Recruiters, ") else if (talent) "Chers talents, " else "Chers recruteurs, ")
-                }
-                withStyle(SpanStyle(color = Color.White.copy(alpha = frame.alpha))) { append(if (english) englishPhrases[index] else phrases[index]) }
-            }, modifier = Modifier.align(Alignment.BottomStart).clearAndSetSemantics { }.padding(start=20.dp,end=20.dp,bottom=24.dp),
-                color = Color.White.copy(alpha = frame.alpha), style = MaterialTheme.typography.bodyLarge)
+                withStyle(SpanStyle(color = if (talent) AlphaDesign.Canary else Color(0xFFB7D8FF),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(lead) }
+                append(copy[index])
+            }, modifier = Modifier.align(Alignment.BottomStart).clearAndSetSemantics { }
+                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp).graphicsLayer { alpha = frame.alpha },
+                color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
