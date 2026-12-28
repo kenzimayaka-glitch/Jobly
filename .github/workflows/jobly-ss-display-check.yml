@@ -1,4 +1,4 @@
-name: Jobly · contrat de consultation SS isolé
+name: Jobly · contrat de consultation KE distant isolé
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -15,4 +15,4 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts/qualification
-      - run: python3 scripts/qualification/jobly_ss_feed.py --once
+      - run: python3 scripts/qualification/jobly_ke_remote.py --once
