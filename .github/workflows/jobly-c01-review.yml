@@ -1,0 +1,254 @@
+name: Jobly · variantes natives sur appareils de recette virtuels
+on:
+  push:
+    branches: [qa/jobly-c01-offline-20261229]
+    paths: ['.github/workflows/jobly-c01-review.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-c01-offline-20261229'
+    timeout-minutes: 35
+    steps:
+      - name: Échange éphémère du banc
+        id: init
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          umask 077
+          mkdir isolated
+          cd isolated
+          /usr/bin/python3 - <<'PY'
+          import os
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat,PrivateFormat,NoEncryption
+          k=X25519PrivateKey.generate()
+          open("once","xb").write(k.private_bytes(Encoding.Raw,PrivateFormat.Raw,NoEncryption()))
+          pub=k.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+          open("public","x").write(pub)
+          print("key="+pub,file=open(os.environ["GITHUB_OUTPUT"],"a"))
+          PY
+      - name: Empreinte publique
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: ${{ runner.temp }}/isolated/public
+          name: jobly-handshake-${{ steps.init.outputs.key }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Validation des empreintes du banc
+        working-directory: ${{ runner.temp }}/isolated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          /usr/bin/python3 - <<'PY'
+          import os,hashlib,base64,json,urllib.request,urllib.parse,time,zlib
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey,X25519PublicKey
+          from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+          from cryptography.hazmat.primitives.hashes import SHA256
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          from pathlib import Path
+          run=os.environ["GITHUB_RUN_ID"]
+          file="jobly-receipt-"+run+".b64"
+          url="https://api.github.com/repos/kenzimayaka-glitch/Jobly/contents/"+file+"?"+urllib.parse.urlencode({"ref":os.environ["GITHUB_REF_NAME"]})
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github.raw+json"})
+          end=time.monotonic()+315
+          while time.monotonic()<end:
+              try:
+                  packed=b""
+                  for i in range(6):
+                      chunk=urllib.request.Request(url.replace(file,file+"."+str(i)),headers=req.headers)
+                      with urllib.request.urlopen(chunk,timeout=8) as r: packed+=r.read(750000)
+                  break
+              except Exception: time.sleep(6)
+          else: raise SystemExit("Timeout")
+          try:
+              msg=base64.b64decode(packed.strip(),validate=True)
+              priv=X25519PrivateKey.from_private_bytes(Path("once").read_bytes())
+              Path("once").unlink()
+              secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
+              key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-c01-v1").derive(secret)
+              data=json.loads(zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode())))
+              hashes={"apps/android/app/src/main/java/com/jobly/android/JoblySession.kt":"d40f4f6be194f5485dd2d331fa432c6a54b20889e7a4df84733f7c8692245b4e","apps/android/app/src/main/java/com/jobly/android/JoblyDeskActivity.kt":"c2b3ffa982684eb9cf77d00802d8ee675ab008f49cf6ebac00b36b4a6edea860","apps/android/app/src/main/java/com/jobly/android/TalentChoices.kt":"89d31464d54d4ade0b360036a5fc4626fceb0a0d4f21e8e22fcca54b825deae8","apps/android/app/src/main/java/com/jobly/android/NativeAuthHero.kt":"20cae087cf04676445864a042e2fb22b05215e0aad8711118dcedead40cf73e2","apps/android/app/src/main/java/com/jobly/android/EntrySheet.kt":"0ca684cc422b53a52e4115594088a0ea01af0d83b7b7b411fb36809ce621df0c","app/api/jobs/[id]/route.ts":"50c35fc1a05ef72062731d391e423293306424a19a62443d359385e523c4d9f6","app/api/applications/bulk-check/route.ts":"a7527eb75352b1aaa99a4dbefd46b7678199e25397e07843083aad9f3cd6582d","apps/android/app/src/main/java/com/jobly/android/JoblyFamilyLaunch.kt":"e83ff01bec2a3a605f4bf101cd834f276230e4b6bb5acd36725b3cb050e96bee","apps/android/app/src/main/java/com/jobly/android/JiaStage.kt":"53b54349453b511e2dd62271ae45c264a8037893638f5e4d3b25107ccbdf8979","apps/android/app/src/main/java/com/jobly/android/JiaPresence.kt":"6f05f94fe4d6aaf5a74325306291a644da74c0c262ce1649b9fe22acf0e36002","apps/android/app/src/main/java/com/jobly/android/TalentOfferContent.kt":"8fa2c5c49dbcd084b67bd6537bd0f9eece73fb52f78e41a22bb384fd0e46b0e2","apps/android/app/src/main/java/com/jobly/android/ReviewApplications.kt":"59c23f4e6aa4cb6502fd4dc974668ee1547c23c504824f8872d007cc82a575d7","apps/android/app/src/androidTest/java/com/jobly/android/C01StudioTest.kt":"149d20428a5759baf6d6f1c2137e368367a530481c40a0f50ce7521a9de31992","apps/android/app/src/androidTest/java/com/jobly/android/OfferLabTest.kt":"0f2025f905ad5647be85d74909e5c1e95fc0190d3afa81ccb875125eb3fbf35b","apps/android/app/build.gradle.kts":"dfc51c10090177ed3e730f4d5a4c0d94c9d00ce048c151a5db34581730ef21d4","apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp":"0b23bdc11bd3b7a76d2ded2c3ba6d2f6abf80271c0dc19c20cb9c3f31042ce88","apps/android/app/src/main/res/drawable-nodpi/jobly_start_jour.webp":"eef83c2248fc9f3d4e0bff58a9b1db8d0ddcbcdd90096875b06611f11f01b24f","apps/android/app/src/main/res/drawable-nodpi/jobly_start_nuit.webp":"887f927267295dd30e1044eab91507a591c73ef95371805c443b4a6ab8312657","apps/android/app/src/main/java/com/jobly/android/Desk.kt":"1e9b1b7a42021a08532a2f4ea66ae9080f85647fd7ad1b3caab7edd9a544a189","apps/android/app/src/main/java/com/jobly/android/TalentDeskViews.kt":"fff18dbbaf92cb58e6aa38c89a7f4590706514d1a16214481f032067c6b5e988","apps/android/app/src/main/java/com/jobly/android/DeskLocalDate.kt":"be67dd8a9189d2872a077c5b7da8193f3b41c5b35af1389053da9af6a33eb4a2","apps/android/app/src/main/java/com/jobly/android/DirectTalent.kt":"ead20ff73c4c02b9e1d2714f88484f02044ec7d1134f47ee37bef24835608100","apps/android/app/src/main/java/com/jobly/android/NativeTalentHomeScreen.kt":"3f26fbca10a26bc8768e0ed2c1657f396624541d966f49603da2779299141420","apps/android/app/src/main/java/com/jobly/android/TalentHomeArt.kt":"af3e295b21932089f433c4ab564bf132942ee77787226e4b79b63ba39ab969d5","apps/android/app/src/main/java/com/jobly/android/WorkspaceNavigation.kt":"3c31beb33f3467c17db630cdad596200a79e71a12ef1c4d0c7b206ac7e292bca","app/api/recruiter/applications/[id]/route.ts":"6dce03b9c732ecdefea12d7d516977c23362a5cc304e64ebd5799b8eedf18d28","apps/android/app/src/main/java/com/jobly/android/TalentMetrics.kt":"2bab7a9dbb8e519c11a025d0c364af45b795a3bd26bb6f00e8076fcd93b4a4e4","apps/android/app/src/androidTest/java/com/jobly/android/DirectJoblyTest.kt":"3738e27889ddb986abd95d6fe3b71b736ba4fe62d16b2d781e3c3cac2fdda138","apps/android/app/src/androidTest/java/com/jobly/android/JoblyTwoRoleCycleTest.kt":"622757323982a4f90b5ff02edb911f8a1a62ec395b3598545cc5ffbfa7f069a8","apps/android/app/src/androidTest/java/com/jobly/android/Focus16Test.kt":"0e67acb6c192e5cdda45f715947b709121b4987f610a73af7f898872ef0d62fe","apps/android/app/src/androidTest/java/com/jobly/android/Variants16Test.kt":"7685f145bf78a092eb65024310da148bb4fbb2ee4c695ac5f9d05fd626d5d0e7","apps/android/app/src/main/java/com/jobly/android/NativePublicPages.kt":"5e4aef5646a6de8f2deb2e54bfe201549b8c308827b2a02252541044f7da9569","apps/android/app/src/main/java/com/jobly/android/DeskRecruitmentActions.kt":"37224194b9b8e0dd0a602bbe012026112726020b0b8519ce88c51af8b4afea85","app/api/jobs/route.ts":"de871f1e57d87a994f74a748e5648fe68e6877a82da0525d7fffcebabb373d25","apps/android/app/src/main/java/com/jobly/android/TalentRegionPicker.kt":"5908e5eb34006027831bd5fd0db880c2d07c3b89e01e5f624426d09c8d8ab6d5","lib/billingCatalog.ts":"c2f279de6c23f2ca259522d69f18c4cb8e9c535f34497769aaac4ac4255f383b","app/abonnement/page.tsx":"0a93a736b3ed8e9efc3048ced611f12fb8fc562aa45f8148890405992a479606","apps/android/app/src/main/java/com/jobly/android/TalentRenewal.kt":"5cc31dfdd4ae0a377016953117fa6be3957c2b44a6ecced6c68424fe9b1fd6db","apps/android/app/src/main/java/com/jobly/android/JoblyPush.kt":"b40b31da1c14202a57a547a143163c1e039f7cdfc0e1cd8bd304130bd6cccd55","qa/jobly/paired-contract.mjs":"4fa59fb39a486d7c98ccf3517d67fe0dad6a063ee8576285b292d1b1cb0ffb54"}
+              if set(data)!=set(hashes):raise ValueError()
+              for name,v in data.items():
+                  raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
+                  if hashlib.sha256(raw).hexdigest()!=hashes[name]:raise ValueError()
+                  dest=Path("input")/name
+                  dest.parent.mkdir(exist_ok=True,parents=True)
+                  dest.write_bytes(raw)
+          except Exception: raise SystemExit("Rejected")
+          PY
+          echo "Verified 40 source files"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2fe020b17c219b71614be083064020414c8f6d7b
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemblage du banc natif
+        id: model
+        run: |
+          set -euo pipefail
+          lab="$RUNNER_TEMP/isolated"
+          umask 077
+          test "$(git rev-parse HEAD)" = 2fe020b17c219b71614be083064020414c8f6d7b
+          trap 'echo "Line $LINENO"; grep -Eo "[a-zA-Z0-9]+[.]kt:[0-9]+:[0-9]+|Execution failed for task [^ ]+|[a-zA-Z]+Exception" "$lab/build.log" | head -40 || true' ERR
+          echo "SOURCE 37c47b426a4272de2deefcb58e522e447540a628"
+
+          sudo chmod 666 /dev/kvm
+          lab="$RUNNER_TEMP/isolated"
+          python - <<'PY'
+          from pathlib import Path
+          import os,shutil
+          for f in (Path(os.environ['RUNNER_TEMP'])/'isolated/input').rglob('*'):
+              if f.is_file():
+                  path=Path(f.relative_to(Path(os.environ['RUNNER_TEMP'])/'isolated/input'))
+                  assert path.parts[0] in ('apps','app','qa','lib') and '..' not in path.parts
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(f,path)
+          PY
+          for runtime in "$RUNNER_TOOL_CACHE"/node/{24,22,26}.*/x64/bin/node; do
+            if test -x "$runtime" && "$runtime" -e 'process.exit(require("node:module").stripTypeScriptTypes?0:1)'; then
+              export PATH="$(dirname "$runtime"):$PATH"; break
+            fi
+          done
+          node --version
+          code=0
+          node -e 'import("./qa/jobly/paired-contract.mjs").catch(e=>{console.log("CHECK_FAILED",e.name, (e.stack.match(/(?:\.mjs|<anonymous>):\d+:\d+/g)||[]).slice(0,6).join(","),typeof e.actual==="number"?e.actual:"-",typeof e.expected==="number"?e.expected:"-",e.name==="ReferenceError" ? (e.message.match(/^\w{1,35}/)||[])[0]:"-");process.exitCode=1})' "$lab/paired.json" > "$lab/report" 2>&1 || code=$?
+          grep -E '^(JOBLY_CHECK|CHECK_FAILED|AREA|LOAD_ERROR|STEP_COUNT) ' "$lab/report" | cut -c1-220 || true
+          if test "$code" -ne 0; then exit "$code"; fi
+          test -s "$lab/paired.json"
+          sha256sum "$lab/paired.json"
+          grep -q FLAG_SECURE apps/android/app/src/main/java/com/jobly/android/JoblyDeskActivity.kt
+          git diff --check -- apps/android/app/src/main app/api > "$lab/check" || { echo "Review whitespace"; }
+          p=$PWD
+          kind=current
+          mkdir -p apps/android/app/src/androidTest/assets
+          cp "$lab/paired.json" apps/android/app/src/androidTest/assets/
+          sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' apps/android/app/src/debug/AndroidManifest.xml
+          gradle -p "$p/apps/android" --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest > "$lab/build.log" 2>&1
+          cp "$p/apps/android/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$kind.apk"
+          cp "$p/apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$kind-test.apk"
+          sha256sum "$RUNNER_TEMP"/current*.apk
+      - name: Mesurer le seul changement
+        run: |
+          cat > "$RUNNER_TEMP/observe.sh" <<'BENCH'
+          set -euo pipefail
+          mode=${1:-pair}
+          [[ "$mode" == pair || "$mode" == p1SurfaceAfterChange ]]
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          trap 'echo "Failure at $LINENO"' ERR
+          sleep 10
+          set -- "$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          adb shell wm size 1080x2160
+          adb shell wm density 480
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell settings put system screen_off_timeout 1800000
+          if [[ "$1" == 35 ]]; then
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+          else
+            adb emu gsm data off
+            adb shell svc wifi disable || echo 'Waiting for offline state'
+            adb shell svc data disable || echo 'Waiting for offline state'
+            for turn in {1..40}; do
+              if ((turn%5 == 0)); then adb shell svc wifi disable || true; adb shell svc data disable || true; fi
+              adb shell dumpsys connectivity > "$RUNNER_TEMP/net"
+              if grep -Ei "Active default network: (none|null|-1)" "$RUNNER_TEMP/net"; then break; fi
+              sleep 1
+            done
+            if ! grep -Ei "Active default network: (none|null|-1)" "$RUNNER_TEMP/net"; then
+              # Toggle the dedicated AVD's normal airplane-mode UI, never send a protected broadcast.
+              adb shell am start -a android.settings.AIRPLANE_MODE_SETTINGS
+              sleep 2
+              adb shell uiautomator dump /sdcard/settings.xml >/dev/null
+              adb exec-out cat /sdcard/settings.xml > "$RUNNER_TEMP/settings.xml"
+              xy=$(python3 - "$RUNNER_TEMP/settings.xml" <<'PY'
+          import xml.etree.ElementTree as ET,re,sys
+          for n in ET.parse(sys.argv[1]).iter('node'):
+           if n.get('package')=='com.android.settings' and (n.get('text') or '').lower() in ('airplane mode','aeroplane mode'):
+            x,y,a,b=map(int,re.findall(r'\d+',n.get("bounds")))
+            print((x+a)//2,(y+b)//2)
+            break
+          PY
+          )
+              if [[ -n "$xy" ]]; then adb shell input tap $xy; sleep 5; fi
+              adb shell input keyevent KEYCODE_HOME
+              adb shell dumpsys connectivity | grep 'Active default network:' || true
+            fi
+          fi
+          adb shell settings get secure default_input_method
+          
+          pkg=com.jobly.android
+          kind=current
+            adb shell settings put global animator_duration_scale 0
+            adb install -r -t "$RUNNER_TEMP/$kind.apk"
+            adb install -r -t "$RUNNER_TEMP/$kind-test.apk"
+            if [[ "$1" == 26 ]]; then
+              sleep 4
+              if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+            fi
+            failed=0
+            run(){
+              echo "BEGIN $1"
+              timeout --kill-after=7s 195 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof" || { echo "Instrumentation did not complete $1"; failed=1; }
+              echo "CASE $kind $1"
+              grep -Eo '^OK [(]1 tests?[)]|Variants16Test.kt:[0-9]+|[a-zA-Z]+Exception|[a-zA-Z]+Error' "$RUNNER_TEMP/proof" | head -10 || true
+              grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
+            }
+            failed=${failed:-0}
+            sleep 2
+            test "$1" = 26 || test "$1" = 35
+            adb shell settings put global animator_duration_scale 1
+              run twoHistories Variants16Test
+              run subscriptionIntegrity Variants16Test
+              run quoteTalent Variants16Test
+              run quoteRecruiter Variants16Test
+              run quoteRtl Variants16Test
+            adb shell settings put global animator_duration_scale 1
+            test "$failed" = 0
+          BENCH
+      - name: Préparer le moteur Android officiel
+        run: |
+          set -eu
+          for try in 1 2 3; do
+            if sdkmanager --install emulator --channel=0 >/dev/null && "$ANDROID_HOME/emulator/emulator" -version >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.model.outcome == 'success'
+        timeout-minutes: 12
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 460s bash "$RUNNER_TEMP/observe.sh" pair
+      - name: Nettoyage du banc
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/isolated" apps/android/app/build
+          rm -f -- "$RUNNER_TEMP"/{current.apk,current-test.apk,*.png,bench.glb,approved.glb,observe.sh,proof,startproof,activities,launch,coldpid,pid}
+          git restore --worktree -- apps/android/app app/api app/abonnement lib && git clean -fdq -- apps/android/app/src qa/jobly
