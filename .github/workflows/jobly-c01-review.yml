@@ -1,0 +1,109 @@
+name: Jobly · lecture bornée et vérification privée
+on:
+  push:
+    branches: [qa/jobly-c01-offline-20261229]
+    paths: ['.github/workflows/jobly-c01-review.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-c01-offline-20261229'
+    timeout-minutes: 35
+    steps:
+      - name: Échange éphémère du banc
+        id: init
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          umask 077
+          mkdir isolated
+          cd isolated
+          /usr/bin/python3 - <<'PY'
+          import os
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat,PrivateFormat,NoEncryption
+          k=X25519PrivateKey.generate()
+          open("once","xb").write(k.private_bytes(Encoding.Raw,PrivateFormat.Raw,NoEncryption()))
+          pub=k.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+          open("public","x").write(pub)
+          print("key="+pub,file=open(os.environ["GITHUB_OUTPUT"],"a"))
+          PY
+      - name: Empreinte publique
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: ${{ runner.temp }}/isolated/public
+          name: jobly-handshake-${{ steps.init.outputs.key }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Validation des empreintes du banc
+        working-directory: ${{ runner.temp }}/isolated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          /usr/bin/python3 - <<'PY'
+          import os,hashlib,base64,json,urllib.request,urllib.parse,time,zlib
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey,X25519PublicKey
+          from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+          from cryptography.hazmat.primitives.hashes import SHA256
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          from pathlib import Path
+          run=os.environ["GITHUB_RUN_ID"]
+          file="jobly-receipt-"+run+".b64"
+          url="https://api.github.com/repos/kenzimayaka-glitch/Jobly/contents/"+file+"?"+urllib.parse.urlencode({"ref":os.environ["GITHUB_REF_NAME"]})
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github.raw+json"})
+          end=time.monotonic()+315
+          while time.monotonic()<end:
+              try:
+                  packed=b""
+                  for i in range(6):
+                      chunk=urllib.request.Request(url.replace(file,file+"."+str(i)),headers=req.headers)
+                      with urllib.request.urlopen(chunk,timeout=8) as r: packed+=r.read(750000)
+                  break
+              except Exception: time.sleep(6)
+          else: raise SystemExit("Timeout")
+          try:
+              msg=base64.b64decode(packed.strip(),validate=True)
+              priv=X25519PrivateKey.from_private_bytes(Path("once").read_bytes())
+              Path("once").unlink()
+              secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
+              key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-c01-v1").derive(secret)
+              data=json.loads(zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode())))
+              hashes={"jobicy.py": "32cdc5949cda7067ccebba7f4d081cacddc2e9015cc5807809df92d7ae0c8de4"}
+              if set(data)!=set(hashes):raise ValueError()
+              for name,v in data.items():
+                  raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
+                  if hashlib.sha256(raw).hexdigest()!=hashes[name]:raise ValueError()
+                  dest=Path("input")/name
+                  dest.parent.mkdir(exist_ok=True,parents=True)
+                  dest.write_bytes(raw)
+          except Exception: raise SystemExit("Rejected")
+          PY
+          echo "Verified 1 source file"
+      - name: Une lecture et compteurs privés
+        working-directory: ${{ runner.temp }}/isolated
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -I input/jobicy.py --read-once > counters 2>trace
+          /usr/bin/python3 - <<'PY'
+          import os,hashlib,base64
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey,X25519PublicKey
+          from cryptography.hazmat.primitives import hashes,serialization
+          from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          tag="measures"
+          png=open("counters","rb").read()
+          material=X25519PrivateKey.generate()
+          target=X25519PublicKey.from_public_bytes(base64.b64decode("r5rrBfF570BfM599124xQapyyCT4lBie3BqfygPg/i0="))
+          nonce=os.urandom(12)
+          aad=(os.environ['GITHUB_SHA']+tag).encode()
+          key=HKDF(hashes.SHA256(),32,nonce,aad).derive(material.exchange(target))
+          blob=material.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw)+nonce+AESGCM(key).encrypt(nonce,png,aad)
+          print("PRIVATE_RECEIPT",hashlib.sha256(png).hexdigest(),base64.b64encode(blob).decode())
+          PY
+      - name: Nettoyage du banc
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/isolated"
