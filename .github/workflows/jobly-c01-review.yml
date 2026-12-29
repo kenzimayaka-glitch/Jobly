@@ -22,7 +22,7 @@ jobs:
           trap 'rm -f -- jobly-approval.txt' EXIT
           base="repos/kenzimayaka-glitch/Jobly/actions/jobs/162320971653"
           test "$(gh api "$base" --jq '[.run_id,.head_sha,.conclusion] | @tsv')" = "$(printf '52470569702\tcd88db62fe9694e108d379c8bb703aa075b967e7\tsuccess')"
-          gh api "$base/logs" > jobly-approval.txt
+          gh api "$base/logs" --allow-escape-sequences > jobly-approval.txt
           python3 - <<'PY'
           import re,base64,hashlib
           from collections import defaultdict
