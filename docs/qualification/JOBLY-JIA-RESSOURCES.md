@@ -133,3 +133,27 @@ Il s’agit de relevés de surface échantillonnés en émulation logicielle. La
 ## Fabrication du 28 décembre au soir
 
 [Études P0 et P1, six lots et mesures comparatives](JOBLY-JIA-P0-P1-20261228.md). Les références actuelles suffisent pour le travail du modèle. Le banc isolé obtient deux assemblages, gestes et 13 cibles par visage, rotation contrôlée sur passage de fenêtre, retour à la tenue initiale et interruption de la voix à révocation. Les trois fichiers de parole sont synthétiques. Les mesures de cadence, de mémoire et d’articulation ne permettent pas d’étendre la qualification aux autres associations. Conserver l’interdiction de diffusion. La correction du détail à l’échelle du buste, l’homologation du modèle 3D haute fidélité à ±15° et l’autorisation écrite de l’usage commercial des dérivés restent nécessaires.
+
+## Correction du rendu à partir des deux études refusées
+
+Le refus des images P0 et P1 de la révision `132c8a4df98d3d9e68476ae08a3360f6e67823cc` concerne leur qualité visuelle. Les anciens contrôles techniques restent acquis. Comparaison avec la direction Jobly du 28 décembre, le [cahier J’IA 360](../JIA-360/MASTER-SPEC.md) et son amendement Android du 8 décembre. Conserver le buste frontal et le champ de −15° à +15°. Aucune nouvelle série de photos demandée.
+
+### Ressources disponibles
+
+* Le [rapprochement par empreinte](JOBLY-JIA-INVENTAIRE-116.tsv) couvre les 117 entrées du manifeste. Le doublon JU-4ca2f75f369a compte une fois. Les 96 photos et 20 vidéos correspondent aux objets Git attendus. Dimensions relevées dans les en-têtes des 96 JPEG. Les 20 empreintes vidéo concordent avec l’audit antérieur de 2 500 images décodées et 220 échantillons techniques. La classification visuelle antérieure est conservée. Cette passe compare visuellement les photos P0 et P1. Les 2 500 images vidéo n’ont pas été revues une à une.
+* Les groupes C01 à C79 désignent les associations observées dans l’ordre du catalogue. La comparaison utilise la tenue, la coiffure et l’ensemble trié des accessoires. Chacune des 116 références se rattache à un groupe. Les 42 tenues, 23 coiffures et 25 types d’accessoires ne donnent pas lieu à un produit cartésien. **Aucune association homologuée.**
+* Les trois GLB historiques correspondent au manifeste. `jia-officielle.glb` est un maillage statique coloré. `JIA_01_Image3D.glb` est un plan de quatre sommets. `JIA_02_Character3D_Base.glb` contient des composants sans pondération. Aucun des trois n’embarque une peau articulée, des expressions ou des animations. Le fichier `components/JIA/JIA_Rig.json` décrit des sprites. Les manifestes des tenues bleue, blanche et jaune répertorient respectivement 42, 8 et 4 clips présents en MP4 et WebM. Les calques jaunes n’ont ni bras ni mains séparés. Ces actifs ne peuvent piloter une réponse libre synchronisée.
+* P0, JU-89b43d215644, veste bleue et foulard or, bras croisés. P1, JU-5afb67a573fb, veste blanche, haut et bandeau jaunes, index levé. Les deux portraits sources font 1 408 × 1 472. Contrôler les montures, les sourcils, la carnation, la forme des boucles, la jonction du cou, les coutures et les doigts. Références de geste à retenir, JU-d03c02dc9521 pour l’écoute, JU-f28da421cb76 pour le sourire progressif, JU-81b0b00fa753 pour l’accueil et JU-5587605ff59b pour l’invitation. Les rotations au-delà de 15° restent exclues.
+
+### Fichiers de travail manquants pour une ressemblance homologable
+
+Noms de remise proposés en espace privé. Un seul fichier de création contenant ces éléments et les deux variantes peut remplacer les exports séparés. Aucun fond, selfie additionnel, enregistrement vocal personnel ni plan large requis.
+
+| Fichier attendu | Contenu à conserver ou corriger | Contrôle de sortie |
+|---|---|---|
+| `JU-P0-master.blend` ou `JU-P0-blue.glb` | Haut du corps J’IA original avec tête et cou raccordés, lèvres jointes au repos, paupières, cavité buccale et dents distinctes, épaules et coudes continus, poignets et cinq doigts par main. Tenue bleue complète, coiffure latérale, lunettes, créoles, foulard et broche. UV et poids d’origine. | GLB 2.0 autonome, unités et pose de repos documentées. Correspondance des 38 articulations du banc et 13 cibles visage et cou nommées selon [le contrat](../../scripts/jia-ultra-asset-core.mjs). Aucun trait du visage redessiné. |
+| `JU-P0-materials` si les textures ne sont pas incorporées | Albédo sRGB 2 048², normale tangentielle et rugosité/métallique linéaires, transparence pour les boucles et les lunettes si nécessaire. | Aucun éclairage noir cuit dans l’albédo. Contours stables, pupilles et lèvres visibles sur fond clair et sombre. |
+| `JU-P1-white.glb` ou collection P1 du même fichier source | Tenue blanche, haut jaune, chignon bouclé et bandeau noué. Identité et squelette de P0 conservés. | Contrôle des deux poignets, sourire et index levé sans fusion des doigts ni changement de visage. |
+| `JU-review.json` et pièce de diffusion | Référence du modèle et empreinte, décision humaine sur les 6 vues de chaque étude, geste et parole, périmètre des droits d’exploitation des dérivés. | Usage de recette déclaré le 8 décembre. Autorisation de diffusion commerciale et décision de fidélité distinctes à établir. Aucune ouverture automatique du manifeste de production. |
+
+Le banc produit les vues au repos et au sourire à −15°, 0° et +15°, les gestes sur 12 s à 30 Hz et les balayages des 13 cibles. La voix existante reste une synthèse sous contrôle de l’utilisateur. La décision sur la fidélité du modèle précède l’extension aux autres associations.

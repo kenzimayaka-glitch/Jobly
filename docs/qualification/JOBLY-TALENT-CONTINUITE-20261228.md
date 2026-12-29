@@ -1,5 +1,15 @@
 # Jobly Android • continuité Talent, J’IA et offres du 28 décembre 2026
 
+## 29 décembre 2026 • révision J’IA non distribuable
+
+**Référence technique signée inchangée, [code 15](JOBLY-AUTH-015.md).** Dernière [source de recette J’IA](https://github.com/kenzimayaka-glitch/Jobly/tree/7c007c9b635c6ba866f0cd2e261232be5aa4cd98) `7c007c9b635c6ba866f0cd2e261232be5aa4cd98`, sur `qa/jobly-jia-ultra-26f2`. Reprise de `132c8a4d` avec conservation des neuf commits intervenus jusqu’à `5413f518`. Aucun changement à l’authentification, au catalogue, à la collecte Cameroun ou à sa planification dans ce lot. Aucun import déclenché. Aucun accès au téléphone, aucune signature, aucune intégration dans la branche principale.
+
+* [Quatre contrôles réussis sur émulateurs API 26 et 35](https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52428174153). Talent et Recruteur utilisent leurs accès et leurs couleurs respectifs. Corrections de l’onglet Candidatures, de la position de la commande après réponse et de l’arrêt du mouvement. Les contrôles de conservation du brouillon, des autorisations et de la voix utilisent des données synthétiques. [Chronologie, captures privées identifiées par empreinte, performances et limites](JOBLY-JIA-P0-P1-20261228.md#vérification-finale-du-delta).
+* **Revue visuelle défavorable sur les deux rendus.** Le cadrage et la lisibilité progressent. La silhouette, les mains, le visage et les coiffures restent incompatibles avec les références. [Inventaire des 116 ressources](JOBLY-JIA-INVENTAIRE-116.tsv) et [fichiers 3D précis à récupérer ou produire](JOBLY-JIA-RESSOURCES.md#fichiers-de-travail-manquants-pour-une-ressemblance-homologable). Aucune des 79 associations n’est homologuée. Les deux études restent hors distribution.
+* Avant une nouvelle décision, vérifier la fidélité du modèle, les droits des dérivés, la fluidité et la synchronisation perçue, TalkBack et le rendu des barres sur matériel autorisé. Les deux PNG proviennent de l’API 35. L’API 26 fournit des mesures et des assertions. Les réserves antérieures sur les autres parcours et la production restent ouvertes. Ce lot ne requalifie pas les 117 destinations. Le workflow temporaire J’IA est retiré après vérification.
+
+## Historique conservé
+
 **Chantier ouvert. Aucune nouvelle distribution.** Le [code 15](JOBLY-AUTH-015.md) reste la référence technique signée. Source de cette version `70da9f4e3c94ba5f26eead9f9cc36a6d0a75923f`, reprise à `26f2e92591826a2c3d8407c45135319cb12ba2a1`. L’accueil d’authentification est conservé. Le travail reste isolé sur `qa/jobly-jia-ultra-26f2`. [Dernière révision fonctionnelle](https://github.com/kenzimayaka-glitch/Jobly/tree/07b643848d298837027d9ce69e1b93c0b04b98fa) `07b643848d298837027d9ce69e1b93c0b04b98fa`. La qualification est cumulative par modification. Aucun essai de diffusion de tous ces changements réunis sur le même APK.
 
 ## Écrans et parcours
