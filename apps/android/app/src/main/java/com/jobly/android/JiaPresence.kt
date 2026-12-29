@@ -3,6 +3,13 @@ package com.jobly.android
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.Color
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.background
@@ -103,6 +110,7 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
                 delay(minOf(60000L,18000000L-now%18000000L))
             }
         }
+        var location by remember(session.owner){mutableFloatStateOf(1f)}
         key(index,gallery[index].sha,session.owner){
             val asset=gallery[index]
             var unavailable by remember{mutableStateOf(false)}
@@ -120,11 +128,43 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
             val ready=remember{mutableStateOf(false)}
             val height=(LocalConfiguration.current.screenHeightDp*.30f).coerceIn(164f,248f).dp
             if(unavailable)Text(label("Animation indisponible","Animation unavailable","الحركة غير متاحة"),modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-            else Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp)),contentAlignment=Alignment.Center){
+            else BoxWithConstraints(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp))
+                .background(if(light)AlphaDesign.Glacier else MaterialTheme.colorScheme.surface)){
+                // Move the Android layer in a reserved strip. No orbit, zoom,
+                // or tap dispatch to the form or controls behind it.
+                val side=minOf(maxWidth,maxOf(height,maxWidth*.58f))
+                val gap=maxWidth-side
+                val density=LocalDensity.current
+                val travel=with(density){gap.toPx()}
+                val atRight=location>=.5f
+                val space=gap*maxOf(location,1f-location)
+                val flip=if(atRight)label("Placer à gauche","Move left","نقل إلى اليسار") else label("Placer à droite","Move right","نقل إلى اليمين")
+                if(space>=108.dp*density.fontScale && height>=120.dp*density.fontScale){
+                    val words=when {
+                        playing!=null->label("Lecture en cours","Speaking","قراءة الرد")
+                        busy->label("Préparation de la réponse","Preparing your reply","جارٍ إعداد الرد")
+                        session.role=="recruiter"->label("Conseillère recrutement","Recruiting adviser","مستشارة التوظيف")
+                        else->label("Conseillère carrière","Career coach","مستشارة مهنية")
+                    }
+                    Column(Modifier.align(if(atRight)AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                        .width(space).padding(horizontal=10.dp).clearAndSetSemantics{},
+                        verticalArrangement=Arrangement.spacedBy(5.dp)){
+                        Text("J’IA",style=MaterialTheme.typography.titleLarge,
+                            color=if(session.role=="talent" && !light)AlphaDesign.Canary else if(light)AlphaDesign.Sapphire else AlphaDesign.Glacier)
+                        Text(words,style=MaterialTheme.typography.labelLarge,color=if(light)AlphaDesign.DarkSurface else Color.White)
+                    }
+                }
                 if(data!=null)AndroidView(factory={ctx->JiaStage(ctx,surfaceLimit).also{
                     it.lookId=asset.id;stage=it;it.onError={unavailable=true}
                     it.onPresented={ready.value=true};it.daylight=light;it.load(data.duplicate())
-                }},modifier=Modifier.fillMaxSize().testTag("jia-live").semantics{contentDescription=spoken},
+                }},modifier=Modifier.align(AbsoluteAlignment.BottomLeft).width(side).fillMaxHeight()
+                    .absoluteOffset{IntOffset((travel*location).roundToInt(),0)}
+                    .clip(RoundedCornerShape(18.dp)).pointerInput(travel){
+                        if(travel>0f)detectHorizontalDragGestures{_,dx->location=(location+dx/travel).coerceIn(0f,1f)}
+                    }.testTag("jia-live").semantics{
+                        contentDescription=spoken
+                        if(travel>0f)customActions=listOf(CustomAccessibilityAction(flip){location=if(atRight)0f else 1f;true})
+                    },
                     update={surface->
                         surface.active=active;surface.motion=motion;surface.voice=speech
                         if(surface.daylight!=light)surface.daylight=light

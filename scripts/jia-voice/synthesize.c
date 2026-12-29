@@ -47,7 +47,13 @@ int main(int argc,char **argv){
  espeak_SetSynthCallback(callback);
  /* Fixed language and female variant; unsupported languages fail closed. */
  if(espeak_SetVoiceByName(voice)!=EE_OK)return 5;
- if(espeak_SetParameter(espeakRATE,155,0)!=EE_OK||espeak_SetParameter(espeakPITCH,53,0)!=EE_OK||espeak_SetParameter(espeakRANGE,55,0)!=EE_OK)return 9;
+ /* Keep the same voice and event source. Give questions a slightly slower
+    cadence and room for inflection, including the Arabic question mark.
+    No SSML, changes of speaker, pitch shifting or re-timing after synthesis. */
+ const int coach=!strcmp(argv[1],"fr")||!strcmp(argv[1],"en")||!strcmp(argv[1],"ar");
+ const int asks=coach && (strchr(text,'?')||strstr(text,"\xd8\x9f"));
+ const int range=coach?(asks?65:60):55;
+ if(espeak_SetParameter(espeakRATE,asks?149:155,0)!=EE_OK||espeak_SetParameter(espeakPITCH,53,0)!=EE_OK||espeak_SetParameter(espeakRANGE,range,0)!=EE_OK)return 9;
  fprintf(stderr,"V\t%s\n",profile);
  if(espeak_Synth(text,len+1,0,POS_CHARACTER,0,espeakCHARS_UTF8,NULL,NULL)!=EE_OK)return 6;
  if(espeak_Synchronize()!=EE_OK||overflow||!count||count>(size_t)rate*30)return 7;

@@ -424,9 +424,23 @@ class JiaUltraTest {
         val layouts=mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         label.assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult){it(layouts)}
         android.util.Log.i("JiaQa","JU_WINDOW dock=${dock.top} button=${button.top}..${button.bottom} lines=${layouts.single().lineCount} overflow=${layouts.single().hasVisualOverflow}")
-        check(layouts.single().lineCount==1 && !layouts.single().hasVisualOverflow)
-        check(button.bottom<dock.top && button.height>=48*context.resources.displayMetrics.density)
+        val layout=layouts.single()
+        android.util.Log.i("JiaQa","JU_LABEL width=${layout.size.width} height=${layout.size.height} textWidth=${layout.multiParagraph.width} textHeight=${layout.multiParagraph.height} exceeds=${layout.multiParagraph.didExceedMaxLines}")
         observe(stage)
+        val live=ui.onNodeWithTag("jia-live")
+        val initialLeft=live.fetchSemanticsNode().boundsInRoot.left
+        live.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first{it.label=="Placer à gauche"}.let{move->
+            check(ui.runOnIdle{move.action()})
+        }
+        ui.waitForIdle()
+        val moved=live.fetchSemanticsNode().boundsInRoot.left
+        check(moved<initialLeft && ui.runOnIdle{find(root)===stage})
+        live.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first{it.label=="Placer à droite"}.let{move->
+            check(ui.runOnIdle{move.action()})
+        }
+        ui.waitForIdle()
+        check(live.fetchSemanticsNode().boundsInRoot.left==initialLeft)
+        android.util.Log.i("JiaQa","JU_POSITION right=$initialLeft left=$moved restored=true")
         ui.onNodeWithText("Objectif").performScrollTo().performTextInput("test")
         ui.onNodeWithText("Demander à J’IA").performScrollTo().performClick()
         ui.onNodeWithText("Confirmer").performClick()
@@ -483,5 +497,80 @@ class JiaUltraTest {
         assertEquals(stopped,back.frames)
         android.util.Log.i("JiaQa","JU_REDUCED stopped=true")
         assertTrue("No visible articulated model",rendered)
+        check(layouts.single().lineCount==1 && !layouts.single().hasVisualOverflow)
+        check(button.bottom<dock.top && button.height>=48*context.resources.displayMetrics.density)
+    }
+
+    @Test fun readingAndControl(){
+        val fake=ReadOnly("talent")
+        fake.hold.complete(Unit)
+        val session=JoblySession(fake)
+        runBlocking{session.login("fixture","local")}
+        val original=session.owner
+        val pass=mutableStateOf(0)
+        val routes=Desk.allowed("talent").take(5)
+        check(routes.size==5 && routes[2]==Desk.JIA && Desk.FILES in routes)
+        val opened=mutableListOf<Desk>()
+        ui.setContent{
+            val t=DeskLanguage(pass.value==1,pass.value==2)
+            val base=LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density,2f)){
+                AlphaDesignTheme(if(pass.value==1)"light" else "dark",motion=false){
+                    TalentReader(true,t.arabic){
+                        Column(Modifier.fillMaxSize().safeDrawingPadding()){
+                            Box(Modifier.weight(1f)){
+                                DeskContent(session,t,Desk.JIA,{opened+=it},{error("lost session")})
+                            }
+                            TalentDock(routes,Desk.JIA,t,{opened+=it},false)
+                        }
+                    }
+                }
+            }
+        }
+        ui.waitUntil(20000){ui.onAllNodesWithTag("jia-goal").fetchSemanticsNodes().isNotEmpty()}
+        ui.onNodeWithTag("jia-live").assertDoesNotExist()
+        ui.onNodeWithTag("jia-ask").performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithTag("jia-goal").performScrollTo().performTextInput("test")
+        fun awaitControl(tag:String){
+            ui.waitUntil(15000){ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()}
+        }
+        val history=JSONObject().put("conversation",JSONObject().put("id","test").put("ecosystem","TALENT"))
+            .put("messages",org.json.JSONArray().put(JSONObject().put("conversationId","test")))
+        check(validJiaHistory(history,"TALENT") && !validJiaHistory(history,"RECRUITER"))
+        history.getJSONArray("messages").getJSONObject(0).put("conversationId","different")
+        check(!validJiaHistory(history,"TALENT"))
+        fake.offline=true
+        ui.onNodeWithTag("jia-refresh").performScrollTo().performClick()
+        awaitControl("offline"+Desk.JIA.route)
+        fake.offline=false
+        ui.onNodeWithTag("retry"+Desk.JIA.route).performScrollTo().performClick()
+        awaitControl("jia-goal")
+        ui.onNodeWithTag("jia-goal").performScrollTo().assertTextContains("test")
+        for(i in 0..2){
+            ui.runOnIdle{pass.value=i}
+            val cta=ui.onNodeWithTag("jia-ask")
+            cta.performScrollTo().assertIsDisplayed().assertIsEnabled()
+            for(tab in routes){
+                val node=ui.onNodeWithTag("dock-label-"+tab.route,useUnmergedTree=true)
+                node.performScrollTo().assertIsDisplayed()
+                val outputs=mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult){it(outputs)}
+                check(outputs.single().lineCount==1 && !outputs.single().hasVisualOverflow)
+            }
+            ui.onNodeWithTag("jia-goal").performScrollTo().assertTextContains("test")
+            android.util.Log.i("JiaQa","JU_TYPE locale=$i font=2.0 labels=5 overflow=false input=true")
+        }
+        ui.onNodeWithTag("jia-ask").performScrollTo().performClick()
+        ui.onNodeWithText("إلغاء").performClick()
+        fake.denied=true
+        ui.onNodeWithTag("jia-refresh").performScrollTo().performClick()
+        awaitControl("error"+Desk.JIA.route)
+        ui.onNodeWithTag("jia-goal").assertDoesNotExist()
+        fake.denied=false
+        ui.onNodeWithTag("retry"+Desk.JIA.route).performScrollTo().performClick()
+        awaitControl("jia-goal")
+        ui.onNodeWithTag("jia-ask").performScrollTo().assertIsNotEnabled()
+        android.util.Log.i("JiaQa","JU_DRAFT offline=retained forbidden=cleared confirmed=false threadCheck=true")
+        check(session.owner==original && fake.requests.none{it.startsWith("/ai/")||it=="/jia/timed-voice"} && opened.isEmpty())
     }
 }

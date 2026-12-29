@@ -1,4 +1,4 @@
-name: Jobly · J’IA · anatomie, lumière, conversation et commandes 26/35
+name: Jobly · lecture, anatomie et dialogue natifs · API 35 et 26
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -61,6 +61,7 @@ jobs:
       - name: Voix Jobly hors ligne
         run: |
           cc scripts/jia-voice/synthesize.c -lespeak-ng -o "$RUNNER_TEMP/joblyvoice"
+          JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/joblyvoice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs
           node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --input-type=module <<'JS'
           import {synthesizeTimedVoice} from "./lib/jia/serverTimedVoice.ts"
           import {writeFileSync} from "node:fs"
@@ -190,6 +191,7 @@ jobs:
               adb shell run-as "$pkg" rm -f files/P0.png files/P1.png
               run budgetAndOnset JiaUltraTest
               run employer JiaUltraTest
+              run readingAndControl JiaUltraTest
             fi
             adb logcat -d -s JiaQa:I Filament:W | grep -E 'JU_|JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -100 || true
             adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb files/voice.json files/en.json files/ar.json

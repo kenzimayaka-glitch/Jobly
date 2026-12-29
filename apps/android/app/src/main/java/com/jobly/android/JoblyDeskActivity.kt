@@ -508,12 +508,14 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
         data=null
         revision++
     }
+    val jiaForm=remember(page,sessionOwner){if(page==Desk.JIA)JiaForm() else null}
     LaunchedEffect(session,page,revision,number,market){
         data=null
         failure=null
         try{
             val reply=if(page==Desk.JOBS)session.readDesk(page,number,talentSearch,market.scope,market.countries)
                 else session.readDesk(page,number,talentSearch)
+            if(page==Desk.JIA && (!talent || session.owner!=sessionOwner || !validJiaHistory(reply,"TALENT")))throw JoblyFailure(403)
             if(page==Desk.JOBS && number>1 && reply.optInt("totalAvailable",0)>0 &&
                 reply.optJSONArray("jobs")?.length()==0 && query.isBlank() && filter.isBlank()){
                 number=1
@@ -523,6 +525,7 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
             data=reply
         }catch(e:CancellationException){throw e}
         catch(e:Exception){
+            if(e is JoblyFailure && e.status in listOf(401,403))jiaForm?.fields?.clear()
             when {
                 e is JoblyFailure && e.status==401 -> expired()
                 e is JoblyFailure -> failure=e.status
@@ -726,7 +729,11 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     TextButton(enabled=current.optBoolean("hasMore"),onClick={number++;query="";scope.launch{state.scrollToItem(0)}}){Text(t("Suivant","Next"))}
                 }
             }
-        }else item{DeskSummary(page,current,t,open,session,saving,write,expired){revision++}}
+        }else item{
+            CompositionLocalProvider(LocalJiaForm provides jiaForm){
+                DeskSummary(page,current,t,open,session,saving,write,expired){revision++}
+            }
+        }
         if((page in providerPages || page==Desk.PROGRAMS || page==Desk.PEOPLE || page==Desk.ACCOUNTS || page==Desk.PAY) && current.optJSONObject("pagination")!=null)item{
             val paging=current.getJSONObject("pagination")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -1462,7 +1469,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                         Text(title.ifBlank{t.talentText("Historique","History","المحادثات السابقة")},style=MaterialTheme.typography.titleMedium,
                             modifier=Modifier.weight(1f).semantics{heading()})
-                        TextButton(onClick=refresh){Text(t.talentText("Actualiser","Refresh","تحديث"))}
+                        TextButton(onClick=refresh,enabled=LocalJiaForm.current?.busy!=true,modifier=Modifier.testTag("jia-refresh")){Text(t.talentText("Actualiser","Refresh","تحديث"))}
                     }
                 }else Text(title.ifBlank{t("Historique","History")},style=MaterialTheme.typography.titleLarge)
                 if(messages==null)Text(missing)
@@ -1975,7 +1982,8 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     val sharedPosting=if(page==Desk.SHARE_JOB)LocalJobPosting.current else ""
     val resumable=page==Desk.LEARN || page==Desk.INTERVIEW
     val saved=remember(page,session.owner){if(resumable)session.coachNotes[page] else null}
-    val values=remember(page){mutableStateMapOf<String,String>().apply{
+    val form=if(page==Desk.JIA)LocalJiaForm.current else null
+    val values=form?.fields?:remember(page,session.owner){mutableStateMapOf<String,String>().apply{
         saved?.fields?.let{putAll(it)}
         if(sharedPosting.isNotBlank())put("jobDescription",sharedPosting)
         if(selectedField!=null)put("jobDescription",selectedField.question)
@@ -1988,6 +1996,10 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
     val badPosting=page==Desk.SHARE_JOB && values.values.any{it.isNotBlank() && checkedPosting(it)==null}
     if(badPosting)Text(t("Retirez les liens privés ou non HTTPS et les paramètres de suivi.","Remove private links, non-HTTPS links and tracking parameters."),color=MaterialTheme.colorScheme.error)
     var busy by remember{mutableStateOf(false)}
+    if(form!=null){
+        SideEffect{form.busy=busy}
+        DisposableEffect(form){onDispose{form.busy=false}}
+    }
     var answer by remember(page,session.owner){mutableStateOf(saved?.response.orEmpty())}
     var followUp by remember(page,session.owner){mutableStateOf(saved?.context.orEmpty())}
     var difficulty by remember(page,session.owner){mutableStateOf(saved?.difficulty?:"MEDIUM")}

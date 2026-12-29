@@ -15,9 +15,9 @@ import androidx.compose.ui.unit.dp
 
 // Focus is an attention cue only. No microphone or screen content is sampled.
 internal val LocalJiaAttention=staticCompositionLocalOf{false}
-private val canary=Color(0xFFFFD600)
-private val ink=Color(0xFF081B33)
-private val blue=Color(0xFF0066FF)
+private val canary=AlphaDesign.Canary
+private val ink=AlphaDesign.DarkSurface
+private val blue=AlphaDesign.BrandBlue
 
 @Composable internal fun JiaQuestion(value:String,change:(String)->Unit,label:String,busy:Boolean,
     field:String,recruiting:Boolean=false,focus:(Boolean)->Unit){
@@ -56,4 +56,20 @@ private val blue=Color(0xFF0066FF)
             if(!credits.isNullOrBlank())Text(t.talentText("Crédits restants","Remaining credits","الرصيد المتبقي")+" · "+credits,style=MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+// Kept in memory for this page only. Never use a saved-state bundle or storage.
+internal class JiaForm {
+    val fields=mutableStateMapOf<String,String>()
+    var busy by mutableStateOf(false)
+}
+internal val LocalJiaForm=staticCompositionLocalOf<JiaForm?>{null}
+
+internal fun validJiaHistory(data:org.json.JSONObject,role:String):Boolean{
+    val messages=data.optJSONArray("messages")?:return false
+    if(data.isNull("conversation"))return messages.length()==0
+    val thread=data.optJSONObject("conversation")?:return false
+    if(thread.optString("ecosystem")!=role)return false
+    val id=thread.optString("id")
+    return id.isNotBlank() && (0 until messages.length()).all{messages.optJSONObject(it)?.optString("conversationId")==id}
 }

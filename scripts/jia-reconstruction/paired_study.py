@@ -274,32 +274,44 @@ def style(second):
         loop("JU_scarf",c,(.354*w,.367*w),(.052*w,.071*h),gold,base)
         loop("JU_trim",c+np.array([0,0,.036*h]),(.399*w,.411*w),(.009*w,.009*w),navy,base)
     clear_cheeks(hair,fc,fd,second)
-    # The imported curls were split by per-triangle normals. They use a solid
-    # material and a single head bone. Weld coincident positions only here.
-    import bmesh
-    start=len(hair.data.vertices);old_tri=len(hair.data.polygons)
+    # Keep each triangle, including flat end caps. BMesh.remove_doubles
+    # discarded some duplicate triangles and forced the high-cost fallback.
+    # These solid-colour curls have one head transform and no textured seams.
+    src=hair.data
+    start=len(src.vertices);old_tri=len(src.polygons)
     before=bounds(verts(hair))
-    old_mesh=hair.data.copy()
-    for uv in list(hair.data.uv_layers):hair.data.uv_layers.remove(uv)
-    bm=bmesh.new()
-    bm.from_mesh(hair.data)
-    bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=1e-7)
-    bm.to_mesh(hair.data);bm.free()
-    hair.data.update()
-    bpy.ops.object.select_all(action='DESELECT')
-    bpy.context.view_layer.objects.active=hair;hair.select_set(True)
-    if getattr(hair.data,'has_custom_normals',False) and hasattr(bpy.ops.mesh,'customdata_custom_splitnormals_clear'):
-        bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    for poly in hair.data.polygons:poly.use_smooth=True
-    bpy.context.view_layer.update()
-    assert all(np.allclose(x,y,atol=1e-5) for x,y in zip(before,bounds(verts(hair))))
-    if len(hair.data.polygons)!=old_tri:
-        # Avoid sacrificing any original triangles, even duplicate end caps.
-        hair.data=old_mesh;hair.data.update()
+    head_group=hair.vertex_groups.get("JIA_HEAD")
+    if head_group is not None and all(all(g.group==head_group.index or g.weight==0 for g in v.groups)
+        and any(g.group==head_group.index and g.weight==1 for g in v.groups) for v in src.vertices):
+        indices={};vertices=[];faces=[];seen=set();caps=0;slots=[]
+        for poly in src.polygons:
+            original=[tuple(src.vertices[i].co) for i in poly.vertices]
+            mapped=[]
+            for point in original:
+                if point not in indices:
+                    indices[point]=len(vertices);vertices.append(point)
+                mapped.append(indices[point])
+            key=tuple(sorted(mapped))
+            if len(set(mapped))!=len(mapped) or key in seen:
+                mapped=list(range(len(vertices),len(vertices)+len(original)))
+                vertices.extend(original);caps+=1
+            seen.add(key)
+            faces.append(mapped);slots.append(poly.material_index)
+            assert [vertices[i] for i in mapped]==original
+        dedup=bpy.data.meshes.new("JU_Curls")
+        dedup.from_pydata(vertices,[],faces);dedup.update()
+        for mat in src.materials:dedup.materials.append(mat)
+        for poly,index in zip(dedup.polygons,slots):
+            poly.material_index=index;poly.use_smooth=True
+        hair.data=dedup
+        group=hair.vertex_groups.get("JIA_HEAD") or hair.vertex_groups.new(name="JIA_HEAD")
+        group.add(list(range(len(vertices))),1.,"REPLACE")
         bpy.context.view_layer.update()
-        print("JU_WELD_HOLD",int(second),"originalRestored")
+        assert len(dedup.polygons)==old_tri and len(dedup.vertices)<=start+caps*3
+        assert all(np.allclose(x,y,atol=1e-5) for x,y in zip(before,bounds(verts(hair))))
+        print("JU_CURL_INDEX",int(second),start,len(vertices),old_tri,caps,"trianglesExact=true")
+    else:print("JU_CURL_KEEP",int(second),start,"multipleTransforms")
     assert len(hair.data.polygons)==old_tri
-    print("JU_WELD",int(second),start,len(hair.data.vertices),old_tri,"boundsAndFacesStable=true")
     # Keep the 2048 color atlas. Reduce only the two derived shader maps in
     # mobile exports. The full-resolution authoring inputs are not overwritten.
     images={}

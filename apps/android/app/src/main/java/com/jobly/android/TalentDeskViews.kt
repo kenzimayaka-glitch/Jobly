@@ -216,7 +216,7 @@ internal fun DeskLanguage.talentName(dest:Desk):String {
         val density=LocalDensity.current
         val widths=tabs.map{tab->
             val w=measure.measure(t.talentName(tab),style=labelStyle,softWrap=false).size.width
-            maxOf(52.dp,with(density){w.toDp()}+10.dp)
+            maxOf(52.dp,with(density){w.toDp()}+12.dp)
         }
         val offset=rememberScrollState()
         BoxWithConstraints(Modifier.fillMaxWidth().testTag("talent-dock")){
@@ -241,8 +241,9 @@ internal fun DeskLanguage.talentName(dest:Desk):String {
                             contentColor=if(picked)AlphaDesign.Sapphire else text){
                             Box(Modifier.size(50.dp,38.dp),contentAlignment=Alignment.Center){TalentDockIcon(tab.route,picked)}
                         }
-                        Text(t.talentName(tab),style=labelStyle,color=text,softWrap=false,maxLines=1,
-                            modifier=Modifier.testTag("dock-label-"+tab.route))
+                        Text(t.talentName(tab),style=labelStyle,color=text,maxLines=1,
+                            textAlign=androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier=Modifier.fillMaxWidth().testTag("dock-label-"+tab.route))
                     }
                 }
             }

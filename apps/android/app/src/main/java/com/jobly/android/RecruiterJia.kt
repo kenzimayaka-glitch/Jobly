@@ -32,16 +32,14 @@ import org.json.JSONObject
         if(e is CancellationException)throw e
         answer=""
         if((e as? JoblyFailure)?.status==401){expired();return}
-        if((e as? JoblyFailure)?.status==403)allowed=false
+        if((e as? JoblyFailure)?.status==403){allowed=false;question=""}
         error=t.error(e)
     }
     LaunchedEffect(attempt,owner){
         error="";allowed=false
         try{
             val data=session.call("/jia/conversations?ecosystem=RECRUITER")
-            val conversation=data.optJSONObject("conversation")
-            check(data.optJSONArray("messages")!=null &&
-                (conversation==null || conversation.optString("ecosystem")=="RECRUITER"))
+            if(!validJiaHistory(data,"RECRUITER"))throw JoblyFailure(403)
             allowed=current()
         }catch(e:Exception){fail(e)}
     }
