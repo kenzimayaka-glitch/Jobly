@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 
 /** Only animate a change between two known integers of the same unit.
  * The original formatted string remains the accessibility value throughout. */
-@Composable internal fun TalentCount(value:String,modifier:Modifier=Modifier,motion:Boolean=true) {
+@Composable internal fun metricNumber(value:String,motion:Boolean=true):String {
     val unit=if(value.endsWith("%")) "%" else ""
     val number=value.removeSuffix(unit).toIntOrNull()?.takeIf{it in 0..16_777_215 && "$it$unit"==value}
     val animate=motion && metricMotion()
@@ -56,7 +56,11 @@ import kotlin.math.roundToInt
         val current by animateFloatAsState(number.toFloat(),tween(320),label="talent-count")
         current.roundToInt().toString()+unit
     } else value
-    Text(visible,modifier.clearAndSetSemantics { text=AnnotatedString(value) },
+    return visible
+}
+
+@Composable internal fun TalentCount(value:String,modifier:Modifier=Modifier,motion:Boolean=true) {
+    Text(metricNumber(value,motion),modifier.clearAndSetSemantics { text=AnnotatedString(value) },
         style=MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings="tnum",fontWeight=FontWeight.Bold))
 }
 

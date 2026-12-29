@@ -95,22 +95,35 @@ private suspend fun offerLogo(raw:String)=withContext(Dispatchers.IO){
 internal fun offerParts(info:JSONObject,title:String):Map<String,List<String>> {
     val source=info.optJSONObject("detailSections")
     val canonical=info.optJSONObject("normalizedContent")
+    val nested=canonical?.optJSONObject("sections")
     val seen=mutableSetOf(title.lowercase())
     val output=linkedMapOf<String,List<String>>()
-    for(section in listOf("description","missions","profile","education","experience","skills","qualities","benefits","application")){
+    for(section in listOf("missions","profile","education","experience","skills","qualities","benefits","application","description")){
         val aliases=if(section=="education")listOf("education","formation") else listOf(section)
         val lines=aliases.flatMap{key->
-            val values=source?.optJSONArray(key)?:canonical?.optJSONArray(key)
-            if(values==null)listOfNotNull(source?.opt(key) as? String)
-            else (0 until values.length()).mapNotNull{values.opt(it) as? String}
+            listOfNotNull(source,nested,canonical).firstNotNullOfOrNull{record->
+                val values=record.optJSONArray(key)
+                val parts=if(values==null)listOfNotNull(record.opt(key) as? String)
+                    else (0 until values.length()).mapNotNull{values.opt(it) as? String}
+                parts.filter{it.isNotBlank()}.takeIf{it.isNotEmpty()}
+            }.orEmpty()
         }.flatMap{offerText(it).lines()}.map{it.removePrefix("•").trim()}.filter{it.isNotBlank() && seen.add(it.lowercase())}
         if(lines.isNotEmpty())output[section]=lines
     }
     if("description" !in output){
-        val fallback=info.offerString("description").lines().filter{it.isNotBlank() && it.lowercase() !in seen && !urls.matches(it)}
+        val fallback=info.offerString("description").lines().filter{it.isNotBlank() && !urls.matches(it) && seen.add(it.lowercase())}
         if(fallback.isNotEmpty())return linkedMapOf("description" to fallback)+output
     }
-    return output
+    val intro=output.remove("description")
+    return if(intro==null)output else linkedMapOf("description" to intro)+output
+}
+
+internal fun offerMode(raw:String,t:DeskLanguage)=when(raw.trim().uppercase()){
+    "NO","ONSITE","ON_SITE"->t.talentText("Sur site","On site","في مقر العمل")
+    "YES","REMOTE"->t.talentText("À distance","Remote","عن بُعد")
+    "PARTIAL","HYBRID"->t.talentText("Hybride","Hybrid","هجين")
+    "","UNKNOWN","UNSPECIFIED","NULL"->""
+    else->offerText(raw)
 }
 
 private fun offerLabel(key:String,t:DeskLanguage)=when(key){
@@ -161,7 +174,7 @@ internal fun offerSalary(info:JSONObject,t:DeskLanguage):String{
         .orEmpty().ifBlank{target?.host?:if(source=="recruiter")"Jobly" else ""}
     val sections=remember(info,title){offerParts(info,title)}
     val label=title.ifBlank{t.talentText("Offre d’emploi","Job opening","فرصة عمل")}
-    val summary=listOf(info.offerString("location"),info.firstText("contractType","contract"),info.offerString("remoteMode"))
+    val summary=listOf(info.offerString("location"),info.firstText("contractType","contract"),offerMode(info.offerString("remoteMode"),t))
         .filter{it.isNotBlank()}.distinct().joinToString(" · ")
     Column(Modifier.fillMaxWidth().testTag("talent-offer-content"),verticalArrangement=Arrangement.spacedBy(14.dp)){
         if(company.isNotBlank() || bitmap!=null)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){

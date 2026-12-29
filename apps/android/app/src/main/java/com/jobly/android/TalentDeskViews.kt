@@ -283,7 +283,8 @@ internal fun DeskLanguage.talentName(dest:Desk):String {
             Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
             if(secondary.isNotBlank())Text(secondary,style=MaterialTheme.typography.bodyMedium,color=scheme.onSurfaceVariant)
             if(dest==Desk.MATCH)DeskMatchGauge(row,t)
-            if(dest==Desk.JOBS)row.field("contractType").ifBlank{row.field("contract")}.takeIf{it.isNotBlank()}?.let{
+            if(dest==Desk.JOBS)listOf(offerText(row.field("contractType").ifBlank{row.field("contract")}),
+                offerMode(row.field("remoteMode"),t)).filter{it.isNotBlank()}.distinct().joinToString(" · ").takeIf{it.isNotBlank()}?.let{
                 Text(it,style=MaterialTheme.typography.labelLarge,color=if(isDark)AlphaDesign.Canary else AlphaDesign.Sapphire)
             }
             if(row.field("status").isNotBlank())Text(statusLabel(row.field("status"),t),style=MaterialTheme.typography.labelLarge,color=scheme.primary)

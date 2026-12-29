@@ -709,7 +709,10 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                         else->listOf("companyName","jobTitle","location","headline","accountType").map{if(it=="accountType")partnerTypeLabel(r.field(it),t) else r.field(it)}.filter{it.isNotBlank()}.joinToString(" · ")
                     }
                 if(talent){
-                    TalentResultRow(page,r,title,secondary,t){notice="";selected=r}
+                    val heading=if(page==Desk.JOBS)offerHeadline(r,r).ifBlank{t.talentName(page)} else title
+                    TalentResultRow(page,r,heading,if(page==Desk.JOBS)offerText(secondary) else secondary,t){notice="";selected=r}
+                }else if(page==Desk.OFFERS){
+                    RecruiterOpening(r,t,secondary){notice="";selected=r}
                 }else{
                 Column(Modifier.fillMaxWidth().clickable(role=Role.Button){notice="";selected=r}.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     if(page==Desk.ALERTS && r.isNull("readAt"))Text(t("Non lue","Unread"),color=MaterialTheme.colorScheme.primary)
@@ -717,7 +720,6 @@ private fun entryTitle(tab:Desk,r:JSONObject):String=when(tab){
                     if(secondary.isNotBlank())Text(secondary,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     if(page==Desk.MATCH) DeskMatchGauge(r,t)
                     if(r.field("status").isNotBlank())Text(statusLabel(r.field("status"),t),color=MaterialTheme.colorScheme.primary)
-                    if(page==Desk.OFFERS)OfferCounts(r,t)
                     if(page==Desk.ATS)Text(t("Entretien","Interview")+" · "+deskLocalDate(r.field("interviewAt"),t).ifBlank{"—"})
                 }
                 HorizontalDivider()
@@ -834,11 +836,48 @@ internal fun statusLabel(code:String,t:DeskLanguage)=when(code.uppercase(java.ut
     else->code.replace('_',' ')
 }
 
-@Composable private fun OfferCounts(row:JSONObject,t:DeskLanguage){
-    val unknown=t("Indisponible","Unavailable")
-    Text(t("Vues","Views")+" · "+row.field("views").ifBlank{unknown})
-    Text(t("Candidatures","Applications")+" · "+row.field("received").ifBlank{unknown})
-    Text(t("Ouvertures enregistrées","Recorded opens")+" · "+row.field("openedCount").ifBlank{unknown})
+@Composable internal fun RecruiterOpening(row:JSONObject,t:DeskLanguage,secondary:String,select:()->Unit){
+    Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surface,
+        modifier=Modifier.fillMaxWidth().padding(vertical=6.dp)){
+        Column(Modifier.testTag("recruiter-opening").clickable(role=Role.Button,onClick=select)
+            .padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            val name=offerHeadline(row,row).ifBlank{t.talentText("Offre d’emploi","Job opening","فرصة عمل")}
+            Text(name,style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics{heading()})
+            if(secondary.isNotBlank())Text(offerText(secondary),color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(row.field("status").isNotBlank())Text(statusLabel(row.field("status"),t),style=MaterialTheme.typography.labelLarge)
+            OfferCounts(row,t)
+        }
+    }
+}
+
+@Composable internal fun OfferCounts(row:JSONObject,t:DeskLanguage){
+    val unknown=t.talentText("Indisponible","Unavailable","غير متاح")
+    val labels=listOf("views" to t.talentText("Vues","Views","المشاهدات"),
+        "received" to t.talentText("Candidatures","Applications","طلبات التوظيف"),
+        "openedCount" to t.talentText("Ouvertures enregistrées","Recorded opens","الطلبات المفتوحة"))
+    Surface(color=AlphaDesign.Sapphire,contentColor=androidx.compose.ui.graphics.Color.White,shape=MaterialTheme.shapes.medium){
+        Column(Modifier.fillMaxWidth()){
+            Row(Modifier.fillMaxWidth().height(4.dp)){
+                Spacer(Modifier.weight(4f).fillMaxHeight().background(AlphaDesign.BrandBlue))
+                Spacer(Modifier.weight(1f).fillMaxHeight().background(AlphaDesign.Canary))
+            }
+            Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                labels.forEach{(field,label)->
+                    val count=row.field(field).toLongOrNull()?.takeIf{it>=0}?.toString()?:unknown
+                    key(row.field("id"),field){
+                        val caption=label+" · "+count
+                        androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides
+                            if(field=="received")AlphaDesign.Canary else androidx.compose.ui.graphics.Color.White){
+                            Text(label+" · "+metricNumber(count),style=MaterialTheme.typography.titleMedium.copy(fontFeatureSettings="tnum"),
+                                modifier=Modifier.testTag("offer-count-"+field).clearAndSetSemantics{
+                                    text=androidx.compose.ui.text.AnnotatedString(caption)
+                                })
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 internal fun acceptsJoblyPdf(job:JSONObject):Boolean{

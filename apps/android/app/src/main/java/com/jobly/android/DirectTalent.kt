@@ -32,6 +32,24 @@ internal fun ownerPortrait(raw:String,owner:String):URI{
     return uri
 }
 
+// Match localSubject's foreground and background thresholds without modifying a pixel.
+internal fun usablePortraitMask(image:android.graphics.Bitmap):Boolean{
+    if(!image.hasAlpha() || image.width*image.height !in 1..1000000)return false
+    val line=IntArray(image.width)
+    val size=image.width*image.height
+    var solid=0
+    var clear=0
+    for(y in 0 until image.height){
+        image.getPixels(line,0,image.width,0,y,image.width,1)
+        for(pixel in line){
+            val alpha=pixel ushr 24
+            if(alpha==0)clear++ else if(alpha==255)solid++
+        }
+        if(solid*16>=size && clear*40>=size)return true
+    }
+    return false
+}
+
 private suspend fun portrait(raw:String,owner:String):ImageBitmap?=withContext(Dispatchers.IO){
     if(raw.isBlank())return@withContext null
     val connection=ownerPortrait(raw,owner).toURL().openConnection() as HttpsURLConnection
@@ -140,11 +158,18 @@ internal fun talentProfileCompletion(data:JSONObject):Int? {
                 model=model.copy(portrait=null,cutout=false,portraitLoading=false,portraitFailed=false)
                 return@launch
             }
+            var fallback:ImageBitmap?=null
             for(name in listOf("heroPhotoUrl","profilePhotoUrl")){
-                val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}
+                val image=try{portrait(user.field(name),session.owner)}catch(e:CancellationException){throw e}catch(_:Exception){null}?:fallback
                 if(image!=null){
-                    val hero=name=="heroPhotoUrl" && image.asAndroidBitmap().hasAlpha()
-                    val masked=if(hero)null else try{localSubject(image.asAndroidBitmap())}
+                    val hero=withContext(Dispatchers.Default){usablePortraitMask(image.asAndroidBitmap())}
+                    if(!hero && name=="heroPhotoUrl" && user.field("profilePhotoUrl").isNotBlank()){
+                        fallback=image
+                        continue
+                    }
+                    val masked=if(hero)null else try{withContext(Dispatchers.IO){
+                        localSubject(image.asAndroidBitmap())?.takeIf(::usablePortraitMask)
+                    }}
                         catch(e:CancellationException){throw e}catch(_:Exception){null}catch(_:LinkageError){null}
                     model=model.copy(portrait=masked?.asImageBitmap()?:image,cutout=hero||masked!=null,portraitLoading=false,portraitFailed=false)
                     return@launch
