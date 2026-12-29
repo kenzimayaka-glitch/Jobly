@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {claimDiscovery,finishDiscovery,discoverSlice} from '../supabase/functions/discover-jobs/discovery-window.ts';
+import {FNE_LIST} from '../supabase/functions/discover-jobs/cm-public.ts';
+const src={key:"fne",name:"Fixture",captureMode:"http",countries:["CM"],url:FNE_LIST,enabled:true,status:"active"};
+const claim=(state={},cap=6)=>({k:"fne",cap,state,token:crypto.randomUUID()});
+const link=n=>"/offre/NET-OE-2098-"+String(n).padStart(6,"0");
+const listing=(n=14)=>Array.from({length:n},(_,i)=>'<a href="'+link(i+1)+'">x</a>').join("")+
+  '<a href="'+link(1)+'">duplicate</a><a href="https://example.invalid/">outside</a><a href="/offres?page=2">page</a>';
+const post=()=>'<h1>Responsable logistique</h1> Missions / Tâches '+("Exemple interne "+crypto.randomUUID()).repeat(5)+
+  ' Vous devez être connecté Résumé de l’offre Lieu de travail Douala Salaire — Date de dépôt 28 décembre 2098 Date de validité 05 janvier 2099';
+const run=(s=claim(),until=Date.now()+4000)=>discoverSlice(src,"CM",s,until);
+function fixture(t,html,respond=()=>new Response(post())){
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async(url,init)=>{
+    assert.equal(init.redirect==="follow",false);
+    assert.ok(init.signal);
+    calls.push(url);
+    if(url.endsWith("robots.txt"))return new Response("User-agent: *\\nDisallow: /private".replace("\\n","\n"));
+    if(url===FNE_LIST)return new Response(html);
+    if(url===FNE_LIST+"?page=2")return new Response('<a href="'+link(31)+'">x</a><a href="/offres">back</a>');
+    return respond(url);
+  });
+  return calls;
+}
+test("single listing, six distinct CM details, checkpoint through pagination and cycle",async t=>{
+  const calls=fixture(t,listing());
+  let state={},ids=new Set();
+  for(const n of [6,6,2,1]){
+    calls.length=0;
+    const result=await run(claim(state));
+    assert.equal(result.items.length,n);assert.equal(calls.length,n+2);
+    assert(!calls.some(u=>u.includes("invalid")));
+    for(const item of result.items)ids.add(item.url);
+    state=result.next;
+  }
+  assert.equal(ids.size,15);assert.deepEqual(state,{});
+});
+test("429 stops the slice before the failed detail, no loop, retry after pause",async t=>{
+  let hold=true;
+  const calls=fixture(t,listing(),url=>hold&&url.endsWith(link(3))?new Response("",{status:429}):new Response(post()));
+  const first=await run();
+  assert(first.partial);assert.equal(first.next.offset,2);assert.equal(first.items.length,2);assert.equal(calls.length,5);
+  hold=false;
+  const more=await run(claim(first.next,2));
+  assert(more.items[0].url.endsWith(link(3)));assert.equal(more.items.length,2);
+});
+test("no request on expired budget, unsafe cursor, disabled grant or market conflict",async t=>{
+  const calls=fixture(t,"");
+  await assert.rejects(run(claim(),0),/TIMEOUT/);
+  await assert.rejects(run(claim({page:"https://invalid.example"})),/SCOPE/);
+  await assert.rejects(discoverSlice({...src,enabled:false},"CM",claim(),Infinity),/SCOPE/);
+  await assert.rejects(discoverSlice(src,"SN",claim(),Infinity),/SCOPE/);
+  assert.equal(calls.length,0);
+});
+test("response bytes and links capped before fanout",async t=>{
+  const calls=fixture(t,listing(600));
+  await assert.rejects(run(),/LINK_LIMIT/);assert.equal(calls.length,2);
+  t.mock.restoreAll();
+  const large=fixture(t,"X".repeat(640001));
+  await assert.rejects(run(),/RESPONSE_LIMIT/);assert.equal(large.length,2);
+});
+test("source holds and no cursor from callers, reject failed or stale persistence",async()=>{
+  const token=crypto.randomUUID();
+  const db={rpc(name,a){
+    if(name.endsWith("finish"))return {data:false};
+    assert.deepEqual(a.p_keys,["fne","global"]);
+    return {data:[{k:"fne",cap:2,state:{offset:4},token}]};
+  }};
+  const [s]=await claimDiscovery(db,"CM",[{...src,key:"global",countries:["CI","CM"]},{...src,key:"unjobnet"},src],2,false);
+  assert.equal(s.state.offset,4);
+  await assert.rejects(finishDiscovery(db,"CM",s),/CHECKPOINT/);
+  await assert.rejects(claimDiscovery({rpc:()=>({error:true})},"CM",[src],2,false),/WINDOW/);
+});
+test("Mina feed paged locally, canonical dedup, no HTML, no cross-market",async t=>{
+  const previous=globalThis.Deno;
+  globalThis.Deno={env:{get:()=>undefined}};t.after(()=>{globalThis.Deno=previous});
+  let calls=0;
+  const rss=n=>"<item><title>Fixture</title><link>https://cm.minajobs.net/emplois/test-"+n+"</link><description>Fictif</description></item>";
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls++;
+    if(url.endsWith("robots.txt"))return new Response("");
+    return new Response("<rss><channel>"+[1,1,2,3].map(rss).join("")+rss(4).replace("cm.","sn.")+"</channel></rss>");
+  });
+  const key="minajobs_rss";
+  const read=state=>discoverSlice({...src,key,captureMode:"rss",url:"https://cm2024.minajobs.net/rss"},"CM",{...claim(state,2),k:key},Date.now()+5000);
+  let a=await read({}),b=await read(a.next);
+  assert.equal(calls,4);assert.equal(a.items.length,2);assert.equal(b.items.length,1);
+  assert(b.items[0].url.endsWith("-3"));assert.deepEqual(b.next,{});
+});

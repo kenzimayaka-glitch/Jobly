@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 import {stripTypeScriptTypes} from "node:module";
 import {publicationDecision} from "../supabase/functions/discover-jobs/publication-decision.ts";
 import {extractSourceDeadline} from "../supabase/functions/discover-jobs/date-extraction.ts";
+import {claimDiscovery,finishDiscovery,heldKeys} from "../supabase/functions/discover-jobs/discovery-window.ts";
 const moduleText=(await readFile("supabase/functions/discover-jobs/index.ts","utf8")).replace(/^import .*;$/gm,"");
 const compile=stripTypeScriptTypes(moduleText);
 const now=Date.now(),day=86400000;
@@ -12,7 +13,15 @@ const row={url:"https://example.test/1",title:"Recrutement d’un responsable lo
   description:"Missions : Gérer les stocks du dépôt et préparer les expéditions.\nProfil : Rigueur et autonomie.\nExpérience : Trois ans en logistique.\nCompétences : Gestion des transports."};
 async function run(dry,old=null,ambiguous=false){
  let handler,reads=0,http=0;const writes=[];
- const db={from(table){
+ const db={rpc(name,args){
+    if(name==="jobly_discovery_take"){
+      assert.deepEqual(args.p_keys,["fne"]);
+      return {data:[{k:"fne",state:{},token:dry?null:"test",cap:6}]};
+    }
+    assert.equal(name,"jobly_discovery_finish");
+    assert(!dry);
+    return {data:true};
+   },from(table){
    let patch;
    return {select(){return this},eq(){return this},lt(){return this},limit(n){assert.equal(n,2);return {data:ambiguous?[{id:"c"},{id:"d"}]:[{id:"c",website:"https://example.test",logoUrl:"fixture"}]}},
      maybeSingle(){reads++;return {data:table==="Company"?{id:"c",website:"https://example.test",logoUrl:"fixture"}:old}},
@@ -22,9 +31,9 @@ async function run(dry,old=null,ambiguous=false){
  }};
  const deps={Deno:{env:{get:()=>undefined},serve:fn=>{handler=fn}},createClient:()=>db,
   fetch:()=>{http++;throw Error("offline")},extractSourceDeadline,publicationDecision,
-  buildSourceRunPlan:()=>["fne","devnetjobs","unjobnet","anpetogo"].map(key=>({key,name:"Fixture",url:row.url,enabled:true})),resolveSourceUrl:s=>s,
-  fetchStructuredSource:async key=>{if(key!=="fne")throw Error("BLOCKED");return [row,{...row,url:"https://example.test/2",location:""},
-      {...row,url:"https://example.test/3",deadline:new Date(now-day).toISOString()}]}};
+  buildSourceRunPlan:()=>["fne","devnetjobs","unjobnet","anpetogo"].map(key=>({key,name:"Fixture",url:row.url,countries:["CM"],enabled:true})),resolveSourceUrl:s=>s,
+  heldKeys,claimDiscovery,finishDiscovery,discoverSlice:async source=>{if(source.key!=="fne")throw Error("BLOCKED");return {next:{},partial:false,stats:{},items:[row,{...row,url:"https://example.test/2",location:""},
+      {...row,url:"https://example.test/3",deadline:new Date(now-day).toISOString()}]}}};
  new Function(...Object.keys(deps),compile)(...Object.values(deps));
  const response=await handler(new Request("https://example.test/discover",{method:"POST",
    headers:{"x-jobly-country":"CM","x-jobly-dry-run":String(dry),"x-jobly-backfill":String(dry)},body:"{}"}));

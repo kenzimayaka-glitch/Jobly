@@ -1,9 +1,8 @@
 import {extractSourceDeadline} from "./date-extraction.ts";
 import {publicationDecision} from "./publication-decision.ts";
-import { fetchStructuredSource } from "./sources.ts";
+import { claimDiscovery, finishDiscovery, discoverSlice, heldKeys } from "./discovery-window.ts";
 import { buildSourceRunPlan } from "./source-engine.ts";
 import { resolveSourceUrl } from "./country-url-resolver.ts";
-import { crawlExhaustiveSource } from "./exhaustive-crawler.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const NORMALIZED_VERSION = "jobly-offer-v1";
@@ -152,31 +151,6 @@ function extractLinks(html:string,base:string){const out:string[]=[];const re=/<
 function extractJsonLd(html:string){const jobs:any[]=[];const re=/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;let m;while((m=re.exec(html))){try{const parsed=JSON.parse(m[1]);for(const x of(Array.isArray(parsed)?parsed:[parsed]))if(x?.['@type']==='JobPosting')jobs.push(x)}catch{}}return jobs}
 function isLikelyJobUrl(sourceKey:string,url:string){if(sourceKey==="emplois_cameroun")return /emploiscameroun\.com\/offre\//i.test(url);if(sourceKey==="jobincamer")return /jobincamer\.com\/job\//i.test(url);if(sourceKey==="jobinfocamer")return /jobinfocamer\.com\/job\//i.test(url);if(sourceKey==="emploi_cm")return /emploi\.cm/i.test(url)&&(/job=/i.test(url)||/offre|emploi|recrut/i.test(url));return /job|emploi|offre|advert|career|vacan|recruit|recrut|jobs\//i.test(url)}
 function parseListing(html:string,base:string,sourceKey:string){const items:any[]=[];for(const j of extractJsonLd(html))items.push({title:clean(j.title),description:cleanDescription(j.description),company:clean(j.hiringOrganization?.name),website:clean(j.hiringOrganization?.url||j.hiringOrganization?.sameAs)||null,location:clean(j.jobLocation?.address?.addressLocality||j.jobLocation?.name),url:j.url||base,deadline:j.validThrough||null,published:j.datePosted||null});for(const url of extractLinks(html,base)){if(!isLikelyJobUrl(sourceKey,url))continue;if(items.some(x=>x.url===url))continue;items.push({title:"",description:"",company:"",location:"",url,deadline:null,published:null})}return items.slice(0,60)}
-async function fetchText(url:string){const r=await fetch(url,{headers:{"user-agent":"JOBLY-Discovery/2.0","accept":"text/html,application/xhtml+xml"},redirect:"follow"});if(!r.ok)throw new Error(`${r.status} ${r.statusText}`);return await r.text()}
-function needsSourceRefresh(item:any):boolean {
-  const description=String(item.description||"");
-  if(description.length<180) return true;
-  if(/(?:�|Ã.|Â.|â.|\bIng\s+nieur\b|\bd\s+[’']?\s*Etude\b)/i.test(description)) return true;
-  return false;
-}
-async function enrich(item:any,source:any){
-  // Never replace approved feed fields or reintroduce FNE agency contacts via generic HTML.
-  if(source.key==="fne" || source.key==="minajobs_rss")return item;
-  // Structured/API/RSS payloads are authoritative: do not replace them with
-  // HTML scraped from the source page just because an optional field is empty.
-  // This keeps Jobly based on the source's actual offer data.
-  if(item._structured) return item;
-  if(item.title&&item.company&&!needsSourceRefresh(item)) return item;
-  try{
-    const html=await fetchText(item.url);
-    const json=extractJsonLd(html)[0];
-    if(json)return{...item,title:clean(json.title)||item.title,description:cleanDescription(json.description)||item.description,company:clean(json.hiringOrganization?.name)||item.company,website:clean(json.hiringOrganization?.url||json.hiringOrganization?.sameAs)||item.website||null,location:clean(json.jobLocation?.address?.addressLocality||json.jobLocation?.name)||item.location,deadline:json.validThrough||item.deadline,published:json.datePosted||item.published};
-    const title=clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"")).replace(/\s*[-|].*$/," ");
-    const sourceDescription=cleanDescription(html).slice(0,10000);
-    return{...item,title:title||item.title||"Offre d'emploi",description:sourceDescription||item.description||`Offre publiée sur ${source.name}`,location:item.location||"",company:item.company||inferCompany(title)||"Employeur non précisé",deadline:item.deadline||extractSourceDeadline(html,item.url,source.key)};
-  }catch{return item}
-}
-
 async function backfillExistingOffers(supabase:any){
   // Backfill is deliberately bounded. It prepares rows for the separate Gemini
   // queue instead of making a long sequence of model calls inside discovery.
@@ -210,40 +184,53 @@ async function backfillExistingOffers(supabase:any){
 
 Deno.serve(async(req)=>{
  if(req.method!=="POST")return new Response(JSON.stringify({message:"POST required"}),{status:405,headers:{"content-type":"application/json"}});
- const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);const started=Date.now();const dryRun=req.headers.get("x-jobly-dry-run")==="true";let body:any={};try{body=await req.clone().json()}catch{}const SOURCE_COUNTRY=String(req.headers.get("x-jobly-country")||body?.country||DEFAULT_SOURCE_COUNTRY).toUpperCase();
+ const started=Date.now(),hardStop=started+36000;
+ const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
+   global:{fetch:(url,init)=>{
+     const remaining=hardStop-Date.now();
+     if(remaining<=0)throw Error("DISCOVERY_TIMEOUT");
+     const timeout=AbortSignal.timeout(Math.min(4000,remaining));
+     return fetch(url,{...init,signal:init?.signal?AbortSignal.any([init.signal,timeout]):timeout});
+   }}
+ });
+ const dryRun=req.headers.get("x-jobly-dry-run")==="true";let body:any={};try{body=await req.json()}catch{}const SOURCE_COUNTRY=String(req.headers.get("x-jobly-country")||body?.country||DEFAULT_SOURCE_COUNTRY).toUpperCase();
  const activeSources=buildSourceRunPlan(SOURCE_COUNTRY).map(source=>({...source,url:resolveSourceUrl(source,SOURCE_COUNTRY).url||source.url||""})).filter(source=>Boolean(source.url)&&source.enabled);
- const maxSources=Math.max(1,Math.min(Number(body?.maxSources)||4,6));
- const groupCount=Math.max(1,Math.ceil(activeSources.length/maxSources));
- const timeSlot=Math.floor(Date.now()/(6*60*60*1000));
- const sourceOffset=Number.isInteger(Number(body?.sourceOffset))?Math.max(0,Number(body.sourceOffset)%Math.max(activeSources.length,1)):(timeSlot%groupCount)*maxSources;
+ const maxSources=Math.max(1,Math.min(Math.trunc(Number(body?.maxSources))||2,2));
+ const sourceOffset=Number.isSafeInteger(body?.sourceOffset)?Math.max(0,body.sourceOffset%Math.max(activeSources.length,1)):0;
  const rotated=[...activeSources.slice(sourceOffset),...activeSources.slice(0,sourceOffset)];
- const SOURCES=rotated.slice(0,maxSources);
+ const reply=(reason:string,status:number)=>Response.json({ok:false,reason,publication:false},{status});
+ if(!activeSources.length)return reply("MARKET_UNAVAILABLE",400);
+ let slots:Awaited<ReturnType<typeof claimDiscovery>>;
+ try{slots=await claimDiscovery(supabase,SOURCE_COUNTRY,rotated,maxSources,dryRun)}
+ catch{return reply("DISCOVERY_WINDOW_UNAVAILABLE",503)}
  let discovered=0,inserted=0,updated=0,expired=0,aiProcessed=0,aiFailed=0;const reviewReasons:Record<string,number>={};const sourceStats:any[]=[];const dryRunOffers:any[]=[];const runBackfill=req.headers.get("x-jobly-backfill")==="true";let backfill:any=null;
- for(const source of SOURCES.filter(s=>s.enabled)){
-   // Keep the scheduled window stable. No substitution request on a rights hold.
-   if(["unjobnet","devnetjobs","anpetogo","south_africa_gov_jobs"].includes(source.key)){
-     sourceStats.push({source:source.name,sourceKey:source.key,found:0,inserted:0,updated:0,error:"DISTRIBUTION_REVIEW"});
-     continue;
-   }
-   let found=0,si=0,su=0,error="";try{const structured=await fetchStructuredSource(source.key);
-   const crawl=structured===null
-     ? await crawlExhaustiveSource(source as any,SOURCE_COUNTRY)
-     : {items:structured.map((x:any)=>({...x,_structured:true})),stats:{sourceKey:source.key,sourceName:source.name,countryCode:SOURCE_COUNTRY,listingPages:1,detailPages:structured.length,discoveredUrls:structured.length,extracted:structured.length,eligible:structured.length,fresh:structured.length,expired:0,internships:0,consultancies:0,applications:0,tenders:0,rejected:0,rejectedReasons:{},advertisedCount:null,errors:[]}};
+ for(const source of rotated.filter(s=>heldKeys.has(s.key)))
+   sourceStats.push({source:source.name,sourceKey:source.key,found:0,inserted:0,updated:0,error:"DISTRIBUTION_REVIEW"});
+ for(const slot of slots){
+   const source=rotated.find(s=>s.key===slot.k)!;
+   let found=0,si=0,su=0,error="";
+   try{
+   const until=Math.min(hardStop-4000,Date.now()+15000);
+   const crawl=await discoverSlice(source,SOURCE_COUNTRY,slot,until-4000);
    const raw=crawl.items.map((x:any)=>({...x,source:source.name,sourceKey:source.key}));
    found=raw.length;
    const items=[];
    for(const r of raw){
-     const e=await enrich(r,source);
+     const e=r;
      if(e.title&&e.title.length>=4&&e.url)items.push({...e,source:source.name});
    }
    discovered+=items.length;
    if(dryRun){
      for(const item of items){
+       if(Date.now()>=until)throw Error("SOURCE_TIMEOUT");
        const current=await supabase.from("Job")
-         .select("id,countryCode,location,sourcePublishedAt,deadline,createdAt,isActive")
+         .select("id,sourceUrl,countryCode,location,sourcePublishedAt,deadline,createdAt,isActive")
          .eq("sourceKey",source.key).eq("externalId",hash(item.url)).maybeSingle();
        if(current.error)throw Error("DISCOVERY_LOOKUP_FAILED");
-       const verdict=publicationDecision(item,source.key,SOURCE_COUNTRY,new Date().toISOString(),current.data);
+       if(current.data?.sourceUrl && current.data.sourceUrl!==item.url){
+      reviewReasons.URL_CONFLICT=(reviewReasons.URL_CONFLICT||0)+1;continue;
+    }
+    const verdict=publicationDecision(item,source.key,SOURCE_COUNTRY,new Date().toISOString(),current.data);
        if(verdict.reason!==null){
          reviewReasons[verdict.reason]=(reviewReasons[verdict.reason]||0)+1;
          continue;
@@ -257,11 +244,14 @@ Deno.serve(async(req)=>{
        if(opportunityType==="APPEL_OFFRES" || opportunityType==="CONCOURS" || opportunityType==="FORMATION" || opportunityType==="RECRUTEMENT_INSUFFISANT") continue;
        dryRunOffers.push({country:verdict.countryCode,source:source.name,sourceKey:source.key,title:normalizedContent.title||item.title,company:normalizedContent.company||item.company||null,location:normalizedContent.location,opportunityType,qualityScore:normalizedContent.qualityScore,descriptionLength:String(item.description||"").length,url:item.url,normalizedContent});
      }
-     sourceStats.push({source:source.name,found,inserted:0,updated:0,dryRun:true,...crawl.stats});
+     sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:0,updated:0,dryRun:true,partial:crawl.partial,...crawl.stats});
      continue;
    }
-   for(const item of items){const externalId=hash(item.url||`${item.title}|${item.company}|${item.location}`);const contentHash=hash(`${item.title}|${item.company}|${item.description}|${item.location}|${item.deadline||""}`);const ai:any=null;
-    const existing=await supabase.from("Job").select("id,countryCode,location,sourcePublishedAt,deadline,createdAt,title,description,normalizedContent,normalizedVersion,normalizedAt,aiQualityScore,aiSummary,aiFlags,aiSkills,aiProcessed,aiProcessedAt,contentHash,companyId,updatedAt,lastSeenAt,isActive").eq("sourceKey",source.key).eq("externalId",externalId).maybeSingle();if(existing.error)throw existing.error;
+   for(const item of items){if(Date.now()>=until)throw Error("SOURCE_TIMEOUT");const externalId=hash(item.url||`${item.title}|${item.company}|${item.location}`);const contentHash=hash(`${item.title}|${item.company}|${item.description}|${item.location}|${item.deadline||""}`);const ai:any=null;
+    const existing=await supabase.from("Job").select("id,sourceUrl,countryCode,location,sourcePublishedAt,deadline,createdAt,title,description,normalizedContent,normalizedVersion,normalizedAt,aiQualityScore,aiSummary,aiFlags,aiSkills,aiProcessed,aiProcessedAt,contentHash,companyId,updatedAt,lastSeenAt,isActive").eq("sourceKey",source.key).eq("externalId",externalId).maybeSingle();if(existing.error)throw existing.error;
+    if(existing.data?.sourceUrl && existing.data.sourceUrl!==item.url){
+      reviewReasons.URL_CONFLICT=(reviewReasons.URL_CONFLICT||0)+1;continue;
+    }
     const verdict=publicationDecision(item,source.key,SOURCE_COUNTRY,new Date().toISOString(),existing.data);
     if(verdict.reason!==null){
       reviewReasons[verdict.reason]=(reviewReasons[verdict.reason]||0)+1;
@@ -270,6 +260,13 @@ Deno.serve(async(req)=>{
     item.location=verdict.location||existing.data?.location||"";
     item.deadline=verdict.deadline;
     item.published=verdict.sourcePublishedAt;
+    if(existing.data?.contentHash===contentHash && existing.data.normalizedVersion &&
+       existing.data.normalizedContent && existing.data.countryCode===verdict.countryCode &&
+       existing.data.sourcePublishedAt===verdict.sourcePublishedAt && existing.data.deadline===verdict.deadline){
+      const touch=await supabase.from("Job").update({lastSeenAt:new Date().toISOString()}).eq("id",existing.data.id).eq("isActive",true);
+      if(touch.error)throw touch.error;
+      continue;
+    }
     const normalizedContent=normalizeAiResult(ai,item);
     const text=`${item.title} ${item.description}`;const opportunityType=inferOpportunityType(item);if(opportunityType==="APPEL_OFFRES" || opportunityType==="CONCOURS" || opportunityType==="FORMATION" || opportunityType==="RECRUTEMENT_INSUFFISANT") continue;const phoneNumbers=extractPhone(text);const applicationEmail=(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]?.toLowerCase()||null;const applicationReady=Boolean(applicationEmail);let companyId:string|null=null;const companyName=String(ai?.company||item.company||"").trim();const companyWebsite=String(item.website||"").trim()||null;let companyLogo:string|null=null;
     if(companyWebsite){try{const host=new URL(companyWebsite.startsWith("http")?companyWebsite:`https://${companyWebsite}`).hostname.replace(/^www\./,"");companyLogo=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;}catch{}}
@@ -303,13 +300,25 @@ Deno.serve(async(req)=>{
         const{error:e}=await supabase.from("Job").update({lastSeenAt:row.lastSeenAt,deadline:verdict.deadline,countryCode:verdict.countryCode}).eq("id",existing.data.id).eq("isActive",true);if(e)throw e;
       }
     }else{const{error:e}=await supabase.from("Job").insert(row);if(e)throw e;inserted++;si++}}
-   sourceStats.push({source:source.name,found,inserted:si,updated:su,...crawl.stats})}catch(e){const code=String((e as {code?:unknown})?.code||"");error=["23505","23503","23502","PGRST116","57014"].includes(code)?"STORAGE_"+code:"DISCOVERY_SOURCE_ERROR";sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:si,updated:su,error})}}
- if(!dryRun){
+   const status=await finishDiscovery(supabase,SOURCE_COUNTRY,slot,crawl);
+   sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:si,updated:su,status,partial:crawl.partial,...crawl.stats});
+   }catch(e){
+     const code=String((e as {code?:unknown})?.code||"");
+     const msg=e instanceof Error?e.message:"";
+     error=["23505","23503","23502","PGRST116","57014"].includes(code)?"STORAGE_"+code:
+       ["SOURCE_TIMEOUT","CHECKPOINT_REJECTED","POLICY_HOLD","RATE_LIMIT","RESPONSE_LIMIT","SOURCE_SCOPE","LINK_LIMIT","SOURCE_HTTP","EMPTY_LISTING","SOURCE_FORMAT"].includes(msg)?msg:
+       e instanceof Error && ["TimeoutError","AbortError"].includes(e.name)?"SOURCE_TIMEOUT":"DISCOVERY_SOURCE_ERROR";
+     let checkpoint="PREVIEW";
+     if(!dryRun)try{checkpoint=await finishDiscovery(supabase,SOURCE_COUNTRY,slot)}catch{checkpoint="UNCONFIRMED"}
+     sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:si,updated:su,error,checkpoint});
+   }
+ }
+ if(!dryRun&&slots.length&&Date.now()<hardStop-4000){
    if(runBackfill)backfill=await backfillExistingOffers(supabase);
    const {data:dead,error:cleanupError}=await supabase.from("Job").update({isActive:false,updatedAt:new Date().toISOString()})
      .eq("isActive",true).lt("deadline",new Date().toISOString()).select("id");
-   if(cleanupError)throw new Error("JOB_EXPIRATION_UPDATE_FAILED");
+   if(cleanupError)sourceStats.push({error:"JOB_EXPIRATION_UPDATE_FAILED"});
    expired+=dead?.length||0;
  }
- return new Response(JSON.stringify({ok:true,mode:dryRun?"DRY_RUN":"LIVE",publication:!dryRun,deployment:false,provider:"GEMINI_ASYNC_QUEUE",model:null,country:SOURCE_COUNTRY,sourceWindow:{offset:sourceOffset,maxSources,available:activeSources.length,groupCount},discovered,inserted,updated,expired,aiProcessed,aiFailed,aiQueued:dryRun?0:inserted+updated,backfill:dryRun?null:backfill,durationMs:Date.now()-started,sources:sourceStats,reviewReasons,offers:dryRun?dryRunOffers:undefined,lastUpdatedAt:new Date().toISOString()}),{headers:{"content-type":"application/json"}})
+ return new Response(JSON.stringify({ok:slots.length>0 && !sourceStats.some(s=>s.partial||(s.error && s.error!=="DISTRIBUTION_REVIEW")),mode:dryRun?"DRY_RUN":"LIVE",publication:!dryRun && inserted+updated>0,deployment:false,provider:"GEMINI_ASYNC_QUEUE",model:null,country:SOURCE_COUNTRY,sourceWindow:{offset:sourceOffset,maxSources,available:activeSources.length,claimed:slots.length,reason:slots.length?null:"NO_AUTHORIZED_WINDOW_DUE"},discovered,inserted,updated,expired,aiProcessed,aiFailed,aiQueued:dryRun?0:inserted+updated,backfill:dryRun?null:backfill,durationMs:Date.now()-started,sources:sourceStats,reviewReasons,offers:dryRun?dryRunOffers:undefined,lastUpdatedAt:new Date().toISOString()}),{headers:{"content-type":"application/json"}})
 });

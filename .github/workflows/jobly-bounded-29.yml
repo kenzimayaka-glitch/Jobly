@@ -1,0 +1,33 @@
+name: Jobly · découverte isolée du 29 décembre
+on:
+  push:
+    branches: [qa/jobly-jia-ultra-26f2]
+    paths: ['.github/workflows/jobly-bounded-29.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scénarios synthétiques sans sortie réseau
+        run: |
+          set -eu
+          node -v
+          echo 'globalThis.fetch=()=>{throw Error("NETWORK_FORBIDDEN")}' > "$RUNNER_TEMP/offline.mjs"
+          node --import "$RUNNER_TEMP/offline.mjs" --test scripts/jobly-discovery-window.test.mjs scripts/jobly-discovery-handler.test.mjs scripts/cm-public.test.mjs
+      - name: Exclusion et reprise dans PostgreSQL éphémère
+        run: |
+          set -eu
+          export PATH="$(pg_config --bindir):$PATH"
+          export PGHOST="$RUNNER_TEMP" PGDATA="$RUNNER_TEMP/fixture"
+          initdb --auth-local=trust --auth-host=reject >/dev/null
+          pg_ctl start -o "-k $RUNNER_TEMP -c listen_addresses='' " -l "$RUNNER_TEMP/postgres.log"
+          trap 'pg_ctl stop -m fast' EXIT
+          psql -X -v ON_ERROR_STOP=1 -d postgres -f scripts/qualification/jobly-discovery-window.sql

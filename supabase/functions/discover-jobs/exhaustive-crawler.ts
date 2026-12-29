@@ -45,9 +45,10 @@ function sourceSlug(url:string):string {
 
 function sameHost(a:string,b:string):boolean { try{return new URL(a).hostname.replace(/^www\./,"")===new URL(b).hostname.replace(/^www\./,"")}catch{return false} }
 function canonical(url:string):string { try{const u=new URL(url);u.hash="";["utm_source","utm_medium","utm_campaign","utm_term","utm_content","fbclid","gclid"].forEach(k=>u.searchParams.delete(k));return u.toString().replace(/\/$/,"")}catch{return url} }
-function links(html:string,base:string):Array<{url:string;label:string;rel:string;context:string}> {
+function links(html:string,base:string,max=Infinity):Array<{url:string;label:string;rel:string;context:string}> {
   const out=[]; const re=/<a\b([^>]*?)href=["']([^"'#]+)["']([^>]*)>([\s\S]*?)<\/a>/gi; let m;
   while((m=re.exec(html))){
+    if(out.length>=max)throw Error("LINK_LIMIT");
     const u=absolute(base,m[2]);
     if(u)out.push({url:u,label:clean(m[4]),rel:(m[1]+" "+m[3]).toLowerCase(),
       context:html.slice(Math.max(0,m.index-2600),Math.min(html.length,re.lastIndex+1000))});
@@ -249,6 +250,10 @@ async function mapConcurrent<T,R>(items:T[],fn:(item:T)=>Promise<R>,limit=CONCUR
   });
   await Promise.all(workers);return out;
 }
+
+// The shadow-audit entry point below keeps its own behaviour. Live discovery
+// uses a single bounded listing, never the historical seed/fallback records.
+export const discoveryParser = { links, canonical, isPagination, isDetail, jsonLdJobs, extractJob, extractHtmlItem };
 
 export async function crawlExhaustiveSource(source:SourceDefinition&{url:string},countryCode:string,options:{deadlineAt?:number}={}):Promise<{items:ExhaustiveItem[];stats:ExhaustiveStats}> {
   const deadlineAt=options.deadlineAt??(Date.now()+180000);

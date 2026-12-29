@@ -82,20 +82,24 @@ function rssItems(xml:string): DiscoveryItem[] {
   return out;
 }
 
-async function fetchJson(url:string, init:RequestInit={}){
-  const r=await fetch(url,{...init,headers:{"accept":"application/json","content-type":"application/json",...(init.headers||{})},redirect:"follow"});
+async function fetchJson(url:string, init:RequestInit={},until=Date.now()+12000){
+  const r=await fetch(url,{...init,headers:{"accept":"application/json","content-type":"application/json",...(init.headers||{})},redirect:"error",signal:limitSignal(until)});
   if(!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-  return await r.json();
+  return JSON.parse(await boundedText(r,768000));
 }
 
-async function fetchRss(url:string){
+function limitSignal(until:number){
+  if(Date.now()>=until)throw Error("SOURCE_TIMEOUT");
+  return AbortSignal.timeout(Math.min(6000,until-Date.now()));
+}
+async function fetchRss(url:string,until:number){
   const endpoint=minaFeed(url);
   if(!endpoint)throw Error("MINA_UNVERIFIED_FEED");
   const u=new URL(endpoint);
-  if(!permitsAudit(await robotsPolicy(u.origin),u.pathname))throw Error("MINA_POLICY");
-  const r=await fetch(endpoint,{headers:{...publicHeaders,accept:"application/rss+xml, application/atom+xml, application/xml, text/xml"},redirect:"manual",signal:AbortSignal.timeout(15000)});
+  if(!permitsAudit(await robotsPolicy(u.origin,Math.max(1,Math.min(4000,until-Date.now()))),u.pathname))throw Error("MINA_POLICY");
+  const r=await fetch(endpoint,{headers:{...publicHeaders,accept:"application/rss+xml, application/atom+xml, application/xml, text/xml"},redirect:"manual",signal:limitSignal(until)});
   if(r.status!==200){await r.body?.cancel();throw Error("MINA_HTTP_"+r.status)}
-  const xml=await boundedText(r,4000000);
+  const xml=await boundedText(r,768000);
   return parseMinaFeed(xml);
 }
 
@@ -110,35 +114,20 @@ export function parseMinaFeed(xml:string):DiscoveryItem[]{
   return [...unique.values()];
 }
 
-async function fetchInfosConcoursEducation(): Promise<DiscoveryItem[]> {
-  const endpoint = "https://infosconcourseducation.com/wp-json/wp/v2/posts?per_page=30&orderby=date&order=desc&_fields=link,title,content,date";
+async function fetchInfosConcoursEducation(until:number,page:number,cap:number): Promise<DiscoveryItem[]> {
+  const endpoint = "https://infosconcourseducation.com/wp-json/wp/v2/posts?per_page="+cap+"&page="+page+"&orderby=date&order=desc&_fields=link,title,content,date";
   const response = await fetch(endpoint, {
     headers: { "accept": "application/json", "user-agent": "JOBLY-Discovery/3.1" },
-    redirect: "follow",
+    redirect: "error",signal:limitSignal(until),
   });
   if (!response.ok) throw new Error("INFOS_CONCOURS_" + response.status);
-  const posts = await response.json();
-  if (!Array.isArray(posts)) return [];
+  const posts = JSON.parse(await boundedText(response,512000));
+  if (!Array.isArray(posts)||posts.length>cap) throw Error("SOURCE_FORMAT");
   return (await Promise.all(posts.map(async (post:any) => {
     const link = typeof post?.link === "string" ? post.link : "";
     const title = clean(post?.title?.rendered);
     let description = cleanInfosConcoursContent(post?.content?.rendered);
-    // Some WordPress REST responses expose only a short excerpt or a builder
-    // fragment. If the cleaned body is suspiciously short, fetch the actual
-    // article and extract the article container before persisting anything.
-    if (description.length < 180 && link) {
-      try {
-        const page = await fetch(link, {
-          headers: { "accept": "text/html,application/xhtml+xml", "user-agent": "JOBLY-Discovery/3.2" },
-          redirect: "follow",
-        });
-        if (page.ok) {
-          const html = await page.text();
-          const full = cleanInfosConcoursContent(html);
-          if (full.length > description.length) description = full;
-        }
-      } catch {}
-    }
+    // Never fan out to untrusted links or replace incomplete structured data.
     return {
       title,
       description,
@@ -157,41 +146,41 @@ async function fetchInfosConcoursEducation(): Promise<DiscoveryItem[]> {
   );
 }
 
-export async function fetchStructuredSource(sourceKey:string):Promise<DiscoveryItem[]|null>{
+export async function fetchStructuredSource(sourceKey:string,until=Date.now()+12000,page=1,cap=6):Promise<DiscoveryItem[]|null>{
   if(sourceKey==="infosconcourseducation"){
-    return await fetchInfosConcoursEducation();
+    return await fetchInfosConcoursEducation(until,page,cap);
   }
 
   if(sourceKey==="minajobs_rss"){
-    return await fetchRss(Deno.env.get("MINAJOBS_RSS_URL")||"https://cm2024.minajobs.net/rss");
+    return await fetchRss(Deno.env.get("MINAJOBS_RSS_URL")||"https://cm2024.minajobs.net/rss",until);
   }
 
   if(sourceKey==="techmap_cm"){
     const key=Deno.env.get("TECHMAP_RAPIDAPI_KEY");
-    if(!key) return [];
+    if(!key) throw Error("PROVIDER_UNAVAILABLE");
     const host=Deno.env.get("TECHMAP_RAPIDAPI_HOST")||"daily-international-job-postings.p.rapidapi.com";
     const base=Deno.env.get("TECHMAP_API_URL")||`https://${host}/api/v2/jobs/search`;
     const u=new URL(base);
     u.searchParams.set("countryCode","cm");
     u.searchParams.set("dateCreatedMin",new Date(Date.now()-7*86400000).toISOString().slice(0,10));
     u.searchParams.set("isDuplicate","false");
-    const data=await fetchJson(u.toString(),{headers:{"X-RapidAPI-Key":key,"X-RapidAPI-Host":host}});
+    const data=await fetchJson(u.toString(),{headers:{"X-RapidAPI-Key":key,"X-RapidAPI-Host":host}},until);
     const rows=data?.data ?? data?.results ?? [];
     return rows.map((x:any)=>({title:clean(x.title),description:clean(x.description),company:clean(x.company),website:clean(x.companyUrl||x.company_url||x.companyWebsite||x.website)||null,location:clean(x.location||x.city),url:clean(x.url||x.link),deadline:clean(x.deadline||x.expiresAt)||null,published:clean(x.dateCreated||x.pubDate||x.datePosted)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
   }
 
   if(sourceKey==="jobspipe_cm"){
     const key=Deno.env.get("JOBSPIPE_API_KEY");
-    if(!key) return null;
+    if(!key) throw Error("PROVIDER_UNAVAILABLE");
     const base=Deno.env.get("JOBSPIPE_API_URL")||"https://api.jobspipe.dev/v1/jobs/search";
-    const data=await fetchJson(base,{method:"POST",headers:{"Authorization":`Bearer ${key}`},body:JSON.stringify({job_country_code_or:["CM"],limit:100,include_total_results:true})});
+    const data=await fetchJson(base,{method:"POST",headers:{"Authorization":`Bearer ${key}`},body:JSON.stringify({job_country_code_or:["CM"],limit:100,include_total_results:true})},until);
     return (data?.data||[]).map((x:any)=>({title:clean(x.job_title),description:clean(x.description),company:clean(x.company),website:clean(x.company_url||x.companyUrl||x.company_website||x.website)||null,location:clean(x.location||x.long_location),url:clean(x.final_url||x.url||x.source_url),deadline:clean(x.expires_at)||null,published:clean(x.date_posted)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
   }
 
   if(sourceKey==="jooble_cm"){
     const key=Deno.env.get("JOOBLE_API_KEY"), endpoint=Deno.env.get("JOOBLE_API_URL");
-    if(!key||!endpoint) return [];
-    const data=await fetchJson(endpoint,{method:"POST",body:JSON.stringify({keywords:Deno.env.get("JOOBLE_KEYWORDS")||"emploi",location:"Cameroon",page:1,ResultOnPage:100})});
+    if(!key||!endpoint) throw Error("PROVIDER_UNAVAILABLE");
+    const data=await fetchJson(endpoint,{method:"POST",body:JSON.stringify({keywords:Deno.env.get("JOOBLE_KEYWORDS")||"emploi",location:"Cameroon",page,ResultOnPage:cap})},until);
     return (data?.jobs||data?.data||[]).map((x:any)=>({title:clean(x.title),description:clean(x.snippet||x.description),company:clean(x.company),website:clean(x.company_url||x.companyUrl||x.website)||null,location:clean(x.location),url:clean(x.link||x.url),deadline:null,published:clean(x.updated)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
   }
 
