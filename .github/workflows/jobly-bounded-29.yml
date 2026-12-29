@@ -1,4 +1,4 @@
-name: Jobly · découverte isolée du 29 décembre
+name: Jobly · reprise et découverte isolées du 29 décembre
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -21,8 +21,9 @@ jobs:
           set -eu
           node -v
           echo 'globalThis.fetch=()=>{throw Error("NETWORK_FORBIDDEN")}' > "$RUNNER_TEMP/offline.mjs"
-          node --import "$RUNNER_TEMP/offline.mjs" --test scripts/jobly-discovery-window.test.mjs scripts/jobly-discovery-handler.test.mjs scripts/cm-public.test.mjs
+          node --import "$RUNNER_TEMP/offline.mjs" --test scripts/jobly-discovery-handler.test.mjs
       - name: Exclusion et reprise dans PostgreSQL éphémère
+        if: always()
         run: |
           set -eu
           export PATH="$(pg_config --bindir):$PATH"

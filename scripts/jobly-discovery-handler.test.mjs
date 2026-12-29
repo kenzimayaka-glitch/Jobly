@@ -23,7 +23,7 @@ async function run(dry,old=null,ambiguous=false){
     return {data:true};
    },from(table){
    let patch;
-   return {select(){return this},eq(){return this},lt(){return this},limit(n){assert.equal(n,2);return {data:ambiguous?[{id:"c"},{id:"d"}]:[{id:"c",website:"https://example.test",logoUrl:"fixture"}]}},
+   return {select(){return this},eq(){return this},lt(){return this},limit(n){if(table==='Job'){assert.equal(n,50);return {data:[]}}assert.equal(n,2);return {data:ambiguous?[{id:"c"},{id:"d"}]:[{id:"c",website:"https://example.test",logoUrl:"fixture"}]}},
      maybeSingle(){reads++;return {data:table==="Company"?{id:"c",website:"https://example.test",logoUrl:"fixture"}:old}},
      insert(obj){writes.push({table,action:"insert",obj});return this},
      update(obj){writes.push({table,action:"update",obj});return this}

@@ -204,8 +204,6 @@ Deno.serve(async(req)=>{
  try{slots=await claimDiscovery(supabase,SOURCE_COUNTRY,rotated,maxSources,dryRun)}
  catch{return reply("DISCOVERY_WINDOW_UNAVAILABLE",503)}
  let discovered=0,inserted=0,updated=0,expired=0,aiProcessed=0,aiFailed=0;const reviewReasons:Record<string,number>={};const sourceStats:any[]=[];const dryRunOffers:any[]=[];const runBackfill=req.headers.get("x-jobly-backfill")==="true";let backfill:any=null;
- for(const source of rotated.filter(s=>heldKeys.has(s.key)))
-   sourceStats.push({source:source.name,sourceKey:source.key,found:0,inserted:0,updated:0,error:"DISTRIBUTION_REVIEW"});
  for(const slot of slots){
    const source=rotated.find(s=>s.key===slot.k)!;
    let found=0,si=0,su=0,error="";
@@ -313,10 +311,15 @@ Deno.serve(async(req)=>{
      sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:si,updated:su,error,checkpoint});
    }
  }
+ for(const source of rotated.filter(s=>heldKeys.has(s.key)))
+   sourceStats.push({source:source.name,sourceKey:source.key,found:0,inserted:0,updated:0,error:"DISTRIBUTION_REVIEW"});
  if(!dryRun&&slots.length&&Date.now()<hardStop-4000){
    if(runBackfill)backfill=await backfillExistingOffers(supabase);
-   const {data:dead,error:cleanupError}=await supabase.from("Job").update({isActive:false,updatedAt:new Date().toISOString()})
-     .eq("isActive",true).lt("deadline",new Date().toISOString()).select("id");
+   const now=new Date().toISOString();
+   const due=await supabase.from("Job").select("id").eq("isActive",true).lt("deadline",now).limit(50);
+   const {data:dead,error:cleanupError}=due.error||!due.data?.length?{data:[],error:due.error}:
+     await supabase.from("Job").update({isActive:false,updatedAt:now}).in("id",due.data.map((j:any)=>j.id))
+       .eq("isActive",true).lt("deadline",now).select("id");
    if(cleanupError)sourceStats.push({error:"JOB_EXPIRATION_UPDATE_FAILED"});
    expired+=dead?.length||0;
  }
