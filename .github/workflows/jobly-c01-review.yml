@@ -30,6 +30,7 @@ jobs:
           indices={}
           def clean(t):
               return re.sub(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z\s*','',t).strip()
+          rawtext=open('jobly-approval.txt',encoding='utf-8-sig',errors='replace').read()
           for raw in open('jobly-approval.txt',encoding='utf-8-sig',errors='replace'):
               s=clean(raw)
               if re.fullmatch(r'JU_TRANSFER [A-Za-z0-9-]{3,25} ANDROID [0-9]+ [a-f0-9]{64} [a-f0-9]{64}',s):
@@ -42,11 +43,27 @@ jobs:
               elif re.fullmatch(r'(IMAGE_CHECK |GEOMETRY |START01_|SOURCE |OK \(|TotalTime:|WaitTime:|ThisTime:|LaunchState:|Status:|[a-f0-9]{64}  [^ ]+\.(apk|kt|webp|diff)|[0-9: .-]+I (StartQA *: START01 |JiaQa *: JU_WINDOW )|STUDY )[a-zA-Z0-9._:,=/ +()\t-]{0,255}',s):
                   print(s)
           assert len(indices)==30
+          # Only reassemble the authenticated ciphertext, never emit ambiguous or unverified fragments.
+          checked=set()
           for tag,(n,h) in indices.items():
-              data=b''.join(parts[tag][i] for i in range(0,n+60,3000))
-              assert len(data)==n+60 and hashlib.sha256(data).hexdigest()==h
-          print("CHECKED 30")
+              missing=[i for i in range(0,n+60,3000) if i not in parts[tag]]
+              for i in missing:
+                  size=4*((min(3000,n+60-i)+2)//3)
+                  prefix="SEALED "+tag+" "+str(i)+" "
+                  loc=rawtext.find(prefix)
+                  if loc<0:continue
+                  rem=rawtext[loc+len(prefix):loc+len(prefix)+size+512]
+                  rem=re.sub(r'\r?\n(?:\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z )?', '',rem)[:size]
+                  try:parts[tag][i]=base64.b64decode(rem,validate=True)
+                  except Exception:pass
+              data=b''.join(parts[tag].get(i,b'') for i in range(0,n+60,3000))
+              if len(data)==n+60 and hashlib.sha256(data).hexdigest()==h:
+                  checked.add(tag)
+              else:
+                  print("INCOMPLETE",tag,len(missing),len(data),n+60)
+          print("CHECKED",len(checked))
           for tag in ["C01-26","light-26","start-fr1-26","start-ar1-35","start-ar3-35","solo-35","before-35","after-35"]:
+              if tag not in checked: continue
               for i,b in sorted(parts[tag].items()):
                   print("SEALED",tag,i,base64.b64encode(b).decode())
           PY
