@@ -147,9 +147,11 @@ test("generic CM listing is bounded before enrichment and keeps canonical URLs",
     if(request.endsWith("robots.txt"))return new Response("");
     if(request===url)return new Response(Array.from({length:60},(_,i)=>'<a href="/jobs/role-'+i+'?utm_source=f">Emploi</a>').join(""));
     assert(!request.includes("utm_source"));
-    const doc={"@type":"JobPosting",title:"Offre emploi exercice",description:"Exercice sans envoi",url:request};
+    const doc={"@type":"JobPosting",title:"Offre emploi exercice",description:request.endsWith("role-2")?"Exercice sans envoi":"Préparation des expéditions au dépôt. Contrôle des stocks et rapprochement des commandes des magasins de la région de Douala. Suivi des délais de transport.",url:request};
     return new Response('<script type="application/ld+json">'+JSON.stringify(doc)+'</script>');
   });
   const result=await discoverSlice({...src,key,url},"CM",{...claim({},2),k:key},Date.now()+5000);
   assert.equal(calls,4);assert.equal(result.next.offset,2);assert.equal(result.items.length,2);
+  const negative=await discoverSlice({...src,key,url},"CM",{...claim(result.next,1),k:key},Date.now()+5000);
+  assert.equal(negative.items.length,0);assert.equal(negative.stats.skipped,1);assert.equal(negative.next.offset,3);
 });
