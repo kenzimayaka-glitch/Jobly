@@ -4,7 +4,7 @@ import { boundedText, fneLink, permitsAudit, publicHeaders, robotsPolicy } from 
 import type { SourceDefinition } from "./source-registry.ts";
 
 type Source = SourceDefinition & {url:string};
-type Cursor = {page?:string, offset?:number, depth?:number, trail?:string[]};
+type Cursor = {after?:string,page?:string, offset?:number, depth?:number, trail?:string[]};
 type Slot = {k:string, state:Cursor, token:string|null, cap:number};
 type Result = {items:DiscoveryItem[],next:Cursor,partial:boolean,stats:{listingPages:number,detailPages:number,skipped:number}};
 export const heldKeys = new Set(["unjobnet","devnetjobs","anpetogo","south_africa_gov_jobs"]);
@@ -45,7 +45,7 @@ function remaining(until:number,ms:number){
 }
 
 export async function discoverSlice(source:Source,country:string,slot:Slot,until:number):Promise<Result>{
-  const {page,offset=0,depth=0,trail=[]}=slot.state;
+  const {page,after,offset=0,depth=0,trail=[]}=slot.state;
   const cap=Math.min(slot.cap,country==="CM"?6:4);
   if(slot.k!==source.key || !source.countries.includes(country)||heldKeys.has(source.key)||!source.enabled||
      source.status!=="active"||source.renderRequired||!safeLink(source.url)||
@@ -63,12 +63,15 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
       if(!url||seen.has(url))return false;
       r.url=url;seen.add(url);return true;
     });
-    for(const r of batch.slice(offset,offset+cap)){
+    // A feed can shift while the invocation is suspended. If the last
+    // acknowledged identity disappeared, replay a bounded prefix safely.
+    const from=after?batch.findIndex(r=>r.url===after)+1:offset;
+    for(const r of batch.slice(from,from+cap)){
       if(!r.title||!r.description||r.description.length>32000){stats.skipped++;continue}
       items.push(r);
     }
     const paged=source.key==="infosconcourseducation"||source.key==="jooble_cm";
-    const next=offset+cap<batch.length?{depth,offset:offset+cap}:
+    const next=from+cap<batch.length?{depth,offset:from+cap,after:batch[from+cap-1].url}:
       paged && rows.length>=cap && depth<15?{depth:depth+1}:{};
     return {items,next,stats,partial:false};
   }
@@ -114,10 +117,11 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
     if(candidate && candidate!==start && !trail.includes(candidate)&&allowed(candidate))listings.add(candidate);
   }
   const keys=[...entries.keys()];
-  let index=Math.min(offset,keys.length),partial=false;
+  const from=after?keys.indexOf(after)+1:Math.min(offset,keys.length);
+  let index=from,partial=false;
   // No second enrichment fetch. One in-flight detail. Retry starts at the first
   // unfinished detail, never beyond it. 404 and 410 are terminal for this pass.
-  for(;index<Math.min(offset+cap,keys.length);index++){
+  for(;index<Math.min(from+cap,keys.length);index++){
     const url=keys[index];
     try{
       remaining(until,1);
@@ -136,12 +140,12 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
       }
       items.push({...item,url});
     }catch(e){
-      if(index===offset)throw e;
+      if(index===from)throw e;
       partial=true;break;
     }
   }
   const nextPage=[...listings].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))[0];
-  const next=index<keys.length?{page:start,offset:index,depth,trail}:
+  const next=index<keys.length?{page:start,offset:index,after:keys[index-1],depth,trail}:
     nextPage&&depth<15?{page:nextPage,depth:depth+1,trail:[...trail,start]}:{};
   return {items,next,stats,partial};
 }

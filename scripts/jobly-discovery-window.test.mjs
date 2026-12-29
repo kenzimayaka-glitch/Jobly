@@ -88,3 +88,21 @@ test("Mina feed paged locally, canonical dedup, no HTML, no cross-market",async 
   assert.equal(calls,4);assert.equal(a.items.length,2);assert.equal(b.items.length,1);
   assert(b.items[0].url.endsWith("-3"));assert.deepEqual(b.next,{});
 });
+
+test("removed listing before checkpoint cannot skip a surviving requisition",async t=>{
+  fixture(t,listing());
+  const first=await run(claim({},3));
+  t.mock.restoreAll();
+  fixture(t,listing().replace(link(1),link(3)));
+  const second=await run(claim(first.next,3));
+  assert(second.items[0].url.endsWith(link(4)));
+});
+test("original slot reconstructed from source defaults only",async()=>{
+  const {buildSourceRunPlan}=await import("../supabase/functions/discover-jobs/source-engine.ts");
+  const {resolveSourceUrl}=await import("../supabase/functions/discover-jobs/country-url-resolver.ts");
+  const active=buildSourceRunPlan("CM").filter(s=>s.enabled && (resolveSourceUrl(s,"CM").url||s.url));
+  const offset=(Math.floor(Date.parse("2026-12-29T00:15:00Z")/21600000)%Math.ceil(active.length/4))*4;
+  const keys=active.slice(offset).concat(active.slice(0,offset)).slice(0,4).map(s=>s.key);
+  console.log("JOBLY_DEFAULT_ONLY",active.length,offset,keys.join(","));
+  assert.equal(keys.length,4);
+});

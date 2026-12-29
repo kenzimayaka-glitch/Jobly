@@ -11,7 +11,7 @@ const now=Date.now(),day=86400000;
 const row={url:"https://example.test/1",title:"Recrutement d’un responsable logistique",company:"Exemple",
   published:new Date(now-day).toISOString(),location:"Douala",
   description:"Missions : Gérer les stocks du dépôt et préparer les expéditions.\nProfil : Rigueur et autonomie.\nExpérience : Trois ans en logistique.\nCompétences : Gestion des transports."};
-async function run(dry,old=null,ambiguous=false){
+async function run(dry,old=null,ambiguous=false,lost=false){
  let handler,reads=0,http=0;const writes=[];
  const db={rpc(name,args){
     if(name==="jobly_discovery_take"){
@@ -20,11 +20,11 @@ async function run(dry,old=null,ambiguous=false){
     }
     assert.equal(name,"jobly_discovery_finish");
     assert(!dry);
-    return {data:true};
+    return {data:!lost};
    },from(table){
    let patch;
    return {select(){return this},eq(){return this},lt(){return this},limit(n){if(table==='Job'){assert.equal(n,50);return {data:[]}}assert.equal(n,2);return {data:ambiguous?[{id:"c"},{id:"d"}]:[{id:"c",website:"https://example.test",logoUrl:"fixture"}]}},
-     maybeSingle(){reads++;return {data:table==="Company"?{id:"c",website:"https://example.test",logoUrl:"fixture"}:old}},
+     maybeSingle(){reads++;return {data:table==="Company"?{id:"c",website:"https://example.test",logoUrl:"fixture"}:old?.createdAt && old?.contentHash && reads>1 ? null : old}},
      insert(obj){writes.push({table,action:"insert",obj});return this},
      update(obj){writes.push({table,action:"update",obj});return this}
    };
@@ -38,7 +38,7 @@ async function run(dry,old=null,ambiguous=false){
  const response=await handler(new Request("https://example.test/discover",{method:"POST",
    headers:{"x-jobly-country":"CM","x-jobly-dry-run":String(dry),"x-jobly-backfill":String(dry)},body:"{}"}));
  const data=await response.json();
- assert.equal(http,0);assert.equal(data.sources[0].error,undefined);assert.equal(data.sources.filter(x=>x.error==="DISTRIBUTION_REVIEW").length,3);
+ assert.equal(http,0);assert.equal(data.sources[0].error,lost?"CHECKPOINT_REJECTED":undefined);assert.equal(data.sources.filter(x=>x.error==="DISTRIBUTION_REVIEW").length,3);
  assert.equal(data.discovered,3);assert(reads>=3);
  return {writes,data};
 }
@@ -66,4 +66,23 @@ test("ambiguous company never takes a random identity or aborts subsequent check
  const {writes,data}=await run(false,null,true);
  assert.equal(data.reviewReasons.AMBIGUOUS_EMPLOYER,1); assert.equal(data.reviewReasons.LOCATION_REVIEW,1);
  assert.equal(writes.filter(x=>x.action==="insert").length,0);
+});
+test("lost checkpoint after insert replays as touch and never requeues unchanged content",async()=>{
+  const initial=await run(false,null,false,true);
+  assert.equal(initial.data.ok,false);
+  assert.equal(initial.data.sources[0].checkpoint,"UNCONFIRMED");
+  const persisted=initial.writes.find(w=>w.action==="insert").obj;
+  persisted.id="existing";
+  persisted.createdAt=persisted.lastSeenAt;
+  persisted.sourcePublishedAt=persisted.sourcePublishedAt.replace("Z","+00:00");
+  const replay=await run(false,persisted);
+  assert.equal(replay.data.inserted,0);assert.equal(replay.data.updated,0);
+  assert.equal(replay.data.aiQueued,0);
+  assert.equal(replay.writes.length,1);
+  assert.deepEqual(Object.keys(replay.writes[0].obj),["lastSeenAt"]);
+});
+test("same externalId but conflicting URL never modifies the old record",async()=>{
+  const res=await run(false,{id:"existing",sourceUrl:"https://example.test/other",isActive:true});
+  assert.equal(res.data.reviewReasons.URL_CONFLICT,3);
+  assert.equal(res.writes.length,0);
 });

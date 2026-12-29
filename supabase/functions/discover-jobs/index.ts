@@ -182,19 +182,23 @@ async function backfillExistingOffers(supabase:any){
   return {scanned:(jobs||[]).length,repaired,skipped,remainingHint:(jobs||[]).length===20};
 }
 
+function sameInstant(a:string|null,b:string|null){
+  return a===b || (!!a && !!b && Date.parse(a)===Date.parse(b));
+}
 Deno.serve(async(req)=>{
  if(req.method!=="POST")return new Response(JSON.stringify({message:"POST required"}),{status:405,headers:{"content-type":"application/json"}});
  const started=Date.now(),hardStop=started+36000;
+ let phaseEnd=hardStop;
  const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{
    global:{fetch:(url,init)=>{
-     const remaining=hardStop-Date.now();
+     const remaining=Math.min(hardStop,phaseEnd)-Date.now();
      if(remaining<=0)throw Error("DISCOVERY_TIMEOUT");
      const timeout=AbortSignal.timeout(Math.min(4000,remaining));
      return fetch(url,{...init,signal:init?.signal?AbortSignal.any([init.signal,timeout]):timeout});
    }}
  });
  const dryRun=req.headers.get("x-jobly-dry-run")==="true";let body:any={};try{body=await req.json()}catch{}const SOURCE_COUNTRY=String(req.headers.get("x-jobly-country")||body?.country||DEFAULT_SOURCE_COUNTRY).toUpperCase();
- const activeSources=buildSourceRunPlan(SOURCE_COUNTRY).map(source=>({...source,url:resolveSourceUrl(source,SOURCE_COUNTRY).url||source.url||""})).filter(source=>Boolean(source.url)&&source.enabled);
+ const activeSources=buildSourceRunPlan(SOURCE_COUNTRY).map(source=>({...source,url:resolveSourceUrl(source,SOURCE_COUNTRY).url||""})).filter(source=>Boolean(source.url)&&source.enabled);
  const maxSources=Math.max(1,Math.min(Math.trunc(Number(body?.maxSources))||2,2));
  const sourceOffset=Number.isSafeInteger(body?.sourceOffset)?Math.max(0,body.sourceOffset%Math.max(activeSources.length,1)):0;
  const rotated=[...activeSources.slice(sourceOffset),...activeSources.slice(0,sourceOffset)];
@@ -209,6 +213,7 @@ Deno.serve(async(req)=>{
    let found=0,si=0,su=0,error="";
    try{
    const until=Math.min(hardStop-4000,Date.now()+15000);
+   phaseEnd=until;
    const crawl=await discoverSlice(source,SOURCE_COUNTRY,slot,until-4000);
    const raw=crawl.items.map((x:any)=>({...x,source:source.name,sourceKey:source.key}));
    found=raw.length;
@@ -242,6 +247,7 @@ Deno.serve(async(req)=>{
        if(opportunityType==="APPEL_OFFRES" || opportunityType==="CONCOURS" || opportunityType==="FORMATION" || opportunityType==="RECRUTEMENT_INSUFFISANT") continue;
        dryRunOffers.push({country:verdict.countryCode,source:source.name,sourceKey:source.key,title:normalizedContent.title||item.title,company:normalizedContent.company||item.company||null,location:normalizedContent.location,opportunityType,qualityScore:normalizedContent.qualityScore,descriptionLength:String(item.description||"").length,url:item.url,normalizedContent});
      }
+     phaseEnd=hardStop;
      sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:0,updated:0,dryRun:true,partial:crawl.partial,...crawl.stats});
      continue;
    }
@@ -260,7 +266,7 @@ Deno.serve(async(req)=>{
     item.published=verdict.sourcePublishedAt;
     if(existing.data?.contentHash===contentHash && existing.data.normalizedVersion &&
        existing.data.normalizedContent && existing.data.countryCode===verdict.countryCode &&
-       existing.data.sourcePublishedAt===verdict.sourcePublishedAt && existing.data.deadline===verdict.deadline){
+       sameInstant(existing.data.sourcePublishedAt,verdict.sourcePublishedAt) && sameInstant(existing.data.deadline,verdict.deadline)){
       const touch=await supabase.from("Job").update({lastSeenAt:new Date().toISOString()}).eq("id",existing.data.id).eq("isActive",true);
       if(touch.error)throw touch.error;
       continue;
@@ -298,9 +304,11 @@ Deno.serve(async(req)=>{
         const{error:e}=await supabase.from("Job").update({lastSeenAt:row.lastSeenAt,deadline:verdict.deadline,countryCode:verdict.countryCode}).eq("id",existing.data.id).eq("isActive",true);if(e)throw e;
       }
     }else{const{error:e}=await supabase.from("Job").insert(row);if(e)throw e;inserted++;si++}}
+   phaseEnd=hardStop;
    const status=await finishDiscovery(supabase,SOURCE_COUNTRY,slot,crawl);
    sourceStats.push({source:source.name,sourceKey:source.key,found,inserted:si,updated:su,status,partial:crawl.partial,...crawl.stats});
    }catch(e){
+     phaseEnd=hardStop;
      const code=String((e as {code?:unknown})?.code||"");
      const msg=e instanceof Error?e.message:"";
      error=["23505","23503","23502","PGRST116","57014"].includes(code)?"STORAGE_"+code:
