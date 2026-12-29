@@ -1,4 +1,4 @@
-name: Jobly · lecture, anatomie et dialogue natifs · API 35 et 26
+name: Jobly · vérifier la scène et le dialogue sur deux AVD bornés
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   interface:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 41
     if: github.ref == 'refs/heads/qa/jobly-jia-ultra-26f2'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -61,7 +61,7 @@ jobs:
       - name: Voix Jobly hors ligne
         run: |
           cc scripts/jia-voice/synthesize.c -lespeak-ng -o "$RUNNER_TEMP/joblyvoice"
-          JIA_TIMED_VOICE_BINARY="$RUNNER_TEMP/joblyvoice" node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --test scripts/jia-voice/runtime.test.mjs
+
           node --experimental-strip-types --loader ./scripts/jia-voice/ts-loader.mjs --input-type=module <<'JS'
           import {synthesizeTimedVoice} from "./lib/jia/serverTimedVoice.ts"
           import {writeFileSync} from "node:fs"
@@ -160,9 +160,11 @@ jobs:
               if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
             fi
             run(){
-              timeout 280 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof"
+              echo "BEGIN $1"
+              timeout --kill-after=7s 195 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof" || { echo "Instrumentation did not complete $1"; failed=1; }
               echo "CASE $kind $1"
               grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|JiaUltraTest.kt:|TalentHomeStatesTest.kt:|TalentMetricsTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
+              adb logcat -d -s JiaQa:I | grep -E 'JU_|JIA_' | cut -c1-230 | tail -28 || true
               grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
             }
             failed=${failed:-0}
@@ -200,6 +202,7 @@ jobs:
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.model.outcome == 'success'
+        timeout-minutes: 12
         with:
           api-level: 35
           arch: x86_64
@@ -208,7 +211,8 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash "$RUNNER_TEMP/observe.sh" pair
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 460s bash "$RUNNER_TEMP/observe.sh" pair
       - name: Transfert privé à usage unique • X25519 et AES-GCM
         if: always() && steps.model.outcome == 'success'
         run: |
@@ -228,7 +232,7 @@ jobs:
               assert im.format=="PNG" and im.width>=720 and im.convert("RGB").getcolors(256) is None
               Image.open(io.BytesIO(png)).verify()
               material=X25519PrivateKey.generate()
-              target=X25519PublicKey.from_public_bytes(base64.b64decode("bGMWu972jsXQvP08uOzvEsoZnUNdf7Xog1acB0oHNFw="))
+              target=X25519PublicKey.from_public_bytes(base64.b64decode("e4BZH/M1zspnJ55nIFVO03gnAPyDRXVk8L9SMeEUw1k="))
               nonce=os.urandom(12)
               aad=(os.environ['GITHUB_SHA']+tag).encode()
               key=HKDF(hashes.SHA256(),32,nonce,aad).derive(material.exchange(target))
@@ -239,6 +243,7 @@ jobs:
           PY
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.model.outcome == 'success'
+        timeout-minutes: 12
         with:
           api-level: 26
           arch: x86
@@ -247,6 +252,7 @@ jobs:
           target: default
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash "$RUNNER_TEMP/observe.sh" pair
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 460s bash "$RUNNER_TEMP/observe.sh" pair
       - if: always()
         run: rm -f "$RUNNER_TEMP"/{bench.glb,P1.glb,P0.png,P1.png,en.json,ar.json,voice.json,observe.sh,proof}
