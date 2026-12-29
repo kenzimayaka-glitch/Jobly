@@ -69,9 +69,9 @@ jobs:
               priv=X25519PrivateKey.from_private_bytes(Path("once").read_bytes())
               Path("once").unlink()
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
-              key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-remote-out").derive(secret)
+              key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-remote-return").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="5691584bcfae89b703c5ed9adf4672a6a9cf71fb5642557989730edb89c7b0f3":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="688b0160afa3bcc74f63b7873b43bb9134f53b2716e38deb067ec6463f02cbcf":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 5691584bcfae89b703c5ed9adf4672a6a9cf71fb5642557989730edb89c7b0f3"
+          echo "Input validated 688b0160afa3bcc74f63b7873b43bb9134f53b2716e38deb067ec6463f02cbcf"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -172,10 +172,7 @@ jobs:
           test "$failed" = 0
           adb exec-out run-as "$pkg" cat files/exchange/state | sha256sum
           adb shell run-as "$pkg" rm files/exchange/state
-          adb exec-out run-as "$pkg" cat files/exchange/proof.bin > "$RUNNER_TEMP/archive.bin"
-          test "$(wc -c < "$RUNNER_TEMP/archive.bin")" -gt 52
-          sha256sum "$RUNNER_TEMP/archive.bin"
-          adb shell run-as "$pkg" rm files/exchange/proof.bin
+          adb shell run-as "$pkg" test ! -e files/exchange/proof.bin
           exit "$failed"
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -191,30 +188,6 @@ jobs:
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
           script: timeout -k 10s 460s bash "$RUNNER_TEMP/observe.sh" 26
-      - name: Transfert privé à usage unique • X25519 et AES-GCM
-        if: always() && steps.model.outcome == 'success'
-        run: |
-          /usr/bin/python3 - <<'PY'
-          import os,pathlib,base64,hashlib,io
-          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey,X25519PublicKey
-          from cryptography.hazmat.primitives import hashes,serialization
-          from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-          root=pathlib.Path(os.environ["RUNNER_TEMP"])
-          for tag in ["archive"]:
-              path=root/(tag+".bin")
-              if not path.is_file(): continue
-              png=path.read_bytes()
-              material=X25519PrivateKey.generate()
-              target=X25519PublicKey.from_public_bytes(base64.b64decode("Z2HVxXZW5dLFymbt0CczueJQGh1CJ8U8UHCS8K2iVn0="))
-              nonce=os.urandom(12)
-              aad=(os.environ['GITHUB_SHA']+tag).encode()
-              key=HKDF(hashes.SHA256(),32,nonce,aad).derive(material.exchange(target))
-              blob=material.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw)+nonce+AESGCM(key).encrypt(nonce,png,aad)
-              print("JU_TRANSFER",tag,"ANDROID",len(png),hashlib.sha256(png).hexdigest(),hashlib.sha256(blob).hexdigest())
-              for n in range(0,len(blob),3000):
-                  print("SEALED",tag,n,base64.b64encode(blob[n:n+3000]).decode())
-          PY
       - name: Nettoyage éphémère
         if: always()
         run: rm -rf "$RUNNER_TEMP/archive.bin" "$RUNNER_TEMP/isolated" "$RUNNER_TEMP/current.apk" "$RUNNER_TEMP/current-test.apk" "$RUNNER_TEMP/proof" "$RUNNER_TEMP/observe.sh"
