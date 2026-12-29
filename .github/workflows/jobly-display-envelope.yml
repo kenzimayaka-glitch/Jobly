@@ -68,7 +68,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-links-v1").derive(secret)
               data=json.loads(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              hashes=["8729cfabbcb822b307b40e42c6afd7104184d2e1c800cc253388d2ba7bf16bea","e2e7552304fe234388d3a689860badeae2ee72af1b8a8cfae05b7ebac1c775c9"]
+              hashes=["b516e1bb5feb64ce61e532574a5477920eddf0d7fc759096aaeb8f1a8efaab3d","cdbc677d89413535e0e4ece44941bbb0315f50ecff789a67647dc0d87ef8cfb1"]
               if [hashlib.sha256(v.encode()).hexdigest() for v in data]!=hashes: raise ValueError()
               for name,v in zip(["PartnerDisplay.kt","PartnerDisplayTest.kt"],data):
                   Path(name).write_bytes(v.encode())
