@@ -1,0 +1,103 @@
+name: Jobly Drive - isolated cleanup API26
+on:
+  push:
+    branches: [qa/jobly-remote-roundtrip-16]
+    paths: ['.github/workflows/jobly-remote-roundtrip-16.yml']
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-remote-roundtrip-16'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2fe020b17c219b71614be083064020414c8f6d7b
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Android cleanup check only
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' apps/android/app/src/debug/AndroidManifest.xml
+          d=apps/android/app/src/androidTest/java/com/jobly/android
+          mkdir -p "$d"
+          cat > "$d/DriveCleanupTest.kt" <<'KT'
+          package com.jobly.android
+          import android.system.Os
+          import android.system.ErrnoException
+          import android.system.OsConstants
+          import androidx.test.ext.junit.runners.AndroidJUnit4
+          import androidx.test.platform.app.InstrumentationRegistry
+          import java.io.File
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          @RunWith(AndroidJUnit4::class)
+          class DriveCleanupTest {
+              private fun removeAndVerify(file: File) {
+                  check(file.isFile && file.length() > 0L)
+                  check(file.delete())
+                  check(!file.exists())
+                  check(!file.parentFile!!.list()!!.contains(file.name))
+                  try {
+                      Os.lstat(file.absolutePath)
+                      error("still present")
+                  } catch (err: ErrnoException) {
+                      check(err.errno == OsConstants.ENOENT)
+                  }
+              }
+              @Test fun cleanupOnly() {
+                  val context = InstrumentationRegistry.getInstrumentation().targetContext
+                  check(context.packageName == "com.jobly.android" && android.os.Build.VERSION.SDK_INT == 26)
+                  val folder = File(context.filesDir, "exchange")
+                  check(folder.mkdir())
+                  val file = File(folder, "proof.bin")
+                  val state = File(folder, "state")
+                  val sample = ByteArray(134) { (it + 3).toByte() }
+                  check(file.createNewFile() && state.createNewFile())
+                  file.writeBytes(sample)
+                  state.writeText("synthetic")
+                  check(file.readBytes().contentEquals(sample))
+                  removeAndVerify(file)
+                  check(state.readText() == "synthetic")
+                  removeAndVerify(state)
+                  check(folder.list()!!.isEmpty())
+                  check(folder.delete() && !folder.exists())
+                  android.util.Log.i("JoblyCleanup", "PASS api=26 bytes=134 proof.bin=ENOENT state=ENOENT sibling=preserved directory=removed")
+              }
+          }
+          KT
+          gradle -p apps/android --max-workers=2 -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest permissions apps/android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/perms"
+          if grep -q android.permission.INTERNET "$RUNNER_TEMP/perms"; then exit 3; fi
+          cat > "$RUNNER_TEMP/observe.sh" <<'SH'
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 26
+          cd apps/android/app/build/outputs/apk
+          adb install -t debug/app-debug.apk
+          adb install -t androidTest/debug/app-debug-androidTest.apk
+          timeout 90 adb shell am instrument -w -e class 'com.jobly.android.DriveCleanupTest#cleanupOnly' com.jobly.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/result"
+          grep -F 'OK (1 test)' "$RUNNER_TEMP/result"
+          adb logcat -d -s JoblyCleanup:I | grep -F 'PASS api=26 bytes=134 proof.bin=ENOENT state=ENOENT sibling=preserved directory=removed'
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        timeout-minutes: 12
+        with:
+          api-level: 26
+          arch: x86
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: bash "$RUNNER_TEMP/observe.sh"
