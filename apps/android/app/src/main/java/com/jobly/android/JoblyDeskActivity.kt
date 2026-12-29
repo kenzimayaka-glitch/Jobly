@@ -1329,7 +1329,7 @@ internal fun acceptsJoblyPdf(job:JSONObject):Boolean{
 
 @Composable private fun DeskSummary(page:Desk,data:JSONObject,t:DeskLanguage,open:(Desk)->Unit,session:JoblySession,busy:Boolean,write:(suspend ()->Unit)->Unit,expired:()->Unit,refresh:()->Unit){
     val missing=t("Indisponible","Unavailable")
-    Column(verticalArrangement=Arrangement.spacedBy(14.dp)){
+    Column(verticalArrangement=Arrangement.spacedBy(if(page==Desk.JIA)8.dp else 14.dp)){
         when(page){
             Desk.SETUP,Desk.INDEX,Desk.EXTENSION,Desk.PASS,Desk.REQUEST,Desk.PUBLISH,Desk.INSTITUTE,Desk.INST_MOB,Desk.PROVIDER,Desk.DEMAND,Desk.FOLDERS,Desk.FUND,Desk.HOUSING,Desk.TRIPS,Desk.CHECKS,Desk.STATS->DirectTools(page,data,t,session,open,expired)
             Desk.HELPER->{
@@ -2009,7 +2009,7 @@ internal fun readableOutput(value:Any?,depth:Int=0):String {
         CompositionLocalProvider(LocalJiaAttention provides focused.isNotEmpty()){
             JiaPresence(session,t,busy,if(credits==null) "" else answer,expired)
         }
-        Text(t.talentText("Quel est votre prochain objectif ?","What’s your next goal?","ما هدفك القادم؟"),
+        if(answer.isBlank() || credits==null)Text(t.talentText("Quel est votre prochain objectif ?","What’s your next goal?","ما هدفك القادم؟"),
             style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics{heading()})
     }
     if(resumable){

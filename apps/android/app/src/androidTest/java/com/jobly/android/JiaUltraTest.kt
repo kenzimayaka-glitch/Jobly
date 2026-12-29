@@ -329,6 +329,7 @@ class JiaUltraTest {
         val next=java.io.File(context.filesDir,"P1.glb")
         val other=java.security.MessageDigest.getInstance("SHA-256").digest(next.readBytes()).joinToString(""){"%02x".format(it)}
         check(other!=digest)
+        val allowMotion=mutableStateOf(true)
         val clock=mutableStateOf(17999999L)
         val assets=listOf(JiaAsset("P0",digest){file.inputStream()},JiaAsset("P1",other){next.inputStream()})
         val fake=ReadOnly("talent")
@@ -337,7 +338,7 @@ class JiaUltraTest {
         runBlocking{session.login("fixture","local")}
         lateinit var root:android.view.View
         ui.setContent{root=androidx.compose.ui.platform.LocalView.current.rootView;CompositionLocalProvider(LocalJiaBench provides assets, LocalJiaBenchTime provides clock.value){
-            AlphaDesignTheme("dark",motion=true){JoblyDesk(session){}}
+            AlphaDesignTheme("dark",motion=allowMotion.value){JoblyDesk(session){}}
         }}
         ui.onNodeWithContentDescription("J’IA").assertIsDisplayed().performClick()
         ui.waitUntil(30000){ui.onAllNodesWithTag("jia-live").fetchSemanticsNodes().isNotEmpty()}
@@ -466,6 +467,10 @@ class JiaUltraTest {
         ui.onNodeWithTag("jia-live").performScrollTo()
         ui.waitUntil(40000){changed.frames>=40 && changed.presented>=6}
         observe(changed)
+        val followUp=ui.onNodeWithTag("jia-ask").assertIsDisplayed().assertIsEnabled().fetchSemanticsNode().boundsInRoot
+        val lowerEdge=ui.onNodeWithTag("talent-dock").fetchSemanticsNode().boundsInRoot.top
+        android.util.Log.i("JiaQa","JU_AFTER_REPLY bottom=${followUp.bottom} dock=$lowerEdge gap=${lowerEdge-followUp.bottom}")
+        check(followUp.bottom<lowerEdge && followUp.height>=48*context.resources.displayMetrics.density)
         check(changed.startingBudget==stage.currentBudget)
         android.util.Log.i("JiaQa","JU_BUDGET inherited=${changed.startingBudget}")
         ui.onNodeWithText("Écouter la réponse").assertExists()
@@ -488,12 +493,18 @@ class JiaUltraTest {
         check(fake.requests.count{it=="/ai/CAREER_COMPANION"}==1 && session.role=="talent")
         android.util.Log.i("JiaQa","JIA_SPEECH frames=${stage.jawFrames}")
         val back=ui.runOnIdle{checkNotNull(find(root))}
+        ui.runOnIdle{allowMotion.value=false}
+        ui.waitUntil(10000){ui.runOnUiThread{!back.motion && find(root)===back}}
         val startReduced=back.frames
         ui.runOnIdle{back.motion=false;back.wake()}
         ui.waitUntil(25000){back.frames>=startReduced+12}
         Thread.sleep(2800)
         val stopped=back.frames
         Thread.sleep(500)
+        assertEquals(stopped,back.frames)
+        check(ui.runOnIdle{!back.motion && !back.lastError && find(root)===back})
+        ui.onNodeWithTag("jia-goal").performScrollTo().assertTextContains("test")
+        Thread.sleep(600)
         assertEquals(stopped,back.frames)
         android.util.Log.i("JiaQa","JU_REDUCED stopped=true")
         assertTrue("No visible articulated model",rendered)

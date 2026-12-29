@@ -1,4 +1,4 @@
-name: Jobly · vérifier la scène et le dialogue sur deux AVD bornés
+name: Jobly · stabilité après la réponse et arrêt réel du mouvement
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -164,7 +164,7 @@ jobs:
               timeout --kill-after=7s 195 adb shell am instrument -w -r -e edition "$kind" -e class "$pkg.${2:-JiaAccessTest}#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$RUNNER_TEMP/proof" || { echo "Instrumentation did not complete $1"; failed=1; }
               echo "CASE $kind $1"
               grep -E '(^INSTRUMENTATION_STATUS: stack=|^java.lang.|JiaUltraTest.kt:|TalentHomeStatesTest.kt:|TalentMetricsTest.kt:|Recovery14Test.kt:|NativeRecoveryFlowTest.kt:|^INSTRUMENTATION_RESULT: shortMsg=|^OK )' "$RUNNER_TEMP/proof" | cut -c1-215 || true
-              adb logcat -d -s JiaQa:I | grep -E 'JU_|JIA_' | cut -c1-230 | tail -28 || true
+              adb logcat -d -s JiaQa:I | grep -E 'JU_|JIA_' | cut -c1-230 | tail -58 || true
               grep -Eq '^OK \(1 tests?\)' "$RUNNER_TEMP/proof" || failed=1
             }
             failed=${failed:-0}
@@ -232,7 +232,7 @@ jobs:
               assert im.format=="PNG" and im.width>=720 and im.convert("RGB").getcolors(256) is None
               Image.open(io.BytesIO(png)).verify()
               material=X25519PrivateKey.generate()
-              target=X25519PublicKey.from_public_bytes(base64.b64decode("e4BZH/M1zspnJ55nIFVO03gnAPyDRXVk8L9SMeEUw1k="))
+              target=X25519PublicKey.from_public_bytes(base64.b64decode("UkqkwQIOd3+aNr+xqmHfK60Awsr8OW0cNtuJ8TDlTl4="))
               nonce=os.urandom(12)
               aad=(os.environ['GITHUB_SHA']+tag).encode()
               key=HKDF(hashes.SHA256(),32,nonce,aad).derive(material.exchange(target))

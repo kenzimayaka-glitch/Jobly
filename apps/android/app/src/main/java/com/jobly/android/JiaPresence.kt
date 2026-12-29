@@ -166,11 +166,20 @@ internal val LocalJiaBench=staticCompositionLocalOf<List<JiaAsset>> {emptyList()
                         if(travel>0f)customActions=listOf(CustomAccessibilityAction(flip){location=if(atRight)0f else 1f;true})
                     },
                     update={surface->
+                        // A label, a drag or a loading overlay must not restart
+                        // a resting render loop. Repaint only for visual changes.
+                        val redraw=surface.active!=active || surface.motion!=motion || surface.daylight!=light ||
+                            (motion && (surface.attending!=attending || surface.voice!==speech))
+                        val startGesture=motion && surface.thinking!=busy
                         surface.active=active;surface.motion=motion;surface.voice=speech
                         if(surface.daylight!=light)surface.daylight=light
-                        surface.attending=attending
-                        if(surface.thinking!=busy){surface.thinking=busy;surface.greet()}
-                        surface.wake()
+                        surface.attending=attending;surface.thinking=busy
+                        when{
+                            !active->surface.pause()
+                            startGesture->surface.greet()
+                            redraw->surface.wake()
+                            else->Unit
+                        }
                     })
                 if(!ready.value)Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment=Alignment.Center){
