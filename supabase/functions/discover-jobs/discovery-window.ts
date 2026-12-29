@@ -4,7 +4,7 @@ import { boundedText, fneLink, permitsAudit, publicHeaders, robotsPolicy } from 
 import type { SourceDefinition } from "./source-registry.ts";
 
 type Source = SourceDefinition & {url:string};
-type Cursor = {after?:string,page?:string, offset?:number, depth?:number, trail?:string[]};
+type Cursor = {recent?:string[],after?:string,page?:string, offset?:number, depth?:number, trail?:string[]};
 type Slot = {k:string, state:Cursor, token:string|null, cap:number};
 type Result = {items:DiscoveryItem[],next:Cursor,partial:boolean,stats:{listingPages:number,detailPages:number,skipped:number}};
 export const heldKeys = new Set(["unjobnet","devnetjobs","anpetogo","south_africa_gov_jobs"]);
@@ -45,12 +45,12 @@ function remaining(until:number,ms:number){
 }
 
 export async function discoverSlice(source:Source,country:string,slot:Slot,until:number):Promise<Result>{
-  const {page,after,offset=0,depth=0,trail=[]}=slot.state;
+  const {page,after,recent=[],offset=0,depth=0,trail=[]}=slot.state;
   const cap=Math.min(slot.cap,country==="CM"?6:4);
   if(slot.k!==source.key || !source.countries.includes(country)||heldKeys.has(source.key)||!source.enabled||
      source.status!=="active"||source.renderRequired||!safeLink(source.url)||
      !Number.isInteger(offset)||offset<0||offset>4096||!Number.isInteger(depth)||depth<0||depth>15||
-     !Array.isArray(trail)||trail.length>15||cap<1)throw Error("SOURCE_SCOPE");
+     !Array.isArray(recent)||recent.length>8||!Array.isArray(trail)||trail.length>15||cap<1)throw Error("SOURCE_SCOPE");
   const stats={listingPages:1,detailPages:0,skipped:0};
   const items:DiscoveryItem[]=[];
   remaining(until,1);
@@ -66,13 +66,18 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
     // A feed can shift while the invocation is suspended. If the last
     // acknowledged identity disappeared, replay a bounded prefix safely.
     const from=after?batch.findIndex(r=>r.url===after)+1:offset;
-    for(const r of batch.slice(from,from+cap)){
+    let end=from,remainingCount=cap;
+    for(;end<batch.length && remainingCount>0;end++){
+      const r=batch[end];
+      if(recent.includes(r.url))continue;
+      remainingCount--;
       if(!r.title||!r.description||r.description.length>32000){stats.skipped++;continue}
       items.push(r);
     }
     const paged=source.key==="infosconcourseducation"||source.key==="jooble_cm";
-    const next=from+cap<batch.length?{depth,offset:from+cap,after:batch[from+cap-1].url}:
-      paged && rows.length>=cap && depth<15?{depth:depth+1}:{};
+    const tail=recent.concat(batch.slice(from,end).map(r=>r.url)).slice(-8);
+    const next=end<batch.length?{depth,offset:end,after:batch[end-1].url,recent:tail}:
+      paged && rows.length>=cap && depth<15?{depth:depth+1,recent:tail}:{};
     return {items,next,stats,partial:false};
   }
   if(source.captureMode!=="http")throw Error("SOURCE_SCOPE");
@@ -118,11 +123,13 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
   }
   const keys=[...entries.keys()];
   const from=after?keys.indexOf(after)+1:Math.min(offset,keys.length);
-  let index=from,partial=false;
+  let index=from,partial=false,count=0;
   // No second enrichment fetch. One in-flight detail. Retry starts at the first
   // unfinished detail, never beyond it. 404 and 410 are terminal for this pass.
-  for(;index<Math.min(from+cap,keys.length);index++){
+  for(;index<keys.length && count<cap;index++){
     const url=keys[index];
+    if(recent.includes(url))continue;
+    count++;
     try{
       remaining(until,1);
       let item=entries.get(url);
@@ -140,12 +147,13 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
       }
       items.push({...item,url});
     }catch(e){
-      if(index===from)throw e;
+      if(count===1)throw e;
       partial=true;break;
     }
   }
   const nextPage=[...listings].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))[0];
-  const next=index<keys.length?{page:start,offset:index,after:keys[index-1],depth,trail}:
-    nextPage&&depth<15?{page:nextPage,depth:depth+1,trail:[...trail,start]}:{};
+  const tail=recent.concat(keys.slice(from,index)).slice(-8);
+  const next=index<keys.length?{page:start,offset:index,after:keys[index-1],depth,trail,recent:tail}:
+    nextPage&&depth<15?{page:nextPage,depth:depth+1,trail:[...trail,start],recent:tail}:{};
   return {items,next,stats,partial};
 }

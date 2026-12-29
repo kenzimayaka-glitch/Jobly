@@ -1,4 +1,4 @@
-name: Jobly · déplacement de curseur et déduplication du 29 décembre
+name: Jobly · fiche synthétique et reprise sur liste réordonnée du 29 décembre
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -23,5 +23,6 @@ jobs:
           echo 'globalThis.fetch=()=>{throw Error("NETWORK_FORBIDDEN")}' > "$RUNNER_TEMP/offline.mjs"
           node --import "$RUNNER_TEMP/offline.mjs" --test scripts/jobly-discovery-handler.test.mjs scripts/jobly-discovery-window.test.mjs
       - name: Contrôle TypeScript des entrées Edge
+        if: always()
         run: |
           npx --yes deno@2.5.6 check --no-config supabase/functions/discover-jobs/index.ts
