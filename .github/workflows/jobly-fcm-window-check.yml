@@ -1,0 +1,30 @@
+name: Jobly · état de la fenêtre de diagnostic sans identifiant
+on:
+  push:
+    branches: [qa/jobly-c01-offline-20261229]
+    paths: ['.github/workflows/jobly-fcm-window-check.yml']
+permissions: {}
+jobs:
+  check:
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-c01-offline-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Contrôler la fermeture de la route de diagnostic seule
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import http.client, ssl
+          c = http.client.HTTPSConnection("jobly-c0651.vercel.app", timeout=25, context=ssl.create_default_context())
+          try:
+              c.request("POST", "/api/cron/jobly-notifications/validate", body=b"")
+              r = c.getresponse()
+              no_store = "no-store" in (r.getheader("Cache-Control") or "").lower()
+              empty = not r.read(1)
+              print("DIAGNOSTIC", r.status, "NO_STORE", no_store, "EMPTY", empty, flush=True)
+              if r.status not in (401,404) or not empty or not no_store:
+                  raise SystemExit("Unexpected response")
+          finally:
+              c.close()
+          PY
