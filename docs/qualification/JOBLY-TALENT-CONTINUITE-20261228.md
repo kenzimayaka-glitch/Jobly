@@ -1,5 +1,9 @@
 # Jobly Android • continuité Talent, J’IA et offres du 28 décembre 2026
 
+## 29 décembre • revue documentaire CM avant décision sur le 546
+
+**Bascule suspendue.** [Droits et retour arrière](JOBLY-CM-BASCULE-20261229.md) · [49 couples du registre et six pistes](JOBLY-CM-DROITS-20261229.tsv) · [Quatre usages documentés à soumettre au pilote](JOBLY-CM-CANDIDATS-20261229.tsv). Aucun accord retrouvé couvrant à lui seul le circuit complet du worker. Aucun couple activé. Les droits de présentation des flux ne s’étendent pas automatiquement à la conservation et aux transformations. La capacité brute de 24 à 48 examens par jour dans les hypothèses du banc ne prouve pas 300 publications mensuelles. Le passage prévu à 07 h 40 reste inchangé. Aucun appel fournisseur de données, déploiement ou rejeu de recette. Les réserves J’IA et les acquis Android sont inchangés.
+
 ## 29 décembre 2026 • découverte et fiches d’offres
 
 **Hors production.** [Révision de travail consolidée](https://github.com/kenzimayaka-glitch/Jobly/tree/8dcae2b9191b30a4a8c7e2b53c394fbe777b4e5e) `8dcae2b9191b30a4a8c7e2b53c394fbe777b4e5e`. [Rapport et liens de recette](JOBLY-DECOUVERTE-OFFRES-20261229.md) et [rapprochement des 117 routes et rôles](JOBLY-117-DELTA-20261229.tsv). La version signée de référence reste le code 15. Aucune nouvelle distribution.

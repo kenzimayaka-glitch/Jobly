@@ -1,0 +1,5 @@
+marché	source	statut_technique	portée	preuve_ou_limite	référence	autoriser_écriture_Job
+CM	jobspipe_cm	active	OUVERT_CONDITIONNEL	Portail avec renvoi original, sans export en masse. Conditions applicables aux anciens comptes le 23/12/2026. Pas de solde attesté.	https://jobspipe.dev/acceptable-use	NON
+CM	himalayas	affichage distant	OUVERT_CONDITIONNEL	§113 décembre 2026. Lien visible, applicationLink intact, cache et retrait, aucune revente.	https://himalayas.app/terms	NON
+CM	remowork	affichage distant	OUVERT_CONDITIONNEL	§2 du 17/12/2026 et conditions éditeur. Extrait lié, source affichée, retrait requis.	https://remowork.life/job-feeds	NON
+CM	weworkremotely	piste distante	OUVERT_CONDITIONNEL	RSS exclusivement avec renvoi attribué. Portée limitée au flux.	https://weworkremotely.com/remote-job-rss-feed	NON
