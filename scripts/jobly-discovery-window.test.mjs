@@ -106,3 +106,50 @@ test("original slot reconstructed from source defaults only",async()=>{
   console.log("JOBLY_DEFAULT_ONLY",active.length,offset,keys.join(","));
   assert.equal(keys.length,4);
 });
+
+test("provider timestamps are never promoted to publication evidence",async t=>{
+  const previous=globalThis.Deno;
+  t.after(()=>{globalThis.Deno=previous});
+  const protect=crypto.randomUUID();
+  globalThis.Deno={env:{get:(k)=>k.endsWith("_KEY")?protect:k.endsWith("_URL")?"https://feed.invalid/fixture":undefined}};
+  const {fetchStructuredSource}=await import("../supabase/functions/discover-jobs/sources.ts");
+  const fake={url:"https://fixture.invalid/post",link:"https://fixture.invalid/post",title:"Fixture",updated:"2099-01-01",dateCreated:"2099-01-02"};
+  t.mock.method(globalThis,"fetch",async(url,opts)=>{
+    assert.equal(new URL(url).hostname,"feed.invalid");
+    assert.equal(opts.redirect,"error");
+    return Response.json({jobs:[fake],results:[fake]});
+  });
+  for(const key of ["techmap_cm","jooble_cm"]){
+    assert.equal((await fetchStructuredSource(key))[0].published,null);
+  }
+  fake.datePosted="2020-02-03";
+  for(const key of ["techmap_cm","jooble_cm"]){
+    assert.equal((await fetchStructuredSource(key))[0].published,"2020-02-03");
+  }
+});
+test("a filtered provider page retains a continuation, never follows article links",async t=>{
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls++;
+    assert.equal(new URL(url).searchParams.get("page"),"1");
+    return Response.json([{link:"https://notinfosconcourseducation.com/recrutement/",title:{rendered:"Emploi"},content:{rendered:"Fixture"}}],
+      {headers:{"x-wp-totalpages":"2"}});
+  });
+  const key="infosconcourseducation";
+  const result=await discoverSlice({...src,key,captureMode:"api",url:"https://infosconcourseducation.com/"}, "CM",{...claim({},1),k:key},Date.now()+4000);
+  assert.equal(calls,1);assert.equal(result.items.length,0);assert.equal(result.next.depth,1);
+});
+test("generic CM listing is bounded before enrichment and keeps canonical URLs",async t=>{
+  const key="emploi_cm",url="https://fixture.invalid/recherche-jobs-cameroun";
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async (request,opts)=>{
+    calls++;assert.notEqual(opts.redirect,"follow");
+    if(request.endsWith("robots.txt"))return new Response("");
+    if(request===url)return new Response(Array.from({length:60},(_,i)=>'<a href="/jobs/role-'+i+'?utm_source=f">Emploi</a>').join(""));
+    assert(!request.includes("utm_source"));
+    const doc={"@type":"JobPosting",title:"Offre emploi exercice",description:"Exercice sans envoi",url:request};
+    return new Response('<script type="application/ld+json">'+JSON.stringify(doc)+'</script>');
+  });
+  const result=await discoverSlice({...src,key,url},"CM",{...claim({},2),k:key},Date.now()+5000);
+  assert.equal(calls,4);assert.equal(result.next.offset,2);assert.equal(result.items.length,2);
+});

@@ -55,7 +55,8 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
   const items:DiscoveryItem[]=[];
   remaining(until,1);
   if(source.captureMode==="api"||source.captureMode==="rss"){
-    const rows=await fetchStructuredSource(source.key,until,depth+1,cap);
+    const pageInfo={more:false};
+    const rows=await fetchStructuredSource(source.key,until,depth+1,cap,pageInfo);
     if(!rows||rows.length>4096)throw Error("SOURCE_FORMAT");
     const seen=new Set<string>();
     const batch=rows.filter(r=>{
@@ -77,7 +78,7 @@ export async function discoverSlice(source:Source,country:string,slot:Slot,until
     const paged=source.key==="infosconcourseducation"||source.key==="jooble_cm";
     const tail=recent.concat(batch.slice(from,end).map(r=>r.url)).slice(-8);
     const next=end<batch.length?{depth,offset:end,after:batch[end-1].url,recent:tail}:
-      paged && rows.length>=cap && depth<15?{depth:depth+1,recent:tail}:{};
+      paged && pageInfo.more && depth<15?{depth:depth+1,recent:tail}:{};
     return {items,next,stats,partial:false};
   }
   if(source.captureMode!=="http")throw Error("SOURCE_SCOPE");

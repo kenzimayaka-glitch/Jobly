@@ -83,8 +83,10 @@ function rssItems(xml:string): DiscoveryItem[] {
 }
 
 async function fetchJson(url:string, init:RequestInit={},until=Date.now()+12000){
+  const target=new URL(url);
+  if(target.protocol!=="https:"||target.username||target.password||target.port)throw Error("SOURCE_SCOPE");
   const r=await fetch(url,{...init,headers:{"accept":"application/json","content-type":"application/json",...(init.headers||{})},redirect:"error",signal:limitSignal(until)});
-  if(!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  if(!r.ok){await r.body?.cancel();throw Error(r.status===429?"RATE_LIMIT":"SOURCE_HTTP")}
   return JSON.parse(await boundedText(r,768000));
 }
 
@@ -114,7 +116,7 @@ export function parseMinaFeed(xml:string):DiscoveryItem[]{
   return [...unique.values()];
 }
 
-async function fetchInfosConcoursEducation(until:number,page:number,cap:number): Promise<DiscoveryItem[]> {
+async function fetchInfosConcoursEducation(until:number,page:number,cap:number,pageInfo?:{more:boolean}): Promise<DiscoveryItem[]> {
   const endpoint = "https://infosconcourseducation.com/wp-json/wp/v2/posts?per_page="+cap+"&page="+page+"&orderby=date&order=desc&_fields=link,title,content,date";
   const response = await fetch(endpoint, {
     headers: { "accept": "application/json", "user-agent": "JOBLY-Discovery/3.1" },
@@ -123,6 +125,8 @@ async function fetchInfosConcoursEducation(until:number,page:number,cap:number):
   if (!response.ok) throw new Error("INFOS_CONCOURS_" + response.status);
   const posts = JSON.parse(await boundedText(response,512000));
   if (!Array.isArray(posts)||posts.length>cap) throw Error("SOURCE_FORMAT");
+  const totalPages=Number(response.headers.get("x-wp-totalpages"));
+  if(pageInfo)pageInfo.more=totalPages>0?page<totalPages:posts.length===cap;
   return (await Promise.all(posts.map(async (post:any) => {
     const link = typeof post?.link === "string" ? post.link : "";
     const title = clean(post?.title?.rendered);
@@ -140,15 +144,15 @@ async function fetchInfosConcoursEducation(until:number,page:number,cap:number):
     };
   }))).filter((x:DiscoveryItem) =>
     x.title && x.url &&
-    /infosconcourseducation\.com\//i.test(x.url) &&
+    /^https:\/\/(?:www\.)?infosconcourseducation\.com\//i.test(x.url) &&
     !/(?:\/category\/|\/tag\/|\/author\/|\/page\/|\/actualite\/)/i.test(x.url) &&
     /(?:offre|emploi|recrut|stage|commercial|assistant|manager|technicien|agent|chauffeur|vendeur|promotrice|promoteur)/i.test(x.url + " " + x.title)
   );
 }
 
-export async function fetchStructuredSource(sourceKey:string,until=Date.now()+12000,page=1,cap=6):Promise<DiscoveryItem[]|null>{
+export async function fetchStructuredSource(sourceKey:string,until=Date.now()+12000,page=1,cap=6,pageInfo?:{more:boolean}):Promise<DiscoveryItem[]|null>{
   if(sourceKey==="infosconcourseducation"){
-    return await fetchInfosConcoursEducation(until,page,cap);
+    return await fetchInfosConcoursEducation(until,page,cap,pageInfo);
   }
 
   if(sourceKey==="minajobs_rss"){
@@ -166,7 +170,7 @@ export async function fetchStructuredSource(sourceKey:string,until=Date.now()+12
     u.searchParams.set("isDuplicate","false");
     const data=await fetchJson(u.toString(),{headers:{"X-RapidAPI-Key":key,"X-RapidAPI-Host":host}},until);
     const rows=data?.data ?? data?.results ?? [];
-    return rows.map((x:any)=>({title:clean(x.title),description:clean(x.description),company:clean(x.company),website:clean(x.companyUrl||x.company_url||x.companyWebsite||x.website)||null,location:clean(x.location||x.city),url:clean(x.url||x.link),deadline:clean(x.deadline||x.expiresAt)||null,published:clean(x.dateCreated||x.pubDate||x.datePosted)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
+    return rows.map((x:any)=>({title:clean(x.title),description:clean(x.description),company:clean(x.company),website:clean(x.companyUrl||x.company_url||x.companyWebsite||x.website)||null,location:clean(x.location||x.city),url:clean(x.url||x.link),deadline:clean(x.deadline||x.expiresAt)||null,published:clean(x.datePosted||x.pubDate||x.sourcePublishedAt)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
   }
 
   if(sourceKey==="jobspipe_cm"){
@@ -181,7 +185,8 @@ export async function fetchStructuredSource(sourceKey:string,until=Date.now()+12
     const key=Deno.env.get("JOOBLE_API_KEY"), endpoint=Deno.env.get("JOOBLE_API_URL");
     if(!key||!endpoint) throw Error("PROVIDER_UNAVAILABLE");
     const data=await fetchJson(endpoint,{method:"POST",body:JSON.stringify({keywords:Deno.env.get("JOOBLE_KEYWORDS")||"emploi",location:"Cameroon",page,ResultOnPage:cap})},until);
-    return (data?.jobs||data?.data||[]).map((x:any)=>({title:clean(x.title),description:clean(x.snippet||x.description),company:clean(x.company),website:clean(x.company_url||x.companyUrl||x.website)||null,location:clean(x.location),url:clean(x.link||x.url),deadline:null,published:clean(x.updated)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
+    if(pageInfo)pageInfo.more=(data?.jobs||data?.data||[]).length>=cap;
+    return (data?.jobs||data?.data||[]).map((x:any)=>({title:clean(x.title),description:clean(x.snippet||x.description),company:clean(x.company),website:clean(x.company_url||x.companyUrl||x.website)||null,location:clean(x.location),url:clean(x.link||x.url),deadline:null,published:clean(x.datePosted||x.sourcePublishedAt)||null})).filter((x:DiscoveryItem)=>x.title&&x.url);
   }
 
   return null;
