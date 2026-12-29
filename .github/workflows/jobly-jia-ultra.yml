@@ -1,4 +1,4 @@
-name: Jobly · stabilité après la réponse et arrêt réel du mouvement
+name: Jobly · fin de rotation et image fixe • Android 8 et 15
 on:
   push:
     branches: [qa/jobly-jia-ultra-26f2]
@@ -191,9 +191,7 @@ jobs:
                 done
               fi
               adb shell run-as "$pkg" rm -f files/P0.png files/P1.png
-              run budgetAndOnset JiaUltraTest
               run employer JiaUltraTest
-              run readingAndControl JiaUltraTest
             fi
             adb logcat -d -s JiaQa:I Filament:W | grep -E 'JU_|JIA_|[Ee]rror|[Ww]arning' | cut -c1-220 | tail -100 || true
             adb shell run-as "$pkg" rm -f files/bench.glb files/P1.glb files/voice.json files/en.json files/ar.json

@@ -51,6 +51,9 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
     private val choreographer=Choreographer.getInstance()
     private var previous=0L
     private var warm=0
+    private var stillSince=0L
+    private var stillBaseline=0L
+    internal val stillReady get()=!motion && warm==0 && firstModelBuffer<0L && !lastError
     var frames=0;private set
     var jawFrames=0;private set
     // Count distinct timestamps of buffers consumed by TextureView, not render() calls.
@@ -213,6 +216,8 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
         choreographer.removeFrameCallback(this)
         if(active && !lastError && viewer!=null && isAttachedToWindow){
             warm=12
+            stillSince=0L
+            stillBaseline=surfaceTexture?.timestamp?:0L
             choreographer.postFrameCallback(this)
         }
     }
@@ -241,6 +246,19 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             tuneSurface(nanos-previous)
             previous=nanos
             val time=android.os.SystemClock.uptimeMillis()
+            // Timestamp delivery can lag the commands, particularly on software
+            // GPUs. Observe the compositor without rendering another neutral pose.
+            if(!motion && warm==0){
+                if(firstModelBuffer>=0L){
+                    if(lastBuffer>0L && lastBuffer!=stillBaseline){
+                        firstModelBuffer=-1L
+                        onPresented()
+                    }else if(time-stillSince<5000L){
+                        choreographer.postFrameCallbackDelayed(this,80L)
+                    }else fail()
+                }
+                return
+            }
             val bodyMotion=motion && !(BuildConfig.DEBUG && isolateSpeechForBench)
             val wave=if(bodyMotion)sin((time%6500)*2*Math.PI/6500).toFloat() else 0f
             val t=((time-gesture)/1650f).coerceIn(0f,1f)
@@ -312,7 +330,15 @@ internal class JiaStage(context:Context,private val limit:JiaSurfaceLimit=JiaSur
             frames++
             if(BuildConfig.DEBUG && (frames==15 || frames%90==0))
                 android.util.Log.i("JiaQa","JIA_SCENE $frames progress=${model.progress} entities=${model.scene.entityCount} shown=$isShown available=$isAvailable")
-            if(motion || !isAvailable || model.progress<1f || (firstModelBuffer>=0 && frames<96) || --warm>0)choreographer.postFrameCallback(this)
+            // Charge the warm-up budget on every ready submission, including
+            // those waiting for a new SurfaceTexture timestamp. Short-circuiting
+            // this decrement used to add another 12 renders after presentation.
+            if(!motion && warm>0 && isAvailable && model.progress>=1f && model.scene.entityCount>1){
+                if(warm==12)stillBaseline=lastBuffer
+                warm--
+                if(warm==0)stillSince=time
+            }
+            if(motion || warm>0 || firstModelBuffer>=0L)choreographer.postFrameCallback(this)
         }catch(e:Exception){fail()}
     }
 }
