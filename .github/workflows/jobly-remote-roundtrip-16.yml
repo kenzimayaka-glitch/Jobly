@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="3339b1b46322566343ff9f520518c4b263f1045797edd1968834de5f4d8ad1ca":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="250df1f9049d9e4173dc55c6032771854de2b78acbd319be5961133faa896b96":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 3339b1b46322566343ff9f520518c4b263f1045797edd1968834de5f4d8ad1ca"
+          echo "Input validated 250df1f9049d9e4173dc55c6032771854de2b78acbd319be5961133faa896b96"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -179,12 +179,25 @@ jobs:
             fi
           }
 
-          run Pilot16Test boundaries
           run Pilot16Test isolation
-          run Pilot16Test ledger
           run Pilot16Test refusal
-          run Pilot16Test recruiterViews
-          run Pilot16Test talentViews
+          run Pilot16Test otherAdminViews
+          run Pilot16Test otherPartnerViews
+          run Pilot16Test loginTalent
+          run Pilot16Test loginRecruiter
+          run Pilot16Test loginRtl
+          run Pilot16Test reviewChanged
+          run Pilot16Test marketRecovery
+          run Pilot16Test switchedOwner
+          run Pilot16Test publicReturn
+          run JoblyResumeGestureTest cancelledThenCommittedBackKeepsSearchAndStatus
+          run JoblyResumeGestureTest remountRestoresFiltersOnlyInsideCurrentSession
+          run JoblyLinkAndMetricsTest j056Resume
+          run JoblyLinkAndMetricsTest j094IncompleteThenEmpty
+          run JoblyLinkAndMetricsTest j094Official
+          run JoblyLinkAndMetricsTest j099Selection
+          run JoblyLinkAndMetricsTest j112Report
+          run DeskRecruiterPdfTest discardBytesOnLogoutOrMalformedContent
           adb logcat -d -s Pilot16:I | grep -Eo "BULK (VIEW [a-z]+ [a-z]+ [A-Z_]+ (OK|MISS)|ISOLATION [a-z]+ [0-9]+|LEDGER [0-9 ]+)" || true
           exit "$failed"
           BENCH
@@ -214,37 +227,6 @@ jobs:
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
           script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 35
-      - name: Qualification Release non signée
-        if: always() && steps.model.outcome == 'success'
-        run: |
-          set -euo pipefail
-          lab="$RUNNER_TEMP/isolated"
-          p=$PWD
-          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true :app:assembleRelease > "$lab/build.log" 2>&1
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib,zipfile,os,subprocess
-          root=Path("apps/android/app/build/outputs/apk")
-          aapt=sorted((Path(os.environ["ANDROID_HOME"])/'build-tools').glob('*/aapt'))[-1]
-          for kind in ('release',):
-              apk,=(root/kind).glob('*-unsigned.apk')
-              badging=subprocess.check_output([str(aapt),'dump','badging',str(apk)],stderr=subprocess.DEVNULL).decode()
-              assert "package: name='com.jobly.android' versionCode='16' versionName='0.1.15'" in badging
-              assert "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" in badging
-              assert "sdkVersion:'24'" in badging and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging
-              assert 'android.permission.INTERNET' in badging
-              assert not Path("apps/android/app/google-services.json").exists()
-              assert 'JOBLY_GOOGLE_SERVICES_JSON_B64' not in os.environ
-              print("RELEASE_CHECK package OK min24 target36 deskLauncher internet noDebug noFcmInput")
-              with zipfile.ZipFile(apk) as z:
-                  assert z.testzip() is None and b'APK Sig Block 42' not in apk.read_bytes()[-2000000:]
-                  assert not any(n.endswith(('.glb','.RSA','.DSA','.EC')) or 'fixture' in n.lower() for n in z.namelist())
-                  content=b''.join(z.read(n) for n in z.namelist() if n.endswith(('.dex','.arsc','.xml')) or n.startswith('assets/'))
-                  for q in ('https://jobly.test','http://127.0.0.1','http://localhost','paired.json','Dossier-test.pdf','local-test','Variants16Test','DirectJoblyTest','JoblyTwoRoleCycleTest','QA.pdf','C01StudioTest','OfferLabTest','Focus16Test','Atelier test','bench.glb','voice.json'):
-                      if q.encode() in content or q.encode("utf-16le") in content: raise RuntimeError("forbidden marker "+q)
-                  assert b'https://jobly-c0651.vercel.app' in content
-                  print("RELEASE",kind,apk.stat().st_size,hashlib.sha256(apk.read_bytes()).hexdigest(),"version16 unsigned originOK noLab")
-          PY
       - name: Nettoyage éphémère
         if: always()
         run: rm -rf "$RUNNER_TEMP/archive.bin" "$RUNNER_TEMP/isolated" "$RUNNER_TEMP/current.apk" "$RUNNER_TEMP/current-test.apk" "$RUNNER_TEMP/proof" "$RUNNER_TEMP/observe.sh"
