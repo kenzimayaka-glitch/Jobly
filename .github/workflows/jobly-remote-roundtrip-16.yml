@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-server-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="6e0fd24322242e94c077d355425704450187d48335e77d4905bc21cd86a049c7":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="0eda7cb3b0c31d59a4b8d7c3e5921075c3a410b85b5d96f4dc013750ba135a0a":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 6e0fd24322242e94c077d355425704450187d48335e77d4905bc21cd86a049c7"
+          echo "Input validated 0eda7cb3b0c31d59a4b8d7c3e5921075c3a410b85b5d96f4dc013750ba135a0a"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
