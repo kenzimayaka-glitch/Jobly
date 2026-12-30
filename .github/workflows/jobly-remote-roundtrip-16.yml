@@ -58,7 +58,7 @@ jobs:
           while time.monotonic()<end:
               try:
                   packed=b""
-                  for i in range(13):
+                  for i in range(14):
                       chunk=urllib.request.Request(url.replace(file,file+"."+str(i)),headers=req.headers)
                       with urllib.request.urlopen(chunk,timeout=8) as r: packed+=r.read(750000)
                   break
@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="b1fd8e638e694c3ed0589254355a4e4c646ed924f716455dcbd5bc9975065e5b":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="9d4bc6baa345087ea47e3b8c28b59b1cc1a275f9145e2662cb643a1fb9e50c16":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated b1fd8e638e694c3ed0589254355a4e4c646ed924f716455dcbd5bc9975065e5b"
+          echo "Input validated 9d4bc6baa345087ea47e3b8c28b59b1cc1a275f9145e2662cb643a1fb9e50c16"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -117,7 +117,7 @@ jobs:
                   path.parent.mkdir(parents=True,exist_ok=True)
                   shutil.copyfile(f,path)
           PY
-          test "$(sha256sum apps/android/app/src/main/java/com/jobly/android/JiaAudio.kt | cut -d' ' -f1)" = c5b83f4408f911888c9d61ea2a51cf5a54ece0dd37fd7d0c66179a49c9fbcc7e
+          test "$(sha256sum apps/android/app/src/main/java/com/jobly/android/JiaAudio.kt | cut -d' ' -f1)" = 05eefd419718de94e07bdfd694b4c573f7f0e83a583274cf74625aecd4223d6e
           mv apps/android/qa-synth.c scripts/jia-voice/synthesize.c
           echo "Voice preparation"
           bash scripts/jia-voice/build-hosted.sh > "$lab/voice.log" 2>&1
@@ -186,7 +186,7 @@ jobs:
           }
 
           run JoblyAudioSurfaceTest voiceClock
-          adb logcat -d -s JoblyAV:I | grep -Eo 'CUES [a-z]{2} onset=[0-9]+ active=[0-9]+ total=[0-9]+|VOICE [a-z]{2} ms=[0-9]+ frames=[0-9]+ buffers=[0-9]+ jaw=[0-9]+ start=-?[0-9]+ gap=[0-9]+ estimates=[0-9]+ delta=[0-9]+ complete=(true|false)' || true
+          adb logcat -d -s JoblyAV:I | grep -Eo 'CROSS [a-z]{2} prev=[0-9]+ old=[0-9]+ rests=[0-9]+|CUES [a-z]{2} onset=[0-9]+ active=[0-9]+ total=[0-9]+|VOICE [a-z]{2} ms=[0-9]+ frames=[0-9]+ buffers=[0-9]+ jaw=[0-9]+ start=-?[0-9]+ gap=[0-9]+ estimates=[0-9]+ delta=[0-9]+ complete=(true|false)' || true
           exit "$failed"
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
