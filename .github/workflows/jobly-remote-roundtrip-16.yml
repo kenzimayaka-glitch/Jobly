@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="5ea1a833fdfb6caee6b55c40d40b66dae3ac07df52f70d5a20f05045fc92a858":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="ab4fdacb28475696c5076e457816dcae741138a2e0c81096480d5a08f1e5501f":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 5ea1a833fdfb6caee6b55c40d40b66dae3ac07df52f70d5a20f05045fc92a858"
+          echo "Input validated ab4fdacb28475696c5076e457816dcae741138a2e0c81096480d5a08f1e5501f"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -117,6 +117,13 @@ jobs:
                   path.parent.mkdir(parents=True,exist_ok=True)
                   shutil.copyfile(f,path)
           PY
+          nodebin="$(find "$RUNNER_TOOL_CACHE/node" -type f -path '*/24.*/x64/bin/node' -print | sort -V | tail -n 1)"
+          if [ -z "$nodebin" ]; then nodebin="$(command -v node)"; fi
+          if ! "$nodebin" --no-warnings apps/android/qa/pilot16/server.mjs > "$lab/route.log" 2>&1; then
+            grep -Eo "server.mjs:[0-9]+|[A-Za-z]+Error" "$lab/route.log" | head -10 || true
+            exit 1
+          fi
+          grep -Ex 'BULK ROUTES 5 CHECKS [0-9]+ WRITES_IN_MEMORY 2' "$lab/route.log"
           test "$(sha256sum apps/android/app/src/main/java/com/jobly/android/JiaAudio.kt | cut -d' ' -f1)" = 05eefd419718de94e07bdfd694b4c573f7f0e83a583274cf74625aecd4223d6e
           mkdir -p apps/android/app/src/main/res/drawable-nodpi
           curl -fsS --retry 2 --max-time 45 "https://raw.githubusercontent.com/kenzimayaka-glitch/NAXA-Android-Recette/bd7c4232fa1555e22d32b7f2125ee4e7eeb0460b/candidats/jobly/apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp" -o "apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp"
@@ -179,14 +186,16 @@ jobs:
             fi
           }
 
+          run Pilot16Test roleMenu
           run Pilot16Test institutionalScope
-          run Pilot16Test words
           run Pilot16Test editedScreens
-          run Pilot16Test publicReturn
-          run Pilot16Test isolation
+          run Pilot16Test deskLanguages
+          run Pilot16Test rtlRecruiter
+          run Pilot16Test rtlTalent
+          run Pilot16Test rtlPartner
+          run Pilot16Test otherAdminViews
           run Pilot16Test ledger
-          run Pilot16Test marketRecovery
-          run JoblyLinkAndMetricsTest j112Report
+          run Pilot16Test loginRtl
           adb logcat -d -s Pilot16:I | grep -Eo "BULK (VIEW [a-z]+ [a-z]+ [A-Z_]+ (OK|MISS)|ISOLATION [a-z]+ [0-9]+|LEDGER [0-9 ]+)" || true
           exit "$failed"
           BENCH
