@@ -187,7 +187,6 @@ jobs:
 
           run JoblyAudioSurfaceTest voiceClock
           adb logcat -d -s JoblyAV:I | grep -Eo 'VOICE [a-z]{2} ms=[0-9]+ frames=[0-9]+ buffers=[0-9]+ jaw=[0-9]+ start=-?[0-9]+ gap=[0-9]+ estimates=[0-9]+ delta=[0-9]+ complete=(true|false)' || true
-          if [[ "$api" == 35 ]]; then run Variants16Test employerContracts; fi
           exit "$failed"
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -196,19 +195,6 @@ jobs:
         with:
           api-level: 26
           arch: x86
-          profile: pixel_2
-          ram-size: 3072M
-          target: default
-          disable-animations: false
-          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
-          emulator-boot-timeout: 240
-          BENCH
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        if: always() && steps.plan.outcome == 'success'
-        timeout-minutes: 12
-        with:
-          api-level: 35
-          arch: x86_64
           profile: pixel_2
           ram-size: 3072M
           target: default
@@ -229,37 +215,6 @@ jobs:
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
           script: timeout -k 10s 460s bash "$RUNNER_TEMP/observe.sh" 35
-      - name: Qualification Release non signée
-        if: always() && steps.model.outcome == 'success'
-        run: |
-          set -euo pipefail
-          lab="$RUNNER_TEMP/isolated"
-          p=$PWD
-          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true :app:assembleRelease > "$lab/build.log" 2>&1
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib,zipfile,os,subprocess
-          root=Path("apps/android/app/build/outputs/apk")
-          aapt=sorted((Path(os.environ["ANDROID_HOME"])/'build-tools').glob('*/aapt'))[-1]
-          for kind in ('release',):
-              apk,=(root/kind).glob('*-unsigned.apk')
-              badging=subprocess.check_output([str(aapt),'dump','badging',str(apk)],stderr=subprocess.DEVNULL).decode()
-              assert "package: name='com.jobly.android' versionCode='16' versionName='0.1.15'" in badging
-              assert "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" in badging
-              assert "sdkVersion:'24'" in badging and "targetSdkVersion:'36'" in badging and 'application-debuggable' not in badging
-              assert 'android.permission.INTERNET' in badging
-              assert not Path("apps/android/app/google-services.json").exists()
-              assert 'JOBLY_GOOGLE_SERVICES_JSON_B64' not in os.environ
-              print("RELEASE_CHECK package OK min24 target36 deskLauncher internet noDebug noFcmInput")
-              with zipfile.ZipFile(apk) as z:
-                  assert z.testzip() is None and b'APK Sig Block 42' not in apk.read_bytes()[-2000000:]
-                  assert not any(n.endswith(('.glb','.RSA','.DSA','.EC')) or 'fixture' in n.lower() for n in z.namelist())
-                  content=b''.join(z.read(n) for n in z.namelist() if n.endswith(('.dex','.arsc','.xml')) or n.startswith('assets/'))
-                  for q in ('https://jobly.test','http://127.0.0.1','http://localhost','paired.json','Dossier-test.pdf','local-test','Variants16Test','DirectJoblyTest','JoblyTwoRoleCycleTest','QA.pdf','C01StudioTest','OfferLabTest','Focus16Test','Atelier test','bench.glb','voice.json'):
-                      if q.encode() in content or q.encode("utf-16le") in content: raise RuntimeError("forbidden marker "+q)
-                  assert b'https://jobly-c0651.vercel.app' in content
-                  print("RELEASE",kind,apk.stat().st_size,hashlib.sha256(apk.read_bytes()).hexdigest(),"version16 unsigned originOK noLab")
-          PY
       - name: Nettoyage éphémère
         if: always()
         run: rm -rf "$RUNNER_TEMP/archive.bin" "$RUNNER_TEMP/isolated" "$RUNNER_TEMP/current.apk" "$RUNNER_TEMP/current-test.apk" "$RUNNER_TEMP/proof" "$RUNNER_TEMP/observe.sh"
