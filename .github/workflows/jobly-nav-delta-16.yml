@@ -1,0 +1,218 @@
+name: Jobly · Langues, accessibilité et bord système
+on:
+  push:
+    branches: [qa/jobly-remote-roundtrip-16]
+    paths: ['.github/workflows/jobly-nav-delta-16.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-remote-roundtrip-16'
+    timeout-minutes: 35
+    steps:
+      - name: Échange éphémère du banc
+        id: init
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          umask 077
+          mkdir isolated
+          cd isolated
+          /usr/bin/python3 - <<'PY'
+          import os
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat,PrivateFormat,NoEncryption
+          k=X25519PrivateKey.generate()
+          open("once","xb").write(k.private_bytes(Encoding.Raw,PrivateFormat.Raw,NoEncryption()))
+          pub=k.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+          open("public","x").write(pub)
+          print("key="+pub,file=open(os.environ["GITHUB_OUTPUT"],"a"))
+          PY
+      - name: Empreinte publique
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: ${{ runner.temp }}/isolated/public
+          name: jobly-handshake-${{ steps.init.outputs.key }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Validation des empreintes du banc
+        working-directory: ${{ runner.temp }}/isolated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          /usr/bin/python3 - <<'PY'
+          import os,hashlib,base64,json,urllib.request,urllib.parse,time,zlib
+          from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey,X25519PublicKey
+          from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+          from cryptography.hazmat.primitives.hashes import SHA256
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          from pathlib import Path
+          run=os.environ["GITHUB_RUN_ID"]
+          file="jobly-receipt-"+run+".b64"
+          url="https://api.github.com/repos/kenzimayaka-glitch/Jobly/contents/"+file+"?"+urllib.parse.urlencode({"ref":os.environ["GITHUB_REF_NAME"]})
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github.raw+json"})
+          end=time.monotonic()+315
+          while time.monotonic()<end:
+              try:
+                  packed=b""
+                  for i in range(3):
+                      chunk=urllib.request.Request(url.replace(file,file+"."+str(i)),headers=req.headers)
+                      with urllib.request.urlopen(chunk,timeout=8) as r: packed+=r.read(750000)
+                  break
+              except Exception: time.sleep(6)
+          else: raise SystemExit("Timeout")
+          try:
+              msg=base64.b64decode(packed.strip(),validate=True)
+              priv=X25519PrivateKey.from_private_bytes(Path("once").read_bytes())
+              Path("once").unlink()
+              secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
+              key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
+              rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
+              if hashlib.sha256(rawset).hexdigest()!="80d2738147706237f5e068746390c865c35ec8ced44eda994575a01dd2808c93":raise ValueError()
+              data=json.loads(rawset)
+              for name,v in data.items():
+                  raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
+                  if not name.startswith("apps/android/") or ".." in Path(name).parts:raise ValueError()
+                  dest=Path("input")/name
+                  dest.parent.mkdir(exist_ok=True,parents=True)
+                  dest.write_bytes(raw)
+          except Exception: raise SystemExit("Rejected")
+          PY
+          echo "Input validated 80d2738147706237f5e068746390c865c35ec8ced44eda994575a01dd2808c93"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 2fe020b17c219b71614be083064020414c8f6d7b
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Compiler le candidat sans réseau métier
+        id: model
+        run: |
+          set -euo pipefail
+          lab="$RUNNER_TEMP/isolated"
+          umask 077
+          test "$(git rev-parse HEAD)" = 2fe020b17c219b71614be083064020414c8f6d7b
+          trap 'echo "Failure $LINENO"; grep -Eo "[A-Za-z0-9_]+[.]kt:[0-9]+:[0-9]+|[A-Za-z0-9_]+[.]java:[0-9]+|Execution failed for task [^ ]+|[a-zA-Z]+Exception|Unresolved reference|Type mismatch|Cannot access|Syntax error" "$lab/build.log" | head -30 || true' ERR
+          sudo chown "$(id -u)" /dev/kvm
+          lab="$RUNNER_TEMP/isolated"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,shutil
+          for f in (Path(os.environ['RUNNER_TEMP'])/'isolated/input').rglob('*'):
+              if f.is_file():
+                  path=Path(f.relative_to(Path(os.environ['RUNNER_TEMP'])/'isolated/input'))
+                  assert path.parts[0] in ('apps','app','qa') and '..' not in path.parts
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(f,path)
+          PY
+          test "$(sha256sum apps/android/app/src/main/java/com/jobly/android/JiaAudio.kt | cut -d' ' -f1)" = 05eefd419718de94e07bdfd694b4c573f7f0e83a583274cf74625aecd4223d6e
+          mkdir -p apps/android/app/src/main/res/drawable-nodpi
+          curl -fsS --retry 2 --max-time 45 "https://raw.githubusercontent.com/kenzimayaka-glitch/NAXA-Android-Recette/bd7c4232fa1555e22d32b7f2125ee4e7eeb0460b/candidats/jobly/apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp" -o "apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp"
+          echo "0b23bdc11bd3b7a76d2ded2c3ba6d2f6abf80271c0dc19c20cb9c3f31042ce88  apps/android/app/src/main/res/drawable-nodpi/jobly_start_family.webp" | sha256sum -c -
+          curl -fsS --retry 2 --max-time 45 "https://raw.githubusercontent.com/kenzimayaka-glitch/NAXA-Android-Recette/bd7c4232fa1555e22d32b7f2125ee4e7eeb0460b/candidats/jobly/apps/android/app/src/main/res/drawable-nodpi/jobly_start_jour.webp" -o "apps/android/app/src/main/res/drawable-nodpi/jobly_start_jour.webp"
+          echo "eef83c2248fc9f3d4e0bff58a9b1db8d0ddcbcdd90096875b06611f11f01b24f  apps/android/app/src/main/res/drawable-nodpi/jobly_start_jour.webp" | sha256sum -c -
+          curl -fsS --retry 2 --max-time 45 "https://raw.githubusercontent.com/kenzimayaka-glitch/NAXA-Android-Recette/bd7c4232fa1555e22d32b7f2125ee4e7eeb0460b/candidats/jobly/apps/android/app/src/main/res/drawable-nodpi/jobly_start_nuit.webp" -o "apps/android/app/src/main/res/drawable-nodpi/jobly_start_nuit.webp"
+          echo "887f927267295dd30e1044eab91507a591c73ef95371805c443b4a6ab8312657  apps/android/app/src/main/res/drawable-nodpi/jobly_start_nuit.webp" | sha256sum -c -
+          grep -q FLAG_SECURE apps/android/app/src/main/java/com/jobly/android/JoblyDeskActivity.kt
+          p=$PWD
+          kind=current
+          sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' apps/android/app/src/debug/AndroidManifest.xml
+          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest > "$lab/build.log" 2>&1
+          cp "$p/apps/android/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$kind.apk"
+          cp "$p/apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$kind-test.apk"
+          sha256sum "$RUNNER_TEMP"/current*.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest permissions "$RUNNER_TEMP/current.apk" > "$lab/permissions"
+          if grep -q android.permission.INTERNET "$lab/permissions"; then exit 3; fi
+      - name: Contrôles ciblés du delta
+        id: plan
+        run: |
+          cat > "$RUNNER_TEMP/observe.sh" <<'BENCH'
+          set -euo pipefail
+          requested="$1"
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          trap 'echo "Failure at $LINENO"' ERR
+          sleep 10
+          set -- "$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell settings put system screen_off_timeout 1800000
+          if [[ "$1" == 35 ]]; then adb shell cmd connectivity airplane-mode enable; else adb emu gsm data off; fi
+          adb shell svc wifi disable || true
+          adb shell svc data disable || true
+          pkg=com.jobly.android
+          kind=current
+            adb shell settings put global animator_duration_scale 0
+            adb install -r -t "$RUNNER_TEMP/$kind.apk"
+            adb install -r -t "$RUNNER_TEMP/$kind-test.apk"
+            if [[ "$1" == 26 ]]; then
+              sleep 4
+              if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+            fi
+            failed=0
+          api="$1"
+          test "$api" = "$requested"
+          run(){
+            local result="$RUNNER_TEMP/proof"
+            local arg=()
+            if [[ -n "${3:-}" ]]; then arg=(-e restartPhase "$3"); fi
+            if timeout -k 5 245 adb shell am instrument -w -r "${arg[@]}" -e class "$pkg.$1#$2" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$result" 2>&1 && grep -Eq '^OK \(1 tests?\)' "$result"; then
+              echo "PASS api=$api $2 ${3:-}"
+            else
+              echo "FAIL api=$api $2 ${3:-}"
+              grep -Eo '[A-Za-z0-9_]+[.]kt:[0-9]+|[A-Za-z0-9_]+[.]java:[0-9]+|[A-Za-z0-9]+Exception|[A-Za-z0-9]+Error|INSTRUMENTATION_FAILED|Process crashed|No tests found' "$result" | head -35 || true
+              failed=1
+            fi
+          }
+
+          lab="$RUNNER_TEMP/isolated"
+          for m in languages panel access; do
+            run Edge16Test "$m"
+          done
+          adb logcat -d -s Edge16:I -v raw | grep -E "^COLOR (fr|ar|en) [0-9]+( [a-f0-9]{8})+$" || true
+
+          exit "$failed"
+          BENCH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.plan.outcome == 'success'
+        timeout-minutes: 15
+        with:
+          api-level: 26
+          arch: x86
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 26
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.plan.outcome == 'success'
+        timeout-minutes: 15
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 35
+      - name: Nettoyage éphémère
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/archive.bin" "$RUNNER_TEMP/isolated" "$RUNNER_TEMP/current.apk" "$RUNNER_TEMP/current-test.apk" "$RUNNER_TEMP/proof" "$RUNNER_TEMP/observe.sh"
