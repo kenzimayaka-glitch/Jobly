@@ -5473,3 +5473,16 @@ Le Lot 11 intègre désormais les listings officiels, leurs exports et leur surf
 - Les validations E2E/CI/runtime et la migration effective de JOBLY-PROD restent à exécuter avant toute certification de production.
 
 **Règle : CODÉ ≠ ACCESSIBLE ≠ CONNECTÉ ≠ TESTÉ ≠ VALIDÉ ≠ DÉPLOYÉ.**
+
+
+## Livraison Android — point de reprise du 31/12/2026 à 19h04 WAT
+
+- 🟢 APK Release signé avec le certificat officiel et sauvegardé : Jobly 0.1.15 code16 : signature officielle réussie sur dépôt dédié et APK conservé en privé. ; Jobly-0.1.15-code16.apk | 121289465 octets
+- SHA-256 APK : `0bae529bfe6559c8a6e46db65f5186d72db2015bf5de20e08b4bb2e2767537f3`
+- Certificat SHA-256 : `0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a`
+- Source : arrêt privé b121c55875abe76bcd78a9e27b75f7307c4f6be57f1cbfa67ff1fa0130ccb2da ; base projet 2fe020b17c219b71614be083064020414c8f6d7b non cumulée seule.
+- Compilation : https://github.com/kenzimayaka-glitch/NAXA/actions/runs/52982210551
+- Signature : https://github.com/kenzimayaka-glitch/Jobly/actions/runs/52999444681
+- Stockage : dossier individuel **Jobly** sous NAXA – APK commerciaux, accès privé.
+
+La livraison d’un APK signé n’est pas une preuve d’homologation fonctionnelle intégrale, de test physique ou de mise en production des réserves restantes. Préserver les acquis, les versions et les identités historiques ; ne pas répéter un contrôle vert sans régression constatée. Les statuts métier/UI/UX ci-dessus restent distincts de la livraison du binaire.
