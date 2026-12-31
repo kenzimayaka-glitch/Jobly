@@ -1,0 +1,201 @@
+name: Jobly · Signature privée du code 16 exact
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+concurrency:
+  group: jobly-private-signature-cumulative-16
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.repository == 'kenzimayaka-glitch/Jobly' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    name: Signature privée / ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: [{"app":"jobly","job_id":164043895476,"run_id":52982210551,"apk_sha":"de7efdc535b3ff3ca82ff81bef01457ba108f94d2dd1d32dd52d45a776e3380d","head_sha":"91f8a2cdb2f19a5ea64096f56c583bb510624c3e","path":".github/workflows/jobly-source-protected-b121c558.yml","artifact_name":"unsigned-jobly-52982210551","artifact_id":18336952963,"artifact_digest":"sha256:5f2ca574453a8215c7ac1a5909301644deef88d40f43a058f79fd584a0cb1876","artifact_size":121241398,"job_name":"build","success":true,"repo":"kenzimayaka-glitch/NAXA","branch":"main","event":"workflow_dispatch","attempt":1,"pkg":"com.jobly.android","version":16,"versionName":"0.1.15","min":24,"target":36,"ks":"JOBLY_RELEASE_KEYSTORE_BASE64","pass":"JOBLY_RELEASE_STORE_PASSWORD","alias":"JOBLY_RELEASE_KEY_ALIAS","entry":"JOBLY_RELEASE_KEY_PASSWORD","pinvar":"JOBLY_RELEASE_CERT_SHA256","cert256":"0314e54e8688ea8739bad754ab26b9b10524177c623e166b57cedc1b27d19c9a","pinkey":""}]
+    env:
+      ROW: ${{ toJSON(matrix) }}
+    steps:
+      - name: Créer un destinataire privé éphémère pour le seul APK Jobly16
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/sealed"
+          mkdir -m 700 "$root"
+          openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 1 -subj '/CN=Jobly official signer receiver 16' -keyout "$root/transport" -out "$root/cert" >/dev/null 2>&1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jobly-receiver-${{ github.run_id }}
+          path: ${{ runner.temp }}/sealed/cert
+          retention-days: 1
+          if-no-files-found: error
+      - name: Recevoir exclusivement l'enveloppe du run autorisé
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os,sys,json,hashlib,zipfile,io,subprocess,pathlib,time
+          os.umask(0o077)
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sealed'
+          name='jobly-relay-'+os.environ['GITHUB_RUN_ID']
+          base='repos/kenzimayaka-glitch/NAXA/actions/'
+          def req(path):
+              p=subprocess.run(['gh','api',base+path],capture_output=True,timeout=180)
+              if p.returncode:raise SystemExit('LECTURE_CROISEE_GITHUB_REFUSEE')
+              return p.stdout
+          try:
+              for _ in range(100):
+                  items=[i for i in json.loads(req('artifacts?name='+name+'&per_page=20'))['artifacts'] if i['name']==name and not i['expired']]
+                  if items:break
+                  time.sleep(6)
+              else:raise SystemExit('RELAIS_SOURCE_NON_RECU')
+              if len(items)!=1:raise SystemExit('RELAIS_AMBIGU')
+              item=items[0]
+              ref=json.loads(req('runs/'+str(item['workflow_run']['id'])))
+              if ref['path']!='.github/workflows/jobly-unsigned-relay-20261231.yml' or ref['head_branch']!='main' or ref['head_repository']['full_name']!='kenzimayaka-glitch/NAXA':raise SystemExit('ORIGINE_RELAIS_REFUSEE')
+              data=req('artifacts/'+str(item['id'])+'/zip')
+              if 'sha256:'+hashlib.sha256(data).hexdigest()!=item.get('digest'):raise SystemExit('RELAIS_DIGEST_INVALIDE')
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  if z.namelist()!=['unsigned.cms'] or z.infolist()[0].file_size>400000000:raise SystemExit('RELAIS_FORMAT_REFUSE')
+                  (root/'in.cms').write_bytes(z.read('unsigned.cms'))
+              print('RELAIS_JOBLY_RECEIVED')
+          except SystemExit:raise
+          except Exception:raise SystemExit('RELAIS_JOBLY_ERROR')
+      - name: Vérifier paquet, version, empreinte, absence de signature et contenu
+        shell: python
+        run: |
+          import os,sys,json,hashlib,pathlib,subprocess,base64,re,zipfile
+          os.umask(0o077)
+          row=json.loads(os.environ['ROW'])
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sealed'
+          os.chdir(root)
+          try:
+              p=subprocess.run(['openssl','cms','-decrypt','-binary','-inform','DER','-in','in.cms','-out','in.apk','-inkey','transport','-recip','cert'],capture_output=True,timeout=120)
+              pathlib.Path('transport').unlink(missing_ok=True)
+              if p.returncode:raise SystemExit('TRANSPORT_NON_AUTHENTIFIE')
+              if hashlib.sha256(pathlib.Path('in.apk').read_bytes()).hexdigest()!=row['apk_sha']:raise SystemExit('APK_UNSIGNED_HASH_MISMATCH')
+              sdk=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'
+              tools=max([p for p in sdk.iterdir() if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',p.name) and (p/'apksigner').is_file()],key=lambda p:tuple(map(int,p.name.split('.'))))
+              def call(*args):return subprocess.run([tools/args[0],*args[1:]],capture_output=True,timeout=120)
+              detail=call('aapt','dump','badging','in.apk')
+              hdr=re.search(rb"(?m)^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",detail.stdout)
+              if detail.returncode or not hdr or [x.decode() for x in hdr.groups()]!=[row['pkg'],str(row['version']),row['versionName']]:raise SystemExit('PACKAGE_VERSION_REFUSE')
+              if ("sdkVersion:'"+str(row['min'])+"'").encode() not in detail.stdout or ("targetSdkVersion:'"+str(row['target'])+"'").encode() not in detail.stdout:raise SystemExit('SDK_REFUSE')
+              if b'application-debuggable' in detail.stdout or b'application-testOnly' in detail.stdout:raise SystemExit('APPLICATION_TEST_REFUSEE')
+              with zipfile.ZipFile('in.apk') as z:
+                  if any(re.search(r'(?i)(?:^META-INF/[^/]+\.(?:SF|RSA|DSA|EC)$|\.(?:jks|keystore|p12|pfx|pem|key)$|(?:^|/)(?:\.env|google-services\.json|service-account\.json|key\.properties)$)',n) for n in z.namelist()):raise SystemExit('CONTENU_APK_REFUSE')
+              unsigned=call('apksigner','verify','in.apk')
+              if unsigned.returncode!=1 or b'DOES NOT VERIFY' not in unsigned.stdout+unsigned.stderr:raise SystemExit('SIGNATURE_PREEXISTANTE')
+              if call('zipalign','-c','4','in.apk').returncode:raise SystemExit('ALIGNEMENT_REFUSE')
+              pathlib.Path('tools').write_text(str(tools))
+              print('RELEASE_UNSIGNED_PACKAGE_VERSION_HASH_OK')
+          except SystemExit:raise
+          except Exception:raise SystemExit('CONTROLE_APK_IMPOSSIBLE')
+          finally:pathlib.Path('transport').unlink(missing_ok=True)
+      - name: Signature avec identité officielle, contrôle du certificat et enveloppe privée
+        shell: python
+        env:
+          KS64: ${{ secrets[matrix.ks] || (matrix.app == 'loyable' && (secrets.LOYABLE_ANDROID_KEYSTORE_BASE64 || secrets.LOYABLE_KEYSTORE_BASE64 || secrets.LOYABLE_RELEASE_KEYSTORE_BASE64 || secrets.LOYABLE_KEYSTORE_B64 || secrets.LOYABLE_SIGNING_KEYSTORE_BASE64)) || '' }}
+          KS_PASS: ${{ secrets[matrix.pass] || (matrix.app == 'loyable' && (secrets.LOYABLE_ANDROID_KEYSTORE_PASSWORD || secrets.LOYABLE_STORE_PASS || secrets.LOYABLE_STORE_PASSWORD || secrets.LOYABLE_RELEASE_STORE_PASSWORD || secrets.LOYABLE_KEYSTORE_PASSWORD)) || '' }}
+          KS_ALIAS: ${{ secrets[matrix.alias] || vars[matrix.alias] || (matrix.app == 'loyable' && (secrets.LOYABLE_KEY_ALIAS || vars.LOYABLE_KEY_ALIAS || secrets.LOYABLE_RELEASE_KEY_ALIAS || vars.LOYABLE_RELEASE_KEY_ALIAS)) || '' }}
+          ENTRY_PASS: ${{ secrets[matrix.entry] || (matrix.app == 'loyable' && (secrets.LOYABLE_KEY_PASS || secrets.LOYABLE_KEY_PASSWORD || secrets.LOYABLE_RELEASE_KEY_PASSWORD)) || '' }}
+          PINS: ${{ secrets.ANDROID_RELEASE_PINS_B64 }}
+          PIN_VAR: ${{ vars[matrix.pinvar] }}
+          DELIVERY_CERT_B64: 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVNekNDQXB1Z0F3SUJBZ0lVZkozREg1Sk5UQWlxdmJXTHZKQjBOTXNYZ3V3d0RRWUpLb1pJaHZjTkFRRUwKQlFBd0tURW5NQ1VHQTFVRUF3d2VUa0ZZUVNCd2NtbDJZWFJsSUdSbGJHbDJaWEo1SURJd01qWXhNak14TUI0WApEVEkyTVRJek1URTJNVEUxTlZvWERUSTNNREV3TWpFMk1URTFOVm93S1RFbk1DVUdBMVVFQXd3ZVRrRllRU0J3CmNtbDJZWFJsSUdSbGJHbDJaWEo1SURJd01qWXhNak14TUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEEKTUlJQmlnS0NBWUVBcjlzZnhZYlZnRlRSVm0vOVNESkFnSkZVRUJIeWM2NHNxcytwR3gwR3o1cURaVThKdXZTZwpVTnNTM0xzY1R6a1ZuT1Jnbk9BNk5acUs0VmIxZkFtWklhbmc4NFE4MkUwUVhmK3cvZGhUQy82d3lwOEl4VnZMCmVUSFBMSEJmNE9JaHQyUUYraTk2eGZuTHRRWGFsdDU3Sm0zdGJTdGNTOTROSXNJMWlGeW1NWFBqb3oxRE5NNW4KRzBQWWJSUTNydDcrQytyd0JQdm5nTXRBVWt2dHlJQVgvNEsxR2JISTlnTWdVTW9TSHN1V3N1em44T0dMdVBxWApyMElHNW41Uk5ScDVjRjFEZjM4a2lHTlhKd0Q4RFBwaGpXYUFGQmJENEJaMXRqWkdueDNXWHJBM2t3ajhCeXdsClZPemU4MmtjRjlkeWF6TTl6YjlMc2VGYlVkbEx3dWRpa1E0aXRlMll0bFBBRk5xanNrbzZyODRQUHNveVg1VXgKa1pIYVJMb3lwdlQrYzFRRDJQUElwanRleGVLc1B3U2dGUnVPaU8wTFpteEFaSmJFL2NPQXhNVlpleGFHVHFzRQpXRDF1UElBb0t0VzNGR25IdytlWXVBR1FPT0pTaktvZDExL0JDMU1tSGNxczNidXFGclB6Y2hVV2lkcHZnbUIvCkYzazJmRVVPa1cxWkFnTUJBQUdqVXpCUk1CMEdBMVVkRGdRV0JCUnZQVEJpS0VHSXovOW54Y2NyaHU0alFEcXMKZURBZkJnTlZIU01FR0RBV2dCUnZQVEJpS0VHSXovOW54Y2NyaHU0alFEcXNlREFQQmdOVkhSTUJBZjhFQlRBRApBUUgvTUEwR0NTcUdTSWIzRFFFQkN3VUFBNElCZ1FBUDEvTllqcmFJeEs4R2VjbHYrNTFaQ2NRTHM2YjBzcmMrClR5VTV4UzYyd3Jta3VOMnQwWDI1Vy95b3ZGTVlTZFNNUjlxTmNBcFFjTUZrSVZvQnV1Q29YWitPN2IwRzQxV2gKMHJTMXN1dEcza3dwYWZDZCt0aDUvMXdzenVLY1pXd2VnaTdCVXEzWnZsUTFXdzEwOEVSN0t0Y1hGdHQxb3NNawpHVWhOdlJaT0poa2NaQ3pIRmc0cURsQ0h1UWhvRDY0SUNadTFpNEJWMkxDWUsrZVdjaUtCaTB2Ky9MV3NiZ1BECkI3NkJqRkJHRHJuZUVGZ3c3anphY3k4bDVyUjMwYW8yQkIyN2hTbGpSVkcwczNTR3ZRWklSTGZmL01RNkgzOC8Kc2hUbU1VdFp0Qzl5cDZXbDVudGNCbGgwQkxTakg0MUtTZGplTjhsNkluTHZpQk43M1JUNzdMYm9NeEVtL1VEcApJSTZTS25YR1J2ZFd5ajA1c2dDVm5Ta0gxd1NyQTEvQ3h2RG54UGxybkxRTXBMdi9oWTRidVE5cHlLcEZTSG5GCmRwd1NDM3ZTcU1iOUpuY1draW40cEdhMGZjWWNwNEZSdlZ4dDJZNDVKaHpYVHF5QklKRk5TNjNFWHAwblRwd1UKN2ZqK3EvUytuZDVxSnN4WTB1dVE2emNGL2VoMS81Zz0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo='
+        run: |
+          import os,sys,json,hashlib,pathlib,subprocess,base64,re
+          os.umask(0o077)
+          row=json.loads(os.environ['ROW'])
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'sealed'
+          os.chdir(root)
+          def norm(s):return s.lower().replace(':','').replace(' ','').replace('-','')
+          try:
+              if not os.environ.get('KS64') or not os.environ.get('KS_PASS'):raise SystemExit('IDENTITE_OFFICIELLE_ABSENTE')
+              if os.environ.get('PIN_VAR') and norm(os.environ['PIN_VAR'])!=row['cert256']:raise SystemExit('PIN_VARIABLE_INCOHERENT')
+              expected1=''
+              if row['pinkey']:
+                  pins=json.loads(base64.b64decode(os.environ.pop('PINS'),validate=True))
+                  pin=pins[row['pinkey']]
+                  if pin['package']!=row['pkg'] or norm(pin['cert256'])!=row['cert256']:raise SystemExit('PIN_OFFICIEL_INCOHERENT')
+                  expected1=norm(pin['cert1'])
+                  if not re.fullmatch(r'[0-9a-f]{40}',expected1):raise SystemExit('PIN_SHA1_INDISPONIBLE')
+              else:os.environ.pop('PINS',None)
+              store=pathlib.Path('identity.p12')
+              store.write_bytes(base64.b64decode(os.environ.pop('KS64'),validate=True))
+              alias=os.environ.pop('KS_ALIAS','')
+              env={k:os.environ[k] for k in ('PATH','JAVA_HOME','HOME','LANG') if k in os.environ}
+              env['KS_PASS']=os.environ.pop('KS_PASS')
+              env['ENTRY_PASS']=os.environ.pop('ENTRY_PASS','') or env['KS_PASS']
+              typ=[] if row['app']=='jobly' else ['-storetype','PKCS12']
+              styp=[] if row['app']=='jobly' else ['--ks-type','PKCS12']
+              if alias:
+                  der=subprocess.run(['keytool','-exportcert','-keystore',str(store),*typ,'-storepass:env','KS_PASS','-alias',alias],capture_output=True,timeout=40,env=env)
+                  if der.returncode or not der.stdout:raise SystemExit('CERTIFICAT_ALIAS_NON_LISIBLE')
+                  cert=der.stdout
+              else:
+                  if row['app']=='jobly':raise SystemExit('ALIAS_JOBLY_ABSENT')
+                  p=subprocess.run(['openssl','pkcs12','-clcerts','-nokeys','-in',str(store),'-passin','env:KS_PASS'],capture_output=True,timeout=40,env=env)
+                  if p.returncode or p.stdout.count(b'-----BEGIN CERTIFICATE-----')!=1:raise SystemExit('IDENTITE_NON_UNIQUE')
+                  d=subprocess.run(['openssl','x509','-outform','DER'],input=p.stdout,capture_output=True,timeout=25)
+                  if d.returncode:raise SystemExit('CERTIFICAT_NON_LISIBLE')
+                  cert=d.stdout
+              if hashlib.sha256(cert).hexdigest()!=row['cert256'] or (expected1 and hashlib.sha1(cert).hexdigest()!=expected1):raise SystemExit('CERTIFICAT_OFFICIEL_DIFFERENT')
+              print('CERT_REF_VERIFIED',row['cert256'])
+              tools=pathlib.Path(pathlib.Path('tools').read_text())
+              args=[tools/'apksigner','sign','--ks',str(store),*styp,'--ks-pass','env:KS_PASS','--key-pass','env:ENTRY_PASS','--v2-signing-enabled','true','--v3-signing-enabled','true']
+              if alias:args.extend(['--ks-key-alias',alias])
+              args.extend(['--out','signed.apk','in.apk'])
+              p=subprocess.run(args,capture_output=True,timeout=180,env=env,stdin=subprocess.DEVNULL)
+              env.clear()
+              store.unlink(missing_ok=True)
+              if p.returncode:raise SystemExit('SIGNATURE_IMPOSSIBLE')
+              p=subprocess.run([tools/'apksigner','verify','--verbose','--print-certs','signed.apk'],capture_output=True,timeout=120)
+              o=p.stdout.decode(errors='replace')
+              if p.returncode or not re.search(r'(?m)^Verified using v[23](?:\.1)? scheme.*: true\s*$',o) or not re.search(r'(?m)^Number of signers: 1\s*$',o):raise SystemExit('SIGNATURE_ANDROID_INVALIDE')
+              proof_cert=subprocess.run([tools/'apksigner','verify','--print-certs-pem','signed.apk'],capture_output=True,timeout=90)
+              if proof_cert.returncode==0 and proof_cert.stdout.count(b'-----BEGIN CERTIFICATE-----')==1:
+                  d=subprocess.run(['openssl','x509','-outform','DER'],input=proof_cert.stdout,capture_output=True,timeout=25)
+                  if d.returncode or d.stdout!=cert or hashlib.sha256(d.stdout).hexdigest()!=row['cert256']:raise SystemExit('SIGNER_DER_MISMATCH')
+                  if expected1 and hashlib.sha1(d.stdout).hexdigest()!=expected1:raise SystemExit('SIGNER_SHA1_MISMATCH')
+                  print('SIGNER_DER_OK')
+              else:
+                  def digests(alg):
+                      found=[]
+                      for line in o.splitlines():
+                          clean=line.strip().lower().replace('-','').replace(' ','')
+                          prefix='signer#1certificate'+alg+'digest:'
+                          if clean.startswith(prefix):found.append(clean[len(prefix):].replace(':',''))
+                      return found
+                  if digests('sha256')!=[row['cert256']]:raise SystemExit('SIGNER_ERROR_SHA256')
+                  if expected1 and digests('sha1') and digests('sha1')!=[expected1]:raise SystemExit('SIGNER_ERROR_SHA1')
+                  print('SIGNER_DER_MATCHED_BY_SHA256')
+              sha=hashlib.sha256(pathlib.Path('signed.apk').read_bytes()).hexdigest()
+              proof={'application':row['app'],'package':row['pkg'],'versionCode':row['version'],'versionName':row['versionName'],'input_run':row['run_id'],'input_job':row['job_id'],'unsigned_sha256':row['apk_sha'],'signed_sha256':sha,'cert_sha256':row['cert256'],'cert_sha1':hashlib.sha1(cert).hexdigest(),'status':'SIGNATURE_VERIFIED_PRIVATE_RELEASE','commercial_admission':'not_asserted'}
+              pathlib.Path('proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+              pathlib.Path('delivery.crt').write_bytes(base64.b64decode(os.environ.pop('DELIVERY_CERT_B64'),validate=True))
+              if subprocess.run(['openssl','cms','-encrypt','-binary','-aes-256-gcm','-in','signed.apk','-outform','DER','-out','release.cms','delivery.crt'],capture_output=True,timeout=180).returncode:raise SystemExit('ENVELOPPE_PRIVEE_ECHOUEE')
+              print('SIGNED_APK_VERIFIED',sha,row['cert256'])
+          except SystemExit:raise
+          except Exception:raise SystemExit('SIGNATURE_OU_VERIFICATION_IMPOSSIBLE')
+          finally:
+              for name in ['identity.p12','signed.apk','signed.apk.idsig','in.apk','transport']:
+                  pathlib.Path(name).unlink(missing_ok=True)
+      - name: Transmettre uniquement APK chiffré et preuve
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signed-private-${{ matrix.app }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/sealed/release.cms
+            ${{ runner.temp }}/sealed/proof.json
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Nettoyer le répertoire temporaire
+        if: always()
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/sealed"
