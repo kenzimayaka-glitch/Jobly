@@ -9,7 +9,7 @@ jobs:
   proof:
     runs-on: ubuntu-24.04
     if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-visual-0101-alpha07'
-    timeout-minutes: 52
+    timeout-minutes: 70
     steps:
       - name: Échange éphémère du banc
         id: init
@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="31e7644934cbe12b60ccc8733e255215b4c669cd93149b7428daa3ad66d5c453":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="92ba1645e054adf22aa0eec1db9af61783c5be47c45f36e94553c933d1518617":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 31e7644934cbe12b60ccc8733e255215b4c669cd93149b7428daa3ad66d5c453"
+          echo "Input validated 92ba1645e054adf22aa0eec1db9af61783c5be47c45f36e94553c933d1518617"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -193,7 +193,7 @@ jobs:
             local result="$RUNNER_TEMP/proof"
             local arg=()
             if [[ -n "${3:-}" ]]; then arg=(-e restartPhase "$3"); fi
-            if timeout -k 5 325 adb shell am instrument -w -r "${arg[@]}" -e class "$pkg.$1#$2" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$result" 2>&1 && grep -Eq '^OK \(1 tests?\)' "$result"; then
+            if timeout -k 5 565 adb shell am instrument -w -r "${arg[@]}" -e class "$pkg.$1#$2" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$result" 2>&1 && grep -Eq '^OK \(1 tests?\)' "$result"; then
               echo "PASS api=$api $2 ${3:-}"
             else
               echo "FAIL api=$api $2 ${3:-}"
@@ -206,7 +206,7 @@ jobs:
           lab="$RUNNER_TEMP/isolated"
           mkdir -p "$lab/screens/$api"
           adb shell settings put global animator_duration_scale 1
-          for set in launcherName navigation resetFlow activationNotice joinPrivacy switchCancel linkedOffer entryLinks sharing privatePortrait mobilityPass recoveryLarge careerJourney hireJourney talentBranch recruiterBranch roleBoundary frTray enTray arTray frMenu enMenu arMenu marketChoice readingStates; do
+          for set in launcherName navigation calendarArabic callbackReturn secureEvent resetFlow activationNotice joinPrivacy switchCancel linkedOffer entryLinks sharing privatePortrait mobilityPass recoveryLarge careerJourney hireJourney talentBranch recruiterBranch roleBoundary frTray enTray arTray frMenu enMenu arMenu marketChoice readingStates; do
             if [[ "$set" == 'frTray' ]]; then
               adb shell screenrecord --size 540x960 --bit-rate 1600000 --time-limit 21 /sdcard/jobly.mp4 > /dev/null 2>&1 &
               video=$!
@@ -217,7 +217,7 @@ jobs:
               adb shell rm -f /sdcard/jobly.mp4
             fi
           done
-          adb shell screenrecord --size 540x960 --bit-rate 1400000 --time-limit 19 /sdcard/jobly-detail.mp4 > /dev/null 2>&1 &
+          adb shell screenrecord --size 540x960 --bit-rate 1400000 --time-limit 25 /sdcard/jobly-detail.mp4 > /dev/null 2>&1 &
           detail=$!
           run Variants16Test offerTransition
           wait "$detail" && adb pull /sdcard/jobly-detail.mp4 "$lab/screens/$api/detail.mp4" || failed=1
@@ -237,15 +237,19 @@ jobs:
             n=$((n+1))
           done < <(adb shell run-as "$pkg" ls -1 files/ | tr -d '\r')
           echo "SCREENS api=$api actual=$n"
-          test "$n" -eq "$(( $(cat "$lab/screens/$api"/*.tsv | wc -l) + 21 ))" || failed=1
+          test "$n" -eq "$(( $(cat "$lab/screens/$api"/*.tsv | wc -l) + 22 ))" || failed=1
           test "$n" -gt 0 || failed=1
+          for target in talent recruiter partner admin; do
+            adb exec-out run-as "$pkg" cat "files/geometry-$target.tsv" > "$lab/screens/$api/geometry_$target.tsv"
+            test "$(wc -l < "$lab/screens/$api/geometry_$target.tsv")" -eq "$(wc -l < "$lab/screens/$api/$target.tsv")" || failed=1
+          done
           for locale in fr en ar; do
             adb exec-out run-as "$pkg" cat "files/frames_$locale.tsv" > "$lab/screens/$api/metrics_$locale.tsv"
           done
           for method in sourceCard openUndated batchCompact boardSweep noUnverifiedJia marketSelection marketBatch; do
             run Variants16Test "$method"
           done
-          for file in renew privacy_join linked_offer waiting_detail read_detail return_detail dock_bar dock_rail link_{0,1,2,3,4} shared photo_saved pass recovery_ar source sourceRTL undated undatedRTL bilan atsRTL silence neutral neutralDark country local localRTL countryBatch hiring_summary return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
+          for file in date_ar cancel_login seeking restored renew privacy_join linked_offer waiting_detail read_detail return_detail dock_bar dock_rail link_{0,1,2,3,4} shared photo_saved pass recovery_ar source sourceRTL undated undatedRTL bilan atsRTL silence neutral neutralDark country local localRTL countryBatch hiring_summary return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
             target="$lab/screens/$api/$file.png"
             if ! adb exec-out run-as "$pkg" cat "files/$file.png" > "$target" || [ "$(wc -c < "$target")" -lt 1500 ]; then
               rm -f "$target"
@@ -257,7 +261,7 @@ jobs:
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.plan.outcome == 'success'
-        timeout-minutes: 20
+        timeout-minutes: 29
         with:
           api-level: 26
           arch: x86
@@ -267,10 +271,10 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
-          script: timeout -k 10s 1020s bash "$RUNNER_TEMP/observe.sh" 26
+          script: timeout -k 10s 1450s bash "$RUNNER_TEMP/observe.sh" 26
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.plan.outcome == 'success'
-        timeout-minutes: 20
+        timeout-minutes: 29
         with:
           api-level: 35
           arch: x86_64
@@ -280,7 +284,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
-          script: timeout -k 10s 1020s bash "$RUNNER_TEMP/observe.sh" 35
+          script: timeout -k 10s 1450s bash "$RUNNER_TEMP/observe.sh" 35
       - name: Preuves graphiques chiffrées du banc
         if: always() && steps.model.outcome != 'skipped'
         working-directory: ${{ runner.temp }}/isolated
