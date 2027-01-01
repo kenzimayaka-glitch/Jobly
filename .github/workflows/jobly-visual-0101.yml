@@ -47,7 +47,7 @@ jobs:
           mkdir -p src/main/java/app/pilot
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>' >src/main/AndroidManifest.xml
           cat >src/main/java/app/pilot/Panel.kt <<'EOF'
-          @file:OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.navigation3.ui.ExperimentalNavigation3UiApi::class, androidx.navigationevent.ExperimentalNavigationEventApi::class)
+          @file:OptIn(androidx.compose.animation.ExperimentalAnimationApi::class, androidx.navigationevent.ExperimentalNavigationEventApi::class)
           package app.pilot
           import androidx.compose.runtime.*
           import androidx.compose.animation.*
@@ -69,7 +69,7 @@ jobs:
                           offset=IntOffset((size.width*.24f*event().progress*sign).toInt(),0)
                       }
                       targetContentTransform { size ->
-                          alpha=.84f+.16f*event().progress
+                          alpha=.84f+.16f*event().progress.coerceIn(0f,1f)
                       }
                       sharedElementProgress { event().progress }
                   }
