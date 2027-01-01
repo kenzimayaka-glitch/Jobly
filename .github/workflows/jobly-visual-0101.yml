@@ -1,4 +1,4 @@
-name: Jobly · Compatibilité native du candidat 16
+name: Jobly · Contrôle interactif de la refonte 16
 on:
   push:
     branches: [qa/jobly-visual-0101-alpha07]
@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="4694df0d4d45fcfc20dce4a20979a5f1ff70cf89a7bbad386603adb6a578c9da":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="01c42b03a7b3e8f24eef66d0604de43d455b0e937eb4e9a0426c7b17090448cb":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 4694df0d4d45fcfc20dce4a20979a5f1ff70cf89a7bbad386603adb6a578c9da"
+          echo "Input validated 01c42b03a7b3e8f24eef66d0604de43d455b0e937eb4e9a0426c7b17090448cb"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -130,7 +130,121 @@ jobs:
           p=$PWD
           kind=current
           sed -i 's#<application #<uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.INTERNET" tools:node="remove"/><application #' apps/android/app/src/debug/AndroidManifest.xml
-          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin > "$lab/build.log" 2>&1
+          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true -PjoblyBaseUrl=https://jobly.test :app:assembleDebug :app:assembleDebugAndroidTest > "$lab/build.log" 2>&1
+          cp "$p/apps/android/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$kind.apk"
+          cp "$p/apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$RUNNER_TEMP/$kind-test.apk"
+          sha256sum "$RUNNER_TEMP"/current*.apk
+          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true :app:dependencies --configuration releaseRuntimeClasspath > "$lab/runtime.txt" 2>&1
+          python3 - <<'PY'
+          from pathlib import Path
+          import io,hashlib,zipfile,os
+          dest=Path(os.environ['RUNNER_TEMP'])/'isolated'
+          root=Path.home()/'.gradle/caches/modules-2/files-2.1'
+          for group in ['androidx.navigation3','androidx.compose.animation']:
+              with open(dest/(group+'.txt'),'w') as out:
+                  for f in sorted((root/group).rglob("*.aar")):
+                      print(f.name,hashlib.sha256(f.read_bytes()).hexdigest(),file=out)
+                      z=zipfile.ZipFile(f)
+                      if "classes.jar" in z.namelist():
+                          for n in sorted(zipfile.ZipFile(io.BytesIO(z.read('classes.jar'))).namelist()):
+                              if n.endswith('.class'):print(n,file=out)
+          PY
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest permissions "$RUNNER_TEMP/current.apk" > "$lab/permissions"
+          if grep -q android.permission.INTERNET "$lab/permissions"; then exit 3; fi
+      - name: Contrôles ciblés du delta
+        id: plan
+        run: |
+          cat > "$RUNNER_TEMP/observe.sh" <<'BENCH'
+          set -euo pipefail
+          requested="$1"
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          trap 'echo "Failure at $LINENO"' ERR
+          sleep 10
+          set -- "$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell settings put system screen_off_timeout 1800000
+          if [[ "$1" == 35 ]]; then adb shell cmd connectivity airplane-mode enable; else adb emu gsm data off; fi
+          adb shell svc wifi disable || true
+          adb shell svc data disable || true
+          pkg=com.jobly.android
+          kind=current
+            adb shell settings put global animator_duration_scale 0
+            adb install -r -t "$RUNNER_TEMP/$kind.apk"
+            adb install -r -t "$RUNNER_TEMP/$kind-test.apk"
+            if [[ "$1" == 26 ]]; then
+              sleep 4
+              if adb shell dumpsys window windows | grep -F 'Application Error: com.android.statementservice}' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+            fi
+            failed=0
+          api="$1"
+          test "$api" = "$requested"
+          run(){
+            local result="$RUNNER_TEMP/proof"
+            local arg=()
+            if [[ -n "${3:-}" ]]; then arg=(-e restartPhase "$3"); fi
+            if timeout -k 5 245 adb shell am instrument -w -r "${arg[@]}" -e class "$pkg.$1#$2" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$result" 2>&1 && grep -Eq '^OK \(1 tests?\)' "$result"; then
+              echo "PASS api=$api $2 ${3:-}"
+            else
+              echo "FAIL api=$api $2 ${3:-}"
+              grep -Eo '[A-Za-z0-9_]+[.]kt:[0-9]+|[A-Za-z0-9_]+[.]java:[0-9]+|[A-Za-z0-9]+Exception|[A-Za-z0-9]+Error|INSTRUMENTATION_FAILED|Process crashed|No tests found' "$result" | head -35 || true
+              failed=1
+            fi
+          }
+
+          lab="$RUNNER_TEMP/isolated"
+          mkdir -p "$lab/screens/$api"
+          adb shell settings put global animator_duration_scale 1
+          for set in careerJourney hireJourney talentBranch recruiterBranch roleBoundary frTray enTray arTray frMenu enMenu arMenu marketChoice readingStates; do
+            if [[ "$set" == 'frTray' ]]; then
+              adb shell screenrecord --size 540x960 --bit-rate 1600000 --time-limit 21 /sdcard/jobly.mp4 > /dev/null 2>&1 &
+              video=$!
+            fi
+            run Finish16Test "$set"
+            if [[ "$set" == 'frTray' ]]; then
+              wait "$video" && adb pull /sdcard/jobly.mp4 "$lab/screens/$api/tray.mp4" || failed=1
+              adb shell rm -f /sdcard/jobly.mp4
+            fi
+          done
+          for file in return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
+            target="$lab/screens/$api/$file.png"
+            if ! adb exec-out run-as "$pkg" cat "files/$file.png" > "$target" || [ "$(wc -c < "$target")" -lt 1500 ]; then
+              rm -f "$target"
+              echo "Missing $file"
+              failed=1
+            fi
+          done
+          exit "$failed"
+          BENCH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.plan.outcome == 'success'
+        timeout-minutes: 15
+        with:
+          api-level: 26
+          arch: x86
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 26
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        if: always() && steps.plan.outcome == 'success'
+        timeout-minutes: 15
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          target: default
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 240
+          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 35
       - name: Preuves graphiques chiffrées du banc
         if: always() && steps.model.outcome != 'skipped'
         working-directory: ${{ runner.temp }}/isolated
@@ -145,7 +259,14 @@ jobs:
           from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
           buf=io.BytesIO()
           with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_DEFLATED) as z:
+              for p in ('runtime.txt','androidx.navigation3.txt','androidx.compose.animation.txt'):
+                  if Path(p).exists(): z.write(p)
               if Path("build.log").exists(): z.writestr("diagnostic.txt",Path("build.log").read_bytes()[-120000:])
+              for f in sorted(Path("screens").glob("*/*.mp4")):
+                  a=f.read_bytes()
+                  assert b'ftyp' in a[:40] and b'vide' in a and b'soun' not in a and len(a)>10000
+                  print("MOVIE",f,hashlib.sha256(a).hexdigest(),len(a))
+                  z.writestr(str(f),a)
               for f in sorted(Path("screens").glob("*/*.png")):
                   a=f.read_bytes()
                   assert a[:8]==bytes.fromhex("89504e470d0a1a0a") and len(a)>1500
@@ -167,6 +288,41 @@ jobs:
           name: jobly-private
           retention-days: 1
           if-no-files-found: error
+      - name: Qualification Release non signée
+        if: always() && steps.model.outcome == 'success'
+        run: |
+          set -euo pipefail
+          lab="$RUNNER_TEMP/isolated"
+          p=$PWD
+          gradle -p "$p/apps/android" --max-workers=2 -PjoblyPublicDistribution=true :app:assembleRelease > "$lab/build.log" 2>&1
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,zipfile,os,subprocess
+          root=Path("apps/android/app/build/outputs/apk")
+          aapt=sorted((Path(os.environ["ANDROID_HOME"])/'build-tools').glob('*/aapt'))[-1]
+          for kind in ('release',):
+              apk,=(root/kind).glob('*-unsigned.apk')
+              badging=subprocess.check_output([str(aapt),'dump','badging',str(apk)],stderr=subprocess.DEVNULL).decode()
+              assert "package: name='com.jobly.android' versionCode='16' versionName='0.1.15'" in badging
+              assert "launchable-activity: name='com.jobly.android.JoblyDeskActivity'" in badging
+              assert "application-label:'Jobly'" in badging
+              assert all(s.endswith(":'Jobly'") for s in badging.splitlines() if s.startswith("application-label-"))
+              assert all("label='Jobly'" in s or "label=''" in s for s in badging.splitlines() if s.startswith("launchable-activity:"))
+              print("LAUNCHER Jobly")
+              assert "sdkVersion:'26'" in badging and "targetSdkVersion:'37'" in badging and 'application-debuggable' not in badging
+              assert 'android.permission.INTERNET' in badging
+              assert not Path("apps/android/app/google-services.json").exists()
+              assert 'JOBLY_GOOGLE_SERVICES_JSON_B64' not in os.environ
+              print("RELEASE_CHECK package OK min24 target36 deskLauncher internet noDebug noFcmInput")
+              with zipfile.ZipFile(apk) as z:
+                  assert z.testzip() is None and b'APK Sig Block 42' not in apk.read_bytes()[-2000000:]
+                  assert not any(n.endswith(('.glb','.RSA','.DSA','.EC')) or 'fixture' in n.lower() for n in z.namelist())
+                  content=b''.join(z.read(n) for n in z.namelist() if n.endswith(('.dex','.arsc','.xml')) or n.startswith('assets/'))
+                  for q in ('https://jobly.test','http://127.0.0.1','http://localhost','paired.json','Dossier-test.pdf','local-test','Variants16Test','DirectJoblyTest','JoblyTwoRoleCycleTest','QA.pdf','C01StudioTest','OfferLabTest','Edge16Test','Finish16Test','Focus16Test','Atelier test','bench.glb','voice.json'):
+                      if q.encode() in content or q.encode("utf-16le") in content: raise RuntimeError("forbidden marker "+q)
+                  assert b'https://jobly-c0651.vercel.app' in content
+                  print("RELEASE",kind,apk.stat().st_size,hashlib.sha256(apk.read_bytes()).hexdigest(),"version16 unsigned originOK noLab")
+          PY
       - name: Nettoyage éphémère
         if: always()
         run: rm -rf "$RUNNER_TEMP/archive.bin" "$RUNNER_TEMP/isolated" "$RUNNER_TEMP/current.apk" "$RUNNER_TEMP/current-test.apk" "$RUNNER_TEMP/proof" "$RUNNER_TEMP/observe.sh"
