@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="f4edbf6450d975fb96ecd069e58401930c69edb63cc87aa4f8b5489c6cf73b19":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="31e7644934cbe12b60ccc8733e255215b4c669cd93149b7428daa3ad66d5c453":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated f4edbf6450d975fb96ecd069e58401930c69edb63cc87aa4f8b5489c6cf73b19"
+          echo "Input validated 31e7644934cbe12b60ccc8733e255215b4c669cd93149b7428daa3ad66d5c453"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -206,7 +206,7 @@ jobs:
           lab="$RUNNER_TEMP/isolated"
           mkdir -p "$lab/screens/$api"
           adb shell settings put global animator_duration_scale 1
-          for set in launcherName navigation entryLinks sharing privatePortrait mobilityPass recoveryLarge careerJourney hireJourney talentBranch recruiterBranch roleBoundary frTray enTray arTray frMenu enMenu arMenu marketChoice readingStates; do
+          for set in launcherName navigation resetFlow activationNotice joinPrivacy switchCancel linkedOffer entryLinks sharing privatePortrait mobilityPass recoveryLarge careerJourney hireJourney talentBranch recruiterBranch roleBoundary frTray enTray arTray frMenu enMenu arMenu marketChoice readingStates; do
             if [[ "$set" == 'frTray' ]]; then
               adb shell screenrecord --size 540x960 --bit-rate 1600000 --time-limit 21 /sdcard/jobly.mp4 > /dev/null 2>&1 &
               video=$!
@@ -217,8 +217,14 @@ jobs:
               adb shell rm -f /sdcard/jobly.mp4
             fi
           done
+          adb shell screenrecord --size 540x960 --bit-rate 1400000 --time-limit 19 /sdcard/jobly-detail.mp4 > /dev/null 2>&1 &
+          detail=$!
+          run Variants16Test offerTransition
+          wait "$detail" && adb pull /sdcard/jobly-detail.mp4 "$lab/screens/$api/detail.mp4" || failed=1
+          adb shell rm -f /sdcard/jobly-detail.mp4
+          run Variants16Test coachSilence
           adb shell settings put global animator_duration_scale 0
-          for method in talentViews recruiterViews otherPartnerViews otherAdminViews publicReturn loginTalent loginRecruiter loginRtl roleMenu institutionalScope; do
+          for method in talentViews recruiterViews otherPartnerViews otherAdminViews activationAdmin accountInfo spaceInfo reviewLetter reviewHistory groupInfo eventInfo openingInfo talentInfo publicReturn loginTalent loginRecruiter loginRtl roleMenu institutionalScope; do
             run Pilot16Test "$method"
           done
           for target in talent recruiter partner admin; do
@@ -231,15 +237,15 @@ jobs:
             n=$((n+1))
           done < <(adb shell run-as "$pkg" ls -1 files/ | tr -d '\r')
           echo "SCREENS api=$api actual=$n"
-          test "$n" -eq "$(( $(cat "$lab/screens/$api"/*.tsv | wc -l) + 12 ))" || failed=1
+          test "$n" -eq "$(( $(cat "$lab/screens/$api"/*.tsv | wc -l) + 21 ))" || failed=1
           test "$n" -gt 0 || failed=1
           for locale in fr en ar; do
             adb exec-out run-as "$pkg" cat "files/frames_$locale.tsv" > "$lab/screens/$api/metrics_$locale.tsv"
           done
-          for method in sourceCard openUndated batchCompact boardSweep noUnverifiedJia coachSilence marketSelection marketBatch; do
+          for method in sourceCard openUndated batchCompact boardSweep noUnverifiedJia marketSelection marketBatch; do
             run Variants16Test "$method"
           done
-          for file in dock_bar dock_rail link_{0,1,2,3,4} shared photo_saved pass recovery_ar source sourceRTL undated undatedRTL bilan atsRTL silence neutral neutralDark country local localRTL countryBatch hiring_summary return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
+          for file in renew privacy_join linked_offer waiting_detail read_detail return_detail dock_bar dock_rail link_{0,1,2,3,4} shared photo_saved pass recovery_ar source sourceRTL undated undatedRTL bilan atsRTL silence neutral neutralDark country local localRTL countryBatch hiring_summary return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
             target="$lab/screens/$api/$file.png"
             if ! adb exec-out run-as "$pkg" cat "files/$file.png" > "$target" || [ "$(wc -c < "$target")" -lt 1500 ]; then
               rm -f "$target"
@@ -326,15 +332,16 @@ jobs:
           name: jobly-private
           retention-days: 1
           if-no-files-found: error
-      - name: Contrôle indépendant des deux films silencieux
+      - name: Contrôle indépendant des quatre films silencieux
         if: always() && steps.plan.outcome == 'success'
         working-directory: ${{ runner.temp }}/isolated
         run: |
           python3 - <<'PY'
           from pathlib import Path
           for api in (26,35):
-              a=Path(f"screens/{api}/tray.mp4").read_bytes()
-              assert b'ftyp' in a[:40] and b'vide' in a and b'soun' not in a and len(a)>10000
+              for name in ("tray","detail"):
+                  a=Path(f"screens/{api}/{name}.mp4").read_bytes()
+                  assert b'ftyp' in a[:40] and b'vide' in a and b'soun' not in a and len(a)>10000
           PY
       - name: Qualification Release non signée
         if: always() && steps.model.outcome == 'success'
