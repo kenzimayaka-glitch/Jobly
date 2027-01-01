@@ -9,7 +9,7 @@ jobs:
   proof:
     runs-on: ubuntu-24.04
     if: github.repository_id == '1362240027' && github.run_attempt == 1 && github.ref == 'refs/heads/qa/jobly-visual-0101-alpha07'
-    timeout-minutes: 35
+    timeout-minutes: 52
     steps:
       - name: Échange éphémère du banc
         id: init
@@ -71,7 +71,7 @@ jobs:
               secret=priv.exchange(X25519PublicKey.from_public_bytes(msg[:32]))
               key=HKDF(algorithm=SHA256(),length=32,salt=None,info=b"jobly-av-16").derive(secret)
               rawset=zlib.decompress(AESGCM(key).decrypt(msg[32:44],msg[44:],run.encode()))
-              if hashlib.sha256(rawset).hexdigest()!="01c42b03a7b3e8f24eef66d0604de43d455b0e937eb4e9a0426c7b17090448cb":raise ValueError()
+              if hashlib.sha256(rawset).hexdigest()!="2806d4702109bf76a457d9b59e27afa5e40416edf06837e9b390365961aaa4d7":raise ValueError()
               data=json.loads(rawset)
               for name,v in data.items():
                   raw=v.encode() if isinstance(v,str) else base64.b64decode(v['b64'],validate=True)
@@ -81,7 +81,7 @@ jobs:
                   dest.write_bytes(raw)
           except Exception: raise SystemExit("Rejected")
           PY
-          echo "Input validated 01c42b03a7b3e8f24eef66d0604de43d455b0e937eb4e9a0426c7b17090448cb"
+          echo "Input validated 2806d4702109bf76a457d9b59e27afa5e40416edf06837e9b390365961aaa4d7"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -190,6 +190,7 @@ jobs:
               echo "PASS api=$api $2 ${3:-}"
             else
               echo "FAIL api=$api $2 ${3:-}"
+              cp "$result" "$RUNNER_TEMP/isolated/screens/$api/$2.failure"
               grep -Eo '[A-Za-z0-9_]+[.]kt:[0-9]+|[A-Za-z0-9_]+[.]java:[0-9]+|[A-Za-z0-9]+Exception|[A-Za-z0-9]+Error|INSTRUMENTATION_FAILED|Process crashed|No tests found' "$result" | head -35 || true
               failed=1
             fi
@@ -209,7 +210,17 @@ jobs:
               adb shell rm -f /sdcard/jobly.mp4
             fi
           done
-          for file in return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
+          adb shell settings put global animator_duration_scale 0
+          for method in talentViews recruiterViews otherPartnerViews otherAdminViews publicReturn loginTalent loginRecruiter loginRtl roleMenu institutionalScope; do
+            run Pilot16Test "$method"
+          done
+          for target in talent recruiter partner admin; do
+            adb exec-out run-as "$pkg" cat "files/range-$target.tsv" > "$lab/screens/$api/$target.tsv"
+          done
+          for method in sourceCard openUndated batchCompact boardSweep coachSilence marketSelection marketBatch; do
+            run Variants16Test "$method"
+          done
+          for file in source sourceRTL undated undatedRTL bilan atsRTL silence neutral neutralDark country local localRTL countryBatch hiring_summary return_talent return_recruiter entry_talent entry_recruiter home_talent home_recruiter after_talent after_recruiter portrait_{fr,en,ar} tray_{fr,en,ar} recruiter_{fr,en,ar} contracts_{fr,en,ar} loading_jobs loading_offers; do
             target="$lab/screens/$api/$file.png"
             if ! adb exec-out run-as "$pkg" cat "files/$file.png" > "$target" || [ "$(wc -c < "$target")" -lt 1500 ]; then
               rm -f "$target"
@@ -221,7 +232,7 @@ jobs:
           BENCH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.plan.outcome == 'success'
-        timeout-minutes: 15
+        timeout-minutes: 20
         with:
           api-level: 26
           arch: x86
@@ -231,10 +242,10 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
-          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 26
+          script: timeout -k 10s 880s bash "$RUNNER_TEMP/observe.sh" 26
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         if: always() && steps.plan.outcome == 'success'
-        timeout-minutes: 15
+        timeout-minutes: 20
         with:
           api-level: 35
           arch: x86_64
@@ -244,7 +255,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 240
-          script: timeout -k 10s 640s bash "$RUNNER_TEMP/observe.sh" 35
+          script: timeout -k 10s 880s bash "$RUNNER_TEMP/observe.sh" 35
       - name: Preuves graphiques chiffrées du banc
         if: always() && steps.model.outcome != 'skipped'
         working-directory: ${{ runner.temp }}/isolated
@@ -259,6 +270,10 @@ jobs:
           from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
           buf=io.BytesIO()
           with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(Path("screens").glob("*/*.failure")): z.write(f)
+              for f in sorted(Path("screens").glob("*/*.tsv")):
+                  z.write(f)
+                  print("ROUTES",f,len(f.read_bytes().splitlines()),hashlib.sha256(f.read_bytes()).hexdigest())
               for p in ('runtime.txt','androidx.navigation3.txt','androidx.compose.animation.txt'):
                   if Path(p).exists(): z.write(p)
               if Path("build.log").exists(): z.writestr("diagnostic.txt",Path("build.log").read_bytes()[-120000:])
