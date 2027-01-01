@@ -1,0 +1,99 @@
+name: Jobly Android dependency verification
+on:
+  push:
+    branches: [qa/jobly-visual-0101-alpha07]
+    paths: ['.github/workflows/jobly-visual-0101.yml']
+permissions: {}
+jobs:
+  build:
+    if: github.repository_id == '1362240027' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: SDK and official Maven revisions
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          import re,xml.etree.ElementTree as ET,hashlib,concurrent.futures
+          deps="""androidx.navigation3:navigation3-runtime:1.3.0-alpha07
+          androidx.navigation3:navigation3-ui:1.3.0-alpha07
+          androidx.compose.animation:animation:1.14.0-alpha03
+          androidx.compose.animation:animation-core:1.14.0-alpha03
+          androidx.compose.animation:animation-graphics:1.14.0-alpha03
+          androidx.compose:compose-bom-alpha:2026.12.00
+          androidx.compose.ui:ui:1.14.0-alpha03
+          androidx.compose.foundation:foundation:1.14.0-alpha03
+          androidx.compose.runtime:runtime:1.14.0-alpha03
+          androidx.compose.material3:material3:1.6.0-alpha03
+          androidx.compose.material3.adaptive:adaptive:1.4.0-alpha03
+          androidx.activity:activity-compose:1.14.0-alpha03
+          androidx.lifecycle:lifecycle-runtime-compose:2.12.0-rc01
+          androidx.savedstate:savedstate:1.6.0-rc01
+          androidx.navigationevent:navigationevent-compose:1.2.0
+          androidx.core:core-ktx:1.20.0
+          androidx.test:runner:1.8.0-alpha04
+          androidx.test.ext:junit:1.4.0-alpha04
+          com.android.tools.build:gradle:9.7.0-alpha02
+          org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.20-Beta1
+          org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:2.5.20-Beta1
+          org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0
+          org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0""".splitlines()
+          def verify(dep):
+              group,artifact,want=dep.split(':')
+              base='https://repo.maven.apache.org/maven2/' if group.startswith('org.') else 'https://dl.google.com/dl/android/maven2/'
+              base+=group.replace('.','/')+'/'+artifact+'/'
+              try:
+                  vs=ET.fromstring(urlopen(base+'maven-metadata.xml',timeout=12).read()).findall('versioning/versions/version')
+                  pre=[n.text for n in vs if re.search(r'alpha|beta|rc|eap',n.text,re.I)]
+                  vs=[n.text for n in vs]
+                  data=urlopen(base+want+'/'+artifact+'-'+want+'.pom',timeout=15).read()
+                  print('PIN',artifact,want,vs[-1],pre[-1:] or '-',hashlib.sha256(data).hexdigest())
+              except Exception as e:print('UNRESOLVED',artifact,type(e).__name__,str(e)[:65])
+          with concurrent.futures.ThreadPoolExecutor(5)as p:list(p.map(verify,deps))
+          PY
+          sdkmanager --list | grep -E 'platforms;android-37|system-images;android-37.*x86_64' | head -18
+          curl -fsSL https://services.gradle.org/versions/current | jq -r '.version'
+          curl -fsSL https://services.gradle.org/versions/release-candidate | jq -r '.version'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '9.9.4'
+          cache-disabled: true
+      - name: Native pilot
+        run: |
+          set -eu
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          sdkmanager "platforms;android-37.2"
+          echo 'pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}
+          dependencyResolutionManagement{repositories{google();mavenCentral()}}
+          rootProject.name="pilot"' >settings.gradle.kts
+          cat >build.gradle.kts <<'EOF'
+          plugins{
+              id("com.android.application") version "9.7.0-alpha02"
+              id("org.jetbrains.kotlin.plugin.compose") version "2.5.20-Beta1"
+          }
+          android{
+              namespace="app.pilot"
+              compileSdk{version=release(37){minorApiLevel=2}}
+              defaultConfig{minSdk=26;targetSdk=37}
+              buildFeatures{compose=true}
+          }
+          dependencies{
+              implementation(platform("androidx.compose:compose-bom-alpha:2026.12.00"))
+              implementation("androidx.navigation3:navigation3-runtime:1.3.0-alpha07")
+              implementation("androidx.navigation3:navigation3-ui:1.3.0-alpha07")
+              implementation("androidx.compose.animation:animation:1.14.0-alpha03")
+              implementation("androidx.compose.material3:material3:1.6.0-alpha03")
+              implementation("androidx.activity:activity-compose:1.14.0-alpha03")
+          }
+          EOF
+          mkdir -p src/main/java/app/pilot
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>' >src/main/AndroidManifest.xml
+          echo 'package app.pilot
+          import androidx.compose.runtime.Composable
+          import androidx.navigation3.runtime.*
+          import androidx.navigation3.ui.NavDisplay
+          object Panel: NavKey
+          @Composable fun PanelView() { NavDisplay(backStack=listOf(Panel), onBack={}, entryProvider={ NavEntry(it){androidx.compose.material3.Text("Panel")} }) }' >src/main/java/app/pilot/Panel.kt
+          gradle --no-daemon --max-workers=2 assembleRelease
+          gradle dependencies --configuration releaseRuntimeClasspath | grep -E 'navigation3-|animation(-core)?(-android)?:|compose.material3:material3:' | head -30
